@@ -15,6 +15,42 @@ import (
 
 const msgMealNotFound = "Блюдо не найдено"
 
+// requireUserID извлекает идентификатор пользователя из контекста.
+func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
+	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	if !ok {
+		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		return "", false
+	}
+	return userID, true
+}
+
+// mealRequest — тело запроса создания/обновления блюда.
+type mealRequest struct {
+	Name     string `json:"name"`
+	Calories int    `json:"calories"`
+	Time     string `json:"time"`
+}
+
+// decodeMealRequest разбирает и нормализует тело запроса блюда.
+func decodeMealRequest(w http.ResponseWriter, r *http.Request) (mealRequest, bool) {
+	var req mealRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, errBadRequest, http.StatusBadRequest)
+		return req, false
+	}
+	if req.Name == "" {
+		req.Name = "Блюдо"
+	}
+	if req.Calories < 0 {
+		req.Calories = 0
+	}
+	if req.Time == "" {
+		req.Time = time.Now().Format("15:04")
+	}
+	return req, true
+}
+
 type meal struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
@@ -154,9 +190,8 @@ func (s *simpleStore) deleteEvent(userID, eventID string) bool {
 var globalStore = newSimpleStore()
 
 func (g *gateway) listMealsHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -213,28 +248,13 @@ func (g *gateway) listMealsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-	var req struct {
-		Name     string `json:"name"`
-		Calories int    `json:"calories"`
-		Time     string `json:"time"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+	req, ok := decodeMealRequest(w, r)
+	if !ok {
 		return
-	}
-	if req.Name == "" {
-		req.Name = "Блюдо"
-	}
-	if req.Calories < 0 {
-		req.Calories = 0
-	}
-	if req.Time == "" {
-		req.Time = time.Now().Format("15:04")
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if g.db != nil {
@@ -277,9 +297,8 @@ func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	mealID := chi.URLParam(r, "meal_id")
@@ -288,23 +307,9 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "неверный meal_id", http.StatusBadRequest)
 		return
 	}
-	var req struct {
-		Name     string `json:"name"`
-		Calories int    `json:"calories"`
-		Time     string `json:"time"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+	req, ok := decodeMealRequest(w, r)
+	if !ok {
 		return
-	}
-	if req.Name == "" {
-		req.Name = "Блюдо"
-	}
-	if req.Calories < 0 {
-		req.Calories = 0
-	}
-	if req.Time == "" {
-		req.Time = time.Now().Format("15:04")
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if g.db != nil {
@@ -337,9 +342,8 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (g *gateway) deleteMealHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	mealID := chi.URLParam(r, "meal_id")
@@ -383,9 +387,8 @@ func (g *gateway) deleteMealHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (g *gateway) listCalendarEventsHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	events := globalStore.getEvents(userID)
@@ -397,9 +400,8 @@ func (g *gateway) listCalendarEventsHandler(w http.ResponseWriter, r *http.Reque
 }
 
 func (g *gateway) createCalendarEventHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	var req struct {
@@ -426,9 +428,8 @@ func (g *gateway) createCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 }
 
 func (g *gateway) updateCalendarEventHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	eventID := chi.URLParam(r, "event_id")
@@ -459,9 +460,8 @@ func (g *gateway) updateCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 }
 
 func (g *gateway) deleteCalendarEventHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	eventID := chi.URLParam(r, "event_id")

@@ -23,7 +23,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "github.com/MAMUER/project/api/gen/training"
@@ -172,12 +171,7 @@ func (s *trainingServer) GeneratePlan(ctx context.Context, req *pb.GeneratePlanR
 	s.publishPlanEvent(ctx, req.UserId, planID, classificationClass)
 
 	planData := buildPlanData(plan, req, trainingGoal, weeks, ganParams)
-	planStruct, err := structpb.NewStruct(planData)
-	if err != nil {
-		s.log.Error("Не удалось сериализовать план", zap.Error(err))
-		return nil, status.Error(codes.Internal, "failed to serialize plan data")
-	}
-	return &pb.GeneratePlanResponse{PlanId: planID, PlanData: planStruct}, nil
+	return &pb.GeneratePlanResponse{PlanId: planID, PlanData: planData}, nil
 }
 
 // generatePlanData строит план тренировок: через GAN, если вектор доступен,
@@ -247,99 +241,97 @@ func prepareAvailableDays(days []int32) []int {
 	return availableDays
 }
 
-// buildPlanData формирует карту данных плана для ответа.
-func buildPlanData(plan *entity.TrainingPlan, req *pb.GeneratePlanRequest, trainingGoal string, weeks []*entity.PlanWeek, ganParams ganPlanParams) map[string]interface{} {
-	planData := map[string]interface{}{
-		"name":                 plan.PlanData["name"],
-		"class":                plan.Classification,
-		"duration_weeks":       int(req.DurationWeeks),
-		"training_goal":        trainingGoal,
-		"weeks":                planWeeksToData(weeks),
-		"generation_method":    ganParams.GenerationMethod,
-		"gan_intensity":        ganParams.Intensity,
-		"gan_duration_minutes": ganParams.DurationMinutes,
-		"gan_sessions":         ganParams.SessionsPerWeek,
+// buildPlanData формирует типизированный план для ответа.
+func buildPlanData(plan *entity.TrainingPlan, req *pb.GeneratePlanRequest, trainingGoal string, weeks []*entity.PlanWeek, ganParams ganPlanParams) *pb.PlanData {
+	data := &pb.PlanData{
+		Class:              plan.Classification,
+		DurationWeeks:      int32(req.DurationWeeks),
+		TrainingGoal:       trainingGoal,
+		GenerationMethod:   ganParams.GenerationMethod,
+		GanIntensity:       ganParams.Intensity,
+		GanDurationMinutes: int32(ganParams.DurationMinutes),
+		GanSessions:        int32(ganParams.SessionsPerWeek),
+		GanVector:          ganParams.RawVector,
+		Weeks:              make([]*pb.PlanWeekData, 0, len(weeks)),
 	}
-	if len(ganParams.RawVector) > 0 {
-		planData["gan_vector"] = ganParams.RawVector
+	if name, ok := plan.PlanData["name"].(string); ok {
+		data.Name = name
 	}
-	return planData
-}
-
-// planWeeksToData преобразует недели плана в JSON-совместимые структуры:
-// structpb.NewStruct не принимает Go-структуры и time.Time.
-func planWeeksToData(weeks []*entity.PlanWeek) []interface{} {
-	result := make([]interface{}, 0, len(weeks))
-	for _, w := range weeks {
-		if w == nil {
+	for _, week := range weeks {
+		if week == nil {
 			continue
 		}
-		days := make([]interface{}, 0, len(w.Days))
-		for _, d := range w.Days {
-			if d == nil {
-				continue
-			}
-			exercises := make([]interface{}, 0, len(d.Exercises))
-			for _, e := range d.Exercises {
-				if e == nil {
-					continue
-				}
-				exercises = append(exercises, map[string]interface{}{
-					"name":             e.ExerciseName,
-					"duration_minutes": int(e.DurationMinutes),
-					"intensity":        e.Intensity,
-					"sets":             int(e.Sets),
-					"reps":             int(e.Reps),
-					"rest_seconds":     int(e.RestSeconds),
-					"description":      e.Description,
-				})
-			}
-			days = append(days, map[string]interface{}{
-				"day_of_week":            int(d.DayOfWeek),
-				"training_date":          d.TrainingDate.Format(time.RFC3339),
-				"training_type":          d.TrainingType,
-				"is_rest_day":            d.IsRestDay,
-				"total_duration_minutes": int(d.TotalDurationMinutes),
-				"notes":                  d.Notes,
-				"exercises":              exercises,
-			})
+		data.Weeks = append(data.Weeks, buildPlanWeek(week))
+	}
+	return data
+}
+
+// buildPlanWeek преобразует доменную неделю плана в protobuf.
+func buildPlanWeek(week *entity.PlanWeek) *pb.PlanWeekData {
+	data := &pb.PlanWeekData{
+		Week:                 week.WeekNumber,
+		TotalTrainingDays:    week.TotalTrainingDays,
+		TotalDurationMinutes: week.TotalDurationMinutes,
+		Days:                 make([]*pb.PlanDayData, 0, len(week.Days)),
+	}
+	for _, day := range week.Days {
+		if day == nil {
+			continue
 		}
-		result = append(result, map[string]interface{}{
-			"week":                   int(w.WeekNumber),
-			"total_training_days":    int(w.TotalTrainingDays),
-			"total_duration_minutes": int(w.TotalDurationMinutes),
-			"days":                   days,
+		data.Days = append(data.Days, buildPlanDay(day))
+	}
+	return data
+}
+
+// buildPlanDay преобразует доменный день плана в protobuf.
+func buildPlanDay(day *entity.PlanDay) *pb.PlanDayData {
+	data := &pb.PlanDayData{
+		DayOfWeek:            day.DayOfWeek,
+		TrainingDate:         day.TrainingDate.Format(time.RFC3339),
+		TrainingType:         day.TrainingType,
+		IsRestDay:            day.IsRestDay,
+		TotalDurationMinutes: day.TotalDurationMinutes,
+		Notes:                day.Notes,
+		Exercises:            make([]*pb.PlanExerciseData, 0, len(day.Exercises)),
+	}
+	for _, exercise := range day.Exercises {
+		if exercise == nil {
+			continue
+		}
+		data.Exercises = append(data.Exercises, &pb.PlanExerciseData{
+			Name:            exercise.ExerciseName,
+			DurationMinutes: exercise.DurationMinutes,
+			Intensity:       exercise.Intensity,
+			Sets:            exercise.Sets,
+			Reps:            exercise.Reps,
+			RestSeconds:     exercise.RestSeconds,
+			Description:     exercise.Description,
 		})
 	}
-	return result
+	return data
 }
 
 // buildPlanSummaries сериализует доменные планы в protobuf-структуры для ListPlans.
-func buildPlanSummaries(log *logger.Logger, plans []*entity.TrainingPlan) ([]*pb.TrainingPlan, error) {
+func buildPlanSummaries(plans []*entity.TrainingPlan) []*pb.TrainingPlan {
 	pbPlans := make([]*pb.TrainingPlan, 0, len(plans))
 	for _, plan := range plans {
-		planData := map[string]interface{}{
-			"name":           personalizedPlanName,
-			"training_goal":  "recovery",
-			"duration_weeks": toInt32(int64(plan.DurationWeeks)),
-		}
-		planDataStruct, err := structpb.NewStruct(planData)
-		if err != nil {
-			log.Error("Не удалось сериализовать план", zap.Error(err), zap.String("plan_id", sanitize.LogString(plan.ID)))
-			return nil, status.Error(codes.Internal, "failed to serialize plan data")
+		planData := &pb.PlanData{
+			Name:          personalizedPlanName,
+			TrainingGoal:  "recovery",
+			DurationWeeks: toInt32(int64(plan.DurationWeeks)),
 		}
 
 		pbPlans = append(pbPlans, &pb.TrainingPlan{
 			Id:          plan.ID,
 			UserId:      plan.UserID,
-			PlanData:    planDataStruct,
+			PlanData:    planData,
 			GeneratedAt: timestamppb.New(plan.CreatedAt),
 			StartDate:   timestamppb.New(plan.CreatedAt),
 			EndDate:     timestamppb.New(plan.UpdatedAt),
 			Status:      "active",
 		})
 	}
-	return pbPlans, nil
+	return pbPlans
 }
 
 func (s *trainingServer) deleteExistingActivePlan(ctx context.Context, userID string) {
@@ -974,13 +966,11 @@ func (s *trainingServer) GetPlan(ctx context.Context, req *pb.GetPlanRequest) (*
 			return nil, status.Error(codes.Internal, errDatabaseError)
 		}
 
-		planDataOut := &structpb.Struct{
-			Fields: make(map[string]*structpb.Value),
+		planDataOut := &pb.PlanData{
+			Name:          personalizedPlanName,
+			TrainingGoal:  "recovery",
+			DurationWeeks: toInt32(int64(plan.DurationWeeks)),
 		}
-		planDataOut.Fields["name"] = structpb.NewStringValue(personalizedPlanName)
-		planDataOut.Fields["training_goal"] = structpb.NewStringValue("recovery")
-		planDataOut.Fields["duration_weeks"] = structpb.NewNumberValue(float64(plan.DurationWeeks))
-		planDataOut.Fields["weeks"] = structpb.NewListValue(&structpb.ListValue{})
 
 		return &pb.TrainingPlan{
 			Id:          plan.ID,
@@ -1014,16 +1004,12 @@ func (s *trainingServer) GetPlan(ctx context.Context, req *pb.GetPlanRequest) (*
 		return nil, err
 	}
 
-	weeksList := convertWeeksToStructpb(weeks)
-
-	planDataOut := &structpb.Struct{
-		Fields: make(map[string]*structpb.Value),
+	planDataOut := &pb.PlanData{
+		Name:          planName,
+		TrainingGoal:  "recovery",
+		DurationWeeks: 4,
+		Weeks:         planWeeksFromMaps(weeks),
 	}
-
-	planDataOut.Fields["name"] = structpb.NewStringValue(planName)
-	planDataOut.Fields["training_goal"] = structpb.NewStringValue("recovery")
-	planDataOut.Fields["duration_weeks"] = structpb.NewNumberValue(4)
-	planDataOut.Fields["weeks"] = structpb.NewListValue(weeksList)
 
 	s.log.Info("Plan data created successfully")
 
@@ -1053,10 +1039,7 @@ func (s *trainingServer) ListPlans(ctx context.Context, req *pb.ListPlansRequest
 			return nil, status.Error(codes.Internal, errDatabaseError)
 		}
 
-		pbPlans, err := buildPlanSummaries(s.log, plans)
-		if err != nil {
-			return nil, err
-		}
+		pbPlans := buildPlanSummaries(plans)
 
 		return &pb.ListPlansResponse{Plans: pbPlans, Total: toInt32(int64(len(pbPlans)))}, nil
 	}
@@ -1089,21 +1072,16 @@ func (s *trainingServer) ListPlans(ctx context.Context, req *pb.ListPlansRequest
 			return nil, status.Error(codes.Internal, "failed to read plan data")
 		}
 
-		planData := map[string]interface{}{
-			"name":           planName,
-			"training_goal":  stringValue(trainingGoal),
-			"duration_weeks": int32Value(durationWeeks),
-		}
-		planDataStruct, err := structpb.NewStruct(planData)
-		if err != nil {
-			s.log.Error("Не удалось создать план", zap.Error(err))
-			return nil, status.Error(codes.Internal, "failed to process plan data")
+		planData := &pb.PlanData{
+			Name:          planName,
+			TrainingGoal:  stringValue(trainingGoal),
+			DurationWeeks: int32Value(durationWeeks),
 		}
 
 		plans = append(plans, &pb.TrainingPlan{
 			Id:          planID,
 			UserId:      userID,
-			PlanData:    planDataStruct,
+			PlanData:    planData,
 			GeneratedAt: timestamppb.New(generatedAt),
 			StartDate:   timestamppb.New(startDate),
 			EndDate:     timestamppb.New(endDate),
@@ -1482,95 +1460,85 @@ func loadDayWithExercises(ctx context.Context, db *sql.DB, log *logger.Logger, p
 	return dayData, nil
 }
 
-func convertWeeksToStructpb(weeks []map[string]interface{}) *structpb.ListValue {
-	weeksList := &structpb.ListValue{
-		Values: make([]*structpb.Value, len(weeks)),
+// planWeeksFromMaps преобразует недели плана (map-представление) в protobuf.
+func planWeeksFromMaps(weeks []map[string]interface{}) []*pb.PlanWeekData {
+	result := make([]*pb.PlanWeekData, 0, len(weeks))
+	for _, week := range weeks {
+		data := &pb.PlanWeekData{
+			Week:                 mapInt32(week["week_number"]),
+			TotalTrainingDays:    mapInt32(week["total_training_days"]),
+			TotalDurationMinutes: mapInt32(week["total_duration_minutes"]),
+			Days:                 make([]*pb.PlanDayData, 0),
+		}
+		if days, ok := week["days"].([]map[string]interface{}); ok {
+			for _, day := range days {
+				data.Days = append(data.Days, planDayFromMap(day))
+			}
+		}
+		result = append(result, data)
 	}
-	for i, week := range weeks {
-		weekStruct := &structpb.Struct{
-			Fields: make(map[string]*structpb.Value),
-		}
-		setIntNumberField(week, "week_number", weekStruct.Fields)
-		setIntNumberField(week, "total_training_days", weekStruct.Fields)
-		setIntNumberField(week, "total_duration_minutes", weekStruct.Fields)
-		daysSlice := week["days"].([]map[string]interface{})
-		daysList := &structpb.ListValue{
-			Values: make([]*structpb.Value, len(daysSlice)),
-		}
-		for dayIdx, day := range daysSlice {
-			dayStruct := convertDayToStructpb(day)
-			daysList.Values[dayIdx] = structpb.NewStructValue(dayStruct)
-		}
-		weekStruct.Fields["days"] = structpb.NewListValue(daysList)
-		weeksList.Values[i] = structpb.NewStructValue(weekStruct)
-	}
-	return weeksList
+	return result
 }
 
-func convertDayToStructpb(day map[string]interface{}) *structpb.Struct {
-	dayStruct := &structpb.Struct{
-		Fields: make(map[string]*structpb.Value),
-	}
-
-	if val, ok := day["day_id"].(string); ok {
-		dayStruct.Fields["day_id"] = structpb.NewStringValue(val)
-	}
-	setIntNumberField(day, "day_of_week", dayStruct.Fields)
-	if val, ok := day["training_date"].(string); ok {
-		dayStruct.Fields["training_date"] = structpb.NewStringValue(val)
-	}
-	if val, ok := day["training_type"].(string); ok {
-		dayStruct.Fields["training_type"] = structpb.NewStringValue(val)
+// planDayFromMap преобразует день плана в protobuf.
+func planDayFromMap(day map[string]interface{}) *pb.PlanDayData {
+	data := &pb.PlanDayData{
+		DayOfWeek:            mapInt32(day["day_of_week"]),
+		TrainingDate:         mapString(day["training_date"]),
+		TrainingType:         mapString(day["training_type"]),
+		Notes:                mapString(day["notes"]),
+		TotalDurationMinutes: mapInt32(day["duration"]),
+		Exercises:            make([]*pb.PlanExerciseData, 0),
 	}
 	if val, ok := day["is_rest_day"].(bool); ok {
-		dayStruct.Fields["is_rest_day"] = structpb.NewBoolValue(val)
+		data.IsRestDay = val
 	}
-	setIntNumberField(day, "duration", dayStruct.Fields)
-	if val, ok := day["notes"].(string); ok {
-		dayStruct.Fields["notes"] = structpb.NewStringValue(val)
+	if exercises, ok := day["exercises"].([]map[string]interface{}); ok {
+		for _, exercise := range exercises {
+			data.Exercises = append(data.Exercises, planExerciseFromMap(exercise))
+		}
 	}
-
-	exercisesSlice := day["exercises"].([]map[string]interface{})
-	exercisesList := &structpb.ListValue{
-		Values: make([]*structpb.Value, len(exercisesSlice)),
-	}
-
-	for exIdx, ex := range exercisesSlice {
-		exStruct := convertExerciseToStructpb(ex)
-		exercisesList.Values[exIdx] = structpb.NewStructValue(exStruct)
-	}
-
-	dayStruct.Fields["exercises"] = structpb.NewListValue(exercisesList)
-	return dayStruct
+	return data
 }
 
-func setIntNumberField(ex map[string]interface{}, key string, fields map[string]*structpb.Value) {
-	if val, ok := ex[key].(int32); ok {
-		fields[key] = structpb.NewNumberValue(float64(val))
-	} else if val, ok := ex[key].(int); ok {
-		fields[key] = structpb.NewNumberValue(float64(val))
+// planExerciseFromMap преобразует упражнение в protobuf.
+func planExerciseFromMap(ex map[string]interface{}) *pb.PlanExerciseData {
+	data := &pb.PlanExerciseData{
+		Name:            mapString(ex["exercise_name"]),
+		DurationMinutes: mapInt32(ex["duration"]),
+		Sets:            mapInt32(ex["sets"]),
+		Reps:            mapInt32(ex["reps"]),
+		RestSeconds:     mapInt32(ex["rest_seconds"]),
+		Description:     mapString(ex["description"]),
 	}
-}
-
-func convertExerciseToStructpb(ex map[string]interface{}) *structpb.Struct {
-	exStruct := &structpb.Struct{
-		Fields: make(map[string]*structpb.Value),
-	}
-	if val, ok := ex["exercise_name"].(string); ok {
-		exStruct.Fields["exercise_name"] = structpb.NewStringValue(val)
-	}
-	setIntNumberField(ex, "duration", exStruct.Fields)
 	if val, ok := ex["intensity"].(float64); ok {
-		exStruct.Fields["intensity"] = structpb.NewNumberValue(val)
+		data.Intensity = val
 	}
-	setIntNumberField(ex, "sets", exStruct.Fields)
-	setIntNumberField(ex, "reps", exStruct.Fields)
-	setIntNumberField(ex, "rest_seconds", exStruct.Fields)
-	if val, ok := ex["description"].(string); ok {
-		exStruct.Fields["description"] = structpb.NewStringValue(val)
+	return data
+}
+
+// mapInt32 извлекает int32 из map-представления.
+func mapInt32(value interface{}) int32 {
+	switch typed := value.(type) {
+	case int32:
+		return typed
+	case int:
+		return int32(typed)
+	case int64:
+		return int32(typed)
+	case float64:
+		return int32(typed)
+	default:
+		return 0
 	}
-	setIntNumberField(ex, "sort_order", exStruct.Fields)
-	return exStruct
+}
+
+// mapString извлекает строку из map-представления.
+func mapString(value interface{}) string {
+	if str, ok := value.(string); ok {
+		return str
+	}
+	return ""
 }
 
 func buildWeeklyWorkouts(planData map[string]interface{}, availableDays []int32) []map[string]interface{} {

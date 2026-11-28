@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
+import { createBiometrics } from '../utils/biometrics';
 
 const METRIC_DEFS = [
   {
@@ -59,36 +60,7 @@ export default function Body() {
 
   // Реальные значения из подключённого устройства, а не заглушки.
   const bioRecords = state.biometrics || [];
-  const recordType = (r) =>
-    String(r.metric_type ?? r.metricType ?? r.type ?? '').toLowerCase();
-  const recordValue = (r) => {
-    const v = r.value ?? r.Value;
-    return typeof v === 'number' ? v : Number.parseFloat(v);
-  };
-  const recordTime = (r) => {
-    const raw = r.timestamp ?? r.measured_at ?? r.date ?? r.Timestamp;
-    const ms = raw ? new Date(raw).getTime() : 0;
-    return Number.isFinite(ms) ? ms : 0;
-  };
-  const latestOf = (...types) => {
-    let best = null;
-    let bestTime = -1;
-    for (const r of bioRecords) {
-      const rt = recordType(r);
-      if (!types.some((tt) => rt === tt || rt.includes(tt))) continue;
-      const tm = recordTime(r);
-      if (tm >= bestTime) {
-        bestTime = tm;
-        best = recordValue(r);
-      }
-    }
-    return best;
-  };
-  const fmt = (v, digits = 0) => {
-    if (v == null || Number.isNaN(v)) return '—';
-    const s = Number(v).toFixed(digits);
-    return s.replace(/\.0+$/, '');
-  };
+  const { latestOf, fmt } = createBiometrics(bioRecords);
   const metricValue = (key) => {
     switch (key) {
       case 'pulse':

@@ -9,7 +9,6 @@ package training
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -23,6 +22,376 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type PlanExerciseData struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Name            string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	DurationMinutes int32                  `protobuf:"varint,2,opt,name=duration_minutes,json=durationMinutes,proto3" json:"duration_minutes,omitempty"`
+	Intensity       float64                `protobuf:"fixed64,3,opt,name=intensity,proto3" json:"intensity,omitempty"`
+	Sets            int32                  `protobuf:"varint,4,opt,name=sets,proto3" json:"sets,omitempty"`
+	Reps            int32                  `protobuf:"varint,5,opt,name=reps,proto3" json:"reps,omitempty"`
+	RestSeconds     int32                  `protobuf:"varint,6,opt,name=rest_seconds,json=restSeconds,proto3" json:"rest_seconds,omitempty"`
+	Description     string                 `protobuf:"bytes,7,opt,name=description,proto3" json:"description,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *PlanExerciseData) Reset() {
+	*x = PlanExerciseData{}
+	mi := &file_training_training_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanExerciseData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanExerciseData) ProtoMessage() {}
+
+func (x *PlanExerciseData) ProtoReflect() protoreflect.Message {
+	mi := &file_training_training_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanExerciseData.ProtoReflect.Descriptor instead.
+func (*PlanExerciseData) Descriptor() ([]byte, []int) {
+	return file_training_training_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *PlanExerciseData) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PlanExerciseData) GetDurationMinutes() int32 {
+	if x != nil {
+		return x.DurationMinutes
+	}
+	return 0
+}
+
+func (x *PlanExerciseData) GetIntensity() float64 {
+	if x != nil {
+		return x.Intensity
+	}
+	return 0
+}
+
+func (x *PlanExerciseData) GetSets() int32 {
+	if x != nil {
+		return x.Sets
+	}
+	return 0
+}
+
+func (x *PlanExerciseData) GetReps() int32 {
+	if x != nil {
+		return x.Reps
+	}
+	return 0
+}
+
+func (x *PlanExerciseData) GetRestSeconds() int32 {
+	if x != nil {
+		return x.RestSeconds
+	}
+	return 0
+}
+
+func (x *PlanExerciseData) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+type PlanDayData struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	DayOfWeek            int32                  `protobuf:"varint,1,opt,name=day_of_week,json=dayOfWeek,proto3" json:"day_of_week,omitempty"`
+	TrainingDate         string                 `protobuf:"bytes,2,opt,name=training_date,json=trainingDate,proto3" json:"training_date,omitempty"`
+	TrainingType         string                 `protobuf:"bytes,3,opt,name=training_type,json=trainingType,proto3" json:"training_type,omitempty"`
+	IsRestDay            bool                   `protobuf:"varint,4,opt,name=is_rest_day,json=isRestDay,proto3" json:"is_rest_day,omitempty"`
+	TotalDurationMinutes int32                  `protobuf:"varint,5,opt,name=total_duration_minutes,json=totalDurationMinutes,proto3" json:"total_duration_minutes,omitempty"`
+	Notes                string                 `protobuf:"bytes,6,opt,name=notes,proto3" json:"notes,omitempty"`
+	Exercises            []*PlanExerciseData    `protobuf:"bytes,7,rep,name=exercises,proto3" json:"exercises,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *PlanDayData) Reset() {
+	*x = PlanDayData{}
+	mi := &file_training_training_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanDayData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanDayData) ProtoMessage() {}
+
+func (x *PlanDayData) ProtoReflect() protoreflect.Message {
+	mi := &file_training_training_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanDayData.ProtoReflect.Descriptor instead.
+func (*PlanDayData) Descriptor() ([]byte, []int) {
+	return file_training_training_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *PlanDayData) GetDayOfWeek() int32 {
+	if x != nil {
+		return x.DayOfWeek
+	}
+	return 0
+}
+
+func (x *PlanDayData) GetTrainingDate() string {
+	if x != nil {
+		return x.TrainingDate
+	}
+	return ""
+}
+
+func (x *PlanDayData) GetTrainingType() string {
+	if x != nil {
+		return x.TrainingType
+	}
+	return ""
+}
+
+func (x *PlanDayData) GetIsRestDay() bool {
+	if x != nil {
+		return x.IsRestDay
+	}
+	return false
+}
+
+func (x *PlanDayData) GetTotalDurationMinutes() int32 {
+	if x != nil {
+		return x.TotalDurationMinutes
+	}
+	return 0
+}
+
+func (x *PlanDayData) GetNotes() string {
+	if x != nil {
+		return x.Notes
+	}
+	return ""
+}
+
+func (x *PlanDayData) GetExercises() []*PlanExerciseData {
+	if x != nil {
+		return x.Exercises
+	}
+	return nil
+}
+
+type PlanWeekData struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Week                 int32                  `protobuf:"varint,1,opt,name=week,proto3" json:"week,omitempty"`
+	TotalTrainingDays    int32                  `protobuf:"varint,2,opt,name=total_training_days,json=totalTrainingDays,proto3" json:"total_training_days,omitempty"`
+	TotalDurationMinutes int32                  `protobuf:"varint,3,opt,name=total_duration_minutes,json=totalDurationMinutes,proto3" json:"total_duration_minutes,omitempty"`
+	Days                 []*PlanDayData         `protobuf:"bytes,4,rep,name=days,proto3" json:"days,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *PlanWeekData) Reset() {
+	*x = PlanWeekData{}
+	mi := &file_training_training_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanWeekData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanWeekData) ProtoMessage() {}
+
+func (x *PlanWeekData) ProtoReflect() protoreflect.Message {
+	mi := &file_training_training_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanWeekData.ProtoReflect.Descriptor instead.
+func (*PlanWeekData) Descriptor() ([]byte, []int) {
+	return file_training_training_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *PlanWeekData) GetWeek() int32 {
+	if x != nil {
+		return x.Week
+	}
+	return 0
+}
+
+func (x *PlanWeekData) GetTotalTrainingDays() int32 {
+	if x != nil {
+		return x.TotalTrainingDays
+	}
+	return 0
+}
+
+func (x *PlanWeekData) GetTotalDurationMinutes() int32 {
+	if x != nil {
+		return x.TotalDurationMinutes
+	}
+	return 0
+}
+
+func (x *PlanWeekData) GetDays() []*PlanDayData {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
+// Типизированный план тренировок. Заменяет google.protobuf.Struct:
+// контракт фиксирован, поэтому structpb-конвертеры не нужны.
+type PlanData struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Name               string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Class              string                 `protobuf:"bytes,2,opt,name=class,proto3" json:"class,omitempty"`
+	DurationWeeks      int32                  `protobuf:"varint,3,opt,name=duration_weeks,json=durationWeeks,proto3" json:"duration_weeks,omitempty"`
+	TrainingGoal       string                 `protobuf:"bytes,4,opt,name=training_goal,json=trainingGoal,proto3" json:"training_goal,omitempty"`
+	Weeks              []*PlanWeekData        `protobuf:"bytes,5,rep,name=weeks,proto3" json:"weeks,omitempty"`
+	GenerationMethod   string                 `protobuf:"bytes,6,opt,name=generation_method,json=generationMethod,proto3" json:"generation_method,omitempty"`
+	GanIntensity       float64                `protobuf:"fixed64,7,opt,name=gan_intensity,json=ganIntensity,proto3" json:"gan_intensity,omitempty"`
+	GanDurationMinutes int32                  `protobuf:"varint,8,opt,name=gan_duration_minutes,json=ganDurationMinutes,proto3" json:"gan_duration_minutes,omitempty"`
+	GanSessions        int32                  `protobuf:"varint,9,opt,name=gan_sessions,json=ganSessions,proto3" json:"gan_sessions,omitempty"`
+	GanVector          []float64              `protobuf:"fixed64,10,rep,packed,name=gan_vector,json=ganVector,proto3" json:"gan_vector,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *PlanData) Reset() {
+	*x = PlanData{}
+	mi := &file_training_training_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanData) ProtoMessage() {}
+
+func (x *PlanData) ProtoReflect() protoreflect.Message {
+	mi := &file_training_training_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanData.ProtoReflect.Descriptor instead.
+func (*PlanData) Descriptor() ([]byte, []int) {
+	return file_training_training_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PlanData) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PlanData) GetClass() string {
+	if x != nil {
+		return x.Class
+	}
+	return ""
+}
+
+func (x *PlanData) GetDurationWeeks() int32 {
+	if x != nil {
+		return x.DurationWeeks
+	}
+	return 0
+}
+
+func (x *PlanData) GetTrainingGoal() string {
+	if x != nil {
+		return x.TrainingGoal
+	}
+	return ""
+}
+
+func (x *PlanData) GetWeeks() []*PlanWeekData {
+	if x != nil {
+		return x.Weeks
+	}
+	return nil
+}
+
+func (x *PlanData) GetGenerationMethod() string {
+	if x != nil {
+		return x.GenerationMethod
+	}
+	return ""
+}
+
+func (x *PlanData) GetGanIntensity() float64 {
+	if x != nil {
+		return x.GanIntensity
+	}
+	return 0
+}
+
+func (x *PlanData) GetGanDurationMinutes() int32 {
+	if x != nil {
+		return x.GanDurationMinutes
+	}
+	return 0
+}
+
+func (x *PlanData) GetGanSessions() int32 {
+	if x != nil {
+		return x.GanSessions
+	}
+	return 0
+}
+
+func (x *PlanData) GetGanVector() []float64 {
+	if x != nil {
+		return x.GanVector
+	}
+	return nil
+}
+
 type GeneratePlanRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	UserId         string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -30,14 +399,14 @@ type GeneratePlanRequest struct {
 	Confidence     float64                `protobuf:"fixed64,3,opt,name=confidence,proto3" json:"confidence,omitempty"`
 	DurationWeeks  int32                  `protobuf:"varint,4,opt,name=duration_weeks,json=durationWeeks,proto3" json:"duration_weeks,omitempty"`
 	AvailableDays  []int32                `protobuf:"varint,5,rep,packed,name=available_days,json=availableDays,proto3" json:"available_days,omitempty"`
-	PlanData       *structpb.Struct       `protobuf:"bytes,6,opt,name=plan_data,json=planData,proto3" json:"plan_data,omitempty"`
+	PlanData       *PlanData              `protobuf:"bytes,6,opt,name=plan_data,json=planData,proto3" json:"plan_data,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GeneratePlanRequest) Reset() {
 	*x = GeneratePlanRequest{}
-	mi := &file_training_training_proto_msgTypes[0]
+	mi := &file_training_training_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -49,7 +418,7 @@ func (x *GeneratePlanRequest) String() string {
 func (*GeneratePlanRequest) ProtoMessage() {}
 
 func (x *GeneratePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[0]
+	mi := &file_training_training_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -62,7 +431,7 @@ func (x *GeneratePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeneratePlanRequest.ProtoReflect.Descriptor instead.
 func (*GeneratePlanRequest) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{0}
+	return file_training_training_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GeneratePlanRequest) GetUserId() string {
@@ -100,7 +469,7 @@ func (x *GeneratePlanRequest) GetAvailableDays() []int32 {
 	return nil
 }
 
-func (x *GeneratePlanRequest) GetPlanData() *structpb.Struct {
+func (x *GeneratePlanRequest) GetPlanData() *PlanData {
 	if x != nil {
 		return x.PlanData
 	}
@@ -110,14 +479,14 @@ func (x *GeneratePlanRequest) GetPlanData() *structpb.Struct {
 type GeneratePlanResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PlanId        string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
-	PlanData      *structpb.Struct       `protobuf:"bytes,2,opt,name=plan_data,json=planData,proto3" json:"plan_data,omitempty"`
+	PlanData      *PlanData              `protobuf:"bytes,2,opt,name=plan_data,json=planData,proto3" json:"plan_data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GeneratePlanResponse) Reset() {
 	*x = GeneratePlanResponse{}
-	mi := &file_training_training_proto_msgTypes[1]
+	mi := &file_training_training_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -129,7 +498,7 @@ func (x *GeneratePlanResponse) String() string {
 func (*GeneratePlanResponse) ProtoMessage() {}
 
 func (x *GeneratePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[1]
+	mi := &file_training_training_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -142,7 +511,7 @@ func (x *GeneratePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeneratePlanResponse.ProtoReflect.Descriptor instead.
 func (*GeneratePlanResponse) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{1}
+	return file_training_training_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GeneratePlanResponse) GetPlanId() string {
@@ -152,7 +521,7 @@ func (x *GeneratePlanResponse) GetPlanId() string {
 	return ""
 }
 
-func (x *GeneratePlanResponse) GetPlanData() *structpb.Struct {
+func (x *GeneratePlanResponse) GetPlanData() *PlanData {
 	if x != nil {
 		return x.PlanData
 	}
@@ -163,7 +532,7 @@ type TrainingPlan struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	PlanData      *structpb.Struct       `protobuf:"bytes,3,opt,name=plan_data,json=planData,proto3" json:"plan_data,omitempty"`
+	PlanData      *PlanData              `protobuf:"bytes,3,opt,name=plan_data,json=planData,proto3" json:"plan_data,omitempty"`
 	GeneratedAt   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=generated_at,json=generatedAt,proto3" json:"generated_at,omitempty"`
 	StartDate     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
 	EndDate       *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
@@ -174,7 +543,7 @@ type TrainingPlan struct {
 
 func (x *TrainingPlan) Reset() {
 	*x = TrainingPlan{}
-	mi := &file_training_training_proto_msgTypes[2]
+	mi := &file_training_training_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -186,7 +555,7 @@ func (x *TrainingPlan) String() string {
 func (*TrainingPlan) ProtoMessage() {}
 
 func (x *TrainingPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[2]
+	mi := &file_training_training_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -199,7 +568,7 @@ func (x *TrainingPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrainingPlan.ProtoReflect.Descriptor instead.
 func (*TrainingPlan) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{2}
+	return file_training_training_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *TrainingPlan) GetId() string {
@@ -216,7 +585,7 @@ func (x *TrainingPlan) GetUserId() string {
 	return ""
 }
 
-func (x *TrainingPlan) GetPlanData() *structpb.Struct {
+func (x *TrainingPlan) GetPlanData() *PlanData {
 	if x != nil {
 		return x.PlanData
 	}
@@ -260,7 +629,7 @@ type GetPlanRequest struct {
 
 func (x *GetPlanRequest) Reset() {
 	*x = GetPlanRequest{}
-	mi := &file_training_training_proto_msgTypes[3]
+	mi := &file_training_training_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -272,7 +641,7 @@ func (x *GetPlanRequest) String() string {
 func (*GetPlanRequest) ProtoMessage() {}
 
 func (x *GetPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[3]
+	mi := &file_training_training_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -285,7 +654,7 @@ func (x *GetPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlanRequest.ProtoReflect.Descriptor instead.
 func (*GetPlanRequest) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{3}
+	return file_training_training_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetPlanRequest) GetPlanId() string {
@@ -306,7 +675,7 @@ type ListPlansRequest struct {
 
 func (x *ListPlansRequest) Reset() {
 	*x = ListPlansRequest{}
-	mi := &file_training_training_proto_msgTypes[4]
+	mi := &file_training_training_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -318,7 +687,7 @@ func (x *ListPlansRequest) String() string {
 func (*ListPlansRequest) ProtoMessage() {}
 
 func (x *ListPlansRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[4]
+	mi := &file_training_training_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -331,7 +700,7 @@ func (x *ListPlansRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlansRequest.ProtoReflect.Descriptor instead.
 func (*ListPlansRequest) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{4}
+	return file_training_training_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListPlansRequest) GetUserId() string {
@@ -365,7 +734,7 @@ type ListPlansResponse struct {
 
 func (x *ListPlansResponse) Reset() {
 	*x = ListPlansResponse{}
-	mi := &file_training_training_proto_msgTypes[5]
+	mi := &file_training_training_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -377,7 +746,7 @@ func (x *ListPlansResponse) String() string {
 func (*ListPlansResponse) ProtoMessage() {}
 
 func (x *ListPlansResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[5]
+	mi := &file_training_training_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -390,7 +759,7 @@ func (x *ListPlansResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlansResponse.ProtoReflect.Descriptor instead.
 func (*ListPlansResponse) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{5}
+	return file_training_training_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListPlansResponse) GetPlans() []*TrainingPlan {
@@ -420,7 +789,7 @@ type CompleteWorkoutRequest struct {
 
 func (x *CompleteWorkoutRequest) Reset() {
 	*x = CompleteWorkoutRequest{}
-	mi := &file_training_training_proto_msgTypes[6]
+	mi := &file_training_training_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -432,7 +801,7 @@ func (x *CompleteWorkoutRequest) String() string {
 func (*CompleteWorkoutRequest) ProtoMessage() {}
 
 func (x *CompleteWorkoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[6]
+	mi := &file_training_training_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -445,7 +814,7 @@ func (x *CompleteWorkoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteWorkoutRequest.ProtoReflect.Descriptor instead.
 func (*CompleteWorkoutRequest) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{6}
+	return file_training_training_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CompleteWorkoutRequest) GetUserId() string {
@@ -493,7 +862,7 @@ type CompleteWorkoutResponse struct {
 
 func (x *CompleteWorkoutResponse) Reset() {
 	*x = CompleteWorkoutResponse{}
-	mi := &file_training_training_proto_msgTypes[7]
+	mi := &file_training_training_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -505,7 +874,7 @@ func (x *CompleteWorkoutResponse) String() string {
 func (*CompleteWorkoutResponse) ProtoMessage() {}
 
 func (x *CompleteWorkoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[7]
+	mi := &file_training_training_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -518,7 +887,7 @@ func (x *CompleteWorkoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteWorkoutResponse.ProtoReflect.Descriptor instead.
 func (*CompleteWorkoutResponse) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{7}
+	return file_training_training_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CompleteWorkoutResponse) GetSuccess() bool {
@@ -546,7 +915,7 @@ type GetProgressRequest struct {
 
 func (x *GetProgressRequest) Reset() {
 	*x = GetProgressRequest{}
-	mi := &file_training_training_proto_msgTypes[8]
+	mi := &file_training_training_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -558,7 +927,7 @@ func (x *GetProgressRequest) String() string {
 func (*GetProgressRequest) ProtoMessage() {}
 
 func (x *GetProgressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[8]
+	mi := &file_training_training_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -571,7 +940,7 @@ func (x *GetProgressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProgressRequest.ProtoReflect.Descriptor instead.
 func (*GetProgressRequest) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{8}
+	return file_training_training_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetProgressRequest) GetUserId() string {
@@ -607,7 +976,7 @@ type GetProgressResponse struct {
 
 func (x *GetProgressResponse) Reset() {
 	*x = GetProgressResponse{}
-	mi := &file_training_training_proto_msgTypes[9]
+	mi := &file_training_training_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -619,7 +988,7 @@ func (x *GetProgressResponse) String() string {
 func (*GetProgressResponse) ProtoMessage() {}
 
 func (x *GetProgressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[9]
+	mi := &file_training_training_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -632,7 +1001,7 @@ func (x *GetProgressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProgressResponse.ProtoReflect.Descriptor instead.
 func (*GetProgressResponse) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{9}
+	return file_training_training_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetProgressResponse) GetTotalWorkouts() int32 {
@@ -675,7 +1044,7 @@ type WorkoutCompletion struct {
 
 func (x *WorkoutCompletion) Reset() {
 	*x = WorkoutCompletion{}
-	mi := &file_training_training_proto_msgTypes[10]
+	mi := &file_training_training_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -687,7 +1056,7 @@ func (x *WorkoutCompletion) String() string {
 func (*WorkoutCompletion) ProtoMessage() {}
 
 func (x *WorkoutCompletion) ProtoReflect() protoreflect.Message {
-	mi := &file_training_training_proto_msgTypes[10]
+	mi := &file_training_training_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -700,7 +1069,7 @@ func (x *WorkoutCompletion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkoutCompletion.ProtoReflect.Descriptor instead.
 func (*WorkoutCompletion) Descriptor() ([]byte, []int) {
-	return file_training_training_proto_rawDescGZIP(), []int{10}
+	return file_training_training_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *WorkoutCompletion) GetWorkoutId() string {
@@ -735,7 +1104,41 @@ var File_training_training_proto protoreflect.FileDescriptor
 
 const file_training_training_proto_rawDesc = "" +
 	"\n" +
-	"\x17training/training.proto\x12\vtraining.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xfa\x01\n" +
+	"\x17training/training.proto\x12\vtraining.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdc\x01\n" +
+	"\x10PlanExerciseData\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12)\n" +
+	"\x10duration_minutes\x18\x02 \x01(\x05R\x0fdurationMinutes\x12\x1c\n" +
+	"\tintensity\x18\x03 \x01(\x01R\tintensity\x12\x12\n" +
+	"\x04sets\x18\x04 \x01(\x05R\x04sets\x12\x12\n" +
+	"\x04reps\x18\x05 \x01(\x05R\x04reps\x12!\n" +
+	"\frest_seconds\x18\x06 \x01(\x05R\vrestSeconds\x12 \n" +
+	"\vdescription\x18\a \x01(\tR\vdescription\"\xa0\x02\n" +
+	"\vPlanDayData\x12\x1e\n" +
+	"\vday_of_week\x18\x01 \x01(\x05R\tdayOfWeek\x12#\n" +
+	"\rtraining_date\x18\x02 \x01(\tR\ftrainingDate\x12#\n" +
+	"\rtraining_type\x18\x03 \x01(\tR\ftrainingType\x12\x1e\n" +
+	"\vis_rest_day\x18\x04 \x01(\bR\tisRestDay\x124\n" +
+	"\x16total_duration_minutes\x18\x05 \x01(\x05R\x14totalDurationMinutes\x12\x14\n" +
+	"\x05notes\x18\x06 \x01(\tR\x05notes\x12;\n" +
+	"\texercises\x18\a \x03(\v2\x1d.training.v1.PlanExerciseDataR\texercises\"\xb6\x01\n" +
+	"\fPlanWeekData\x12\x12\n" +
+	"\x04week\x18\x01 \x01(\x05R\x04week\x12.\n" +
+	"\x13total_training_days\x18\x02 \x01(\x05R\x11totalTrainingDays\x124\n" +
+	"\x16total_duration_minutes\x18\x03 \x01(\x05R\x14totalDurationMinutes\x12,\n" +
+	"\x04days\x18\x04 \x03(\v2\x18.training.v1.PlanDayDataR\x04days\"\xf7\x02\n" +
+	"\bPlanData\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05class\x18\x02 \x01(\tR\x05class\x12%\n" +
+	"\x0eduration_weeks\x18\x03 \x01(\x05R\rdurationWeeks\x12#\n" +
+	"\rtraining_goal\x18\x04 \x01(\tR\ftrainingGoal\x12/\n" +
+	"\x05weeks\x18\x05 \x03(\v2\x19.training.v1.PlanWeekDataR\x05weeks\x12+\n" +
+	"\x11generation_method\x18\x06 \x01(\tR\x10generationMethod\x12#\n" +
+	"\rgan_intensity\x18\a \x01(\x01R\fganIntensity\x120\n" +
+	"\x14gan_duration_minutes\x18\b \x01(\x05R\x12ganDurationMinutes\x12!\n" +
+	"\fgan_sessions\x18\t \x01(\x05R\vganSessions\x12\x1d\n" +
+	"\n" +
+	"gan_vector\x18\n" +
+	" \x03(\x01R\tganVector\"\xf8\x01\n" +
 	"\x13GeneratePlanRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12&\n" +
 	"\x0eclassification\x18\x02 \x01(\tR\x0eclassification\x12\x1e\n" +
@@ -743,15 +1146,15 @@ const file_training_training_proto_rawDesc = "" +
 	"confidence\x18\x03 \x01(\x01R\n" +
 	"confidence\x12%\n" +
 	"\x0eduration_weeks\x18\x04 \x01(\x05R\rdurationWeeks\x12%\n" +
-	"\x0eavailable_days\x18\x05 \x03(\x05R\ravailableDays\x124\n" +
-	"\tplan_data\x18\x06 \x01(\v2\x17.google.protobuf.StructR\bplanData\"e\n" +
+	"\x0eavailable_days\x18\x05 \x03(\x05R\ravailableDays\x122\n" +
+	"\tplan_data\x18\x06 \x01(\v2\x15.training.v1.PlanDataR\bplanData\"c\n" +
 	"\x14GeneratePlanResponse\x12\x17\n" +
-	"\aplan_id\x18\x01 \x01(\tR\x06planId\x124\n" +
-	"\tplan_data\x18\x02 \x01(\v2\x17.google.protobuf.StructR\bplanData\"\xb6\x02\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\x122\n" +
+	"\tplan_data\x18\x02 \x01(\v2\x15.training.v1.PlanDataR\bplanData\"\xb4\x02\n" +
 	"\fTrainingPlan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\tR\x06userId\x124\n" +
-	"\tplan_data\x18\x03 \x01(\v2\x17.google.protobuf.StructR\bplanData\x12=\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x122\n" +
+	"\tplan_data\x18\x03 \x01(\v2\x15.training.v1.PlanDataR\bplanData\x12=\n" +
 	"\fgenerated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vgeneratedAt\x129\n" +
 	"\n" +
 	"start_date\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tstartDate\x125\n" +
@@ -810,50 +1213,56 @@ func file_training_training_proto_rawDescGZIP() []byte {
 	return file_training_training_proto_rawDescData
 }
 
-var file_training_training_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_training_training_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_training_training_proto_goTypes = []any{
-	(*GeneratePlanRequest)(nil),     // 0: training.v1.GeneratePlanRequest
-	(*GeneratePlanResponse)(nil),    // 1: training.v1.GeneratePlanResponse
-	(*TrainingPlan)(nil),            // 2: training.v1.TrainingPlan
-	(*GetPlanRequest)(nil),          // 3: training.v1.GetPlanRequest
-	(*ListPlansRequest)(nil),        // 4: training.v1.ListPlansRequest
-	(*ListPlansResponse)(nil),       // 5: training.v1.ListPlansResponse
-	(*CompleteWorkoutRequest)(nil),  // 6: training.v1.CompleteWorkoutRequest
-	(*CompleteWorkoutResponse)(nil), // 7: training.v1.CompleteWorkoutResponse
-	(*GetProgressRequest)(nil),      // 8: training.v1.GetProgressRequest
-	(*GetProgressResponse)(nil),     // 9: training.v1.GetProgressResponse
-	(*WorkoutCompletion)(nil),       // 10: training.v1.WorkoutCompletion
-	(*structpb.Struct)(nil),         // 11: google.protobuf.Struct
-	(*timestamppb.Timestamp)(nil),   // 12: google.protobuf.Timestamp
+	(*PlanExerciseData)(nil),        // 0: training.v1.PlanExerciseData
+	(*PlanDayData)(nil),             // 1: training.v1.PlanDayData
+	(*PlanWeekData)(nil),            // 2: training.v1.PlanWeekData
+	(*PlanData)(nil),                // 3: training.v1.PlanData
+	(*GeneratePlanRequest)(nil),     // 4: training.v1.GeneratePlanRequest
+	(*GeneratePlanResponse)(nil),    // 5: training.v1.GeneratePlanResponse
+	(*TrainingPlan)(nil),            // 6: training.v1.TrainingPlan
+	(*GetPlanRequest)(nil),          // 7: training.v1.GetPlanRequest
+	(*ListPlansRequest)(nil),        // 8: training.v1.ListPlansRequest
+	(*ListPlansResponse)(nil),       // 9: training.v1.ListPlansResponse
+	(*CompleteWorkoutRequest)(nil),  // 10: training.v1.CompleteWorkoutRequest
+	(*CompleteWorkoutResponse)(nil), // 11: training.v1.CompleteWorkoutResponse
+	(*GetProgressRequest)(nil),      // 12: training.v1.GetProgressRequest
+	(*GetProgressResponse)(nil),     // 13: training.v1.GetProgressResponse
+	(*WorkoutCompletion)(nil),       // 14: training.v1.WorkoutCompletion
+	(*timestamppb.Timestamp)(nil),   // 15: google.protobuf.Timestamp
 }
 var file_training_training_proto_depIdxs = []int32{
-	11, // 0: training.v1.GeneratePlanRequest.plan_data:type_name -> google.protobuf.Struct
-	11, // 1: training.v1.GeneratePlanResponse.plan_data:type_name -> google.protobuf.Struct
-	11, // 2: training.v1.TrainingPlan.plan_data:type_name -> google.protobuf.Struct
-	12, // 3: training.v1.TrainingPlan.generated_at:type_name -> google.protobuf.Timestamp
-	12, // 4: training.v1.TrainingPlan.start_date:type_name -> google.protobuf.Timestamp
-	12, // 5: training.v1.TrainingPlan.end_date:type_name -> google.protobuf.Timestamp
-	2,  // 6: training.v1.ListPlansResponse.plans:type_name -> training.v1.TrainingPlan
-	12, // 7: training.v1.GetProgressRequest.from:type_name -> google.protobuf.Timestamp
-	12, // 8: training.v1.GetProgressRequest.to:type_name -> google.protobuf.Timestamp
-	10, // 9: training.v1.GetProgressResponse.history:type_name -> training.v1.WorkoutCompletion
-	12, // 10: training.v1.WorkoutCompletion.scheduled_date:type_name -> google.protobuf.Timestamp
-	12, // 11: training.v1.WorkoutCompletion.completed_at:type_name -> google.protobuf.Timestamp
-	0,  // 12: training.v1.TrainingService.GeneratePlan:input_type -> training.v1.GeneratePlanRequest
-	3,  // 13: training.v1.TrainingService.GetPlan:input_type -> training.v1.GetPlanRequest
-	4,  // 14: training.v1.TrainingService.ListPlans:input_type -> training.v1.ListPlansRequest
-	6,  // 15: training.v1.TrainingService.CompleteWorkout:input_type -> training.v1.CompleteWorkoutRequest
-	8,  // 16: training.v1.TrainingService.GetProgress:input_type -> training.v1.GetProgressRequest
-	1,  // 17: training.v1.TrainingService.GeneratePlan:output_type -> training.v1.GeneratePlanResponse
-	2,  // 18: training.v1.TrainingService.GetPlan:output_type -> training.v1.TrainingPlan
-	5,  // 19: training.v1.TrainingService.ListPlans:output_type -> training.v1.ListPlansResponse
-	7,  // 20: training.v1.TrainingService.CompleteWorkout:output_type -> training.v1.CompleteWorkoutResponse
-	9,  // 21: training.v1.TrainingService.GetProgress:output_type -> training.v1.GetProgressResponse
-	17, // [17:22] is the sub-list for method output_type
-	12, // [12:17] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	0,  // 0: training.v1.PlanDayData.exercises:type_name -> training.v1.PlanExerciseData
+	1,  // 1: training.v1.PlanWeekData.days:type_name -> training.v1.PlanDayData
+	2,  // 2: training.v1.PlanData.weeks:type_name -> training.v1.PlanWeekData
+	3,  // 3: training.v1.GeneratePlanRequest.plan_data:type_name -> training.v1.PlanData
+	3,  // 4: training.v1.GeneratePlanResponse.plan_data:type_name -> training.v1.PlanData
+	3,  // 5: training.v1.TrainingPlan.plan_data:type_name -> training.v1.PlanData
+	15, // 6: training.v1.TrainingPlan.generated_at:type_name -> google.protobuf.Timestamp
+	15, // 7: training.v1.TrainingPlan.start_date:type_name -> google.protobuf.Timestamp
+	15, // 8: training.v1.TrainingPlan.end_date:type_name -> google.protobuf.Timestamp
+	6,  // 9: training.v1.ListPlansResponse.plans:type_name -> training.v1.TrainingPlan
+	15, // 10: training.v1.GetProgressRequest.from:type_name -> google.protobuf.Timestamp
+	15, // 11: training.v1.GetProgressRequest.to:type_name -> google.protobuf.Timestamp
+	14, // 12: training.v1.GetProgressResponse.history:type_name -> training.v1.WorkoutCompletion
+	15, // 13: training.v1.WorkoutCompletion.scheduled_date:type_name -> google.protobuf.Timestamp
+	15, // 14: training.v1.WorkoutCompletion.completed_at:type_name -> google.protobuf.Timestamp
+	4,  // 15: training.v1.TrainingService.GeneratePlan:input_type -> training.v1.GeneratePlanRequest
+	7,  // 16: training.v1.TrainingService.GetPlan:input_type -> training.v1.GetPlanRequest
+	8,  // 17: training.v1.TrainingService.ListPlans:input_type -> training.v1.ListPlansRequest
+	10, // 18: training.v1.TrainingService.CompleteWorkout:input_type -> training.v1.CompleteWorkoutRequest
+	12, // 19: training.v1.TrainingService.GetProgress:input_type -> training.v1.GetProgressRequest
+	5,  // 20: training.v1.TrainingService.GeneratePlan:output_type -> training.v1.GeneratePlanResponse
+	6,  // 21: training.v1.TrainingService.GetPlan:output_type -> training.v1.TrainingPlan
+	9,  // 22: training.v1.TrainingService.ListPlans:output_type -> training.v1.ListPlansResponse
+	11, // 23: training.v1.TrainingService.CompleteWorkout:output_type -> training.v1.CompleteWorkoutResponse
+	13, // 24: training.v1.TrainingService.GetProgress:output_type -> training.v1.GetProgressResponse
+	20, // [20:25] is the sub-list for method output_type
+	15, // [15:20] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_training_training_proto_init() }
@@ -867,7 +1276,7 @@ func file_training_training_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_training_training_proto_rawDesc), len(file_training_training_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
-	"google.golang.org/protobuf/types/known/structpb"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	trainingpb "github.com/MAMUER/project/api/gen/training"
 	userpb "github.com/MAMUER/project/api/gen/user"
@@ -257,11 +257,11 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, response)
 }
 
-func unmarshalPlanData(planDataProto *structpb.Struct) (map[string]interface{}, error) {
+func unmarshalPlanData(planDataProto *trainingpb.PlanData) (map[string]interface{}, error) {
 	if planDataProto == nil {
 		return map[string]interface{}{}, nil
 	}
-	planDataJSON, err := json.Marshal(planDataProto)
+	planDataJSON, err := protojson.MarshalOptions{UseProtoNames: true}.Marshal(planDataProto)
 	if err != nil {
 		return nil, err
 	}
@@ -403,9 +403,11 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	planDataMap := resp.GetPlanData().AsMap()
-	if planDataMap == nil {
-		planDataMap = map[string]interface{}{}
+	planDataMap, err := unmarshalPlanData(resp.GetPlanData())
+	if err != nil {
+		g.log.Error("Failed to unmarshal plan data", zap.Error(err))
+		http.Error(w, encodeResponseError, http.StatusInternalServerError)
+		return
 	}
 	planDataMap["plan_id"] = resp.GetId()
 	planDataMap["user_id"] = resp.GetUserId()

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -13,7 +14,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	trainingpb "github.com/MAMUER/project/api/gen/training"
@@ -112,12 +112,10 @@ func TestTraining_ListPlansHandler_Success(t *testing.T) {
 	trainingClient.listResp = &trainingpb.ListPlansResponse{
 		Plans: []*trainingpb.TrainingPlan{
 			{
-				Id:     "plan-1",
-				UserId: "user-123",
-				Status: "active",
-				PlanData: &structpb.Struct{
-					Fields: map[string]*structpb.Value{},
-				},
+				Id:       "plan-1",
+				UserId:   "user-123",
+				Status:   "active",
+				PlanData: &trainingpb.PlanData{Name: "plan"},
 			},
 		},
 		Total: 1,
@@ -199,12 +197,10 @@ func TestTraining_GetPlanHandler_Success(t *testing.T) {
 	withTrainingClient(g)
 	trainingClient := g.trainingClient.(*mockTrainingClient)
 	trainingClient.plans["plan-1"] = &trainingpb.TrainingPlan{
-		Id:     "plan-1",
-		UserId: "user-123",
-		Status: "active",
-		PlanData: &structpb.Struct{
-			Fields: map[string]*structpb.Value{},
-		},
+		Id:       "plan-1",
+		UserId:   "user-123",
+		Status:   "active",
+		PlanData: &trainingpb.PlanData{Name: "plan"},
 	}
 
 	w := httptest.NewRecorder()
@@ -266,11 +262,7 @@ func TestTraining_UnmarshalPlanData_Nil(t *testing.T) {
 }
 
 func TestTraining_UnmarshalPlanData_ValidStruct(t *testing.T) {
-	planData := &structpb.Struct{
-		Fields: map[string]*structpb.Value{
-			"duration_weeks": {Kind: &structpb.Value_NumberValue{NumberValue: 4}},
-		},
-	}
+	planData := &trainingpb.PlanData{DurationWeeks: 4}
 
 	result, err := unmarshalPlanData(planData)
 
@@ -433,24 +425,45 @@ func TestTraining_ParseGeneratePlanRequest_ReadError(t *testing.T) {
 	_ = g
 }
 
-func TestTraining_WriteGeneratePlanResponse_MarshalError(t *testing.T) {
+func TestTraining_WriteGeneratePlanResponse_TypedPlanData(t *testing.T) {
 	g := newTestGateway()
 
 	w := httptest.NewRecorder()
 	resp := &trainingpb.GeneratePlanResponse{
 		PlanId: "plan-1",
-		PlanData: &structpb.Struct{
-			Fields: map[string]*structpb.Value{"k": nil},
+		PlanData: &trainingpb.PlanData{
+			Name:          "План",
+			Class:         "endurance_basic",
+			DurationWeeks: 4,
+			Weeks: []*trainingpb.PlanWeekData{{
+				Week: 1,
+				Days: []*trainingpb.PlanDayData{{
+					DayOfWeek:    1,
+					TrainingType: "run",
+					Exercises: []*trainingpb.PlanExerciseData{
+						{Name: "Приседания", Sets: 4, Reps: 12, RestSeconds: 60},
+					},
+				}},
+			}},
+			GanVector: []float64{0.1, 0.2},
 		},
 	}
 	req := generatePlanPayload{DurationWeeks: 4, Class: "endurance_basic"}
 
 	writeGeneratePlanResponse(g, w, resp, req)
 
-	assert.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	var body map[string]interface{}
+	assert.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+
+	planData, ok := body["plan_data"].(map[string]interface{})
+	assert.True(t, ok)
+	assert.Equal(t, "endurance_basic", planData["class"])
+	assert.Len(t, planData["weeks"], 1)
 }
 
-func TestTraining_ListPlansHandler_UnmarshalPlanDataError(t *testing.T) {
+func TestTraining_ListPlansHandler_TypedPlanData(t *testing.T) {
 	g := newTestGateway()
 	withTrainingClient(g)
 	trainingClient := g.trainingClient.(*mockTrainingClient)
@@ -460,7 +473,7 @@ func TestTraining_ListPlansHandler_UnmarshalPlanDataError(t *testing.T) {
 				Id:       "plan-1",
 				UserId:   "user-123",
 				Status:   "active",
-				PlanData: &structpb.Struct{Fields: map[string]*structpb.Value{"k": nil}},
+				PlanData: &trainingpb.PlanData{Name: "plan", DurationWeeks: 4},
 			},
 		},
 		Total: 1,
@@ -471,7 +484,7 @@ func TestTraining_ListPlansHandler_UnmarshalPlanDataError(t *testing.T) {
 
 	g.listPlansHandler(w, req)
 
-	assert.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.Equal(t, http.StatusOK, w.Code)
 }
 
 func TestTraining_ListPlansHandler_PlanDataFields(t *testing.T) {
@@ -486,10 +499,10 @@ func TestTraining_ListPlansHandler_PlanDataFields(t *testing.T) {
 				Status:    "active",
 				StartDate: timestamppb.Now(),
 				EndDate:   timestamppb.Now(),
-				PlanData: &structpb.Struct{Fields: map[string]*structpb.Value{
-					"duration_weeks": {Kind: &structpb.Value_NumberValue{NumberValue: 4}},
-					"training_goal":  {Kind: &structpb.Value_StringValue{StringValue: "goal"}},
-				}},
+				PlanData: &trainingpb.PlanData{
+					DurationWeeks: 4,
+					TrainingGoal:  "goal",
+				},
 			},
 		},
 		Total: 1,
@@ -504,13 +517,14 @@ func TestTraining_ListPlansHandler_PlanDataFields(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "plans")
 }
 
-func TestTraining_UnmarshalPlanData_MarshalError(t *testing.T) {
-	planData := &structpb.Struct{Fields: map[string]*structpb.Value{"k": nil}}
+func TestTraining_UnmarshalPlanData_Typed(t *testing.T) {
+	planData := &trainingpb.PlanData{Name: "plan", TrainingGoal: "goal"}
 
 	result, err := unmarshalPlanData(planData)
 
-	assert.Error(t, err)
-	assert.Nil(t, result)
+	assert.NoError(t, err)
+	assert.Equal(t, "plan", result["name"])
+	assert.Equal(t, "goal", result["training_goal"])
 }
 
 func TestTraining_CompleteWorkoutHandler_InvalidJSON(t *testing.T) {
@@ -563,7 +577,7 @@ func TestTraining_GetPlanHandler_WithDates(t *testing.T) {
 		Id:        "plan-1",
 		UserId:    "user-123",
 		Status:    "active",
-		PlanData:  &structpb.Struct{Fields: map[string]*structpb.Value{}},
+		PlanData:  &trainingpb.PlanData{Name: "plan"},
 		StartDate: timestamppb.Now(),
 		EndDate:   timestamppb.Now(),
 	}
