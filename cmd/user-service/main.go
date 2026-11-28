@@ -28,7 +28,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "github.com/MAMUER/project/api/gen/user"
-	"github.com/MAMUER/project/cmd/user-service/ports"
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/audit"
 	"github.com/MAMUER/project/internal/auth/jwt"
@@ -108,7 +107,7 @@ type userServer struct {
 
 	auditLogger *audit.ConsoleAuditLogger
 
-	tokenProvider ports.TokenProvider
+	tokenProvider port.TokenProvider
 
 	emailSender emailpkg.EmailSender
 
@@ -3435,7 +3434,7 @@ type userServerConfig struct {
 
 	auditLogger *audit.ConsoleAuditLogger
 
-	tokenProvider ports.TokenProvider
+	tokenProvider port.TokenProvider
 
 	baseURL string
 

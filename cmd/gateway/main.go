@@ -29,11 +29,11 @@ import (
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	trainingpb "github.com/MAMUER/project/api/gen/training"
 	userpb "github.com/MAMUER/project/api/gen/user"
-	"github.com/MAMUER/project/cmd/gateway/ports"
 	"github.com/MAMUER/project/internal/auth/jwt"
 	"github.com/MAMUER/project/internal/cache"
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/db"
+	"github.com/MAMUER/project/internal/domain/port"
 	emailpkg "github.com/MAMUER/project/internal/email"
 	grpctls "github.com/MAMUER/project/internal/grpc"
 	"github.com/MAMUER/project/internal/logger"
@@ -61,7 +61,7 @@ type gateway struct {
 
 	log *logger.Logger
 
-	tokenProvider ports.TokenProvider
+	tokenProvider port.TokenProvider
 
 	sessionStore *cache.SessionStore
 
@@ -156,7 +156,7 @@ func main() {
 
 }
 
-func initJWTProvider() (ports.TokenProvider, error) {
+func initJWTProvider() (port.TokenProvider, error) {
 	jwtPrivateKeyPEM := config.GetEnv("JWT_PRIVATE_KEY_PEM")
 	if jwtPrivateKeyPEM == "" {
 		return nil, errors.New("JWT_PRIVATE_KEY_PEM environment variable is required")
@@ -805,7 +805,7 @@ type gatewayBuildOptions struct {
 
 	mlAsync bool
 
-	tokenProvider ports.TokenProvider
+	tokenProvider port.TokenProvider
 
 	captchaProvider CaptchaProvider
 
