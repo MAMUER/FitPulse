@@ -1,4 +1,4 @@
-package main
+package postgres
 
 import (
 	"database/sql"
@@ -31,7 +31,7 @@ func TestNewGatewayDeviceClient(t *testing.T) {
 		}
 	}()
 
-	client := newGatewayDeviceClient(db)
+	client := NewDeviceClient(db)
 
 	require.NotNil(t, client)
 	assert.Same(t, db, client.db)
@@ -44,7 +44,7 @@ func TestGatewayDeviceClientCreateOrUpdateDevice(t *testing.T) {
 			WithArgs(sqlmock.AnyArg(), "user-1", "scale", "My Scale", sqlmock.AnyArg()).
 			WillReturnResult(sqlmock.NewResult(0, 1))
 
-		id, err := newGatewayDeviceClient(db).CreateOrUpdateDevice(t.Context(), "user-1", "scale", "My Scale", `{"access_token":"tok"}`)
+		id, err := NewDeviceClient(db).CreateOrUpdateDevice(t.Context(), "user-1", "scale", "My Scale", `{"access_token":"tok"}`)
 
 		require.NoError(t, err)
 		assert.NotEmpty(t, id)
@@ -56,7 +56,7 @@ func TestGatewayDeviceClientCreateOrUpdateDevice(t *testing.T) {
 		db, mock := newDeviceTestDB(t)
 		mock.ExpectExec("INSERT INTO devices").WillReturnError(assert.AnError)
 
-		id, err := newGatewayDeviceClient(db).CreateOrUpdateDevice(t.Context(), "user-1", "scale", "My Scale", "{}")
+		id, err := NewDeviceClient(db).CreateOrUpdateDevice(t.Context(), "user-1", "scale", "My Scale", "{}")
 
 		require.Error(t, err)
 		assert.Empty(t, id)
@@ -73,7 +73,7 @@ func TestGatewayDeviceClientGetByType(t *testing.T) {
 			WithArgs("user-1", "scale").
 			WillReturnRows(rows)
 
-		device, err := newGatewayDeviceClient(db).GetByType(t.Context(), "user-1", "scale")
+		device, err := NewDeviceClient(db).GetByType(t.Context(), "user-1", "scale")
 
 		require.NoError(t, err)
 		require.NotNil(t, device)
@@ -91,7 +91,7 @@ func TestGatewayDeviceClientGetByType(t *testing.T) {
 		empty := sqlmock.NewRows([]string{"id", "user_id", "device_type", "device_name", "token", "is_connected", "last_sync"})
 		mock.ExpectQuery("SELECT id, user_id, device_type").WillReturnRows(empty)
 
-		device, err := newGatewayDeviceClient(db).GetByType(t.Context(), "user-1", "scale")
+		device, err := NewDeviceClient(db).GetByType(t.Context(), "user-1", "scale")
 
 		require.Error(t, err)
 		assert.Nil(t, device)
@@ -102,7 +102,7 @@ func TestGatewayDeviceClientGetByType(t *testing.T) {
 		db, mock := newDeviceTestDB(t)
 		mock.ExpectQuery("SELECT id, user_id, device_type").WillReturnError(assert.AnError)
 
-		device, err := newGatewayDeviceClient(db).GetByType(t.Context(), "user-1", "scale")
+		device, err := NewDeviceClient(db).GetByType(t.Context(), "user-1", "scale")
 
 		require.Error(t, err)
 		assert.Nil(t, device)
@@ -117,7 +117,7 @@ func TestGatewayDeviceClientUpdateLastSync(t *testing.T) {
 			WithArgs("dev-1").
 			WillReturnResult(sqlmock.NewResult(0, 1))
 
-		err := newGatewayDeviceClient(db).UpdateLastSync(t.Context(), "dev-1")
+		err := NewDeviceClient(db).UpdateLastSync(t.Context(), "dev-1")
 
 		require.NoError(t, err)
 		assert.NoError(t, mock.ExpectationsWereMet())
@@ -127,7 +127,7 @@ func TestGatewayDeviceClientUpdateLastSync(t *testing.T) {
 		db, mock := newDeviceTestDB(t)
 		mock.ExpectExec("UPDATE devices SET last_sync").WillReturnError(assert.AnError)
 
-		err := newGatewayDeviceClient(db).UpdateLastSync(t.Context(), "dev-1")
+		err := NewDeviceClient(db).UpdateLastSync(t.Context(), "dev-1")
 
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to update device last_sync")

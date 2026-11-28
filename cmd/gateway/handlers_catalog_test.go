@@ -16,6 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
+
 	"github.com/MAMUER/project/internal/middleware"
 )
 
@@ -55,7 +57,7 @@ func TestDishes_GetDishesHandler_NilDB(t *testing.T) {
 func TestDishes_GetDishesHandler_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT id, name, meal_slot").
 		WillReturnRows(
@@ -74,7 +76,7 @@ func TestDishes_GetDishesHandler_Success(t *testing.T) {
 func TestDishes_GetDishesHandler_QueryError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT id, name, meal_slot").WillReturnError(errors.New("boom"))
 
@@ -105,7 +107,7 @@ func TestDishes_AddDishHandler_NilDB(t *testing.T) {
 func TestDishes_AddDishHandler_InvalidJSON(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.addDishHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/dishes", "{"))
@@ -116,7 +118,7 @@ func TestDishes_AddDishHandler_InvalidJSON(t *testing.T) {
 func TestDishes_AddDishHandler_EmptyName(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.addDishHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/dishes", `{"name":"   "}`))
@@ -127,7 +129,7 @@ func TestDishes_AddDishHandler_EmptyName(t *testing.T) {
 func TestDishes_AddDishHandler_ImageTooLarge(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	big := strings.Repeat("a", 400_001)
 	body := `{"name":"Блюдо","image_url":"` + big + `"}`
@@ -141,7 +143,7 @@ func TestDishes_AddDishHandler_ImageTooLarge(t *testing.T) {
 func TestDishes_AddDishHandler_CountError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT COUNT").WillReturnError(errors.New("boom"))
 
@@ -154,7 +156,7 @@ func TestDishes_AddDishHandler_CountError(t *testing.T) {
 func TestDishes_AddDishHandler_LimitReached(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT COUNT").
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(maxDishesPerUser))
@@ -168,7 +170,7 @@ func TestDishes_AddDishHandler_LimitReached(t *testing.T) {
 func TestDishes_AddDishHandler_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT COUNT").
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
@@ -187,7 +189,7 @@ func TestDishes_AddDishHandler_Success(t *testing.T) {
 func TestDishes_AddDishHandler_InsertError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT COUNT").
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
@@ -223,7 +225,7 @@ func TestFriends_GetFriendsHandler_NilDB(t *testing.T) {
 func TestFriends_GetFriendsHandler_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT id, friend_name, friend_user_id").
 		WillReturnRows(
@@ -246,7 +248,7 @@ func TestFriends_GetFriendsHandler_Success(t *testing.T) {
 func TestFriends_GetFriendsHandler_QueryError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT id, friend_name, friend_user_id").WillReturnError(errors.New("boom"))
 
@@ -277,7 +279,7 @@ func TestFriends_AddFriendHandler_NilDB(t *testing.T) {
 func TestFriends_AddFriendHandler_InvalidJSON(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.addFriendHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/friends", "{"))
@@ -288,7 +290,7 @@ func TestFriends_AddFriendHandler_InvalidJSON(t *testing.T) {
 func TestFriends_AddFriendHandler_EmptyName(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.addFriendHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/friends", `{"friend_name":"  "}`))
@@ -299,7 +301,7 @@ func TestFriends_AddFriendHandler_EmptyName(t *testing.T) {
 func TestFriends_AddFriendHandler_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("INSERT INTO friends").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(int64(9)))
@@ -316,7 +318,7 @@ func TestFriends_AddFriendHandler_Success(t *testing.T) {
 func TestFriends_AddFriendHandler_InsertError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("INSERT INTO friends").WillReturnError(errors.New("boom"))
 
@@ -347,7 +349,7 @@ func TestFriends_RemoveFriendHandler_NilDB(t *testing.T) {
 func TestFriends_RemoveFriendHandler_InvalidID(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.removeFriendHandler(w, catalogReq(catalogCtx(), "DELETE", "/api/v1/friends/abc", ""))
@@ -358,7 +360,7 @@ func TestFriends_RemoveFriendHandler_InvalidID(t *testing.T) {
 func TestFriends_RemoveFriendHandler_NonPositiveID(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.removeFriendHandler(w, catalogReq(catalogCtx(), "DELETE", "/api/v1/friends/0", ""))
@@ -369,7 +371,7 @@ func TestFriends_RemoveFriendHandler_NonPositiveID(t *testing.T) {
 func TestFriends_RemoveFriendHandler_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("DELETE FROM friends").WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -383,7 +385,7 @@ func TestFriends_RemoveFriendHandler_Success(t *testing.T) {
 func TestFriends_RemoveFriendHandler_ExecError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("DELETE FROM friends").WillReturnError(errors.New("boom"))
 
@@ -432,7 +434,7 @@ func TestReport_Handler_Success(t *testing.T) {
 	t.Setenv("TELEGRAM_CHAT_ID", "")
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("INSERT INTO reports").WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -449,7 +451,7 @@ func TestReport_InsertError(t *testing.T) {
 	t.Setenv("TELEGRAM_CHAT_ID", "")
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	// Insert error is logged but not fatal: the handler still returns ok.
 	mock.ExpectExec("INSERT INTO reports").WillReturnError(errors.New("boom"))

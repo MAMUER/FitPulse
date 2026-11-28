@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/MAMUER/project/internal/auth/password"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 )
 
 func TestChangePassword_Unauthorized(t *testing.T) {
@@ -53,7 +54,7 @@ func TestChangePassword_Validation(t *testing.T) {
 func TestChangePassword_WrongCurrentPassword(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	hash, err := password.HashArgon2id("oldpass123")
 	require.NoError(t, err)
@@ -73,7 +74,7 @@ func TestChangePassword_WrongCurrentPassword(t *testing.T) {
 func TestChangePassword_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	hash, err := password.HashArgon2id("oldpass123")
 	require.NoError(t, err)
@@ -100,7 +101,7 @@ func TestChangePassword_Success(t *testing.T) {
 func TestChangePassword_UserNotFound(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT password_hash FROM users").
 		WithArgs("u1").

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -39,7 +40,7 @@ func TestDeleteAccount_NilDB(t *testing.T) {
 func TestDeleteAccount_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	explicit := []string{
 		"DELETE FROM friends",
@@ -68,7 +69,7 @@ func TestDeleteAccount_Success(t *testing.T) {
 func TestDeleteAccount_IgnoresExplicitDeleteErrors(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	for _, query := range []string{
 		"DELETE FROM friends",
@@ -94,7 +95,7 @@ func TestDeleteAccount_IgnoresExplicitDeleteErrors(t *testing.T) {
 func TestDeleteAccount_UserDeleteError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	for _, query := range []string{
 		"DELETE FROM friends",

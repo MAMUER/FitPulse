@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -13,7 +14,7 @@ import (
 
 // friendsTableAvailable сообщает, сконфигурирована ли БД для друзей.
 func (g *gateway) friendsTableAvailable() bool {
-	return g.db != nil
+	return g.repo != nil
 }
 
 // msgInvalidRequest — user-facing message for malformed friend payloads.
@@ -21,43 +22,33 @@ const msgInvalidRequest = "неверный запрос"
 
 // listFriendsFromDB возвращает друзей пользователя из таблицы friends.
 func (g *gateway) listFriendsFromDB(
+	ctx context.Context,
 	userID string,
 ) ([]map[string]interface{}, error) {
-	rows, err := g.db.Query(
-		`SELECT id, friend_name, friend_user_id, status
-		 FROM friends WHERE user_id = $1 ORDER BY added_at DESC`,
-		userID,
-	)
+	if g.repo == nil {
+		return []map[string]interface{}{}, nil
+	}
+	rows, err := g.repo.ListFriends(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-
-	friends := []map[string]interface{}{}
-	for rows.Next() {
-		var (
-			id           int64
-			name         string
-			friendUserID sql.NullString
-			status       string
-		)
-		if rows.Scan(&id, &name, &friendUserID, &status) != nil {
-			continue
-		}
+	friends := make([]map[string]interface{}, 0, len(rows))
+	for _, f := range rows {
+		status, _ := f["status"].(string)
 		online := status == "online" || status == "gym" || status == "pool"
-		friend := map[string]interface{}{
-			"id":     id,
-			"name":   name,
+		item := map[string]interface{}{
+			"id":     f["id"],
+			"name":   f["friend_name"],
 			"status": status,
 			"online": online,
 			"added":  true,
 		}
-		if friendUserID.Valid {
-			friend["friend_user_id"] = friendUserID.String
+		if v, ok := f["friend_user_id"]; ok {
+			item["friend_user_id"] = v
 		}
-		friends = append(friends, friend)
+		friends = append(friends, item)
 	}
-	return friends, rows.Err()
+	return friends, nil
 }
 
 // @Summary      List friends
@@ -79,7 +70,7 @@ func (g *gateway) getFriendsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	friends, err := g.listFriendsFromDB(userID)
+	friends, err := g.listFriendsFromDB(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to list friends", zap.Error(err))
 		http.Error(w, "failed to list friends", http.StatusInternalServerError)
@@ -131,12 +122,7 @@ func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 		friendUserID = sql.NullString{String: v, Valid: true}
 	}
 
-	var id int64
-	err := g.db.QueryRow(
-		`INSERT INTO friends (user_id, friend_name, friend_user_id, status)
-		 VALUES ($1, $2, $3, $4) RETURNING id`,
-		userID, name, friendUserID, status,
-	).Scan(&id)
+	id, err := g.repo.CreateFriend(r.Context(), userID, name, friendUserID, status)
 	if err != nil {
 		g.log.Error("Failed to add friend", zap.Error(err))
 		http.Error(w, "failed to add friend", http.StatusInternalServerError)
@@ -170,9 +156,7 @@ func (g *gateway) removeFriendHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := g.db.Exec(
-		`DELETE FROM friends WHERE id = $1 AND user_id = $2`, id, userID,
-	); err != nil {
+	if err := g.repo.DeleteFriend(r.Context(), id, userID); err != nil {
 		g.log.Error("Failed to remove friend", zap.Error(err))
 		http.Error(w, "failed to remove friend", http.StatusInternalServerError)
 		return

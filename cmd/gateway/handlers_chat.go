@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -71,41 +70,23 @@ func (g *gateway) chatHandler(w http.ResponseWriter, r *http.Request) {
 // суточную калорийность.
 func (g *gateway) loadDietProfile(ctx context.Context, userID string) chat.DietProfile {
 	profile := chat.DietProfile{Goal: "balance"}
-	if g.db == nil || userID == "" {
+	if g.repo == nil || userID == "" {
 		return profile
 	}
 
-	var age sql.NullInt32
-	var gender, nutrition, activity sql.NullString
-	var height sql.NullInt32
-	var weight sql.NullFloat64
-	var surveyRaw []byte
-
-	err := g.db.QueryRowContext(ctx, `
-		SELECT age, gender, height_cm, weight_kg, nutrition, survey_data
-		FROM user_profiles WHERE user_id = $1
-	`, userID).Scan(&age, &gender, &height, &weight, &nutrition, &surveyRaw)
+	row, err := g.repo.LoadDietProfile(ctx, userID)
 	if err != nil {
 		g.log.Debug("Не удалось загрузить профиль питания",
 			zap.String("user_id", sanitize.LogString(userID)), zap.Error(err))
 		return profile
 	}
 
-	if age.Valid {
-		profile.Age = int(age.Int32)
-	}
-	if gender.Valid {
-		profile.Gender = gender.String
-	}
-	if height.Valid {
-		profile.HeightCm = float64(height.Int32)
-	}
-	if weight.Valid {
-		profile.WeightKg = weight.Float64
-	}
-	if nutrition.Valid {
-		profile.Diet = nutrition.String
-	}
+	profile.Age = row.Age
+	profile.Gender = row.Gender
+	profile.HeightCm = float64(row.HeightCm)
+	profile.WeightKg = row.WeightKg
+	profile.Diet = row.Nutrition
+	surveyRaw := row.SurveyRaw
 
 	if len(surveyRaw) > 0 {
 		var survey map[string]interface{}
@@ -113,12 +94,10 @@ func (g *gateway) loadDietProfile(ctx context.Context, userID string) chat.DietP
 			profile.Allergies = stringSlice(survey["allergies"])
 			profile.Restrictions = stringSlice(survey["restrictions"])
 			profile.Diet = firstNonEmpty(profile.Diet, stringValue(survey["diet"]))
-			profile.Activity = firstNonEmpty(stringValue(survey["activity"]), activity.String)
+			profile.Activity = stringValue(survey["activity"])
 			profile.Goal = firstNonEmpty(goalKey(survey["goals"]), profile.Goal)
 			profile.StressLevel = stressFromSurvey(survey)
 		}
-	} else if activity.Valid {
-		profile.Activity = activity.String
 	}
 
 	if isFemaleProfile(profile.Gender) {
@@ -182,14 +161,11 @@ func goalKey(v interface{}) string {
 
 // latestMenstrualPhase вычисляет фазу цикла по последней записи.
 func (g *gateway) latestMenstrualPhase(ctx context.Context, userID string) string {
-	var start string
-	err := g.db.QueryRowContext(ctx, `
-		SELECT cycle_start_date FROM user_menstrual_cycles
-		WHERE user_id = $1
-		ORDER BY cycle_start_date DESC
-		LIMIT 1
-	`, userID).Scan(&start)
-	if err != nil || len(start) < 10 {
+	if g.repo == nil {
+		return ""
+	}
+	start := g.repo.LatestMenstrualPhase(ctx, userID)
+	if len(start) < 10 {
 		return ""
 	}
 	parsed, err := time.Parse("2006-01-02", start[:10])

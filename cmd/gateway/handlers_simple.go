@@ -195,44 +195,22 @@ func (g *gateway) listMealsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
-	if g.db != nil {
-		rows, err := g.db.Query(
-			`SELECT id, name, calories, meal_time, created_at
-			 FROM nutrition_meals
-			 WHERE user_id = $1
-			 ORDER BY created_at DESC, id DESC`,
-			userID,
-		)
+	if g.repo != nil {
+		rows, err := g.repo.ListMeals(r.Context(), userID)
 		if err != nil {
 			g.log.Error("Failed to list meals", zap.Error(err))
 			http.Error(w, "failed to list meals", http.StatusInternalServerError)
 			return
 		}
-		defer func() { _ = rows.Close() }()
-		meals := []meal{}
-		for rows.Next() {
-			var (
-				id        int64
-				name      string
-				calories  int
-				mealTime  string
-				createdAt time.Time
-			)
-			if rows.Scan(&id, &name, &calories, &mealTime, &createdAt) != nil {
-				continue
-			}
+		meals := make([]meal, 0, len(rows))
+		for _, m := range rows {
 			meals = append(meals, meal{
-				ID:        strconv.FormatInt(id, 10),
-				Name:      name,
-				Calories:  calories,
-				Time:      mealTime,
-				CreatedAt: createdAt,
+				ID:        strconv.FormatInt(m.ID, 10),
+				Name:      m.Name,
+				Calories:  m.Calories,
+				Time:      m.Time,
+				CreatedAt: m.CreatedAt,
 			})
-		}
-		if err := rows.Err(); err != nil {
-			g.log.Error("Failed to read meals", zap.Error(err))
-			http.Error(w, "failed to read meals", http.StatusInternalServerError)
-			return
 		}
 		g.writeJSON(w, http.StatusOK, map[string]interface{}{
 			"status": "success",
@@ -257,20 +235,8 @@ func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
-	if g.db != nil {
-		var (
-			id        int64
-			name      string
-			calories  int
-			mealTime  string
-			createdAt time.Time
-		)
-		err := g.db.QueryRow(
-			`INSERT INTO nutrition_meals (user_id, name, calories, meal_time)
-			 VALUES ($1, $2, $3, $4)
-			 RETURNING id, name, calories, meal_time, created_at`,
-			userID, req.Name, req.Calories, req.Time,
-		).Scan(&id, &name, &calories, &mealTime, &createdAt)
+	if g.repo != nil {
+		m, err := g.repo.CreateMeal(r.Context(), userID, req.Name, req.Calories, req.Time)
 		if err != nil {
 			g.log.Error("Failed to create meal", zap.Error(err))
 			http.Error(w, "failed to create meal", http.StatusInternalServerError)
@@ -279,11 +245,11 @@ func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
 		g.writeJSON(w, http.StatusCreated, map[string]interface{}{
 			"status": "success",
 			"meal": meal{
-				ID:        strconv.FormatInt(id, 10),
-				Name:      name,
-				Calories:  calories,
-				Time:      mealTime,
-				CreatedAt: createdAt,
+				ID:        strconv.FormatInt(m.ID, 10),
+				Name:      m.Name,
+				Calories:  m.Calories,
+				Time:      m.Time,
+				CreatedAt: m.CreatedAt,
 			},
 		})
 		return
@@ -312,18 +278,13 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
-	if g.db != nil {
-		res, err := g.db.Exec(
-			`UPDATE nutrition_meals SET name = $1, calories = $2, meal_time = $3
-			 WHERE id = $4 AND user_id = $5`,
-			req.Name, req.Calories, req.Time, id, userID,
-		)
+	if g.repo != nil {
+		affected, err := g.repo.UpdateMeal(r.Context(), id, userID, req.Name, req.Calories, req.Time)
 		if err != nil {
 			g.log.Error("Failed to update meal", zap.Error(err))
 			http.Error(w, "failed to update meal", http.StatusInternalServerError)
 			return
 		}
-		affected, _ := res.RowsAffected()
 		if affected == 0 {
 			http.Error(w, msgMealNotFound, http.StatusNotFound)
 			return
@@ -352,22 +313,18 @@ func (g *gateway) deleteMealHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
-	if g.db != nil {
+	if g.repo != nil {
 		id, err := strconv.ParseInt(mealID, 10, 64)
 		if err != nil {
 			http.Error(w, "неверный meal_id", http.StatusBadRequest)
 			return
 		}
-		res, err := g.db.Exec(
-			`DELETE FROM nutrition_meals WHERE id = $1 AND user_id = $2`,
-			id, userID,
-		)
+		affected, err := g.repo.DeleteMeal(r.Context(), id, userID)
 		if err != nil {
 			g.log.Error("Failed to delete meal", zap.Error(err))
 			http.Error(w, "failed to delete meal", http.StatusInternalServerError)
 			return
 		}
-		affected, _ := res.RowsAffected()
 		if affected == 0 {
 			http.Error(w, msgMealNotFound, http.StatusNotFound)
 			return

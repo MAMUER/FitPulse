@@ -2300,10 +2300,8 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	emailHash := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(req.Email))))
 	emailHashHex := hex.EncodeToString(emailHash[:])
-	if g.db != nil {
-		if _, err := g.db.ExecContext(r.Context(),
-			`UPDATE users SET password_hash = $1 WHERE email_hash = $2`,
-			hash, emailHashHex); err != nil {
+	if g.repo != nil {
+		if err := g.repo.UpdatePasswordByEmail(r.Context(), emailHashHex, hash); err != nil {
 			g.log.Error("Failed to update password", zap.Error(err))
 			http.Error(w, "Не удалось изменить пароль", http.StatusInternalServerError)
 			return

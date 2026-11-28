@@ -12,6 +12,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 )
 
 // simpleReqWithParam builds a request with a single chi URL param (e.g. meal_id).
@@ -22,13 +24,13 @@ func simpleReqWithParam(ctx context.Context, method, target, body, value string)
 	return r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, rctx))
 }
 
-// These tests cover the DB-backed branches (g.db != nil) of handlers_simple.go,
+// These tests cover the DB-backed branches (g.repo != nil) of handlers_simple.go,
 // which the in-memory tests in handlers_simple_test.go do not exercise.
 
 func TestSimpleDB_ListMeals_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT id, name, calories, meal_time").
 		WillReturnRows(
@@ -47,7 +49,7 @@ func TestSimpleDB_ListMeals_Success(t *testing.T) {
 func TestSimpleDB_ListMeals_QueryError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT id, name, calories, meal_time").WillReturnError(errors.New("boom"))
 
@@ -60,7 +62,7 @@ func TestSimpleDB_ListMeals_QueryError(t *testing.T) {
 func TestSimpleDB_CreateMeal_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("INSERT INTO nutrition_meals").
 		WillReturnRows(
@@ -80,7 +82,7 @@ func TestSimpleDB_CreateMeal_Success(t *testing.T) {
 func TestSimpleDB_CreateMeal_Error(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("INSERT INTO nutrition_meals").WillReturnError(errors.New("boom"))
 
@@ -93,7 +95,7 @@ func TestSimpleDB_CreateMeal_Error(t *testing.T) {
 func TestSimpleDB_UpdateMeal_NotFound(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("UPDATE nutrition_meals").WillReturnResult(sqlmock.NewResult(0, 0))
 
@@ -107,7 +109,7 @@ func TestSimpleDB_UpdateMeal_NotFound(t *testing.T) {
 func TestSimpleDB_UpdateMeal_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("UPDATE nutrition_meals").WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -121,7 +123,7 @@ func TestSimpleDB_UpdateMeal_Success(t *testing.T) {
 func TestSimpleDB_UpdateMeal_Error(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("UPDATE nutrition_meals").WillReturnError(errors.New("boom"))
 
@@ -134,7 +136,7 @@ func TestSimpleDB_UpdateMeal_Error(t *testing.T) {
 func TestSimpleDB_DeleteMeal_InvalidID(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.deleteMealHandler(w, simpleReqWithParam(catalogCtx(), "DELETE", "/api/v1/nutrition/meals/x", "", "x"))
@@ -145,7 +147,7 @@ func TestSimpleDB_DeleteMeal_InvalidID(t *testing.T) {
 func TestSimpleDB_DeleteMeal_NotFound(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("DELETE FROM nutrition_meals").WillReturnResult(sqlmock.NewResult(0, 0))
 
@@ -159,7 +161,7 @@ func TestSimpleDB_DeleteMeal_NotFound(t *testing.T) {
 func TestSimpleDB_DeleteMeal_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("DELETE FROM nutrition_meals").WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -173,7 +175,7 @@ func TestSimpleDB_DeleteMeal_Success(t *testing.T) {
 func TestSimpleDB_DeleteMeal_Error(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("DELETE FROM nutrition_meals").WillReturnError(errors.New("boom"))
 

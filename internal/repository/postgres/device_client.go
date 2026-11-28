@@ -1,4 +1,4 @@
-package main
+package postgres
 
 import (
 	"context"
@@ -7,21 +7,35 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/MAMUER/project/cmd/gateway/ports"
 	"github.com/MAMUER/project/internal/apperrors"
 )
 
+// ErrDeviceNotFound возвращается, если устройство не найдено.
 var ErrDeviceNotFound = apperrors.NotFound("device not found")
 
-type gatewayDeviceClient struct {
+// Device — устройство пользователя.
+type Device struct {
+	ID          string
+	UserID      string
+	DeviceType  string
+	DeviceName  string
+	Token       string
+	IsConnected bool
+	LastSync    interface{}
+}
+
+// DeviceClient — адаптер работы с таблицей devices.
+type DeviceClient struct {
 	db *sql.DB
 }
 
-func newGatewayDeviceClient(db *sql.DB) *gatewayDeviceClient {
-	return &gatewayDeviceClient{db: db}
+// NewDeviceClient создаёт адаптер.
+func NewDeviceClient(db *sql.DB) *DeviceClient {
+	return &DeviceClient{db: db}
 }
 
-func (c *gatewayDeviceClient) CreateOrUpdateDevice(ctx context.Context, userID, deviceType, deviceName, token string) (string, error) {
+// CreateOrUpdateDevice добавляет устройство.
+func (c *DeviceClient) CreateOrUpdateDevice(ctx context.Context, userID, deviceType, deviceName, token string) (string, error) {
 	id := fmt.Sprintf("dev_%d_%d", time.Now().UnixNano(), len(userID))
 	_, err := c.db.ExecContext(ctx,
 		`INSERT INTO devices (id, user_id, device_type, device_name, token, is_connected, last_sync)
@@ -34,8 +48,9 @@ func (c *gatewayDeviceClient) CreateOrUpdateDevice(ctx context.Context, userID, 
 	return id, nil
 }
 
-func (c *gatewayDeviceClient) GetByType(ctx context.Context, userID, deviceType string) (*ports.Device, error) {
-	device := &ports.Device{}
+// GetByType возвращает подключённое устройство по типу.
+func (c *DeviceClient) GetByType(ctx context.Context, userID, deviceType string) (*Device, error) {
+	device := &Device{}
 	err := c.db.QueryRowContext(ctx,
 		`SELECT id, user_id, device_type, device_name, token, is_connected, last_sync
 		 FROM devices
@@ -53,7 +68,8 @@ func (c *gatewayDeviceClient) GetByType(ctx context.Context, userID, deviceType 
 	return device, nil
 }
 
-func (c *gatewayDeviceClient) UpdateLastSync(ctx context.Context, deviceID string) error {
+// UpdateLastSync обновляет время синхронизации.
+func (c *DeviceClient) UpdateLastSync(ctx context.Context, deviceID string) error {
 	_, err := c.db.ExecContext(ctx, `UPDATE devices SET last_sync = NOW() WHERE id = $1`, deviceID)
 	if err != nil {
 		return apperrors.Internal("failed to update device last_sync", err)

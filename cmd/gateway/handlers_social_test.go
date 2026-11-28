@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -39,7 +40,7 @@ func TestSocial_Leaderboard_NilDB(t *testing.T) {
 func TestSocial_Leaderboard_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT user_id, display_name, points").
 		WillReturnRows(
@@ -61,7 +62,7 @@ func TestSocial_Leaderboard_Success(t *testing.T) {
 func TestSocial_Leaderboard_QueryError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT user_id, display_name, points").WillReturnError(errors.New("boom"))
 
@@ -94,7 +95,7 @@ func TestSocial_SyncLeaderboard_NilDB(t *testing.T) {
 func TestSocial_SyncLeaderboard_InvalidJSON(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.syncLeaderboardHandler(w, catalogReq(catalogCtx(), "PUT", "/api/v1/leaderboard/me", "{"))
@@ -105,7 +106,7 @@ func TestSocial_SyncLeaderboard_InvalidJSON(t *testing.T) {
 func TestSocial_SyncLeaderboard_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("INSERT INTO leaderboard").WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -120,7 +121,7 @@ func TestSocial_SyncLeaderboard_Success(t *testing.T) {
 func TestSocial_SyncLeaderboard_ClampsNegatives(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	// Empty name falls back to the default; negative counters clamp to 0.
 	mock.ExpectExec("INSERT INTO leaderboard").WillReturnResult(sqlmock.NewResult(0, 1))
@@ -136,7 +137,7 @@ func TestSocial_SyncLeaderboard_ClampsNegatives(t *testing.T) {
 func TestSocial_SyncLeaderboard_ExecError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("INSERT INTO leaderboard").WillReturnError(errors.New("boom"))
 
@@ -161,7 +162,7 @@ func TestSocial_SearchUsers_NilDB(t *testing.T) {
 func TestSocial_SearchUsers_ShortQuery(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.searchUsersHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/users/search?q=a", ""))
@@ -173,7 +174,7 @@ func TestSocial_SearchUsers_ShortQuery(t *testing.T) {
 func TestSocial_SearchUsers_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT user_id, display_name, points").
 		WillReturnRows(
@@ -192,7 +193,7 @@ func TestSocial_SearchUsers_Success(t *testing.T) {
 func TestSocial_SearchUsers_QueryError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT user_id, display_name, points").WillReturnError(errors.New("boom"))
 
@@ -225,7 +226,7 @@ func TestSocial_SendFriendRequest_NilDB(t *testing.T) {
 func TestSocial_SendFriendRequest_InvalidJSON(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.sendFriendRequestHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/friends/request", "{"))
@@ -236,7 +237,7 @@ func TestSocial_SendFriendRequest_InvalidJSON(t *testing.T) {
 func TestSocial_SendFriendRequest_EmptyOrSelf(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	// Empty target.
 	w := httptest.NewRecorder()
@@ -252,7 +253,7 @@ func TestSocial_SendFriendRequest_EmptyOrSelf(t *testing.T) {
 func TestSocial_SendFriendRequest_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("INSERT INTO friend_requests").WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -266,7 +267,7 @@ func TestSocial_SendFriendRequest_Success(t *testing.T) {
 func TestSocial_SendFriendRequest_ExecError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectExec("INSERT INTO friend_requests").WillReturnError(errors.New("boom"))
 
@@ -300,7 +301,7 @@ func TestSocial_ListFriendRequests_NilDB(t *testing.T) {
 func TestSocial_ListFriendRequests_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT fr.id, fr.from_user_id").
 		WillReturnRows(
@@ -320,7 +321,7 @@ func TestSocial_ListFriendRequests_Success(t *testing.T) {
 func TestSocial_ListFriendRequests_QueryError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT fr.id, fr.from_user_id").WillReturnError(errors.New("boom"))
 
@@ -353,7 +354,7 @@ func TestSocial_Respond_NilDB(t *testing.T) {
 func TestSocial_Respond_InvalidID(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.respondFriendRequestHandler(w, socialReqWithParams(catalogCtx(), "/api/v1/friends/requests/x/accept", "x", "accept"))
@@ -364,7 +365,7 @@ func TestSocial_Respond_InvalidID(t *testing.T) {
 func TestSocial_Respond_InvalidAction(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	w := httptest.NewRecorder()
 	g.respondFriendRequestHandler(w, socialReqWithParams(catalogCtx(), "/api/v1/friends/requests/1/whatever", "1", "whatever"))
@@ -375,7 +376,7 @@ func TestSocial_Respond_InvalidAction(t *testing.T) {
 func TestSocial_Respond_NotFound(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT from_user_id, status FROM friend_requests").
 		WillReturnError(sql.ErrNoRows)
@@ -389,7 +390,7 @@ func TestSocial_Respond_NotFound(t *testing.T) {
 func TestSocial_Respond_LoadError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT from_user_id, status FROM friend_requests").WillReturnError(errors.New("boom"))
 
@@ -402,7 +403,7 @@ func TestSocial_Respond_LoadError(t *testing.T) {
 func TestSocial_Respond_NotPending(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT from_user_id, status FROM friend_requests").
 		WillReturnRows(sqlmock.NewRows([]string{"from_user_id", "status"}).AddRow("u2", "accepted"))
@@ -418,7 +419,7 @@ func TestSocial_Respond_NotPending(t *testing.T) {
 func TestSocial_Respond_Decline(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT from_user_id, status FROM friend_requests").
 		WillReturnRows(sqlmock.NewRows([]string{"from_user_id", "status"}).AddRow("u2", "pending"))
@@ -434,7 +435,7 @@ func TestSocial_Respond_Decline(t *testing.T) {
 func TestSocial_Respond_UpdateError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT from_user_id, status FROM friend_requests").
 		WillReturnRows(sqlmock.NewRows([]string{"from_user_id", "status"}).AddRow("u2", "pending"))
@@ -449,7 +450,7 @@ func TestSocial_Respond_UpdateError(t *testing.T) {
 func TestSocial_Respond_Accept(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT from_user_id, status FROM friend_requests").
 		WillReturnRows(sqlmock.NewRows([]string{"from_user_id", "status"}).AddRow("u2", "pending"))
@@ -474,7 +475,7 @@ func TestSocial_Respond_Accept(t *testing.T) {
 func TestLinkFriends_Guards(t *testing.T) {
 	db, _ := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	// All guard branches return without touching the DB.
 	g.linkFriends("", "u2")
@@ -485,7 +486,7 @@ func TestLinkFriends_Guards(t *testing.T) {
 func TestLinkFriends_InsertsWhenMissing(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT display_name FROM leaderboard").
 		WillReturnRows(sqlmock.NewRows([]string{"display_name"}).AddRow("Анна"))
@@ -501,7 +502,7 @@ func TestLinkFriends_InsertsWhenMissing(t *testing.T) {
 func TestLinkFriends_NameFallbackAndExists(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	// display_name error -> fallback name, then exists=true -> return (no insert).
 	mock.ExpectQuery("SELECT display_name FROM leaderboard").WillReturnError(errors.New("no name"))
@@ -516,7 +517,7 @@ func TestLinkFriends_NameFallbackAndExists(t *testing.T) {
 func TestLinkFriends_InsertError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
-	g.db = db
+	g.repo = pgrepo.NewGatewayRepository(db)
 
 	mock.ExpectQuery("SELECT display_name FROM leaderboard").
 		WillReturnRows(sqlmock.NewRows([]string{"display_name"}).AddRow("Анна"))

@@ -48,15 +48,12 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if g.db == nil {
+	if g.repo == nil {
 		http.Error(w, errDatabaseUnavailable, http.StatusServiceUnavailable)
 		return
 	}
 
-	var currentHash string
-	err := g.db.QueryRow(
-		`SELECT password_hash FROM users WHERE id = $1`, userID,
-	).Scan(&currentHash)
+	currentHash, err := g.repo.GetPasswordHash(r.Context(), userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
@@ -81,18 +78,14 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if _, err := g.db.Exec(
-		`UPDATE users SET password_hash = $1 WHERE id = $2`, newHash, userID,
-	); err != nil {
+	if err := g.repo.UpdatePasswordHash(r.Context(), userID, newHash); err != nil {
 		g.log.Error("Failed to update password", zap.Error(err))
 		http.Error(w, errDatabaseError, http.StatusInternalServerError)
 		return
 	}
 
 	// Отзываем все refresh-токены: старые сессии должны умереть.
-	if _, err := g.db.Exec(
-		`DELETE FROM refresh_tokens WHERE user_id = $1`, userID,
-	); err != nil {
+	if err := g.repo.DeleteRefreshTokens(r.Context(), userID); err != nil {
 		g.log.Warn("Failed to revoke refresh tokens after password change", zap.Error(err))
 	}
 
@@ -144,10 +137,8 @@ func (g *gateway) changeEmailHandler(w http.ResponseWriter, r *http.Request) {
 	})
 
 	// Отзываем refresh-токены: клиент должен перелогиниться с новым email.
-	if g.db != nil {
-		if _, err := g.db.Exec(
-			`DELETE FROM refresh_tokens WHERE user_id = $1`, userID,
-		); err != nil {
+	if g.repo != nil {
+		if err := g.repo.DeleteRefreshTokens(r.Context(), userID); err != nil {
 			g.log.Warn("Failed to revoke refresh tokens after email change", zap.Error(err))
 		}
 	}

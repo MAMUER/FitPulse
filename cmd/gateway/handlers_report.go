@@ -42,12 +42,8 @@ func (g *gateway) reportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	reportedID := strings.TrimSpace(req.ReportedUserID)
 
-	if g.db != nil {
-		if _, err := g.db.Exec(
-			`INSERT INTO reports (reporter_id, reported_user_id, reason)
-			 VALUES ($1, $2, $3)`,
-			userID, reportedID, reason,
-		); err != nil {
+	if g.repo != nil {
+		if err := g.repo.CreateReport(r.Context(), userID, reportedID, reason); err != nil {
 			g.log.Error("Failed to store report", zap.Error(err))
 		}
 	}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -32,45 +33,28 @@ const (
 // @Router       /api/v1/leaderboard [get]
 func (g *gateway) getLeaderboardHandler(w http.ResponseWriter, r *http.Request) {
 	userID, _ := r.Context().Value(middleware.UserIDKey).(string)
-	if g.db == nil {
+	if g.repo == nil {
 		writeJSON(w, map[string]interface{}{"status": "ok", "leaderboard": []interface{}{}})
 		return
 	}
-	rows, err := g.db.Query(
-		`SELECT user_id, display_name, points, xp, workouts
-		 FROM leaderboard
-		 ORDER BY points DESC, xp DESC
-		 LIMIT 50`,
-	)
+	rows, err := g.repo.ListLeaderboard(r.Context())
 	if err != nil {
 		g.log.Error("Failed to load leaderboard", zap.Error(err))
 		http.Error(w, "failed to load leaderboard", http.StatusInternalServerError)
 		return
 	}
-	defer func() { _ = rows.Close() }()
-
-	entries := []map[string]interface{}{}
-	for rows.Next() {
-		var (
-			id, name             string
-			points, xp, workouts int
-		)
-		if rows.Scan(&id, &name, &points, &xp, &workouts) != nil {
-			continue
-		}
-		entries = append(entries, map[string]interface{}{
+	entries := make([]map[string]interface{}, 0, len(rows))
+	for _, e := range rows {
+		id, _ := e["user_id"].(string)
+		item := map[string]interface{}{
 			"user_id":      id,
-			"display_name": name,
-			"points":       points,
-			"xp":           xp,
-			"workouts":     workouts,
+			"display_name": e["display_name"],
+			"points":       e["points"],
+			"xp":           e["xp"],
+			"workouts":     e["workouts"],
 			"me":           id == userID,
-		})
-	}
-	if err := rows.Err(); err != nil {
-		g.log.Error("Failed to read leaderboard", zap.Error(err))
-		http.Error(w, "failed to read leaderboard", http.StatusInternalServerError)
-		return
+		}
+		entries = append(entries, item)
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "leaderboard": entries})
 }
@@ -88,7 +72,7 @@ func (g *gateway) syncLeaderboardHandler(w http.ResponseWriter, r *http.Request)
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-	if g.db == nil {
+	if g.repo == nil {
 		http.Error(w, msgDBUnavailable, http.StatusServiceUnavailable)
 		return
 	}
@@ -117,17 +101,7 @@ func (g *gateway) syncLeaderboardHandler(w http.ResponseWriter, r *http.Request)
 		req.Workouts = 0
 	}
 
-	_, err := g.db.Exec(
-		`INSERT INTO leaderboard (user_id, display_name, points, xp, workouts, updated_at)
-		 VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-		 ON CONFLICT (user_id) DO UPDATE SET
-		   display_name = EXCLUDED.display_name,
-		   points       = EXCLUDED.points,
-		   xp           = EXCLUDED.xp,
-		   workouts     = EXCLUDED.workouts,
-		   updated_at   = CURRENT_TIMESTAMP`,
-		userID, name, req.Points, req.XP, req.Workouts,
-	)
+	err := g.repo.UpsertLeaderboard(r.Context(), userID, name, req.Points, req.XP, req.Workouts)
 	if err != nil {
 		g.log.Error("Failed to sync leaderboard", zap.Error(err))
 		http.Error(w, "failed to sync leaderboard", http.StatusInternalServerError)
@@ -144,7 +118,7 @@ func (g *gateway) syncLeaderboardHandler(w http.ResponseWriter, r *http.Request)
 // @Router       /api/v1/users/search [get]
 func (g *gateway) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
 	userID, _ := r.Context().Value(middleware.UserIDKey).(string)
-	if g.db == nil {
+	if g.repo == nil {
 		writeJSON(w, map[string]interface{}{"status": "ok", "users": []interface{}{}})
 		return
 	}
@@ -154,39 +128,10 @@ func (g *gateway) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := g.db.Query(
-		`SELECT user_id, display_name, points
-		 FROM leaderboard
-		 WHERE display_name ILIKE '%' || $1 || '%' AND user_id <> $2
-		 ORDER BY points DESC
-		 LIMIT 20`,
-		q, userID,
-	)
+	users, err := g.repo.SearchUsers(r.Context(), q, userID)
 	if err != nil {
 		g.log.Error("Failed to search users", zap.Error(err))
 		http.Error(w, "failed to search users", http.StatusInternalServerError)
-		return
-	}
-	defer func() { _ = rows.Close() }()
-
-	users := []map[string]interface{}{}
-	for rows.Next() {
-		var (
-			id, name string
-			points   int
-		)
-		if rows.Scan(&id, &name, &points) != nil {
-			continue
-		}
-		users = append(users, map[string]interface{}{
-			"user_id":      id,
-			"display_name": name,
-			"points":       points,
-		})
-	}
-	if err := rows.Err(); err != nil {
-		g.log.Error("Failed to read user search", zap.Error(err))
-		http.Error(w, "failed to read user search", http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "users": users})
@@ -208,7 +153,7 @@ func (g *gateway) sendFriendRequestHandler(w http.ResponseWriter, r *http.Reques
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-	if g.db == nil {
+	if g.repo == nil {
 		http.Error(w, msgDBUnavailable, http.StatusServiceUnavailable)
 		return
 	}
@@ -226,12 +171,7 @@ func (g *gateway) sendFriendRequestHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	_, err := g.db.Exec(
-		`INSERT INTO friend_requests (from_user_id, to_user_id, status)
-		 VALUES ($1, $2, 'pending')
-		 ON CONFLICT (from_user_id, to_user_id) DO NOTHING`,
-		userID, to,
-	)
+	err := g.repo.CreateFriendRequest(r.Context(), userID, to)
 	if err != nil {
 		g.log.Error("Failed to send friend request", zap.Error(err))
 		http.Error(w, "failed to send friend request", http.StatusInternalServerError)
@@ -251,50 +191,21 @@ func (g *gateway) listFriendRequestsHandler(w http.ResponseWriter, r *http.Reque
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-	if g.db == nil {
+	if g.repo == nil {
 		writeJSON(w, map[string]interface{}{"status": "ok", "requests": []interface{}{}})
 		return
 	}
 
-	rows, err := g.db.Query(
-		`SELECT fr.id, fr.from_user_id, COALESCE(l.display_name, '') AS display_name
-		 FROM friend_requests fr
-		 LEFT JOIN leaderboard l ON l.user_id = fr.from_user_id
-		 WHERE fr.to_user_id = $1 AND fr.status = 'pending'
-		 ORDER BY fr.created_at DESC`,
-		userID,
-	)
+	requests, err := g.repo.ListFriendRequests(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to list friend requests", zap.Error(err))
 		http.Error(w, "failed to list friend requests", http.StatusInternalServerError)
 		return
 	}
-	defer func() { _ = rows.Close() }()
-
-	requests := []map[string]interface{}{}
-	for rows.Next() {
-		var (
-			id          int64
-			fromID      string
-			displayName string
-		)
-		if rows.Scan(&id, &fromID, &displayName) != nil {
-			continue
+	for _, req := range requests {
+		if name, _ := req["display_name"].(string); name == "" {
+			req["display_name"] = msgDefaultName
 		}
-		name := displayName
-		if name == "" {
-			name = msgDefaultName
-		}
-		requests = append(requests, map[string]interface{}{
-			"id":           id,
-			"from_user_id": fromID,
-			"display_name": name,
-		})
-	}
-	if err := rows.Err(); err != nil {
-		g.log.Error("Failed to read friend requests", zap.Error(err))
-		http.Error(w, "failed to read friend requests", http.StatusInternalServerError)
-		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "requests": requests})
 }
@@ -312,7 +223,7 @@ func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Req
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-	if g.db == nil {
+	if g.repo == nil {
 		http.Error(w, msgDBUnavailable, http.StatusServiceUnavailable)
 		return
 	}
@@ -328,11 +239,7 @@ func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	var fromID, currentStatus string
-	err = g.db.QueryRow(
-		`SELECT from_user_id, status FROM friend_requests WHERE id = $1 AND to_user_id = $2`,
-		id, userID,
-	).Scan(&fromID, &currentStatus)
+	fromID, currentStatus, err := g.repo.GetFriendRequest(r.Context(), id, userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "заявка не найдена", http.StatusNotFound)
 		return
@@ -351,9 +258,7 @@ func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Req
 	if action == "accept" {
 		newStatus = "accepted"
 	}
-	if _, err := g.db.Exec(
-		`UPDATE friend_requests SET status = $1 WHERE id = $2`, newStatus, id,
-	); err != nil {
+	if err := g.repo.UpdateFriendRequestStatus(r.Context(), id, newStatus); err != nil {
 		g.log.Error("Failed to update friend request", zap.Error(err))
 		http.Error(w, "failed to update friend request", http.StatusInternalServerError)
 		return
@@ -371,25 +276,14 @@ func (g *gateway) linkFriends(userID, friendID string) {
 	if userID == "" || friendID == "" || userID == friendID {
 		return
 	}
-	var name string
-	// Prefer the friend's display name from the leaderboard.
-	if err := g.db.QueryRow(
-		`SELECT display_name FROM leaderboard WHERE user_id = $1`, friendID,
-	).Scan(&name); err != nil || strings.TrimSpace(name) == "" {
+	name := strings.TrimSpace(g.repo.GetDisplayName(context.Background(), friendID))
+	if name == "" {
 		name = msgDefaultName
 	}
-	var exists bool
-	if err := g.db.QueryRow(
-		`SELECT EXISTS(SELECT 1 FROM friends WHERE user_id = $1 AND friend_user_id = $2)`,
-		userID, friendID,
-	).Scan(&exists); err != nil || exists {
+	if g.repo.FriendExists(context.Background(), userID, friendID) {
 		return
 	}
-	if _, err := g.db.Exec(
-		`INSERT INTO friends (user_id, friend_name, friend_user_id, status)
-		 VALUES ($1, $2, $3, 'offline')`,
-		userID, name, sql.NullString{String: friendID, Valid: true},
-	); err != nil {
+	if err := g.repo.AddFriend(context.Background(), userID, name, friendID); err != nil {
 		g.log.Error("Failed to link friends", zap.Error(err))
 	}
 }

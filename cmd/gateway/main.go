@@ -38,6 +38,7 @@ import (
 	grpctls "github.com/MAMUER/project/internal/grpc"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/middleware"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/resilience"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/MAMUER/project/internal/telemetry"
@@ -80,9 +81,9 @@ type gateway struct {
 
 	emailSender emailpkg.EmailSender
 
-	deviceClient *gatewayDeviceClient
+	deviceClient *pgrepo.DeviceClient
 
-	db *sql.DB
+	repo *pgrepo.GatewayRepository
 
 	biometricMu sync.Mutex
 
@@ -236,9 +237,9 @@ func initGateway(ctx context.Context, log *logger.Logger, cfg gatewayConfig, met
 
 	if database != nil {
 
-		g.db = database
+		g.repo = pgrepo.NewGatewayRepository(database)
 
-		g.deviceClient = newGatewayDeviceClient(database)
+		g.deviceClient = pgrepo.NewDeviceClient(database)
 
 	}
 
