@@ -26,6 +26,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "github.com/MAMUER/project/api/gen/training"
+	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/domain/entity"
@@ -78,6 +79,7 @@ type trainingServer struct {
 	pb.UnimplementedTrainingServiceServer
 	db            *sql.DB
 	trainingSvc   service.TrainingService
+	trainingRepo  port.TrainingRepository
 	log           *logger.Logger
 	rabbitQueue   queue.Publisher
 	surveyRepo    *pgx.SurveyRepositoryPGX
@@ -139,33 +141,25 @@ func (s *trainingServer) GeneratePlan(ctx context.Context, req *pb.GeneratePlanR
 		return nil, err
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		s.log.Error("Не удалось начать транзакцию", zap.Error(err))
-		return nil, status.Error(codes.Internal, "не удалось начать транзакцию")
-	}
-	defer func() {
-		if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
-			s.log.Error("Не удалось откатить транзакцию", zap.Error(rbErr))
-		}
-	}()
-
-	if err := s.savePlannerPlan(ctx, tx, savePlannerPlanOptions{
-		planID:              planID,
-		userID:              req.UserId,
-		classificationClass: classificationClass,
-		trainingGoal:        trainingGoal,
-		startDate:           startDate,
-		endDate:             endDate,
-		plan:                plan,
-		weeks:               weeks,
-	}); err != nil {
-		return nil, err
+	if s.trainingRepo == nil {
+		return nil, status.Error(codes.Unavailable, errDatabaseError)
 	}
 
-	if err := tx.Commit(); err != nil {
-		s.log.Error("Не удалось зафиксировать транзакцию", zap.Error(err))
-		return nil, status.Error(codes.Internal, "failed to commit plan")
+	plan.ID = planID
+	plan.UserID = req.UserId
+	plan.Classification = classificationClass
+	plan.DurationWeeks = int(req.DurationWeeks)
+	plan.AvailableDays = availableDays
+	plan.CreatedAt = startDate
+	plan.UpdatedAt = endDate
+	if plan.PlanData == nil {
+		plan.PlanData = map[string]interface{}{}
+	}
+	plan.PlanData["weeks"] = planWeeksToMaps(weeks)
+
+	if _, err := s.trainingRepo.CreatePlan(ctx, plan); err != nil {
+		s.log.Error("Не удалось сохранить план", zap.Error(err))
+		return nil, status.Error(codes.Internal, "failed to create plan")
 	}
 
 	s.publishPlanEvent(ctx, req.UserId, planID, classificationClass)
@@ -335,16 +329,21 @@ func buildPlanSummaries(plans []*entity.TrainingPlan) []*pb.TrainingPlan {
 }
 
 func (s *trainingServer) deleteExistingActivePlan(ctx context.Context, userID string) {
-	var existingPlanID string
-	err := s.db.QueryRowContext(ctx, `SELECT id FROM training_plans WHERE user_id = $1 AND status = 'active' ORDER BY created_at DESC LIMIT 1`, userID).Scan(&existingPlanID)
-	if err == nil && existingPlanID != "" {
-		s.log.Info("Удаление существующего плана для замены", zap.String("user_id", sanitize.LogString(userID)), zap.String("old_plan_id", sanitize.LogString(existingPlanID)))
-		_, delErr := s.db.ExecContext(ctx, `DELETE FROM training_plans WHERE id = $1`, existingPlanID)
-		if delErr != nil {
+	if s.trainingRepo == nil {
+		return
+	}
+	plans, _, err := s.trainingRepo.ListPlans(ctx, userID, 1, 50)
+	if err != nil {
+		s.log.Error("Не удалось получить существующие планы", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
+		return
+	}
+	for _, plan := range plans {
+		s.log.Info("Удаление существующего плана для замены",
+			zap.String("user_id", sanitize.LogString(userID)),
+			zap.String("old_plan_id", sanitize.LogString(plan.ID)))
+		if delErr := s.trainingRepo.DeletePlan(ctx, userID, plan.ID); delErr != nil {
 			s.log.Error("Не удалось удалить старый план", zap.Error(delErr))
 		}
-	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		s.log.Error("Не удалось выполнить запрос существующего плана", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
 	}
 }
 
@@ -487,23 +486,15 @@ func isFemaleGender(gender string) bool {
 
 // temperatureBaseline — скользящее среднее температуры за 14 дней.
 func (s *trainingServer) temperatureBaseline(ctx context.Context, userID string) float64 {
-	if s.db == nil || userID == "" {
+	if s.trainingRepo == nil || userID == "" {
 		return 0
 	}
-	// biometric_data хранит показатели в столбцах metric_type/value (JSONB-колонки
-	// metrics не существует), поэтому прежний запрос metrics->>'temperature'
-	// всегда падал с 42703 и базлайн всегда был равен 0.
-	var avg sql.NullFloat64
-	err := s.db.QueryRowContext(ctx, `
-		SELECT AVG(value)
-		FROM biometric_data
-		WHERE user_id = $1
-		  AND metric_type = 'temperature'
-		  AND created_at > NOW() - INTERVAL '14 days'`, userID).Scan(&avg)
-	if err != nil || !avg.Valid {
+	avg, err := s.trainingRepo.AvgTemperature(ctx, userID)
+	if err != nil {
+		s.log.Warn("Не удалось рассчитать базлайн температуры", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
 		return 0
 	}
-	return math.Round(avg.Float64*10) / 10
+	return math.Round(avg*10) / 10
 }
 
 // resolveClassification определяет класс функционального состояния через
@@ -614,26 +605,23 @@ type userProfile struct {
 }
 
 // genderCode переводит NULL/строку в числовой код пола (0 female, 1 male).
-func genderCode(g sql.NullString) (float64, bool) {
-	if !g.Valid || strings.TrimSpace(g.String) == "" {
+func genderCode(g string) (float64, bool) {
+	if strings.TrimSpace(g) == "" {
 		return 0, false
 	}
-	switch strings.ToLower(g.String) {
-	case "female":
-		return 0, true
+	switch strings.ToLower(g) {
 	case "male":
 		return 1, true
+	case "female":
+		return 0, true
 	default:
-		return 1, true
+		return 0, false
 	}
 }
 
 // goalCode переводит строку цели в числовой код.
-func goalCode(g sql.NullString) float64 {
-	if !g.Valid {
-		return 1
-	}
-	switch strings.ToLower(g.String) {
+func goalCode(g string) float64 {
+	switch strings.ToLower(g) {
 	case "weight_loss":
 		return 0
 	case "endurance":
@@ -649,40 +637,21 @@ func goalCode(g sql.NullString) float64 {
 
 func (s *trainingServer) loadUserProfile(ctx context.Context, userID string) (userProfile, bool) {
 	prof := userProfile{}
-	if s.db == nil {
+	if s.trainingRepo == nil || userID == "" {
 		return prof, false
 	}
-	var age, height sql.NullInt32
-	var weight sql.NullFloat64
-	var gender sql.NullString
-	// Профиль хранится в user_profiles (его пишет UpdateProfile).
-	err := s.db.QueryRowContext(ctx, `
-		SELECT age, gender, height_cm, weight_kg FROM user_profiles WHERE user_id = $1
-	`, userID).Scan(&age, &gender, &height, &weight)
+	p, err := s.trainingRepo.GetProfile(ctx, userID)
 	if err != nil {
 		s.log.Debug("Не удалось загрузить профиль пользователя",
 			zap.String("user_id", sanitize.LogString(userID)), zap.Error(err))
 		return prof, false
 	}
-	if age.Valid {
-		prof.Age = float64(age.Int32)
-	}
-	genderSet := false
-	prof.Gender, genderSet = genderCode(gender)
-	if height.Valid {
-		prof.Height = float64(height.Int32)
-	}
-	if weight.Valid {
-		prof.Weight = weight.Float64
-	}
-	// Цель: берем первую цель из user_goals, иначе дефолт 1 (general fitness).
-	var goal sql.NullString
-	gErr := s.db.QueryRowContext(ctx, `
-		SELECT goal FROM user_goals WHERE user_id = $1 ORDER BY id LIMIT 1
-	`, userID).Scan(&goal)
-	if gErr == nil {
-		prof.Goal = goalCode(goal)
-	}
+	prof.Age = float64(p.Age)
+	prof.Height = float64(p.HeightCm)
+	prof.Weight = p.WeightKg
+	genderSet := p.Gender != ""
+	prof.Gender, _ = genderCode(p.Gender)
+	prof.Goal = goalCode(p.Goal)
 	complete := prof.Age > 0 && prof.Weight > 0 && prof.Height > 0 && genderSet
 	return prof, complete
 }
@@ -837,102 +806,6 @@ func (s *trainingServer) resolveGANParams(ctx context.Context, userID, classific
 	return params
 }
 
-type savePlannerPlanOptions struct {
-	planID              string
-	userID              string
-	classificationClass string
-	trainingGoal        string
-	startDate           time.Time
-	endDate             time.Time
-	plan                *entity.TrainingPlan
-	weeks               []*entity.PlanWeek
-}
-
-func (s *trainingServer) savePlannerPlan(ctx context.Context, tx *sql.Tx, opts savePlannerPlanOptions) error {
-	planID := opts.planID
-	userID := opts.userID
-	classificationClass := opts.classificationClass
-	trainingGoal := opts.trainingGoal
-	startDate := opts.startDate
-	endDate := opts.endDate
-	plan := opts.plan
-	weeks := opts.weeks
-
-	_, err := tx.ExecContext(ctx, `
-		INSERT INTO training_plans (id, user_id, name, training_goal, classification, duration_weeks, template_version, generated_at, start_date, end_date, status, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-	`, planID, userID, "Персонализированная программа", trainingGoal, classificationClass, plan.DurationWeeks, "v1", time.Now(), startDate.Truncate(24*time.Hour), endDate.Truncate(24*time.Hour), "active", time.Now())
-	if err != nil {
-		s.log.Error("Не удалось сохранить план", zap.Error(err), zap.String("planID", sanitize.LogString(planID)))
-		return status.Error(codes.Internal, "не удалось сохранить план")
-	}
-
-	for _, week := range weeks {
-		weekID := uuid.New().String()
-		if err := s.savePlanWeek(ctx, tx, opts, planID, weekID, week); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// savePlanWeek сохраняет неделю плана со связанными днями и упражнениями.
-func (s *trainingServer) savePlanWeek(ctx context.Context, tx *sql.Tx, opts savePlannerPlanOptions, planID, weekID string, week *entity.PlanWeek) error {
-	totalDays := len(week.Days)
-	totalDuration := 0
-	for _, day := range week.Days {
-		totalDuration += int(day.TotalDurationMinutes)
-	}
-
-	_, err := tx.ExecContext(ctx, `
-		INSERT INTO training_plan_weeks (id, training_plan_id, week_number, total_training_days, total_duration_minutes)
-		VALUES ($1, $2, $3, $4, $5)
-	`, weekID, planID, week.WeekNumber, totalDays, totalDuration)
-	if err != nil {
-		return status.Error(codes.Internal, "failed to save plan weeks")
-	}
-
-	for _, day := range week.Days {
-		if err := s.savePlanDay(ctx, tx, opts, week, weekID, day); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// savePlanDay сохраняет день плана вместе с его упражнениями.
-func (s *trainingServer) savePlanDay(ctx context.Context, tx *sql.Tx, opts savePlannerPlanOptions, week *entity.PlanWeek, weekID string, day *entity.PlanDay) error {
-	dayID := uuid.New().String()
-	trainingType := "training"
-	if day.IsRestDay {
-		trainingType = "rest"
-	}
-
-	trainingDate := opts.startDate.AddDate(0, 0, int(week.WeekNumber-1)*7+int(day.DayOfWeek))
-
-	_, err := tx.ExecContext(ctx, `
-		INSERT INTO training_plan_days (id, week_id, day_of_week, training_date, training_type, is_rest_day, total_duration_minutes)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-	`, dayID, weekID, day.DayOfWeek, trainingDate, trainingType, day.IsRestDay, day.TotalDurationMinutes)
-	if err != nil {
-		return status.Error(codes.Internal, "failed to save plan days")
-	}
-
-	for _, ex := range day.Exercises {
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO training_exercises (id, day_id, exercise_name, duration_minutes, intensity, sets, reps, rest_seconds, sort_order)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		`, uuid.New().String(), dayID, ex.ExerciseName, ex.DurationMinutes, ex.Intensity, ex.Sets, ex.Reps, ex.RestSeconds, ex.SortOrder)
-		if err != nil {
-			return status.Error(codes.Internal, "failed to save exercises")
-		}
-	}
-
-	return nil
-}
-
 func (s *trainingServer) calculatePlanDates(durationWeeks int32) (time.Time, time.Time) {
 	startDate := time.Now()
 	endDate := startDate.AddDate(0, 0, int(durationWeeks)*7)
@@ -956,71 +829,38 @@ func (s *trainingServer) publishPlanEvent(ctx context.Context, userID, planID, c
 func (s *trainingServer) GetPlan(ctx context.Context, req *pb.GetPlanRequest) (*pb.TrainingPlan, error) {
 	s.log.Debug("GetPlan", zap.String("plan_id", sanitize.LogString(req.PlanId)))
 
-	if s.trainingSvc != nil {
-		plan, err := s.trainingSvc.GetPlan(ctx, "", req.PlanId)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return nil, status.Error(codes.NotFound, "plan not found")
-			}
-			s.log.Error("Не удалось выполнить запрос плана", zap.Error(err), zap.String("plan_id", sanitize.LogString(req.PlanId)))
-			return nil, status.Error(codes.Internal, errDatabaseError)
-		}
-
-		planDataOut := &pb.PlanData{
-			Name:          personalizedPlanName,
-			TrainingGoal:  "recovery",
-			DurationWeeks: toInt32(int64(plan.DurationWeeks)),
-		}
-
-		return &pb.TrainingPlan{
-			Id:          plan.ID,
-			UserId:      plan.UserID,
-			PlanData:    planDataOut,
-			GeneratedAt: timestamppb.New(plan.CreatedAt),
-			StartDate:   timestamppb.New(plan.CreatedAt),
-			EndDate:     timestamppb.New(plan.UpdatedAt),
-			Status:      "active",
-		}, nil
+	if s.trainingRepo == nil {
+		return nil, status.Error(codes.Unavailable, errDatabaseError)
 	}
 
-	var planID, userID, planName, planStatus string
-	var generatedAt, startDate, endDate time.Time
-
-	err := s.db.QueryRowContext(ctx, `
-		SELECT id, user_id, name, generated_at, start_date, end_date, status
-		FROM training_plans
-		WHERE id = $1
-	`, req.PlanId).Scan(&planID, &userID, &planName, &generatedAt, &startDate, &endDate, &planStatus)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, status.Error(codes.NotFound, "plan not found")
-	}
+	plan, err := s.trainingRepo.GetPlan(ctx, "", req.PlanId)
 	if err != nil {
+		if apperrors.IsNotFound(err) {
+			return nil, status.Error(codes.NotFound, "plan not found")
+		}
 		s.log.Error("Не удалось выполнить запрос плана", zap.Error(err), zap.String("plan_id", sanitize.LogString(req.PlanId)))
 		return nil, status.Error(codes.Internal, errDatabaseError)
 	}
 
-	weeks, err := populatePlanWeeks(ctx, s.db, planID, s.log)
-	if err != nil {
-		return nil, err
-	}
-
 	planDataOut := &pb.PlanData{
-		Name:          planName,
-		TrainingGoal:  "recovery",
-		DurationWeeks: 4,
-		Weeks:         planWeeksFromMaps(weeks),
+		Name:          mapString(plan.PlanData["name"]),
+		Class:         plan.Classification,
+		TrainingGoal:  mapString(plan.PlanData["training_goal"]),
+		DurationWeeks: int32(plan.DurationWeeks),
+		Weeks:         planWeeksFromAny(plan.PlanData["weeks"]),
 	}
-
-	s.log.Info("Plan data created successfully")
+	if planDataOut.Name == "" {
+		planDataOut.Name = personalizedPlanName
+	}
 
 	return &pb.TrainingPlan{
-		Id:          planID,
-		UserId:      userID,
+		Id:          plan.ID,
+		UserId:      plan.UserID,
 		PlanData:    planDataOut,
-		GeneratedAt: timestamppb.New(generatedAt),
-		StartDate:   timestamppb.New(startDate),
-		EndDate:     timestamppb.New(endDate),
-		Status:      planStatus,
+		GeneratedAt: timestamppb.New(plan.CreatedAt),
+		StartDate:   timestamppb.New(plan.CreatedAt),
+		EndDate:     timestamppb.New(plan.UpdatedAt),
+		Status:      "active",
 	}, nil
 }
 
@@ -1032,74 +872,17 @@ func (s *trainingServer) ListPlans(ctx context.Context, req *pb.ListPlansRequest
 
 	s.log.Debug("ListPlans", zap.String("user_id", sanitize.LogString(req.UserId)))
 
-	if s.trainingSvc != nil {
-		plans, _, err := s.trainingSvc.ListPlans(ctx, req.UserId, int(req.Page), int(req.PageSize))
-		if err != nil {
-			s.log.Error("Не удалось получить список планов", zap.Error(err))
-			return nil, status.Error(codes.Internal, errDatabaseError)
-		}
-
-		pbPlans := buildPlanSummaries(plans)
-
-		return &pb.ListPlansResponse{Plans: pbPlans, Total: toInt32(int64(len(pbPlans)))}, nil
+	if s.trainingRepo == nil {
+		return nil, status.Error(codes.Unavailable, errDatabaseError)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, user_id, name, training_goal, duration_weeks, generated_at, start_date, end_date, status
-		FROM training_plans
-		WHERE user_id = $1
-		ORDER BY generated_at DESC
-		LIMIT $2 OFFSET $3
-	`, req.UserId, req.PageSize, (req.Page-1)*req.PageSize)
+	plans, total, err := s.trainingRepo.ListPlans(ctx, req.UserId, int(req.Page), int(req.PageSize))
 	if err != nil {
+		s.log.Error("Не удалось получить список планов", zap.Error(err))
 		return nil, status.Error(codes.Internal, errDatabaseError)
 	}
-	defer func() {
-		if closeErr := rows.Close(); closeErr != nil {
-			s.log.Warn("Не удалось закрыть строки", zap.Error(closeErr))
-		}
-	}()
 
-	var plans []*pb.TrainingPlan
-	for rows.Next() {
-		var planID, userID, planName, planStatus string
-		var trainingGoal sql.NullString
-		var durationWeeks sql.NullInt32
-		var generatedAt, startDate, endDate time.Time
-
-		if err := rows.Scan(&planID, &userID, &planName, &trainingGoal, &durationWeeks, &generatedAt, &startDate, &endDate, &planStatus); err != nil {
-			s.log.Error("Не удалось отсканировать план", zap.Error(err))
-			return nil, status.Error(codes.Internal, "failed to read plan data")
-		}
-
-		planData := &pb.PlanData{
-			Name:          planName,
-			TrainingGoal:  stringValue(trainingGoal),
-			DurationWeeks: int32Value(durationWeeks),
-		}
-
-		plans = append(plans, &pb.TrainingPlan{
-			Id:          planID,
-			UserId:      userID,
-			PlanData:    planData,
-			GeneratedAt: timestamppb.New(generatedAt),
-			StartDate:   timestamppb.New(startDate),
-			EndDate:     timestamppb.New(endDate),
-			Status:      planStatus,
-		})
-	}
-
-	if err := rows.Err(); err != nil {
-		s.log.Error("Ошибка итерации по строкам", zap.Error(err))
-		return nil, status.Error(codes.Internal, "error reading plans")
-	}
-
-	var total int32
-	if err := s.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM training_plans WHERE user_id = $1", req.UserId).Scan(&total); err != nil {
-		s.log.Warn("Не удалось подсчитать планы", zap.Error(err))
-	}
-
-	return &pb.ListPlansResponse{Plans: plans, Total: total}, nil
+	return &pb.ListPlansResponse{Plans: buildPlanSummaries(plans), Total: int32(total)}, nil
 }
 
 func (s *trainingServer) CompleteWorkout(ctx context.Context, req *pb.CompleteWorkoutRequest) (*pb.CompleteWorkoutResponse, error) {
@@ -1119,11 +902,11 @@ func (s *trainingServer) CompleteWorkout(ctx context.Context, req *pb.CompleteWo
 
 	feedback := sanitize.String(req.Feedback)
 
-	var exists bool
-	err := s.db.QueryRowContext(ctx, `
-		SELECT EXISTS(SELECT 1 FROM workout_completions
-					  WHERE user_id = $1 AND training_plan_id = $2 AND workout_id = $3)
-	`, req.UserId, req.PlanId, req.WorkoutId).Scan(&exists)
+	if s.trainingRepo == nil {
+		return nil, status.Error(codes.Unavailable, errDatabaseError)
+	}
+
+	exists, err := s.trainingRepo.WorkoutExists(ctx, req.UserId, req.PlanId, req.WorkoutId)
 	if err != nil {
 		s.log.Error("Не удалось проверить существующее выполнение", zap.Error(err))
 		return nil, status.Error(codes.Internal, errDatabaseError)
@@ -1133,20 +916,12 @@ func (s *trainingServer) CompleteWorkout(ctx context.Context, req *pb.CompleteWo
 		return &pb.CompleteWorkoutResponse{Success: false}, nil
 	}
 
-	_, err = s.db.ExecContext(ctx, `
-		INSERT INTO workout_completions (user_id, training_plan_id, workout_id, completed, completed_at, feedback)
-		VALUES ($1, $2, $3, true, NOW(), $4)
-	`, req.UserId, req.PlanId, req.WorkoutId, feedback)
-	if err != nil {
+	if err := s.trainingRepo.AddWorkoutCompletion(ctx, req.UserId, req.PlanId, req.WorkoutId, feedback); err != nil {
 		s.log.Error("Не удалось сохранить выполнение", zap.Error(err))
 		return nil, status.Error(codes.Internal, "failed to save completion")
 	}
 
-	var completedCount int
-	err = s.db.QueryRowContext(ctx, `
-		SELECT COUNT(*) FROM workout_completions
-		WHERE user_id = $1 AND completed = true
-	`, req.UserId).Scan(&completedCount)
+	completedCount, err := s.trainingRepo.CountCompletedWorkouts(ctx, req.UserId)
 	if err != nil {
 		s.log.Error("Не удалось подсчитать выполнения", zap.Error(err))
 		completedCount = 0
@@ -1163,11 +938,7 @@ func (s *trainingServer) CompleteWorkout(ctx context.Context, req *pb.CompleteWo
 	}
 
 	if achievementID != "" {
-		if _, execErr := s.db.ExecContext(ctx, `
-			INSERT INTO user_achievements (user_id, achievement_id)
-			VALUES ($1, $2)
-			ON CONFLICT (user_id, achievement_id) DO NOTHING
-		`, req.UserId, achievementID); execErr != nil {
+		if execErr := s.trainingRepo.AddAchievement(ctx, req.UserId, achievementID); execErr != nil {
 			s.log.Warn("Не удалось записать достижение", zap.Error(execErr), zap.String("achievement_id", sanitize.LogString(achievementID)))
 		}
 	}
@@ -1183,301 +954,80 @@ func (s *trainingServer) GetProgress(ctx context.Context, req *pb.GetProgressReq
 
 	s.log.Debug("GetProgress", zap.String("user_id", sanitize.LogString(req.UserId)))
 
-	if s.trainingSvc != nil {
-		progress, err := s.trainingSvc.GetProgress(ctx, req.UserId)
-		if err != nil {
-			s.log.Error("Не удалось получить прогресс", zap.Error(err))
-			return nil, status.Error(codes.Internal, errDatabaseError)
-		}
-
-		totalWorkouts := int32(0)
-		completedWorkouts := int32(0)
-		if total, ok := progress["total_plans"].(int64); ok {
-			totalWorkouts = toInt32(total)
-		}
-		if completed, ok := progress["completed_workouts"].(int64); ok {
-			completedWorkouts = toInt32(completed)
-		}
-		completionRate := 0.0
-		if rate, ok := progress["completion_rate"].(float64); ok {
-			completionRate = rate
-		}
-
-		return &pb.GetProgressResponse{
-			TotalWorkouts:     totalWorkouts,
-			CompletedWorkouts: completedWorkouts,
-			CompletionRate:    completionRate,
-			History:           []*pb.WorkoutCompletion{},
-		}, nil
+	if s.trainingRepo == nil {
+		return nil, status.Error(codes.Unavailable, errDatabaseError)
 	}
 
-	var totalWorkouts, completedWorkouts int32
-	err := s.db.QueryRowContext(ctx, `
-		SELECT
-			COUNT(*) as total,
-			COUNT(CASE WHEN completed THEN 1 END) as completed
-		FROM workout_completions
-		WHERE user_id = $1
-	`, req.UserId).Scan(&totalWorkouts, &completedWorkouts)
+	progress, err := s.trainingRepo.GetProgress(ctx, req.UserId)
 	if err != nil {
-		s.log.Error("Не удалось получить прогресс data", zap.Error(err))
+		s.log.Error("Не удалось получить прогресс", zap.Error(err))
 		return nil, status.Error(codes.Internal, errDatabaseError)
 	}
 
+	totalWorkouts := int32(0)
+	completedWorkouts := int32(0)
+	if total, ok := progress["total_plans"].(int64); ok {
+		totalWorkouts = toInt32(total)
+	}
+	if completed, ok := progress["completed_workouts"].(int64); ok {
+		completedWorkouts = toInt32(completed)
+	}
 	completionRate := 0.0
-	if totalWorkouts > 0 {
-		completionRate = float64(completedWorkouts) / float64(totalWorkouts) * 100
-	}
-
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT workout_id, scheduled_date, completed_at
-		FROM workout_completions
-		WHERE user_id = $1 AND completed = true
-		ORDER BY completed_at DESC
-		LIMIT 20
-	`, req.UserId)
-	if err != nil {
-		return nil, status.Error(codes.Internal, errDatabaseError)
-	}
-	defer func() {
-		if closeErr := rows.Close(); closeErr != nil {
-			s.log.Warn("Не удалось закрыть строки", zap.Error(closeErr))
-		}
-	}()
-
-	var history []*pb.WorkoutCompletion
-	for rows.Next() {
-		var wc pb.WorkoutCompletion
-		var scheduledDate, completedAt time.Time
-		if err := rows.Scan(&wc.WorkoutId, &scheduledDate, &completedAt); err != nil {
-			s.log.Error("Не удалось отсканировать выполнение тренировки", zap.Error(err))
-			return nil, status.Error(codes.Internal, "failed to read workout data")
-		}
-		wc.ScheduledDate = timestamppb.New(scheduledDate)
-		wc.CompletedAt = timestamppb.New(completedAt)
-		history = append(history, &wc)
-	}
-
-	if err := rows.Err(); err != nil {
-		s.log.Error("Ошибка итерации по строкам", zap.Error(err))
-		return nil, status.Error(codes.Internal, "error reading workout history")
+	if rate, ok := progress["completion_rate"].(float64); ok {
+		completionRate = rate
 	}
 
 	return &pb.GetProgressResponse{
 		TotalWorkouts:     totalWorkouts,
 		CompletedWorkouts: completedWorkouts,
 		CompletionRate:    completionRate,
-		History:           history,
+		History:           []*pb.WorkoutCompletion{},
 	}, nil
-}
-
-func populatePlanWeeks(ctx context.Context, db *sql.DB, planID string, log *logger.Logger) ([]map[string]interface{}, error) {
-	weeksMap, err := loadWeeksMap(ctx, db, planID, log)
-	if err != nil {
-		return nil, err
-	}
-
-	dayRows, err := db.QueryContext(ctx, `
-		SELECT d.id, w.week_number
-		FROM training_plan_days d
-		JOIN training_plan_weeks w ON d.week_id = w.id
-		WHERE w.training_plan_id = $1
-		ORDER BY w.week_number, d.day_of_week
-	`, planID)
-	if err != nil {
-		log.Error("Не удалось выполнить запрос дней", zap.Error(err))
-		return nil, status.Error(codes.Internal, errDatabaseError)
-	}
-	defer func() {
-		if closeErr := dayRows.Close(); closeErr != nil {
-			log.Warn("Не удалось закрыть строки дней", zap.Error(closeErr))
-		}
-	}()
-
-	for dayRows.Next() {
-		var dayID string
-		var weekNum int32
-
-		scanErr := dayRows.Scan(&dayID, &weekNum)
-		if scanErr != nil {
-			log.Error("Не удалось сканировать день", zap.Error(scanErr))
-			return nil, status.Error(codes.Internal, errDatabaseError)
-		}
-
-		dayData, dayErr := loadDayWithExercises(ctx, db, log, planID, dayID)
-		if dayErr != nil {
-			return nil, dayErr
-		}
-
-		if _, exists := weeksMap[weekNum]; exists {
-			days := weeksMap[weekNum]["days"].([]map[string]interface{})
-			days = append(days, dayData)
-			weeksMap[weekNum]["days"] = days
-		}
-	}
-
-	if err := dayRows.Err(); err != nil {
-		log.Error("Ошибка итерации по строкам дней", zap.Error(err))
-		return nil, status.Error(codes.Internal, "error reading days")
-	}
-
-	return assembleWeeks(weeksMap, log)
-}
-
-func loadWeeksMap(ctx context.Context, db *sql.DB, planID string, log *logger.Logger) (map[int32]map[string]interface{}, error) {
-	weeksMap := make(map[int32]map[string]interface{})
-
-	weekRows, err := db.QueryContext(ctx, `
-		SELECT week_number, total_training_days, total_duration_minutes
-		FROM training_plan_weeks
-		WHERE training_plan_id = $1
-		ORDER BY week_number
-	`, planID)
-	if err != nil {
-		log.Error("Не удалось выполнить запрос недель", zap.Error(err))
-		return nil, status.Error(codes.Internal, errDatabaseError)
-	}
-	defer func() {
-		if closeErr := weekRows.Close(); closeErr != nil {
-			log.Warn("Не удалось закрыть строки недель", zap.Error(closeErr))
-		}
-	}()
-
-	for weekRows.Next() {
-		var weekNum, totalDays, duration int32
-		scanErr := weekRows.Scan(&weekNum, &totalDays, &duration)
-		if scanErr != nil {
-			log.Error("Не удалось сканировать неделю", zap.Error(scanErr))
-			return nil, status.Error(codes.Internal, errDatabaseError)
-		}
-		weeksMap[weekNum] = map[string]interface{}{
-			"week_number":            weekNum,
-			"total_training_days":    totalDays,
-			"total_duration_minutes": duration,
-			"days":                   []map[string]interface{}{},
-		}
-	}
-
-	if weekRows.Err() != nil {
-		log.Error("Ошибка итерации по строкам недель", zap.Error(weekRows.Err()))
-		return nil, status.Error(codes.Internal, "error reading weeks")
-	}
-
-	return weeksMap, nil
-}
-
-func assembleWeeks(weeksMap map[int32]map[string]interface{}, log *logger.Logger) ([]map[string]interface{}, error) {
-	var weeks []map[string]interface{}
-	maxWeekNum := len(weeksMap)
-	if maxWeekNum > math.MaxInt32 {
-		log.Error("Слишком много недель в плане", zap.Int("maxWeekNum", maxWeekNum))
-		return nil, status.Error(codes.Internal, "plan has too many weeks")
-	}
-	for i := int32(1); i <= int32(maxWeekNum); i++ {
-		if w, exists := weeksMap[i]; exists {
-			weeks = append(weeks, w)
-		}
-	}
-	return weeks, nil
-}
-
-func loadDayWithExercises(ctx context.Context, db *sql.DB, log *logger.Logger, planID, dayID string) (map[string]interface{}, error) {
-	var dayOfWeek, duration int32
-	var trainingDate sql.NullTime
-	var trainingType, notes sql.NullString
-	var isRestDay bool
-
-	dayErr := db.QueryRowContext(ctx, `
-		SELECT d.day_of_week, d.training_date, d.training_type, d.is_rest_day, d.total_duration_minutes, d.notes
-		FROM training_plan_days d
-		JOIN training_plan_weeks w ON d.week_id = w.id
-		WHERE d.id = $1 AND w.training_plan_id = $2
-	`, dayID, planID).Scan(&dayOfWeek, &trainingDate, &trainingType, &isRestDay, &duration, &notes)
-	if dayErr != nil {
-		return nil, status.Error(codes.Internal, errDatabaseError)
-	}
-
-	trainingDateStr := ""
-	if trainingDate.Valid {
-		trainingDateStr = trainingDate.Time.Format("2006-01-02")
-	}
-
-	dayData := map[string]interface{}{
-		"day_id":        dayID,
-		"day_of_week":   dayOfWeek,
-		"training_date": trainingDateStr,
-		"training_type": trainingType.String,
-		"is_rest_day":   isRestDay,
-		"duration":      duration,
-		"notes":         notes.String,
-		"exercises":     []map[string]interface{}{},
-	}
-
-	exRows, exQueryErr := db.QueryContext(ctx, `
-		SELECT exercise_name, duration_minutes, intensity, sets, reps, rest_seconds, description, sort_order
-		FROM training_exercises
-		WHERE day_id = $1
-		ORDER BY sort_order
-	`, dayID)
-	if exQueryErr != nil {
-		return nil, status.Error(codes.Internal, errDatabaseError)
-	}
-	defer func() {
-		if closeErr := exRows.Close(); closeErr != nil {
-			log.Warn("Не удалось закрыть выборку упражнений", zap.Error(closeErr))
-		}
-	}()
-
-	exercises := []map[string]interface{}{}
-	for exRows.Next() {
-		var exName, exDesc sql.NullString
-		var exDuration, exSets, exReps, exRest, exSort sql.NullInt32
-		var exIntensity sql.NullFloat64
-
-		scanErr := exRows.Scan(&exName, &exDuration, &exIntensity, &exSets, &exReps, &exRest, &exDesc, &exSort)
-		if scanErr != nil {
-			return nil, status.Error(codes.Internal, "failed to read exercise data")
-		}
-
-		exercise := map[string]interface{}{
-			"exercise_name": exName.String,
-			"duration":      int32Value(exDuration),
-			"intensity":     float64Value(exIntensity),
-			"sets":          int32Value(exSets),
-			"reps":          int32Value(exReps),
-			"rest_seconds":  int32Value(exRest),
-			"description":   exDesc.String,
-			"sort_order":    int32Value(exSort),
-		}
-		exercises = append(exercises, exercise)
-	}
-
-	if err := exRows.Err(); err != nil {
-		return nil, status.Error(codes.Internal, "error reading exercises")
-	}
-
-	dayData["exercises"] = exercises
-	return dayData, nil
 }
 
 // planWeeksFromMaps преобразует недели плана (map-представление) в protobuf.
 func planWeeksFromMaps(weeks []map[string]interface{}) []*pb.PlanWeekData {
 	result := make([]*pb.PlanWeekData, 0, len(weeks))
 	for _, week := range weeks {
-		data := &pb.PlanWeekData{
-			Week:                 mapInt32(week["week_number"]),
-			TotalTrainingDays:    mapInt32(week["total_training_days"]),
-			TotalDurationMinutes: mapInt32(week["total_duration_minutes"]),
-			Days:                 make([]*pb.PlanDayData, 0),
+		result = append(result, planWeekFromMap(week))
+	}
+	return result
+}
+
+// planWeeksFromAny разбирает недели плана из JSON-представления.
+func planWeeksFromAny(value interface{}) []*pb.PlanWeekData {
+	switch typed := value.(type) {
+	case []map[string]interface{}:
+		return planWeeksFromMaps(typed)
+	case []interface{}:
+		result := make([]*pb.PlanWeekData, 0, len(typed))
+		for _, item := range typed {
+			if week, ok := item.(map[string]interface{}); ok {
+				result = append(result, planWeekFromMap(week))
+			}
 		}
-		if days, ok := week["days"].([]map[string]interface{}); ok {
-			for _, day := range days {
+		return result
+	default:
+		return nil
+	}
+}
+
+// planWeekFromMap преобразует неделю плана в protobuf.
+func planWeekFromMap(week map[string]interface{}) *pb.PlanWeekData {
+	data := &pb.PlanWeekData{
+		Week:                 mapInt32(week["week_number"]),
+		TotalTrainingDays:    mapInt32(week["total_training_days"]),
+		TotalDurationMinutes: mapInt32(week["total_duration_minutes"]),
+		Days:                 make([]*pb.PlanDayData, 0),
+	}
+	if days, ok := week["days"].([]interface{}); ok {
+		for _, item := range days {
+			if day, ok := item.(map[string]interface{}); ok {
 				data.Days = append(data.Days, planDayFromMap(day))
 			}
 		}
-		result = append(result, data)
 	}
-	return result
+	return data
 }
 
 // planDayFromMap преобразует день плана в protobuf.
@@ -1493,9 +1043,11 @@ func planDayFromMap(day map[string]interface{}) *pb.PlanDayData {
 	if val, ok := day["is_rest_day"].(bool); ok {
 		data.IsRestDay = val
 	}
-	if exercises, ok := day["exercises"].([]map[string]interface{}); ok {
-		for _, exercise := range exercises {
-			data.Exercises = append(data.Exercises, planExerciseFromMap(exercise))
+	if exercises, ok := day["exercises"].([]interface{}); ok {
+		for _, item := range exercises {
+			if exercise, ok := item.(map[string]interface{}); ok {
+				data.Exercises = append(data.Exercises, planExerciseFromMap(exercise))
+			}
 		}
 	}
 	return data
@@ -1539,6 +1091,54 @@ func mapString(value interface{}) string {
 		return str
 	}
 	return ""
+}
+
+// planWeeksToMaps преобразует доменные недели плана в map-представление
+// (для сохранения в plan_data JSON).
+func planWeeksToMaps(weeks []*entity.PlanWeek) []map[string]interface{} {
+	result := make([]map[string]interface{}, 0, len(weeks))
+	for _, week := range weeks {
+		if week == nil {
+			continue
+		}
+		days := make([]map[string]interface{}, 0, len(week.Days))
+		for _, day := range week.Days {
+			if day == nil {
+				continue
+			}
+			exercises := make([]map[string]interface{}, 0, len(day.Exercises))
+			for _, exercise := range day.Exercises {
+				if exercise == nil {
+					continue
+				}
+				exercises = append(exercises, map[string]interface{}{
+					"exercise_name": exercise.ExerciseName,
+					"duration":      int(exercise.DurationMinutes),
+					"intensity":     exercise.Intensity,
+					"sets":          int(exercise.Sets),
+					"reps":          int(exercise.Reps),
+					"rest_seconds":  int(exercise.RestSeconds),
+					"description":   exercise.Description,
+				})
+			}
+			days = append(days, map[string]interface{}{
+				"day_of_week":   int(day.DayOfWeek),
+				"training_date": day.TrainingDate.Format(time.RFC3339),
+				"training_type": day.TrainingType,
+				"is_rest_day":   day.IsRestDay,
+				"duration":      int(day.TotalDurationMinutes),
+				"notes":         day.Notes,
+				"exercises":     exercises,
+			})
+		}
+		result = append(result, map[string]interface{}{
+			"week_number":            int(week.WeekNumber),
+			"total_training_days":    int(week.TotalTrainingDays),
+			"total_duration_minutes": int(week.TotalDurationMinutes),
+			"days":                   days,
+		})
+	}
+	return result
 }
 
 func buildWeeklyWorkouts(planData map[string]interface{}, availableDays []int32) []map[string]interface{} {
@@ -1695,23 +1295,35 @@ func createRabbitQueue(rabbitURL, queueName string, log *logger.Logger) queue.Pu
 	return rabbitQueue
 }
 
-func setupGRPCServer(log *logger.Logger, db *sql.DB, trainingSvc service.TrainingService, rabbitQueue queue.Publisher, jwtPublicKeyPEM string, surveyRepo *pgx.SurveyRepositoryPGX, bioRepo *pgx.BiometricRepositoryPGX) (*grpc.Server, *trainingServer) {
+// trainingServerDeps — зависимости сервера (обход ограничения Sonar на число параметров).
+type trainingServerDeps struct {
+	db              *sql.DB
+	trainingSvc     service.TrainingService
+	trainingRepo    port.TrainingRepository
+	rabbitQueue     queue.Publisher
+	jwtPublicKeyPEM string
+	surveyRepo      *pgx.SurveyRepositoryPGX
+	bioRepo         *pgx.BiometricRepositoryPGX
+}
+
+func setupGRPCServer(log *logger.Logger, deps trainingServerDeps) (*grpc.Server, *trainingServer) {
 	serverOpts := []grpc.ServerOption{grpc.ChainUnaryInterceptor(
 		middleware.RecoveryGRPC(log.Logger),
 		middleware.CorrelationIDGRPC(),
-		middleware.GRPCAuthInterceptor(jwtPublicKeyPEM, log.Logger),
+		middleware.GRPCAuthInterceptor(deps.jwtPublicKeyPEM, log.Logger),
 		metrics.UnaryServerInterceptor(serviceName),
 	), telemetry.ServerHandlerOption()}
 	s, healthServer := grpctls.NewServerWithHealth(serverOpts...)
 	ts := &trainingServer{
-		db:            db,
-		trainingSvc:   trainingSvc,
+		db:            deps.db,
+		trainingSvc:   deps.trainingSvc,
+		trainingRepo:  deps.trainingRepo,
 		log:           log,
-		rabbitQueue:   rabbitQueue,
-		surveyRepo:    surveyRepo,
-		bioRepo:       bioRepo,
-		healthRepo:    pgrepo.NewUserHealthConditionRepository(db),
-		menstrualRepo: pgrepo.NewUserMenstrualRepository(db),
+		rabbitQueue:   deps.rabbitQueue,
+		surveyRepo:    deps.surveyRepo,
+		bioRepo:       deps.bioRepo,
+		healthRepo:    pgrepo.NewUserHealthConditionRepository(deps.db),
+		menstrualRepo: pgrepo.NewUserMenstrualRepository(deps.db),
 		classifierURL: config.GetEnv("CLASSIFIER_URL", "http://classifier:8001"),
 	}
 	pb.RegisterTrainingServiceServer(s, ts)
@@ -1736,7 +1348,7 @@ func main() {
 
 	port, metricsPort, jwtPublicKeyPEM, dbCfg, ganServiceURL := loadTrainingConfig()
 	metricsSrv := server.CreateMetricsServer(metricsPort)
-	database, pgxPool, trainingSvc, rabbitQueue, surveyRepo, bioRepo := initTrainingServices(dbCfg, log)
+	database, pgxPool, trainingSvc, trainingRepo, rabbitQueue, surveyRepo, bioRepo := initTrainingServices(dbCfg, log)
 
 	defer func() {
 		if closeErr := database.Close(); closeErr != nil {
@@ -1747,7 +1359,15 @@ func main() {
 		pgxPool.Close()
 	}()
 
-	s, ts := setupGRPCServer(log, database, trainingSvc, rabbitQueue, jwtPublicKeyPEM, surveyRepo, bioRepo)
+	s, ts := setupGRPCServer(log, trainingServerDeps{
+		db:              database,
+		trainingSvc:     trainingSvc,
+		trainingRepo:    trainingRepo,
+		rabbitQueue:     rabbitQueue,
+		jwtPublicKeyPEM: jwtPublicKeyPEM,
+		surveyRepo:      surveyRepo,
+		bioRepo:         bioRepo,
+	})
 	ts.ganURL = ganServiceURL
 
 	lis, err := net.Listen("tcp", ":"+port) // #nosec G102
@@ -1832,7 +1452,7 @@ func loadTrainingConfig() (port, metricsPort, jwtPublicKeyPEM string, dbCfg db.C
 	return port, metricsPort, jwtPublicKeyPEM, dbCfg, ganServiceURL
 }
 
-func initTrainingServices(dbCfg db.Config, log *logger.Logger) (*sql.DB, *pgxpool.Pool, service.TrainingService, queue.Publisher, *pgx.SurveyRepositoryPGX, *pgx.BiometricRepositoryPGX) {
+func initTrainingServices(dbCfg db.Config, log *logger.Logger) (*sql.DB, *pgxpool.Pool, service.TrainingService, port.TrainingRepository, queue.Publisher, *pgx.SurveyRepositoryPGX, *pgx.BiometricRepositoryPGX) {
 	database := connectDatabase(dbCfg, log)
 
 	pgxPool, err := db.NewPgxPool(dbCfg)
@@ -1850,5 +1470,5 @@ func initTrainingServices(dbCfg db.Config, log *logger.Logger) (*sql.DB, *pgxpoo
 	queueName := config.GetEnv("TRAINING_QUEUE_NAME", "training_events")
 	rabbitQueue := createRabbitQueue(rabbitURL, queueName, log)
 
-	return database, pgxPool, trainingSvc, rabbitQueue, surveyRepo, bioRepo
+	return database, pgxPool, trainingSvc, trainingRepo, rabbitQueue, surveyRepo, bioRepo
 }

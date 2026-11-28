@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,9 +17,12 @@ import (
 
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/db"
+	"github.com/MAMUER/project/internal/domain/entity"
+	"github.com/MAMUER/project/internal/domain/port"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/metrics"
 	"github.com/MAMUER/project/internal/queue"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/server"
 	"github.com/MAMUER/project/internal/telemetry"
 	"github.com/MAMUER/project/internal/validator"
@@ -118,7 +120,8 @@ func run(ctx context.Context, log *logger.Logger) error {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		consumeBiometricEvents(ctx, database, consumer, log)
+		bioRepo := pgrepo.NewBiometricRepository(database)
+		consumeBiometricEvents(ctx, bioRepo, consumer, log)
 	}()
 
 	<-ctx.Done()
@@ -140,7 +143,7 @@ func run(ctx context.Context, log *logger.Logger) error {
 	return nil
 }
 
-func processBiometricEvent(ctx context.Context, database *sql.DB, consumer queue.Consumer, log *logger.Logger, msg amqp.Delivery) {
+func processBiometricEvent(ctx context.Context, repo port.BiometricRepository, consumer queue.Consumer, log *logger.Logger, msg amqp.Delivery) {
 	event, err := parseBiometricEvent(msg.Body)
 	if err != nil {
 		log.Error("Failed to parse biometric event", zap.Error(err), zap.String("body", sanitize.LogString(string(msg.Body))))
@@ -160,7 +163,15 @@ func processBiometricEvent(ctx context.Context, database *sql.DB, consumer queue
 		return
 	}
 
-	if err := insertBiometricRecord(ctx, database, event); err != nil {
+	record := &entity.BiometricRecord{
+		ID:         uuid.New().String(),
+		UserID:     event.UserID,
+		MetricType: event.MetricType,
+		Value:      event.Value,
+		Timestamp:  event.Timestamp,
+		DeviceType: derefString(event.DeviceType),
+	}
+	if _, err := repo.Create(ctx, record); err != nil {
 		log.Error("Failed to insert biometric record",
 			zap.Error(err),
 			zap.String("user_id", sanitize.LogString(event.UserID)),
@@ -178,7 +189,7 @@ func processBiometricEvent(ctx context.Context, database *sql.DB, consumer queue
 	}
 }
 
-func consumeBiometricEvents(ctx context.Context, database *sql.DB, consumer queue.Consumer, log *logger.Logger) {
+func consumeBiometricEvents(ctx context.Context, repo port.BiometricRepository, consumer queue.Consumer, log *logger.Logger) {
 	msgs := consumer.Messages()
 	for {
 		select {
@@ -189,7 +200,7 @@ func consumeBiometricEvents(ctx context.Context, database *sql.DB, consumer queu
 				log.Warn("RabbitMQ messages channel closed")
 				return
 			}
-			processBiometricEvent(ctx, database, consumer, log, msg)
+			processBiometricEvent(ctx, repo, consumer, log, msg)
 		}
 	}
 }
@@ -233,19 +244,9 @@ func validateBiometricEvent(event biometricEvent) error {
 	return nil
 }
 
-func insertBiometricRecord(ctx context.Context, database *sql.DB, event biometricEvent) error {
-	var deviceType sql.NullString
-	if event.DeviceType != nil && *event.DeviceType != "" {
-		deviceType = sql.NullString{String: *event.DeviceType, Valid: true}
+func derefString(v *string) string {
+	if v == nil {
+		return ""
 	}
-
-	_, err := database.ExecContext(ctx,
-		`INSERT INTO biometric_data (id, user_id, metric_type, value, timestamp, device_type, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		uuid.New().String(), event.UserID, event.MetricType, event.Value, event.Timestamp, deviceType, time.Now().UTC(),
-	)
-	if err != nil {
-		return fmt.Errorf("insert biometric_data: %w", err)
-	}
-	return nil
+	return *v
 }

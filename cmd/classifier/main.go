@@ -17,6 +17,7 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/metrics"
 	"github.com/MAMUER/project/internal/middleware"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/MAMUER/project/internal/server"
 )
@@ -427,7 +428,7 @@ func (s *classifierServer) buildClassifierFeatures(data physiologicalData) map[s
 func (s *classifierServer) initPersonalClassifier(deltaSize int) {
 	log := s.log
 	if database := connectClassifierDB(); database != nil {
-		s.personalClassifier = NewPersonalDeltaClassifier(s.activeModel(), NewPostgresDeltaStore(database))
+		s.personalClassifier = NewPersonalDeltaClassifier(s.activeModel(), pgrepo.NewDeltaStore(database))
 		log.Info("Персональные дельты сохраняются в PostgreSQL", zap.Int("delta_size", deltaSize))
 		return
 	}

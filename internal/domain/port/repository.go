@@ -35,7 +35,14 @@ type TrainingRepository interface {
 	CreatePlan(ctx context.Context, plan *entity.TrainingPlan) (*entity.TrainingPlan, error)
 	GetPlan(ctx context.Context, userID, planID string) (*entity.TrainingPlan, error)
 	ListPlans(ctx context.Context, userID string, page, pageSize int) ([]*entity.TrainingPlan, int, error)
+	GetProfile(ctx context.Context, userID string) (*TrainingProfile, error)
+	AvgTemperature(ctx context.Context, userID string) (float64, error)
 	CompleteWorkout(ctx context.Context, userID, planID string) error
+	WorkoutExists(ctx context.Context, userID, planID, workoutID string) (bool, error)
+	AddWorkoutCompletion(ctx context.Context, userID, planID, workoutID, feedback string) error
+	CountCompletedWorkouts(ctx context.Context, userID string) (int, error)
+	AddAchievement(ctx context.Context, userID, achievementID string) error
+	DeletePlan(ctx context.Context, userID, planID string) error
 	GetProgress(ctx context.Context, userID string) (map[string]interface{}, error)
 	GetAchievements(ctx context.Context, userID string) ([]*entity.Achievement, error)
 }
@@ -63,6 +70,15 @@ type ProfileData struct {
 	FitnessLevel string
 	Nutrition    string
 	SleepHours   float32
+}
+
+// TrainingProfile — профиль пользователя для построения плана.
+type TrainingProfile struct {
+	Age      int32
+	Gender   string
+	HeightCm int32
+	WeightKg float64
+	Goal     string
 }
 
 type InviteRepository interface {

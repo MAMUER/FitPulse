@@ -203,6 +203,102 @@ func (r *TrainingRepository) CompleteWorkout(ctx context.Context, userID, planID
 
 }
 
+// DeletePlan удаляет план пользователя.
+func (r *TrainingRepository) DeletePlan(ctx context.Context, userID, planID string) error {
+
+	_, err := r.db.ExecContext(ctx, `DELETE FROM training_plans WHERE id = $1 AND user_id = $2`, planID, userID)
+
+	if err != nil {
+
+		return apperrors.Internal("failed to delete training plan", err)
+
+	}
+
+	return nil
+
+}
+
+// GetProfile возвращает профиль пользователя для построения плана.
+func (r *TrainingRepository) GetProfile(ctx context.Context, userID string) (*port.TrainingProfile, error) {
+	p := &port.TrainingProfile{}
+	err := r.db.QueryRowContext(ctx, `
+		SELECT age, gender, height_cm, weight_kg FROM user_profiles WHERE user_id = $1
+	`, userID).Scan(&p.Age, &p.Gender, &p.HeightCm, &p.WeightKg)
+	if err != nil {
+		return nil, apperrors.NotFound("user profile not found")
+	}
+	if err := r.db.QueryRowContext(ctx, `
+		SELECT goal FROM user_goals WHERE user_id = $1 ORDER BY id LIMIT 1
+	`, userID).Scan(&p.Goal); err != nil {
+		p.Goal = ""
+	}
+	return p, nil
+}
+
+// AvgTemperature возвращает среднюю температуру за 14 дней (0, если данных нет).
+func (r *TrainingRepository) AvgTemperature(ctx context.Context, userID string) (float64, error) {
+	var avg float64
+	err := r.db.QueryRowContext(ctx, `
+		SELECT COALESCE(AVG(value), 0) FROM biometric_data
+		WHERE user_id = $1 AND metric_type = 'temperature'
+		  AND created_at > NOW() - INTERVAL '14 days'
+	`, userID).Scan(&avg)
+	if err != nil {
+		return 0, apperrors.Internal("failed to average temperature", err)
+	}
+	return avg, nil
+}
+
+// WorkoutExists проверяет, была ли тренировка уже выполнена.
+func (r *TrainingRepository) WorkoutExists(ctx context.Context, userID, planID, workoutID string) (bool, error) {
+	var exists bool
+	err := r.db.QueryRowContext(ctx, `
+		SELECT EXISTS(SELECT 1 FROM workout_completions
+			WHERE user_id = $1 AND training_plan_id = $2 AND workout_id = $3)
+	`, userID, planID, workoutID).Scan(&exists)
+	if err != nil {
+		return false, apperrors.Internal("failed to check workout completion", err)
+	}
+	return exists, nil
+}
+
+// AddWorkoutCompletion сохраняет факт выполнения тренировки.
+func (r *TrainingRepository) AddWorkoutCompletion(ctx context.Context, userID, planID, workoutID, feedback string) error {
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO workout_completions (user_id, training_plan_id, workout_id, completed, completed_at, feedback)
+		VALUES ($1, $2, $3, true, NOW(), $4)
+	`, userID, planID, workoutID, feedback)
+	if err != nil {
+		return apperrors.Internal("failed to save workout completion", err)
+	}
+	return nil
+}
+
+// CountCompletedWorkouts возвращает число выполненных тренировок.
+func (r *TrainingRepository) CountCompletedWorkouts(ctx context.Context, userID string) (int, error) {
+	var count int
+	err := r.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM workout_completions WHERE user_id = $1 AND completed = true
+	`, userID).Scan(&count)
+	if err != nil {
+		return 0, apperrors.Internal("failed to count completed workouts", err)
+	}
+	return count, nil
+}
+
+// AddAchievement идемпотентно добавляет достижение пользователю.
+func (r *TrainingRepository) AddAchievement(ctx context.Context, userID, achievementID string) error {
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO user_achievements (user_id, achievement_id)
+		VALUES ($1, $2)
+		ON CONFLICT (user_id, achievement_id) DO NOTHING
+	`, userID, achievementID)
+	if err != nil {
+		return apperrors.Internal("failed to add achievement", err)
+	}
+	return nil
+}
+
 func (r *TrainingRepository) GetProgress(ctx context.Context, userID string) (map[string]interface{}, error) {
 
 	query := shared.QueryGetProgress

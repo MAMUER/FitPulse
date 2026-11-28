@@ -49,6 +49,34 @@ func (m *mockTrainingRepository) CompleteWorkout(ctx context.Context, userID, pl
 	return nil
 }
 
+func (m *mockTrainingRepository) DeletePlan(ctx context.Context, userID, planID string) error {
+	return nil
+}
+
+func (m *mockTrainingRepository) WorkoutExists(ctx context.Context, userID, planID, workoutID string) (bool, error) {
+	return false, nil
+}
+
+func (m *mockTrainingRepository) GetProfile(ctx context.Context, userID string) (*port.TrainingProfile, error) {
+	return &port.TrainingProfile{}, nil
+}
+
+func (m *mockTrainingRepository) AvgTemperature(ctx context.Context, userID string) (float64, error) {
+	return 0, nil
+}
+
+func (m *mockTrainingRepository) AddWorkoutCompletion(ctx context.Context, userID, planID, workoutID, feedback string) error {
+	return nil
+}
+
+func (m *mockTrainingRepository) CountCompletedWorkouts(ctx context.Context, userID string) (int, error) {
+	return 0, nil
+}
+
+func (m *mockTrainingRepository) AddAchievement(ctx context.Context, userID, achievementID string) error {
+	return nil
+}
+
 func (m *mockTrainingRepository) GetProgress(ctx context.Context, userID string) (map[string]interface{}, error) {
 	if m.getProgressFn != nil {
 		return m.getProgressFn(ctx, userID)

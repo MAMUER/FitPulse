@@ -1,29 +1,26 @@
-package main
+package postgres
 
 import (
 	"database/sql"
 	"encoding/json"
 	"sync"
-
-	// Registers the "pgx" database/sql driver (sql.Open("pgx", ...)).
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-// PostgresDeltaStore хранит персональные дельты Δ_u в PostgreSQL.
-// Без него дельты живут только в RAM и теряются при рестарте пода — то есть
-// персональное дообучение «на конкретном пользователе» не сохраняется.
-type PostgresDeltaStore struct {
+// DeltaStore хранит персональные дельты Δ_u в PostgreSQL.
+// Без него дельта жила бы только в RAM и терялась при рестарте пода.
+type DeltaStore struct {
 	db   *sql.DB
 	mu   sync.Mutex
 	size int
 }
 
-func NewPostgresDeltaStore(db *sql.DB) *PostgresDeltaStore {
-	return &PostgresDeltaStore{db: db}
+// NewDeltaStore создаёт хранилище дельт.
+func NewDeltaStore(db *sql.DB) *DeltaStore {
+	return &DeltaStore{db: db}
 }
 
 // GetDelta возвращает сохранённую дельту пользователя.
-func (s *PostgresDeltaStore) GetDelta(userID string) ([]float64, bool) {
+func (s *DeltaStore) GetDelta(userID string) ([]float64, bool) {
 	if s == nil || s.db == nil || userID == "" {
 		return nil, false
 	}
@@ -47,7 +44,7 @@ func (s *PostgresDeltaStore) GetDelta(userID string) ([]float64, bool) {
 }
 
 // SetDelta сохраняет дельту пользователя (upsert).
-func (s *PostgresDeltaStore) SetDelta(userID string, delta []float64) {
+func (s *DeltaStore) SetDelta(userID string, delta []float64) {
 	if s == nil || s.db == nil || userID == "" || len(delta) == 0 {
 		return
 	}
@@ -70,7 +67,7 @@ func (s *PostgresDeltaStore) SetDelta(userID string, delta []float64) {
 }
 
 // ResetDelta удаляет дельту пользователя.
-func (s *PostgresDeltaStore) ResetDelta(userID string) {
+func (s *DeltaStore) ResetDelta(userID string) {
 	if s == nil || s.db == nil || userID == "" {
 		return
 	}
@@ -78,7 +75,7 @@ func (s *PostgresDeltaStore) ResetDelta(userID string) {
 }
 
 // DeltaSize возвращает последний известный размер дельты.
-func (s *PostgresDeltaStore) DeltaSize() int {
+func (s *DeltaStore) DeltaSize() int {
 	if s == nil {
 		return 0
 	}
@@ -88,7 +85,7 @@ func (s *PostgresDeltaStore) DeltaSize() int {
 }
 
 // GetAllDeltas возвращает все дельты — используется /classify/delta-info.
-func (s *PostgresDeltaStore) GetAllDeltas() map[string][]float64 {
+func (s *DeltaStore) GetAllDeltas() map[string][]float64 {
 	out := make(map[string][]float64)
 	if s == nil || s.db == nil {
 		return out
@@ -112,8 +109,6 @@ func (s *PostgresDeltaStore) GetAllDeltas() map[string][]float64 {
 		}
 		out[userID] = delta
 	}
-	// rows.Err() обязателен: без него обрыв чтения (например, разрыв
-	// соединения) выглядит как успешный пустой результат.
 	if err := rows.Err(); err != nil {
 		return out
 	}

@@ -1,4 +1,4 @@
-package main
+package postgres
 
 import (
 	"database/sql"
@@ -10,15 +10,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func newMockStore(t *testing.T) (*PostgresDeltaStore, sqlmock.Sqlmock) {
+func newMockStore(t *testing.T) (*DeltaStore, sqlmock.Sqlmock) {
 	t.Helper()
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
-	return NewPostgresDeltaStore(db), mock
+	return NewDeltaStore(db), mock
 }
 
-func TestPostgresDeltaStore_GetDelta(t *testing.T) {
+func TestDeltaStore_GetDelta(t *testing.T) {
 	store, mock := newMockStore(t)
 
 	mock.ExpectQuery("SELECT delta FROM classifier_deltas WHERE user_id").
@@ -31,7 +31,7 @@ func TestPostgresDeltaStore_GetDelta(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestPostgresDeltaStore_GetDeltaNotFound(t *testing.T) {
+func TestDeltaStore_GetDeltaNotFound(t *testing.T) {
 	store, mock := newMockStore(t)
 
 	mock.ExpectQuery("SELECT delta FROM classifier_deltas WHERE user_id").
@@ -44,7 +44,7 @@ func TestPostgresDeltaStore_GetDeltaNotFound(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestPostgresDeltaStore_GetDeltaInvalidJSON(t *testing.T) {
+func TestDeltaStore_GetDeltaInvalidJSON(t *testing.T) {
 	store, mock := newMockStore(t)
 
 	mock.ExpectQuery("SELECT delta FROM classifier_deltas WHERE user_id").
@@ -56,7 +56,7 @@ func TestPostgresDeltaStore_GetDeltaInvalidJSON(t *testing.T) {
 	assert.Nil(t, delta)
 }
 
-func TestPostgresDeltaStore_SetAndReset(t *testing.T) {
+func TestDeltaStore_SetAndReset(t *testing.T) {
 	store, mock := newMockStore(t)
 
 	mock.ExpectExec("INSERT INTO classifier_deltas").
@@ -73,7 +73,7 @@ func TestPostgresDeltaStore_SetAndReset(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestPostgresDeltaStore_GetAllDeltas(t *testing.T) {
+func TestDeltaStore_GetAllDeltas(t *testing.T) {
 	store, mock := newMockStore(t)
 
 	mock.ExpectQuery("SELECT user_id, delta FROM classifier_deltas").
@@ -89,7 +89,7 @@ func TestPostgresDeltaStore_GetAllDeltas(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestPostgresDeltaStore_GetAllDeltasRowError(t *testing.T) {
+func TestDeltaStore_GetAllDeltasRowError(t *testing.T) {
 	store, mock := newMockStore(t)
 
 	mock.ExpectQuery("SELECT user_id, delta FROM classifier_deltas").
@@ -99,8 +99,8 @@ func TestPostgresDeltaStore_GetAllDeltasRowError(t *testing.T) {
 	assert.Empty(t, out)
 }
 
-func TestPostgresDeltaStore_NilSafe(t *testing.T) {
-	var store *PostgresDeltaStore
+func TestDeltaStore_NilSafe(t *testing.T) {
+	var store *DeltaStore
 	delta, ok := store.GetDelta("u1")
 	assert.False(t, ok)
 	assert.Nil(t, delta)
@@ -110,7 +110,7 @@ func TestPostgresDeltaStore_NilSafe(t *testing.T) {
 	assert.Empty(t, store.GetAllDeltas())
 }
 
-func TestPostgresDeltaStore_EmptyUserID(t *testing.T) {
+func TestDeltaStore_EmptyUserID(t *testing.T) {
 	store, mock := newMockStore(t)
 	store.SetDelta("", []float64{1})
 	store.ResetDelta("")

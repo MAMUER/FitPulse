@@ -7,8 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/MAMUER/project/internal/domain/entity"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/validator"
 )
 
@@ -161,7 +164,14 @@ func TestInsertBiometricRecord(t *testing.T) {
 		Timestamp:  time.Now().UTC(),
 	}
 
-	err = insertBiometricRecord(ctx, database, event)
+	repo := pgrepo.NewBiometricRepository(database)
+	_, err = repo.Create(ctx, &entity.BiometricRecord{
+		ID:         uuid.New().String(),
+		UserID:     event.UserID,
+		MetricType: event.MetricType,
+		Value:      event.Value,
+		Timestamp:  event.Timestamp,
+	})
 	assert.NoError(t, err)
 
 	var count int
