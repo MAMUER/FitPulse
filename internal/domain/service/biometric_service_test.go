@@ -395,10 +395,10 @@ func TestUpdateRecord(t *testing.T) {
 		assert.Equal(t, "VALIDATION", apperrors.Code(err))
 	})
 
-	t.Run("delegates to repository create for valid record", func(t *testing.T) {
+	t.Run("delegates to repository update for valid record", func(t *testing.T) {
 		var captured *entity.BiometricRecord
 		mock := &mockBiometricRepository{
-			createFn: func(_ context.Context, r *entity.BiometricRecord) (*entity.BiometricRecord, error) {
+			updateFn: func(_ context.Context, r *entity.BiometricRecord) (*entity.BiometricRecord, error) {
 				captured = r
 				return r, nil
 			},
@@ -415,7 +415,7 @@ func TestUpdateRecord(t *testing.T) {
 
 	t.Run("returns repository error", func(t *testing.T) {
 		mock := &mockBiometricRepository{
-			createFn: func(_ context.Context, _ *entity.BiometricRecord) (*entity.BiometricRecord, error) {
+			updateFn: func(_ context.Context, _ *entity.BiometricRecord) (*entity.BiometricRecord, error) {
 				return nil, apperrors.Internal("db error", nil)
 			},
 		}

@@ -17,8 +17,10 @@ import (
 
 	pb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/MAMUER/project/internal/db"
+	"github.com/MAMUER/project/internal/domain/service"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/queue"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/testcontainers"
 )
 
@@ -94,10 +96,12 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		defer cleanUpQueue()
 	}
 
+	repo := pgrepo.NewBiometricRepository(database)
 	server := &biometricServer{
-		db:          database,
-		log:         log,
-		rabbitQueue: rabbitQueue,
+		biometricSvc: service.NewBiometricService(repo),
+		profileRepo:  pgrepo.NewProfileRepository(database),
+		log:          log,
+		rabbitQueue:  rabbitQueue,
 	}
 
 	t.Run("AddRecord_Success", func(t *testing.T) {

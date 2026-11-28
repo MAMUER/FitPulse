@@ -15,13 +15,10 @@ import (
 )
 
 func TestBiometricServer_BatchAddRecords_Empty(t *testing.T) {
-	db, _, cleanup := setupTestDB(t)
-	defer cleanup()
-
 	log, err := zap.NewDevelopment()
 
 	require.NoError(t, err)
-	s := newTestServer(db, log)
+	s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 	_, err = s.BatchAddRecords(context.Background(), &pb.BatchAddRecordsRequest{
 		UserId: "user-123",
@@ -34,13 +31,10 @@ func TestBiometricServer_BatchAddRecords_Empty(t *testing.T) {
 
 func TestBiometricServer_UpdateRecord_Validation(t *testing.T) {
 	t.Run("empty id", func(t *testing.T) {
-		db, _, cleanup := setupTestDB(t)
-		defer cleanup()
-
 		log, err := zap.NewDevelopment()
 
 		require.NoError(t, err)
-		s := newTestServer(db, log)
+		s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 		_, err = s.UpdateRecord(context.Background(), &pb.UpdateRecordRequest{
 			Id:    "",
@@ -53,13 +47,10 @@ func TestBiometricServer_UpdateRecord_Validation(t *testing.T) {
 	})
 
 	t.Run("negative value", func(t *testing.T) {
-		db, _, cleanup := setupTestDB(t)
-		defer cleanup()
-
 		log, err := zap.NewDevelopment()
 
 		require.NoError(t, err)
-		s := newTestServer(db, log)
+		s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 		_, err = s.UpdateRecord(context.Background(), &pb.UpdateRecordRequest{
 			Id:    "record-1",
@@ -73,13 +64,10 @@ func TestBiometricServer_UpdateRecord_Validation(t *testing.T) {
 }
 
 func TestBiometricServer_DeleteRecord_EmptyID(t *testing.T) {
-	db, _, cleanup := setupTestDB(t)
-	defer cleanup()
-
 	log, err := zap.NewDevelopment()
 
 	require.NoError(t, err)
-	s := newTestServer(db, log)
+	s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 	_, err = s.DeleteRecord(context.Background(), &pb.DeleteRecordRequest{
 		Id: "",

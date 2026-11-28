@@ -2,12 +2,10 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
 	"time"
 
-	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -16,39 +14,111 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "github.com/MAMUER/project/api/gen/biometric"
+	"github.com/MAMUER/project/internal/apperrors"
+	"github.com/MAMUER/project/internal/domain/entity"
+	"github.com/MAMUER/project/internal/domain/port"
+	"github.com/MAMUER/project/internal/domain/service"
 	"github.com/MAMUER/project/internal/logger"
 )
 
-func setupTestDB(t *testing.T) (*sql.DB, sqlmock.Sqlmock, func()) {
-	t.Helper()
-	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
-	require.NoError(t, err)
-
-	cleanup := func() {
-		if closeErr := db.Close(); closeErr != nil {
-			t.Logf("close test db: %v", closeErr)
-		}
-		if err := mock.ExpectationsWereMet(); err != nil {
-			t.Logf("Mock expectations not met: %v", err)
-		}
-	}
-
-	return db, mock, cleanup
+// mockBiometricRepo — реализация port.BiometricRepository для тестов.
+type mockBiometricRepo struct {
+	createFn      func(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error)
+	batchCreateFn func(ctx context.Context, records []*entity.BiometricRecord) (int, error)
+	getByUserFn   func(ctx context.Context, userID, metricType string, limit, offset int) ([]*entity.BiometricRecord, error)
+	getLatestFn   func(ctx context.Context, userID, metricType string) (*entity.BiometricRecord, error)
+	updateFn      func(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error)
+	deleteFn      func(ctx context.Context, id string) error
 }
 
-func newTestServer(db *sql.DB, log *zap.Logger) *biometricServer {
-	return &biometricServer{db: db, log: &logger.Logger{Logger: log}, rabbitQueue: nil}
+func (m *mockBiometricRepo) Create(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error) {
+	if m.createFn != nil {
+		return m.createFn(ctx, record)
+	}
+	return record, nil
+}
+
+func (m *mockBiometricRepo) BatchCreate(ctx context.Context, records []*entity.BiometricRecord) (int, error) {
+	if m.batchCreateFn != nil {
+		return m.batchCreateFn(ctx, records)
+	}
+	return len(records), nil
+}
+
+func (m *mockBiometricRepo) GetByUserID(ctx context.Context, userID, metricType string, limit, offset int) ([]*entity.BiometricRecord, error) {
+	if m.getByUserFn != nil {
+		return m.getByUserFn(ctx, userID, metricType, limit, offset)
+	}
+	return nil, nil
+}
+
+func (m *mockBiometricRepo) GetLatest(ctx context.Context, userID, metricType string) (*entity.BiometricRecord, error) {
+	if m.getLatestFn != nil {
+		return m.getLatestFn(ctx, userID, metricType)
+	}
+	return nil, apperrors.NotFound("record not found")
+}
+
+func (m *mockBiometricRepo) Update(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error) {
+	if m.updateFn != nil {
+		return m.updateFn(ctx, record)
+	}
+	return record, nil
+}
+
+func (m *mockBiometricRepo) Delete(ctx context.Context, id string) error {
+	if m.deleteFn != nil {
+		return m.deleteFn(ctx, id)
+	}
+	return nil
+}
+
+// mockProfileRepo — реализация port.ProfileRepository для тестов.
+type mockProfileRepo struct {
+	exists bool
+	err    error
+}
+
+func (m *mockProfileRepo) GetProfile(ctx context.Context, userID string) (*entity.User, error) {
+	return &entity.User{ID: userID}, nil
+}
+
+func (m *mockProfileRepo) UpdateProfile(ctx context.Context, userID, fullName string, goals, contraindications []string, nutrition string, sleepHours float32) error {
+	return nil
+}
+
+func (m *mockProfileRepo) UserExists(ctx context.Context, userID string) (bool, error) {
+	return m.exists, m.err
+}
+
+func (m *mockProfileRepo) CreateProfile(ctx context.Context, userID string) error { return nil }
+
+func (m *mockProfileRepo) UpsertProfile(ctx context.Context, userID string, data *port.ProfileData) error {
+	return nil
+}
+
+func (m *mockProfileRepo) SaveSurvey(ctx context.Context, userID string, survey map[string]interface{}, completed bool, completedAt *time.Time) error {
+	return nil
+}
+
+func (m *mockProfileRepo) LoadSurvey(ctx context.Context, userID string) (map[string]interface{}, bool, *time.Time, error) {
+	return nil, false, nil, nil
+}
+
+func newTestServer(repo port.BiometricRepository, profileRepo port.ProfileRepository, log *zap.Logger) *biometricServer {
+	return &biometricServer{
+		biometricSvc: service.NewBiometricService(repo),
+		profileRepo:  profileRepo,
+		log:          &logger.Logger{Logger: log},
+		rabbitQueue:  nil,
+	}
 }
 
 func TestBiometricServer_AddRecord_InvalidRequest(t *testing.T) {
 	t.Run("empty user_id", func(t *testing.T) {
-		db, _, cleanup := setupTestDB(t)
-		defer cleanup()
-
 		log, err := zap.NewDevelopment()
-
 		require.NoError(t, err)
-		s := newTestServer(db, log)
+		s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 		_, err = s.AddRecord(context.Background(), &pb.AddRecordRequest{
 			UserId:     "",
@@ -62,13 +132,9 @@ func TestBiometricServer_AddRecord_InvalidRequest(t *testing.T) {
 	})
 
 	t.Run("negative value", func(t *testing.T) {
-		db, _, cleanup := setupTestDB(t)
-		defer cleanup()
-
 		log, err := zap.NewDevelopment()
-
 		require.NoError(t, err)
-		s := newTestServer(db, log)
+		s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 		_, err = s.AddRecord(context.Background(), &pb.AddRecordRequest{
 			UserId:     "user-123",
@@ -81,36 +147,10 @@ func TestBiometricServer_AddRecord_InvalidRequest(t *testing.T) {
 		assert.Equal(t, codes.InvalidArgument, st.Code())
 	})
 
-	t.Run("user not found", func(t *testing.T) {
-		db, mock, cleanup := setupTestDB(t)
-		defer cleanup()
-
-		mock.ExpectQuery(`SELECT EXISTS\(SELECT 1 FROM users WHERE id = \$1\)`).WithArgs(sqlmock.AnyArg()).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(false))
-
-		log, err := zap.NewDevelopment()
-
-		require.NoError(t, err)
-		s := newTestServer(db, log)
-
-		_, err = s.AddRecord(context.Background(), &pb.AddRecordRequest{
-			UserId:     "00000000-0000-0000-0000-000000000000",
-			MetricType: "heart_rate",
-			Value:      75.0,
-		})
-		require.Error(t, err)
-		st, ok := status.FromError(err)
-		require.True(t, ok)
-		assert.Equal(t, codes.NotFound, st.Code())
-	})
-
 	t.Run("heart_rate out of range", func(t *testing.T) {
-		db, _, cleanup := setupTestDB(t)
-		defer cleanup()
-
 		log, err := zap.NewDevelopment()
-
 		require.NoError(t, err)
-		s := newTestServer(db, log)
+		s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 		_, err = s.AddRecord(context.Background(), &pb.AddRecordRequest{
 			UserId:     "user-123",
@@ -124,13 +164,9 @@ func TestBiometricServer_AddRecord_InvalidRequest(t *testing.T) {
 	})
 
 	t.Run("spo2 out of range", func(t *testing.T) {
-		db, _, cleanup := setupTestDB(t)
-		defer cleanup()
-
 		log, err := zap.NewDevelopment()
-
 		require.NoError(t, err)
-		s := newTestServer(db, log)
+		s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 		_, err = s.AddRecord(context.Background(), &pb.AddRecordRequest{
 			UserId:     "user-123",
@@ -145,19 +181,16 @@ func TestBiometricServer_AddRecord_InvalidRequest(t *testing.T) {
 }
 
 func TestBiometricServer_AddRecord_Success(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
-
-	mock.ExpectQuery(`SELECT EXISTS\(SELECT 1 FROM users WHERE id = \$1\)`).WithArgs(sqlmock.AnyArg()).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
-	mock.ExpectQuery(`INSERT INTO biometric_data`).WithArgs(
-		sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(),
-		sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(),
-	).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow("generated-record-id"))
-
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
-	s := newTestServer(db, log)
+
+	repo := &mockBiometricRepo{
+		createFn: func(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error) {
+			record.ID = "generated-record-id"
+			return record, nil
+		},
+	}
+	s := newTestServer(repo, &mockProfileRepo{exists: true}, log)
 
 	resp, err := s.AddRecord(context.Background(), &pb.AddRecordRequest{
 		UserId:     "user-123",
@@ -170,19 +203,41 @@ func TestBiometricServer_AddRecord_Success(t *testing.T) {
 	assert.NotEmpty(t, resp.Id)
 }
 
-func TestBiometricServer_GetRecords_Success(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
-
-	mock.ExpectQuery(`SELECT id, user_id, metric_type, value, timestamp, device_type, created_at FROM biometric_data WHERE user_id = \$1 AND metric_type = \$2`).
-		WithArgs("user-123", "heart_rate").
-		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "metric_type", "value", "timestamp", "device_type", "created_at"}).
-			AddRow("record-1", "user-123", "heart_rate", 75.0, time.Now(), "test", time.Now()))
-
+func TestBiometricServer_AddRecord_RepoError(t *testing.T) {
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
-	s := newTestServer(db, log)
+
+	repo := &mockBiometricRepo{
+		createFn: func(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error) {
+			return nil, errors.New("db down")
+		},
+	}
+	s := newTestServer(repo, &mockProfileRepo{exists: true}, log)
+
+	_, err = s.AddRecord(context.Background(), &pb.AddRecordRequest{
+		UserId:     "user-123",
+		MetricType: "heart_rate",
+		Value:      75.0,
+		Timestamp:  &timestamppb.Timestamp{Seconds: 1700000000},
+	})
+	require.Error(t, err)
+	st, ok := status.FromError(err)
+	require.True(t, ok)
+	assert.Equal(t, codes.Internal, st.Code())
+}
+
+func TestBiometricServer_GetRecords_Success(t *testing.T) {
+	log, err := zap.NewDevelopment()
+	require.NoError(t, err)
+
+	repo := &mockBiometricRepo{
+		getByUserFn: func(ctx context.Context, userID, metricType string, limit, offset int) ([]*entity.BiometricRecord, error) {
+			return []*entity.BiometricRecord{
+				{ID: "record-1", UserID: "user-123", MetricType: "heart_rate", Value: 75.0, Timestamp: time.Now(), DeviceType: "test"},
+			}, nil
+		},
+	}
+	s := newTestServer(repo, &mockProfileRepo{exists: true}, log)
 
 	resp, err := s.GetRecords(context.Background(), &pb.GetRecordsRequest{
 		UserId:     "user-123",
@@ -196,17 +251,15 @@ func TestBiometricServer_GetRecords_Success(t *testing.T) {
 }
 
 func TestBiometricServer_GetRecords_QueryError(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
-
-	mock.ExpectQuery(`SELECT id, user_id, metric_type, value, timestamp, device_type, created_at FROM biometric_data WHERE user_id = \$1 AND metric_type = \$2`).
-		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg()).
-		WillReturnError(errors.New("query failed"))
-
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
-	s := newTestServer(db, log)
+
+	repo := &mockBiometricRepo{
+		getByUserFn: func(ctx context.Context, userID, metricType string, limit, offset int) ([]*entity.BiometricRecord, error) {
+			return nil, errors.New("query failed")
+		},
+	}
+	s := newTestServer(repo, &mockProfileRepo{exists: true}, log)
 
 	_, err = s.GetRecords(context.Background(), &pb.GetRecordsRequest{
 		UserId:     "user-123",
@@ -219,19 +272,18 @@ func TestBiometricServer_GetRecords_QueryError(t *testing.T) {
 }
 
 func TestBiometricServer_GetLatest_Success(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
+	log, err := zap.NewDevelopment()
+	require.NoError(t, err)
 
 	now := time.Now()
-	mock.ExpectQuery(`SELECT id, user_id, metric_type, value, timestamp, device_type, created_at FROM biometric_data WHERE user_id = \$1 AND metric_type = \$2 ORDER BY timestamp DESC LIMIT 1`).
-		WithArgs("user-123", "heart_rate").
-		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "metric_type", "value", "timestamp", "device_type", "created_at"}).
-			AddRow("record-1", "user-123", "heart_rate", 75.0, now, "test", now))
-
-	log, err := zap.NewDevelopment()
-
-	require.NoError(t, err)
-	s := newTestServer(db, log)
+	repo := &mockBiometricRepo{
+		getByUserFn: func(ctx context.Context, userID, metricType string, limit, offset int) ([]*entity.BiometricRecord, error) {
+			return []*entity.BiometricRecord{
+				{ID: "record-1", UserID: "user-123", MetricType: "heart_rate", Value: 75.0, Timestamp: now, DeviceType: "test"},
+			}, nil
+		},
+	}
+	s := newTestServer(repo, &mockProfileRepo{exists: true}, log)
 
 	resp, err := s.GetLatest(context.Background(), &pb.GetLatestRequest{
 		UserId:     "user-123",
@@ -243,17 +295,10 @@ func TestBiometricServer_GetLatest_Success(t *testing.T) {
 }
 
 func TestBiometricServer_GetLatest_NotFound(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
-
-	mock.ExpectQuery(`SELECT id, user_id, metric_type, value, timestamp, device_type, created_at FROM biometric_data WHERE user_id = \$1 AND metric_type = \$2 ORDER BY timestamp DESC LIMIT 1`).
-		WithArgs("user-123", "heart_rate").
-		WillReturnError(sql.ErrNoRows)
-
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
-	s := newTestServer(db, log)
+
+	s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 	_, err = s.GetLatest(context.Background(), &pb.GetLatestRequest{
 		UserId:     "user-123",
@@ -266,22 +311,10 @@ func TestBiometricServer_GetLatest_NotFound(t *testing.T) {
 }
 
 func TestBiometricServer_BatchAddRecords_Success(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
+	log, err := zap.NewDevelopment()
+	require.NoError(t, err)
 
-	mock.ExpectQuery(`SELECT EXISTS\(SELECT 1 FROM users WHERE id = \$1\)`).WithArgs("user-123").WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
-	mock.ExpectBegin()
-	for i := 0; i < 2; i++ {
-		mock.ExpectExec(`INSERT INTO biometric_data`).
-			WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg()).
-			WillReturnResult(sqlmock.NewResult(int64(i+1), 1))
-	}
-	mock.ExpectCommit()
-
-	log, logErr := zap.NewDevelopment()
-
-	require.NoError(t, logErr)
-	s := newTestServer(db, log)
+	s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
 
 	resp, err := s.BatchAddRecords(context.Background(), &pb.BatchAddRecordsRequest{
 		UserId: "user-123",
@@ -294,21 +327,34 @@ func TestBiometricServer_BatchAddRecords_Success(t *testing.T) {
 	assert.Equal(t, int32(2), resp.Count)
 }
 
+func TestBiometricServer_BatchAddRecords_UserNotFound(t *testing.T) {
+	log, err := zap.NewDevelopment()
+	require.NoError(t, err)
+
+	s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: false}, log)
+
+	_, err = s.BatchAddRecords(context.Background(), &pb.BatchAddRecordsRequest{
+		UserId:  "missing",
+		Records: []*pb.AddRecordRequest{{MetricType: "heart_rate", Value: 75.0, Timestamp: timestamppb.New(time.Now())}},
+	})
+	require.Error(t, err)
+	st, ok := status.FromError(err)
+	require.True(t, ok)
+	assert.Equal(t, codes.NotFound, st.Code())
+}
+
 func TestBiometricServer_UpdateRecord_Success(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
+	log, err := zap.NewDevelopment()
+	require.NoError(t, err)
 
 	now := time.Now()
 	ts := timestamppb.New(now)
-	mock.ExpectQuery(`UPDATE biometric_data SET value = \$1, timestamp = \$2, device_type = \$3 WHERE id = \$4 RETURNING id, user_id, metric_type, value, timestamp, device_type, created_at`).
-		WithArgs(80.0, ts.AsTime(), "new-device", "record-1").
-		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "metric_type", "value", "timestamp", "device_type", "created_at"}).
-			AddRow("record-1", "user-123", "heart_rate", 80.0, ts.AsTime(), "new-device", ts.AsTime()))
-
-	log, logErr := zap.NewDevelopment()
-
-	require.NoError(t, logErr)
-	s := newTestServer(db, log)
+	repo := &mockBiometricRepo{
+		updateFn: func(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error) {
+			return record, nil
+		},
+	}
+	s := newTestServer(repo, &mockProfileRepo{exists: true}, log)
 
 	resp, err := s.UpdateRecord(context.Background(), &pb.UpdateRecordRequest{
 		Id:         "record-1",
@@ -322,17 +368,15 @@ func TestBiometricServer_UpdateRecord_Success(t *testing.T) {
 }
 
 func TestBiometricServer_UpdateRecord_NotFound(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
-
-	mock.ExpectQuery(`UPDATE biometric_data SET value = \$1, timestamp = \$2, device_type = \$3 WHERE id = \$4 RETURNING id, user_id, metric_type, value, timestamp, device_type, created_at`).
-		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg()).
-		WillReturnError(sql.ErrNoRows)
-
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
-	s := newTestServer(db, log)
+
+	repo := &mockBiometricRepo{
+		updateFn: func(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error) {
+			return nil, apperrors.NotFound("record not found")
+		},
+	}
+	s := newTestServer(repo, &mockProfileRepo{exists: true}, log)
 
 	_, err = s.UpdateRecord(context.Background(), &pb.UpdateRecordRequest{
 		Id:    "missing",
@@ -345,40 +389,27 @@ func TestBiometricServer_UpdateRecord_NotFound(t *testing.T) {
 }
 
 func TestBiometricServer_DeleteRecord_Success(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
-
-	mock.ExpectExec(`DELETE FROM biometric_data WHERE id = \$1`).
-		WithArgs("record-1").
-		WillReturnResult(sqlmock.NewResult(1, 1))
-
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
-	s := newTestServer(db, log)
 
-	_, err = s.DeleteRecord(context.Background(), &pb.DeleteRecordRequest{
-		Id: "record-1",
-	})
+	s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
+
+	_, err = s.DeleteRecord(context.Background(), &pb.DeleteRecordRequest{Id: "record-1"})
 	require.NoError(t, err)
 }
 
 func TestBiometricServer_DeleteRecord_NotFound(t *testing.T) {
-	db, mock, cleanup := setupTestDB(t)
-	defer cleanup()
-
-	mock.ExpectExec(`DELETE FROM biometric_data WHERE id = \$1`).
-		WithArgs("missing").
-		WillReturnResult(sqlmock.NewResult(1, 0))
-
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
-	s := newTestServer(db, log)
 
-	_, err = s.DeleteRecord(context.Background(), &pb.DeleteRecordRequest{
-		Id: "missing",
-	})
+	repo := &mockBiometricRepo{
+		deleteFn: func(ctx context.Context, id string) error {
+			return apperrors.NotFound("record not found")
+		},
+	}
+	s := newTestServer(repo, &mockProfileRepo{exists: true}, log)
+
+	_, err = s.DeleteRecord(context.Background(), &pb.DeleteRecordRequest{Id: "missing"})
 	require.Error(t, err)
 	st, ok := status.FromError(err)
 	require.True(t, ok)

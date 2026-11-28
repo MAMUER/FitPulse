@@ -76,7 +76,7 @@ func (s *biometricService) UpdateRecord(ctx context.Context, record *entity.Biom
 	if record.Value < 0 {
 		return nil, apperrors.Validation("value cannot be negative")
 	}
-	return s.biometrics.Create(ctx, record)
+	return s.biometrics.Update(ctx, record)
 }
 
 func (s *biometricService) DeleteRecord(ctx context.Context, id string) error {

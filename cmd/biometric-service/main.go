@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"github.com/MAMUER/project/internal/sanitize"
 	"net"
@@ -28,6 +27,7 @@ import (
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/domain/entity"
+	"github.com/MAMUER/project/internal/domain/port"
 	"github.com/MAMUER/project/internal/domain/service"
 	grpctls "github.com/MAMUER/project/internal/grpc"
 	"github.com/MAMUER/project/internal/logger"
@@ -36,6 +36,7 @@ import (
 	"github.com/MAMUER/project/internal/queue"
 	"github.com/MAMUER/project/internal/repository/pgx"
 	_ "github.com/MAMUER/project/internal/repository/postgres" // registers PostgreSQL driver
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/server"
 	"github.com/MAMUER/project/internal/telemetry"
 	"github.com/MAMUER/project/internal/validator"
@@ -50,8 +51,8 @@ const (
 
 type biometricServer struct {
 	pb.UnimplementedBiometricServiceServer
-	db           *sql.DB
 	biometricSvc service.BiometricService
+	profileRepo  port.ProfileRepository
 	log          *logger.Logger
 	rabbitQueue  queue.Publisher
 }
@@ -120,51 +121,7 @@ func (s *biometricServer) AddRecord(ctx context.Context, req *pb.AddRecordReques
 
 		return &pb.AddRecordResponse{Id: stored.ID}, nil
 	}
-
-	var userExists bool
-	err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)", req.UserId).Scan(&userExists)
-	if err != nil {
-		s.log.Error("Failed to check user existence", zap.Error(err), zap.String("user_id", sanitize.LogString(req.UserId)))
-		return nil, status.Error(codes.Internal, "failed to verify user")
-	}
-	if !userExists {
-		s.log.Warn("User not found", zap.String("user_id", sanitize.LogString(req.UserId)))
-		return nil, status.Error(codes.NotFound, "user not found")
-	}
-
-	newID := uuid.New().String()
-	timestamp := req.Timestamp.AsTime()
-
-	var storedID string
-	err = s.db.QueryRowContext(ctx, `
-		INSERT INTO biometric_data (id, user_id, metric_type, value, timestamp, device_type, source)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-		ON CONFLICT (user_id, metric_type, timestamp, source) DO UPDATE SET id = biometric_data.id
-		RETURNING id
-	`, newID, req.UserId, req.MetricType, req.Value, timestamp, req.DeviceType, "unknown").Scan(&storedID)
-	if err != nil {
-		s.log.Error("Failed to insert or fetch record id", zap.Error(err))
-		return nil, status.Error(codes.Internal, "failed to insert record")
-	}
-
-	lag := time.Since(start).Seconds()
-	metrics.BiometricSyncLagSeconds.WithLabelValues(req.DeviceType, "default").Set(lag)
-
-	event := map[string]interface{}{
-		"user_id":     req.UserId,
-		"metric_type": req.MetricType,
-		"value":       req.Value,
-		"timestamp":   timestamp,
-	}
-
-	if s.rabbitQueue != nil {
-		if err := s.rabbitQueue.Publish(ctx, event); err != nil {
-			s.log.Error("Failed to publish to queue", zap.Error(err))
-			return nil, status.Error(codes.Internal, "failed to queue event")
-		}
-	}
-
-	return &pb.AddRecordResponse{Id: storedID}, nil
+	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
 }
 
 func (s *biometricServer) BatchAddRecords(ctx context.Context, req *pb.BatchAddRecordsRequest) (*pb.BatchAddRecordsResponse, error) {
@@ -196,15 +153,7 @@ func (s *biometricServer) BatchAddRecords(ctx context.Context, req *pb.BatchAddR
 		}
 		return &pb.BatchAddRecordsResponse{Count: safeIntToInt32(inserted)}, nil
 	}
-
-	if err := validateRecords(ctx, req.Records); err != nil {
-		return nil, err
-	}
-	inserted, err := s.insertRecords(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return &pb.BatchAddRecordsResponse{Count: safeIntToInt32(inserted)}, nil
+	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
 }
 
 func validateBatchRequest(req *pb.BatchAddRecordsRequest) error {
@@ -218,8 +167,11 @@ func validateBatchRequest(req *pb.BatchAddRecordsRequest) error {
 }
 
 func (s *biometricServer) checkUserExists(ctx context.Context, userID string) error {
-	var userExists bool
-	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)", userID).Scan(&userExists); err != nil {
+	if s.profileRepo == nil {
+		return status.Error(codes.Unavailable, "profile repository unavailable")
+	}
+	userExists, err := s.profileRepo.UserExists(ctx, userID)
+	if err != nil {
 		s.log.Error("Failed to check user existence", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
 		return status.Error(codes.Internal, "failed to verify user")
 	}
@@ -239,70 +191,6 @@ func validateRecords(ctx context.Context, records []*pb.AddRecordRequest) error 
 		}
 	}
 	return nil
-}
-
-func (s *biometricServer) insertRecords(ctx context.Context, req *pb.BatchAddRecordsRequest) (int, error) {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		s.log.Error("Failed to begin transaction", zap.Error(err))
-		return 0, status.Error(codes.Internal, "database error")
-	}
-	defer func() {
-		if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
-			s.log.Warn("Failed to rollback biometric transaction", zap.Error(rbErr))
-		}
-	}()
-
-	const query = `INSERT INTO biometric_data (id, user_id, metric_type, value, timestamp, device_type, source, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
-			ON CONFLICT (user_id, metric_type, timestamp, source) DO NOTHING`
-
-	inserted, err := s.insertRecordsInTx(ctx, tx, query, req)
-	if err != nil {
-		return 0, err
-	}
-
-	if err := tx.Commit(); err != nil {
-		s.log.Error("Failed to commit transaction", zap.Error(err))
-		return 0, status.Error(codes.Internal, "database commit error")
-	}
-	return inserted, nil
-}
-
-// insertRecordsInTx вставляет записи внутри транзакции и возвращает их количество.
-func (s *biometricServer) insertRecordsInTx(ctx context.Context, tx *sql.Tx, query string, req *pb.BatchAddRecordsRequest) (int, error) {
-	inserted := 0
-
-	for _, rec := range req.Records {
-		if err := ctx.Err(); err != nil {
-			return 0, status.Error(codes.Canceled, "request canceled")
-		}
-
-		id := uuid.New().String()
-		ts := rec.Timestamp.AsTime()
-		if ts.IsZero() {
-			ts = time.Now()
-		}
-
-		result, err := tx.ExecContext(ctx, query,
-			id, req.UserId, rec.MetricType, rec.Value, ts, rec.DeviceType, "unknown",
-		)
-		if err != nil {
-			s.log.Error("Failed to insert biometric record",
-				zap.Error(err),
-				zap.String("metric_type", sanitize.LogString(rec.MetricType)),
-			)
-			return 0, status.Error(codes.Internal, "failed to save records")
-		}
-		n, rowsErr := result.RowsAffected()
-		if rowsErr != nil {
-			s.log.Warn("Failed to read inserted rows count", zap.Error(rowsErr))
-		}
-		if n > 0 {
-			inserted++
-		}
-	}
-	return inserted, nil
 }
 
 type recordsQuery struct {
@@ -396,44 +284,7 @@ func (s *biometricServer) GetRecords(ctx context.Context, req *pb.GetRecordsRequ
 		s.log.Debug("GetRecords fetched", zap.Int("count", len(pbRecords)))
 		return &pb.GetRecordsResponse{Records: pbRecords}, nil
 	}
-
-	q := s.buildGetRecordsQuery(req)
-	s.log.Debug("GetRecords query",
-		zap.String("query", sanitize.LogString(q.query)),
-		zap.Any("args", q.args),
-	)
-	rows, err := s.db.QueryContext(ctx, q.query, q.args...)
-	if err != nil {
-		s.log.Error("Failed to query records", zap.Error(err), zap.String("query", sanitize.LogString(q.query)))
-		return nil, status.Error(codes.Internal, "failed to query records")
-	}
-	defer func() {
-		if closeErr := rows.Close(); closeErr != nil {
-			s.log.Error("Failed to close rows", zap.Error(closeErr))
-		}
-	}()
-
-	records := make([]*pb.BiometricRecord, 0)
-	for rows.Next() {
-		var record pb.BiometricRecord
-		var timestamp, createdAt time.Time
-		if err := rows.Scan(&record.Id, &record.UserId, &record.MetricType, &record.Value,
-			&timestamp, &record.DeviceType, &createdAt); err != nil {
-			s.log.Error("Failed to scan row", zap.Error(err))
-			return nil, status.Error(codes.Internal, "failed to read biometric data")
-		}
-		record.Timestamp = timestamppb.New(timestamp)
-		record.CreatedAt = timestamppb.New(createdAt)
-		records = append(records, &record)
-	}
-
-	if err := rows.Err(); err != nil {
-		s.log.Error("Row iteration error", zap.Error(err))
-		return nil, status.Error(codes.Internal, "error reading records")
-	}
-
-	s.log.Debug("GetRecords fetched", zap.Int("count", len(records)))
-	return &pb.GetRecordsResponse{Records: records}, nil
+	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
 }
 
 func (s *biometricServer) GetLatest(ctx context.Context, req *pb.GetLatestRequest) (*pb.BiometricRecord, error) {
@@ -462,32 +313,7 @@ func (s *biometricServer) GetLatest(ctx context.Context, req *pb.GetLatestReques
 			CreatedAt:  timestamppb.New(record.CreatedAt),
 		}, nil
 	}
-
-	var record pb.BiometricRecord
-	var timestamp, createdAt time.Time
-
-	err := s.db.QueryRowContext(ctx, `
-        SELECT id, user_id, metric_type, value, timestamp, device_type, created_at
-        FROM biometric_data
-        WHERE user_id = $1 AND metric_type = $2
-        ORDER BY timestamp DESC
-        LIMIT 1
-    `, req.UserId, req.MetricType).Scan(
-		&record.Id, &record.UserId, &record.MetricType, &record.Value,
-		&timestamp, &record.DeviceType, &createdAt,
-	)
-	if err == sql.ErrNoRows {
-		return nil, status.Error(codes.NotFound, "no records found")
-	}
-	if err != nil {
-		s.log.Error("Failed to query latest record", zap.Error(err))
-		return nil, status.Error(codes.Internal, "failed to query record")
-	}
-
-	record.Timestamp = timestamppb.New(timestamp)
-	record.CreatedAt = timestamppb.New(createdAt)
-
-	return &record, nil
+	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
 }
 
 func (s *biometricServer) UpdateRecord(ctx context.Context, req *pb.UpdateRecordRequest) (*pb.BiometricRecord, error) {
@@ -510,6 +336,9 @@ func (s *biometricServer) UpdateRecord(ctx context.Context, req *pb.UpdateRecord
 			if apperrors.IsNotFound(err) {
 				return nil, status.Error(codes.NotFound, errRecordNotFound)
 			}
+			if apperrors.Code(err) == "VALIDATION" {
+				return nil, status.Error(codes.InvalidArgument, err.Error())
+			}
 			return nil, status.Error(codes.Internal, "failed to update record")
 		}
 
@@ -528,47 +357,7 @@ func (s *biometricServer) UpdateRecord(ctx context.Context, req *pb.UpdateRecord
 			CreatedAt:  timestamppb.New(stored.CreatedAt),
 		}, nil
 	}
-
-	if req.Id == "" {
-		return nil, status.Error(codes.InvalidArgument, "id is required")
-	}
-	if req.Value < 0 {
-		return nil, status.Error(codes.InvalidArgument, "value cannot be negative")
-	}
-
-	ts := req.Timestamp.AsTime()
-	if ts.IsZero() {
-		ts = time.Now()
-	}
-
-	var record pb.BiometricRecord
-	var timestamp, createdAt time.Time
-	err := s.db.QueryRowContext(ctx, `
-		UPDATE biometric_data
-		SET value = $1, timestamp = $2, device_type = $3
-		WHERE id = $4
-		RETURNING id, user_id, metric_type, value, timestamp, device_type, created_at
-	`, req.Value, ts, req.DeviceType, req.Id).Scan(
-		&record.Id, &record.UserId, &record.MetricType, &record.Value,
-		&timestamp, &record.DeviceType, &createdAt,
-	)
-	if err == sql.ErrNoRows {
-		return nil, status.Error(codes.NotFound, errRecordNotFound)
-	}
-	if err != nil {
-		s.log.Error("Failed to update record", zap.Error(err))
-		return nil, status.Error(codes.Internal, "failed to update record")
-	}
-
-	record.Timestamp = timestamppb.New(timestamp)
-	record.CreatedAt = timestamppb.New(createdAt)
-
-	s.log.Info("BIOMETRIC_UPDATED",
-		zap.String("action", "BIOMETRIC_UPDATED"),
-		zap.String("id", sanitize.LogString(record.Id)),
-	)
-
-	return &record, nil
+	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
 }
 
 func (s *biometricServer) DeleteRecord(ctx context.Context, req *pb.DeleteRecordRequest) (*pb.DeleteRecordResponse, error) {
@@ -583,6 +372,9 @@ func (s *biometricServer) DeleteRecord(ctx context.Context, req *pb.DeleteRecord
 			if apperrors.IsNotFound(err) {
 				return nil, status.Error(codes.NotFound, errRecordNotFound)
 			}
+			if apperrors.Code(err) == "VALIDATION" {
+				return nil, status.Error(codes.InvalidArgument, err.Error())
+			}
 			return nil, status.Error(codes.Internal, errMsgDeleteRecordFailed)
 		}
 
@@ -593,32 +385,7 @@ func (s *biometricServer) DeleteRecord(ctx context.Context, req *pb.DeleteRecord
 
 		return &pb.DeleteRecordResponse{Deleted: true}, nil
 	}
-
-	if req.Id == "" {
-		return nil, status.Error(codes.InvalidArgument, "id is required")
-	}
-
-	result, err := s.db.ExecContext(ctx, `DELETE FROM biometric_data WHERE id = $1`, req.Id)
-	if err != nil {
-		s.log.Error("Failed to delete record", zap.Error(err))
-		return nil, status.Error(codes.Internal, errMsgDeleteRecordFailed)
-	}
-
-	affected, rowsErr := result.RowsAffected()
-	if rowsErr != nil {
-		s.log.Error("Failed to read affected rows count", zap.Error(rowsErr))
-		return nil, status.Error(codes.Internal, errMsgDeleteRecordFailed)
-	}
-	if affected == 0 {
-		return nil, status.Error(codes.NotFound, errRecordNotFound)
-	}
-
-	s.log.Info("BIOMETRIC_DELETED",
-		zap.String("action", "BIOMETRIC_DELETED"),
-		zap.String("id", sanitize.LogString(req.Id)),
-	)
-
-	return &pb.DeleteRecordResponse{Deleted: true}, nil
+	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
 }
 
 func createGRPCServer(log *logger.Logger, jwtPublicKeyPEM string) (*grpc.Server, *health.Server) {
@@ -804,8 +571,8 @@ func startWebhookServer(webhookPort string, database *sql.DB, log *logger.Logger
 
 func registerBiometricGRPC(grpcServer *grpc.Server, database *sql.DB, biometricSvc service.BiometricService, rabbitQueue queue.Publisher, healthServer *health.Server, log *logger.Logger) {
 	pb.RegisterBiometricServiceServer(grpcServer, &biometricServer{
-		db:           database,
 		biometricSvc: biometricSvc,
+		profileRepo:  pgrepo.NewProfileRepository(database),
 		log:          log,
 		rabbitQueue:  rabbitQueue,
 	})
