@@ -537,10 +537,6 @@ func (m *mockTxForBiometricWithCommitError) Prepare(ctx context.Context, name, s
 	return nil, nil
 }
 
-// ---------------------------------------------------------------------------
-// Additional tests for uncovered lines in biometric_repository.go
-// ---------------------------------------------------------------------------
-
 func TestBiometricRepositoryPGX_Insert_ReturnsRecord(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		queryRowFunc: func(ctx context.Context, query string, args ...interface{}) pgx.Row {

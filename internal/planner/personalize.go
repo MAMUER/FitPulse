@@ -9,14 +9,6 @@ import (
 	"github.com/MAMUER/project/internal/domain/entity"
 )
 
-// PersonalizationInput — все особенности пользователя, которые влияют на план:
-// антропометрия, цель, менструальный цикл, ограничения по здоровью, аллергии,
-// стресс, сон и биометрия с устройства.
-//
-// Классификатор определяет ТОЛЬКО функциональное состояние по физиологии
-// (ЧСС/HRV/SpO2/температура). Всё остальное применяется здесь, при сборке
-// плана, потому что на этих признаках нельзя обучить модель состояния — но
-// они обязаны менять нагрузку и рацион.
 type PersonalizationInput struct {
 	Age            int
 	Gender         string
@@ -24,26 +16,24 @@ type PersonalizationInput struct {
 	HeightCm       float64
 	Goal           string
 	FitnessLevel   string
-	MenstrualPhase string // "", "menstruation", "follicular", "ovulation", "luteal"
+	MenstrualPhase string
 	FlowIntensity  string
-	StressLevel    float64 // 0..10, отрицательное = неизвестно
+	StressLevel    float64
 	SleepHours     float64
 	Allergies      []string
-	Restrictions   []string // "Диабет", "Гипертония", ...
+	Restrictions   []string
 	Biometrics     *Biometrics
 }
 
-// Adjustment — итог персонализации: множители и человекочитаемые пояснения.
 type Adjustment struct {
 	IntensityFactor float64
-	IntensityCap    float64 // >0 — абсолютный потолок интенсивности (0 = нет)
+	IntensityCap    float64
 	DurationFactor  float64
 	SessionsDelta   int
 	SetsFactor      float64
 	Notes           []string
 }
 
-// clampUnit ограничивает значение диапазоном [0,1].
 func clampUnit(v float64) float64 {
 	if v < 0 {
 		return 0
@@ -59,7 +49,6 @@ func (in PersonalizationInput) female() bool {
 	return g == "female" || g == "f" || g == "жен" || g == "женский"
 }
 
-// BMI возвращает индекс массы тела и признак его доступности.
 func (in PersonalizationInput) BMI() (float64, bool) {
 	if in.WeightKg <= 0 || in.HeightCm <= 0 {
 		return 0, false
@@ -68,12 +57,8 @@ func (in PersonalizationInput) BMI() (float64, bool) {
 	return in.WeightKg / (h * h), true
 }
 
-// noteFunc добавляет человекочитаемое пояснение.
 type noteFunc func(format string, args ...interface{})
 
-// Personalize вычисляет модификаторы нагрузки по всем доступным данным.
-// Правила консервативные: каждое ограничение только снижает нагрузку, чтобы
-// не навредить пользователю с заболеванием или в фазе цикла.
 func Personalize(in PersonalizationInput) Adjustment {
 	adj := Adjustment{
 		IntensityFactor: 1.0,
@@ -145,8 +130,6 @@ func applyMenstrualPhase(adj *Adjustment, in PersonalizationInput, note noteFunc
 		adj.IntensityFactor *= 0.9
 		note("лютеиновая фаза: интенсивность ×0.9")
 	case "follicular", "фолликулярная", "ovulation", "овуляция":
-		// Фаза, в которой организм переносит нагрузку лучше всего —
-		// специальных снижений нет, фиксируем в примечании.
 		note("благоприятная фаза цикла: без снижения нагрузки")
 	}
 	if strings.EqualFold(in.FlowIntensity, "heavy") || in.FlowIntensity == "Обильные" {
@@ -247,12 +230,10 @@ func applyGoal(adj *Adjustment, goal string) {
 	case "weight_loss", "loss", "похуд", "снижение веса":
 		adj.IntensityFactor *= 0.95
 	case "muscle_gain", "gain", "мышц", "набор":
-		// Профицит калорий и силовая работа — без снижения.
 	default:
 	}
 }
 
-// finalizeAdjustment ограничивает множители допустимым диапазоном.
 func finalizeAdjustment(adj Adjustment) Adjustment {
 	adj.IntensityFactor = clampUnit(adj.IntensityFactor)
 	adj.DurationFactor = clampUnit(adj.DurationFactor)
@@ -263,8 +244,6 @@ func finalizeAdjustment(adj Adjustment) Adjustment {
 	return adj
 }
 
-// PersonalizeVector применяет персонализацию к 19-мерному вектору GAN.
-// Длины вектора менять нельзя — генератор и денормализация ожидают 19.
 func PersonalizeVector(vec []float64, in PersonalizationInput) ([]float64, []string) {
 	if len(vec) == 0 {
 		adj := Personalize(in)
@@ -274,9 +253,6 @@ func PersonalizeVector(vec []float64, in PersonalizationInput) ([]float64, []str
 	out := make([]float64, len(vec))
 	copy(out, vec)
 
-	// dim0 — интенсивность, dim1 — длительность, dim2 — частота,
-	// dim4 — подходы. Остальные измерения (упражнения, отдых) не трогаем:
-	// их семантика задана моделью, а ограничения ниже уже меняют нагрузку.
 	out[0] = clampUnit(out[0] * adj.IntensityFactor)
 	if adj.IntensityCap > 0 && out[0] > adj.IntensityCap {
 		out[0] = adj.IntensityCap
@@ -293,8 +269,6 @@ func PersonalizeVector(vec []float64, in PersonalizationInput) ([]float64, []str
 	return out, adj.Notes
 }
 
-// stringSliceFromAny приводит значение опроса (JSON) к []string.
-// Поддерживает []interface{}, []string и строку с разделителем.
 func stringSliceFromAny(v interface{}) []string {
 	switch typed := v.(type) {
 	case nil:
@@ -319,7 +293,6 @@ func stringSliceFromAny(v interface{}) []string {
 	}
 }
 
-// firstNumberFromSurvey вытаскивает первое число из ответа «7–8 ч».
 func firstNumberFromSurvey(v interface{}) float64 {
 	s, ok := v.(string)
 	if !ok {
@@ -329,7 +302,6 @@ func firstNumberFromSurvey(v interface{}) float64 {
 		return 0
 	}
 	s = strings.ReplaceAll(s, ",", ".")
-	// Берём первую последовательность цифр.
 	start := -1
 	for i, r := range s {
 		if r >= '0' && r <= '9' {
@@ -351,9 +323,6 @@ func firstNumberFromSurvey(v interface{}) float64 {
 	return 0
 }
 
-// PersonalizationFromUser собирает вход персонализации из профиля, опроса и
-// биометрии. Это единственное место, где «вес/возраст/цикл/аллергии/стресс»
-// попадают в генерацию плана.
 func PersonalizationFromUser(
 	user *entity.User,
 	survey map[string]interface{},
@@ -388,7 +357,6 @@ func PersonalizationFromUser(
 			in.StressLevel = firstNumberFromSurvey(survey["stressLevel"])
 		}
 		if in.StressLevel <= 0 && surveyGoalMentionsStress(survey["goals"]) {
-			// «Снизить стресс» — косвенный признак повышенного стресса.
 			in.StressLevel = 6
 		}
 	}
@@ -416,9 +384,6 @@ func surveyGoalMentionsStress(v interface{}) bool {
 	return false
 }
 
-// MenstrualPhaseFromCycle вычисляет фазу цикла по дате начала и длительности.
-// Модель 28 дней: 1-5 менструация, 6-12 фолликулярная, 13-16 овуляция,
-// 17-28 лютеиновая. Если даты нет — возвращает пустую строку.
 func MenstrualPhaseFromCycle(startDate string, now time.Time) (phase string, flow string) {
 	if strings.TrimSpace(startDate) == "" {
 		return "", ""

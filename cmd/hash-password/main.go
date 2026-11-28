@@ -1,6 +1,3 @@
-// Command hash-password prints the Argon2id PHC string for a password read
-// from stdin. It exists so deployment tooling can seed the admin account
-// without duplicating the password format used by cmd/user-service.
 package main
 
 import (

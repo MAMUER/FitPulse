@@ -686,13 +686,9 @@ func TestBuildMessageWithNewlines(t *testing.T) {
 
 	msg := buildMessage("from@test.com", "to@test.com", "Subject\nwith\nnewlines", "Body\nwith\nnewlines")
 
-	// Заголовки очищаются от CR/LF — защита от SMTP-инъекции (CWE-93).
-
 	assert.NotContains(t, msg, "Subject\nwith\nnewlines")
 
 	assert.Contains(t, msg, "Subjectwithnewlines")
-
-	// Тело письма сохраняет переносы строк.
 
 	assert.Contains(t, msg, "Body\nwith\nnewlines")
 
@@ -1433,8 +1429,6 @@ func TestDeliverSMTPSessionWriteBodyError(t *testing.T) {
 
 }
 
-// serveSMTPForWriteBodyError answers SMTP commands until DATA, then returns so
-// the connection closes while the client is still writing the message body.
 func serveSMTPForWriteBodyError(conn net.Conn) error {
 
 	defer func() { _ = conn.Close() }()
@@ -1651,6 +1645,6 @@ func TestSendVerificationEmail_DryRun(t *testing.T) {
 	t.Cleanup(func() { smtpSendMailFn = origSend })
 
 	require.NoError(t, client.SendVerificationEmail(context.Background(), "user@example.com", "token", "http://localhost"))
-	assert.False(t, called)              // письмо не отправлено
-	assert.Equal(t, 0, client.dailySent) // счётчик не увеличен
+	assert.False(t, called)
+	assert.Equal(t, 0, client.dailySent)
 }

@@ -13,8 +13,6 @@ import (
 	userpb "github.com/MAMUER/project/api/gen/user"
 )
 
-// ========== Biometric Validator Tests ==========
-
 func TestValidateBiometricRequest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -213,8 +211,6 @@ func TestValidateBiometricRecord(t *testing.T) {
 		})
 	}
 }
-
-// ========== User Validator Tests ==========
 
 func TestValidateRegisterRequest(t *testing.T) {
 	tests := []struct {
@@ -581,8 +577,6 @@ func TestValidateProfileUpdate(t *testing.T) {
 	}
 }
 
-// ========== Training Validator Tests ==========
-
 func TestValidateGeneratePlanRequest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -874,7 +868,6 @@ func TestValidateGetProgressRequest(t *testing.T) {
 	}
 }
 
-// Helper functions
 func ptrInt32(v int32) *int32       { return &v }
 func ptrString(v string) *string    { return &v }
 func ptrFloat64(v float64) *float64 { return &v }

@@ -1,4 +1,4 @@
-// Package crypto provides AES-GCM encryption helpers.
+// Пакет crypto — шифрование и хеширование.
 package crypto
 
 import (

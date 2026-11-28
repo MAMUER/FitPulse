@@ -12,10 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSQLDBAdapterGetSourcesReportsCloseErrors exercises the deferred rows.Close
-// error path in GetSources. The row set reports a further result set so
-// database/sql does not close it on EOF, which keeps the close error available
-// to the deferred call.
 func TestSQLDBAdapterGetSourcesReportsCloseErrors(t *testing.T) {
 	db := sql.OpenDB(closeErrorConnector{closeErr: errors.New("close failed")})
 	t.Cleanup(func() {

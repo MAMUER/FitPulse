@@ -42,7 +42,7 @@ coverage:
 
 coverage-check: coverage
 	@echo "Checking coverage threshold..."
-	@bash scripts/ci/coverage-check.sh $(BIN_DIR)/coverage.out
+	@bash scripts/ci/test/coverage-check.sh $(BIN_DIR)/coverage.out
 
 build:
 	@echo "Building Go binaries into $(BIN_DIR)/..."

@@ -6,8 +6,6 @@ import (
 	"strings"
 )
 
-// DietProfile — особенности пользователя, влияющие на рацион:
-// антропометрия, цель, аллергии, ограничения, тип питания и активность.
 type DietProfile struct {
 	Goal           string
 	Allergies      []string
@@ -22,7 +20,6 @@ type DietProfile struct {
 	StressLevel    float64
 }
 
-// safeMeal — вариант блюда без распространённых аллергенов.
 type safeMeal struct {
 	breakfast Meal
 	lunch     Meal
@@ -30,8 +27,6 @@ type safeMeal struct {
 	dinner    Meal
 }
 
-// allergenSafeMeals — нейтральные блюда, которые подходят при любой из
-// перечисленных аллергий (яйца, молоко, глютен, орехи, морепродукты, соя).
 var allergenSafeMeals = safeMeal{
 	breakfast: meal(mealBreakfast, "08:00", "Рисовая каша на воде с ягодами", 8, 52, 6),
 	lunch:     meal(mealLunch, "13:00", "Гречка с индейкой и тушёными овощами", 42, 45, 12),
@@ -39,7 +34,6 @@ var allergenSafeMeals = safeMeal{
 	dinner:    meal(mealDinner, "19:30", "Запечённая индейка с овощами и оливковым маслом", 40, 18, 20),
 }
 
-// allergenPatterns сопоставляет аллерген с подстроками в описании блюда.
 var allergenPatterns = []struct {
 	names    []string
 	patterns []string
@@ -70,7 +64,6 @@ var allergenPatterns = []struct {
 	},
 }
 
-// conflictsWithAllergens возвращает аллерген, который встречается в тексте.
 func conflictsWithAllergens(text string, allergies []string) string {
 	lower := strings.ToLower(text)
 	for _, allergy := range allergies {
@@ -81,7 +74,6 @@ func conflictsWithAllergens(text string, allergies []string) string {
 	return ""
 }
 
-// conflictForAllergy проверяет один аллерген против текста блюда.
 func conflictForAllergy(lower, allergy string) string {
 	a := strings.ToLower(strings.TrimSpace(allergy))
 	if a == "" || a == "нет аллергий" || a == "no allergies" {
@@ -95,7 +87,6 @@ func conflictForAllergy(lower, allergy string) string {
 	return ""
 }
 
-// matchesAny возвращает true, если строка содержит хотя бы один шаблон.
 func matchesAny(text string, patterns []string) bool {
 	for _, pattern := range patterns {
 		if strings.Contains(text, pattern) {
@@ -105,7 +96,6 @@ func matchesAny(text string, patterns []string) bool {
 	return false
 }
 
-// estimateCalories считает суточную калорийность по Миффлину–Сан Жеору.
 func estimateCalories(p DietProfile) int {
 	if p.WeightKg <= 0 || p.HeightCm <= 0 || p.Age <= 0 {
 		return 0
@@ -155,9 +145,8 @@ func isFemaleProfile(gender string) bool {
 	}
 }
 
-// buildFoodMenu строит меню из базы продуктов и добавляет примечания.
 func buildFoodMenu(goal string, p DietProfile) (DayMenu, bool) {
-	// #nosec G404 -- детерминированный выбор блюд, небезопасный RNG здесь не критичен
+	// #nosec G404 -- детерминированная генерация меню по профилю, не безопасность
 	rng := rand.New(rand.NewSource(hashString(goal + "|" + p.Goal + "|" + p.Diet)))
 	menu, ok := buildMenuFromFoodDB(goal, p, rng)
 	if !ok {
@@ -183,10 +172,7 @@ func buildFoodMenu(goal string, p DietProfile) (DayMenu, bool) {
 	return menu, true
 }
 
-// BuildDayMenuForProfile строит меню с учётом аллергий, калорийности,
-// менструальной фазы, стресса и ограничений по здоровью.
 func BuildDayMenuForProfile(goal string, p DietProfile) DayMenu {
-	// Если есть профиль и загружена база продуктов — строим меню из реальных блюд.
 	if hasProfileExtrasForFood(p) {
 		if menu, ok := buildFoodMenu(goal, p); ok {
 			return menu
@@ -213,7 +199,6 @@ func BuildDayMenuForProfile(goal string, p DietProfile) DayMenu {
 	return menu
 }
 
-// replaceAllergens заменяет блюда, содержащие аллергены пользователя.
 func replaceAllergens(menu *DayMenu, p DietProfile) []string {
 	if len(p.Allergies) == 0 {
 		return nil
@@ -238,8 +223,6 @@ func replaceAllergens(menu *DayMenu, p DietProfile) []string {
 	return notes
 }
 
-// applyRestrictionsAndPhase применяет ограничения по здоровью, менструальную
-// фазу и стресс к обеду/перекусу.
 func applyRestrictionsAndPhase(menu *DayMenu, p DietProfile) []string {
 	var notes []string
 
@@ -257,7 +240,6 @@ func applyRestrictionsAndPhase(menu *DayMenu, p DietProfile) []string {
 	return notes
 }
 
-// scaleToCalories подгоняет калорийность под профиль пользователя.
 func scaleToCalories(menu *DayMenu, p DietProfile) []string {
 	target := estimateCalories(p)
 	if target <= 0 {
@@ -271,13 +253,11 @@ func scaleToCalories(menu *DayMenu, p DietProfile) []string {
 	return []string{fmt.Sprintf("Калорийность подстроена под профиль: ~%d ккал", target)}
 }
 
-// hasProfileExtras проверяет, есть ли что персонализировать.
 func hasProfileExtras(p DietProfile) bool {
 	return len(p.Allergies) > 0 || estimateCalories(p) > 0 ||
 		p.MenstrualPhase != "" || p.StressLevel > 0 || len(p.Restrictions) > 0
 }
 
-// applyHealthRestrictions заменяет перекус при диабете и добавляет примечание.
 func applyHealthRestrictions(restrictions []string, snack Meal) (Meal, string) {
 	for _, raw := range restrictions {
 		r := strings.ToLower(raw)
@@ -289,8 +269,6 @@ func applyHealthRestrictions(restrictions []string, snack Meal) (Meal, string) {
 	return snack, ""
 }
 
-// applyMenstrualNotes добавляет акцент на железо в фолликулярной фазе и
-// менструации; в лютеиновую — на магний и сложные углеводы.
 func applyMenstrualNotes(p DietProfile, lunch *Meal) string {
 	if !isFemaleProfile(p.Gender) {
 		return ""
@@ -308,7 +286,6 @@ func applyMenstrualNotes(p DietProfile, lunch *Meal) string {
 	}
 }
 
-// applyStressNotes снижает кофеин и добавляет магний.
 func applyStressNotes(stress float64, snack *Meal) string {
 	if stress < 7 {
 		return ""
@@ -342,7 +319,6 @@ func scaleMenu(menu DayMenu, scale float64) DayMenu {
 	return recalculateMacros(menu)
 }
 
-// RespondWithProfile — Respond с учётом профиля питания.
 func RespondWithProfile(question string, profile DietProfile) (answer string, menu *DayMenu) {
 	if IsMenuRequest(question) {
 		goal := DetectGoal(question)

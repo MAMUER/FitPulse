@@ -1,4 +1,3 @@
-// Package validator provides input validation utilities for API requests.
 package validator
 
 import (
@@ -11,9 +10,7 @@ import (
 )
 
 const (
-	// MaxDurationWeeks is the maximum allowed plan duration in weeks.
 	MaxDurationWeeks = 52
-	// MaxAvailableDays is the maximum number of available training days per week.
 	MaxAvailableDays = 7
 )
 
@@ -27,8 +24,6 @@ var (
 	ErrWorkoutIDRequired      = errors.New("workout_id is required")
 )
 
-// ValidateGeneratePlanRequest validates a GeneratePlanRequest.
-// DurationWeeks must be explicitly provided; defaults should be applied by the caller.
 func ValidateGeneratePlanRequest(req *pb.GeneratePlanRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -51,7 +46,6 @@ func ValidateGeneratePlanRequest(req *pb.GeneratePlanRequest) error {
 	return nil
 }
 
-// ValidateCompleteWorkoutRequest validates a CompleteWorkoutRequest.
 func ValidateCompleteWorkoutRequest(req *pb.CompleteWorkoutRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -68,7 +62,6 @@ func ValidateCompleteWorkoutRequest(req *pb.CompleteWorkoutRequest) error {
 	return nil
 }
 
-// ValidateListPlansRequest validates a ListPlansRequest.
 func ValidateListPlansRequest(req *pb.ListPlansRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -85,7 +78,6 @@ func ValidateListPlansRequest(req *pb.ListPlansRequest) error {
 	return nil
 }
 
-// ValidateGetProgressRequest validates a GetProgressRequest.
 func ValidateGetProgressRequest(req *pb.GetProgressRequest) error {
 	if req == nil {
 		return NilRequestError()

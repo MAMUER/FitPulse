@@ -1,4 +1,4 @@
-// Package config provides configuration utilities and typed config structs.
+// Пакет config — загрузка конфигурации из окружения.
 package config
 
 import (

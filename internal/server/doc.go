@@ -1,2 +1,2 @@
-// Package server provides HTTP server lifecycle management.
+// Пакет server — HTTP-сервер и graceful shutdown.
 package server

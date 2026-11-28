@@ -10,19 +10,14 @@ import (
 	"github.com/MAMUER/project/internal/sanitize"
 )
 
-// CSPReportBody описывает тело отчёта о нарушении CSP.
-// Поддерживаются оба формата: старый (report-uri) и новый (report-to, Reporting API).
 type CSPReportBody struct {
-	// Формат Reporting API (report-to)
 	Type      string           `json:"type"`
 	URL       string           `json:"url"`
 	UserAgent string           `json:"user_agent"`
 	Body      CSPViolationBody `json:"body"`
-	// Формат report-uri (устаревший, но всё ещё используется)
 	Report CSPViolationBody `json:"csp-report"`
 }
 
-// CSPViolationBody содержит детали нарушения политики безопасности.
 type CSPViolationBody struct {
 	DocumentURI        string `json:"document-uri"`
 	Referrer           string `json:"referrer"`
@@ -38,9 +33,6 @@ type CSPViolationBody struct {
 	ScriptSample       string `json:"script-sample"`
 }
 
-// cspReportHandler принимает отчёты о нарушениях CSP от браузеров и
-// перенаправляет их в лог-пайплайн (zap -> stdout -> ELK).
-// Endpoint публичный: браузеры отправляют report анонимно, без заголовков авторизации.
 // @Summary      CSP violation report
 // @Description  Accepts Content Security Policy violation reports from browsers
 // @Tags         Security
@@ -69,8 +61,6 @@ func (g *gateway) cspReportHandler(w http.ResponseWriter, r *http.Request) {
 	var report CSPReportBody
 	if err := json.Unmarshal(body, &report); err != nil {
 
-		// Браузер не должен повторять отправку из-за ошибки формата, поэтому
-		// отвечаем 200 и валидным JSON, как и для успешно разобранного отчёта.
 		g.log.Warn("CSP report parse error", zap.Error(err), zap.String("raw", sanitize.LogString(string(body))))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)

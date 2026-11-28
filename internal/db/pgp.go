@@ -36,8 +36,6 @@ func isHex(s string) bool {
 	return true
 }
 
-// EncryptionKey returns the database PII encryption key.
-// Returns nil if DB_ENCRYPTION_KEY is not configured.
 func EncryptionKey() []byte {
 	if testEncryptionKey != nil {
 		return testEncryptionKey
@@ -45,10 +43,6 @@ func EncryptionKey() []byte {
 	return encryptionKey
 }
 
-// EmailHash returns a lowercase SHA256 hex representation for lookup.
-// It MUST match the SQL expression `encode(digest(lower(email), 'sha256'), 'hex')`
-// used by the migration backfill and pgsodium queries, otherwise lookups by
-// email_hash will not match. Empty input returns "".
 func EmailHash(email string) string {
 	s := strings.ToLower(sanitize.String(email))
 	if s == "" {

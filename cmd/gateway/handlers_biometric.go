@@ -13,8 +13,6 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 )
 
-// ========== Biometric Handlers ==========
-
 // @Summary      Proxy biometric integration providers
 // @Description  Proxies request to biometric service with authenticated user ID injected
 // @Tags         Biometric
@@ -73,7 +71,6 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Некорректное тело запроса", http.StatusBadRequest)
 		return
 	}
-	// Валидация
 	if req.MetricType == "" || req.Value < 0 {
 		g.log.Error("Invalid biometric metric data")
 		http.Error(w, "Некорректные данные метрики", http.StatusBadRequest)
@@ -177,7 +174,6 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	// Convert protobuf records to JSON-serializable format
 	records := make([]map[string]interface{}, len(resp.Records))
 	for i, rec := range resp.Records {
 		records[i] = map[string]interface{}{

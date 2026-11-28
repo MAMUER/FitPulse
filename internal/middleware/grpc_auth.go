@@ -17,8 +17,6 @@ import (
 
 const authMetadataKey = "authorization"
 
-// GRPCAuthInterceptor rejects unary calls without a valid bearer token.
-// The health service stays open so Kubernetes probes can reach it.
 func GRPCAuthInterceptor(publicKeyPEM string, log *zap.Logger) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 		if strings.HasPrefix(info.FullMethod, "/grpc.health.v1.Health/") {
@@ -37,8 +35,6 @@ func GRPCAuthInterceptor(publicKeyPEM string, log *zap.Logger) grpc.UnaryServerI
 	}
 }
 
-// authenticateGRPC extracts the bearer token from the incoming metadata and
-// validates it, returning the claims to attach to the request context.
 func authenticateGRPC(
 	ctx context.Context,
 	publicKeyPEM string,
@@ -74,7 +70,6 @@ func authenticateGRPC(
 	return tokenClaims, nil
 }
 
-// firstNonEmpty returns the first non-empty value, or "" when none is set.
 func firstNonEmpty(values []string) string {
 	for _, v := range values {
 		if v != "" {
@@ -84,10 +79,6 @@ func firstNonEmpty(values []string) string {
 	return ""
 }
 
-// GRPCAuthForwardClient пробрасывает bearer-токен из HTTP-контекста в
-// исходящие gRPC-метаданные. Сервисы, которые валидируют токен сами
-// (GRPCAuthInterceptor в biometric- и training-service), без этого заголовка
-// отвечают Unauthenticated на каждый вызов.
 func GRPCAuthForwardClient() grpc.UnaryClientInterceptor {
 	return func(ctx context.Context, method string, req, reply interface{}, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 		if token, ok := ctx.Value(AccessTokenKey).(string); ok && token != "" {

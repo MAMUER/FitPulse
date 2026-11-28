@@ -1,6 +1,4 @@
-// Package jwt provides infrastructure utilities for JWT token generation,
-// parsing, and JWKS conversion. It depends on the domain types from
-// `internal/auth/claims` and should only be used in the infrastructure layer.
+// Пакет jwt — JWT-аутентификация и подпись.
 package jwt
 
 import (
@@ -23,7 +21,6 @@ import (
 	"github.com/MAMUER/project/internal/auth/claims"
 )
 
-// GenerateES256KeyPair generates an ES256 (P-256) key pair and returns PEM-encoded strings.
 func GenerateES256KeyPair() (string, string, error) {
 	privateKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -50,9 +47,6 @@ func GenerateES256KeyPair() (string, string, error) {
 	return string(privateKeyPEM), string(publicKeyPEM), nil
 }
 
-// decodeFirstPEMBlock декодирует первый PEM-блок ключа.
-// Данные после блока (кроме пробельных символов) считаются ошибкой формата:
-// ключ должен состоять ровно из одного PEM-блока.
 func decodeFirstPEMBlock(data []byte) *pem.Block {
 	block, rest := pem.Decode(data)
 	if block == nil || len(bytes.TrimSpace(rest)) != 0 {
@@ -61,7 +55,6 @@ func decodeFirstPEMBlock(data []byte) *pem.Block {
 	return block
 }
 
-// ParseECPrivateKey parses an EC private key from PEM format.
 func ParseECPrivateKey(privateKeyPEM string) (*ecdsa.PrivateKey, error) {
 	block := decodeFirstPEMBlock([]byte(privateKeyPEM))
 	if block == nil {
@@ -74,7 +67,6 @@ func ParseECPrivateKey(privateKeyPEM string) (*ecdsa.PrivateKey, error) {
 	return privKey, nil
 }
 
-// ParseECPublicKey parses an EC public key from PEM format.
 func ParseECPublicKey(publicKeyPEM string) (*ecdsa.PublicKey, error) {
 	block := decodeFirstPEMBlock([]byte(publicKeyPEM))
 	if block == nil {
@@ -91,7 +83,6 @@ func ParseECPublicKey(publicKeyPEM string) (*ecdsa.PublicKey, error) {
 	return ecdsaPub, nil
 }
 
-// GenerateAccessToken creates a signed ES256 JWT access token.
 func GenerateAccessToken(userID, email, role, privateKeyPEM string, ttl time.Duration) (string, error) {
 	if privateKeyPEM == "" {
 		return "", errors.New("private key PEM cannot be empty")
@@ -121,9 +112,6 @@ func GenerateAccessToken(userID, email, role, privateKeyPEM string, ttl time.Dur
 	return signedToken, nil
 }
 
-// GenerateRefreshToken creates a cryptographically secure refresh token.
-// Ошибка чтения криптографического источника случайности означает нехватку
-// энтропии: молча выдать слабый токен нельзя, поэтому вызывается panic.
 func GenerateRefreshToken() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
@@ -132,7 +120,6 @@ func GenerateRefreshToken() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-// ValidateAccessToken parses and validates an ES256 JWT access token.
 func ValidateAccessToken(tokenString, publicKeyPEM string) (*claims.Claims, error) {
 	if tokenString == "" {
 		return nil, errors.New("token is empty")
@@ -161,13 +148,11 @@ func ValidateAccessToken(tokenString, publicKeyPEM string) (*claims.Claims, erro
 	return nil, errors.New("invalid token")
 }
 
-// ComputeTokenFingerprint computes a SHA256 fingerprint of a token string.
 func ComputeTokenFingerprint(tokenString string) string {
 	hash := sha256.Sum256([]byte(tokenString))
 	return base64.RawURLEncoding.EncodeToString(hash[:])
 }
 
-// PublicKeyPEMToJWKS converts an EC P-256 public key PEM to JWKS JSON.
 func PublicKeyPEMToJWKS(publicKeyPEM string) ([]byte, error) {
 	if publicKeyPEM == "" {
 		return nil, errors.New("public key PEM cannot be empty")

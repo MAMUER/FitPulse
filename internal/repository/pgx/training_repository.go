@@ -14,7 +14,6 @@ import (
 	"github.com/MAMUER/project/internal/repository/shared"
 )
 
-// TrainingRepositoryPGX implements training operations using pgxpool.Pool.
 type TrainingRepositoryPGX struct {
 	db DB
 }
@@ -95,7 +94,6 @@ func (r *TrainingRepositoryPGX) CompleteWorkout(ctx context.Context, userID, pla
 	return nil
 }
 
-// GetProfile возвращает профиль пользователя для построения плана.
 func (r *TrainingRepositoryPGX) GetProfile(ctx context.Context, userID string) (*port.TrainingProfile, error) {
 	p := &port.TrainingProfile{}
 	err := r.db.QueryRow(ctx, `
@@ -112,7 +110,6 @@ func (r *TrainingRepositoryPGX) GetProfile(ctx context.Context, userID string) (
 	return p, nil
 }
 
-// AvgTemperature возвращает среднюю температуру за 14 дней (0, если данных нет).
 func (r *TrainingRepositoryPGX) AvgTemperature(ctx context.Context, userID string) (float64, error) {
 	var avg float64
 	err := r.db.QueryRow(ctx, `
@@ -126,7 +123,6 @@ func (r *TrainingRepositoryPGX) AvgTemperature(ctx context.Context, userID strin
 	return avg, nil
 }
 
-// WorkoutExists проверяет, была ли тренировка уже выполнена.
 func (r *TrainingRepositoryPGX) WorkoutExists(ctx context.Context, userID, planID, workoutID string) (bool, error) {
 	var exists bool
 	err := r.db.QueryRow(ctx, `
@@ -139,7 +135,6 @@ func (r *TrainingRepositoryPGX) WorkoutExists(ctx context.Context, userID, planI
 	return exists, nil
 }
 
-// AddWorkoutCompletion сохраняет факт выполнения тренировки.
 func (r *TrainingRepositoryPGX) AddWorkoutCompletion(ctx context.Context, userID, planID, workoutID, feedback string) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO workout_completions (user_id, training_plan_id, workout_id, completed, completed_at, feedback)
@@ -151,7 +146,6 @@ func (r *TrainingRepositoryPGX) AddWorkoutCompletion(ctx context.Context, userID
 	return nil
 }
 
-// CountCompletedWorkouts возвращает число выполненных тренировок.
 func (r *TrainingRepositoryPGX) CountCompletedWorkouts(ctx context.Context, userID string) (int, error) {
 	var count int
 	err := r.db.QueryRow(ctx, `
@@ -163,7 +157,6 @@ func (r *TrainingRepositoryPGX) CountCompletedWorkouts(ctx context.Context, user
 	return count, nil
 }
 
-// AddAchievement идемпотентно добавляет достижение пользователю.
 func (r *TrainingRepositoryPGX) AddAchievement(ctx context.Context, userID, achievementID string) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO user_achievements (user_id, achievement_id)

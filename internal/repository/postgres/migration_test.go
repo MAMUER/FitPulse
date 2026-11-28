@@ -18,19 +18,6 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// ---------------------------------------------------------------------------
-// seq driver — custom driver for ensurePgsodiumKey tests.
-//
-// Go 1.26's DB.QueryRowContext internally calls DB.QueryContext, which calls
-// driver.QueryContext.  sqlmock intercepts QueryContext but its regex matcher
-// cannot reliably match the complex pgsodium.import_key CASE SQL.
-// We therefore use a custom driver that returns pre-configured results.
-// ---------------------------------------------------------------------------
-
-// _seqRows implements driver.Rows backed by a single-row result set.
-// Each call to Next either returns the stored values (first call) or
-// io.EOF (subsequent calls).  New instances must be created via
-// noRows() or singleRow(col, val) to ensure a fresh done=false state.
 type _seqRows struct {
 	cols  []string
 	vals  []driver.Value
@@ -38,9 +25,6 @@ type _seqRows struct {
 	done  bool
 }
 
-// _noRows implements driver.Rows for queries that return zero rows.
-// First call to Next returns io.EOF; subsequent calls also return io.EOF.
-// Implements driver.RowsNextResultSet to avoid doClose=true on EOF.
 type _noRows struct {
 	cols []string
 	done bool
@@ -58,15 +42,10 @@ func (r *_noRows) Next(_ []driver.Value) error {
 
 func (r *_noRows) Close() error { return nil }
 
-// noRows returns a driver.Rows that signals "no rows" on first Next call.
-// The returned rows also implement driver.RowsNextResultSet so that
-// database/sql does not call Close() on the inner driver.Rows when EOF
-// is reached (avoiding a double-close / nil rowsi panic).
 func noRows(cols ...string) driver.Rows {
 	return &_noRowsColWrapper{rows: &_noRows{cols: cols}}
 }
 
-// _noRowsColWrapper wraps _noRows with driver.RowsNextResultSet.
 type _noRowsColWrapper struct {
 	rows *_noRows
 }
@@ -76,7 +55,6 @@ func (w *_noRowsColWrapper) Next(dest []driver.Value) error { return w.rows.Next
 func (w *_noRowsColWrapper) Close() error                   { return w.rows.Close() }
 func (w *_noRowsColWrapper) HasNextResultSet() bool         { return false }
 
-// singleRow returns a _seqRows that yields one row with the given column/value.
 func singleRow(col string, val driver.Value) *_seqRows {
 	return &_seqRows{
 		cols: []string{col},
@@ -84,8 +62,6 @@ func singleRow(col string, val driver.Value) *_seqRows {
 	}
 }
 
-// Next satisfies driver.Rows.Next.
-// Returns io.EOF when vals is empty (no rows) or when already exhausted.
 func (r *_seqRows) Next(dest []driver.Value) error {
 	if len(r.vals) == 0 {
 		return io.EOF
@@ -109,15 +85,11 @@ func (r *_seqRows) Columns() []string { return r.cols }
 
 func (r *_seqRows) Close() error { return nil }
 
-// _seqResult describes one expected driver call.
 type _seqResult struct {
-	// qcRows is returned by QueryContext.  Must be a fresh _seqRows per call.
 	qcRows driver.Rows
-	// qcErr is the error returned by QueryContext (overrides qcRows).
 	qcErr error
 }
 
-// _seqDrv / _seqC / _seqCtor: driver registered as "seq_test_driver".
 type _seqDrv struct{}
 
 func (d *_seqDrv) Open(name string) (driver.Conn, error) {
@@ -167,9 +139,6 @@ func (c *_seqC) Query(query string, args []driver.Value) (driver.Rows, error) {
 	return nil, errors.New("use QueryContext")
 }
 
-// QueryContext returns the next pre-configured driver.Rows or error.
-// Never returns io.EOF as an error (causes nil rowsi panic in database/sql);
-// use noRows() for empty result sets.
 func (c *_seqC) QueryContext(_ context.Context, query string, _ []driver.NamedValue) (driver.Rows, error) {
 	if c.idx >= len(c.results) {
 		return nil, fmt.Errorf("unexpected query %q (no more expectations)", query)
@@ -191,7 +160,6 @@ func (c *_seqC) ResetSession(ctx context.Context) error { return nil }
 
 func (c *_seqC) IsValid() bool { return true }
 
-// _connectorWithConn wraps a driver.Conn as a driver.Connector for sql.OpenDB.
 type _connectorWithConn struct {
 	name string
 	conn driver.Conn
@@ -209,9 +177,6 @@ func init() {
 	sql.Register("seq_test_driver", &_seqDrv{})
 }
 
-// newSeqDB opens a *sql.DB backed by the seq driver.
-// A unique driver name suffix is used per call to avoid connector caching
-// by database/sql (which caches by driver name and would share state).
 func newSeqDB(results ..._seqResult) *sql.DB {
 	seqDriverCounter++
 	name := fmt.Sprintf("seq_test_driver_%d", seqDriverCounter)
@@ -220,10 +185,6 @@ func newSeqDB(results ..._seqResult) *sql.DB {
 	ctor := &_connectorWithConn{conn: conn, name: name}
 	return sql.OpenDB(ctor)
 }
-
-// ---------------------------------------------------------------------------
-// Test helpers
-// ---------------------------------------------------------------------------
 
 const testEncryptionKeyHex = "a0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
@@ -251,10 +212,6 @@ func TestMain(m *testing.M) {
 	defaultSetPgsodiumKeyID = _setPgsodiumKeyID
 	os.Exit(m.Run())
 }
-
-// ---------------------------------------------------------------------------
-// validatePiiTable tests
-// ---------------------------------------------------------------------------
 
 func TestValidatePiiTable(t *testing.T) {
 	tests := []struct {
@@ -285,10 +242,6 @@ func TestValidatePiiTable(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// ensurePgsodiumKey tests
-// ---------------------------------------------------------------------------
-
 func TestEnsurePgsodiumKey(t *testing.T) {
 	t.Run("returns error when encryption key is empty", func(t *testing.T) {
 		resetTestEnv(t)
@@ -318,7 +271,6 @@ func TestEnsurePgsodiumKey(t *testing.T) {
 		defer resetTestEnv(t)
 
 		ctx := context.Background()
-		// Call 1 (QueryContext → single row id=42): keyring found
 		mockDB := newSeqDB(
 			_seqResult{qcRows: singleRow("id", int64(42))},
 		)
@@ -341,8 +293,6 @@ func TestEnsurePgsodiumKey(t *testing.T) {
 		defer resetTestEnv(t)
 
 		ctx := context.Background()
-		// Call 1 (QueryContext → Next→io.EOF → sql.ErrNoRows): keyring miss
-		// Call 2 (QueryContext → single row id=7): import_key returns id=7
 		mockDB := newSeqDB(
 			_seqResult{qcRows: noRows("id")},
 			_seqResult{qcRows: singleRow("id", int64(7))},
@@ -366,7 +316,6 @@ func TestEnsurePgsodiumKey(t *testing.T) {
 		defer resetTestEnv(t)
 
 		ctx := context.Background()
-		// QueryContext returns connection error directly
 		mockDB := newSeqDB(
 			_seqResult{qcErr: errors.New("connection lost")},
 		)
@@ -390,8 +339,6 @@ func TestEnsurePgsodiumKey(t *testing.T) {
 		defer resetTestEnv(t)
 
 		ctx := context.Background()
-		// Call 1 (QueryContext → io.EOF → sql.ErrNoRows): keyring miss
-		// Call 2 (QueryContext → error): import_key returns error
 		mockDB := newSeqDB(
 			_seqResult{qcRows: noRows("id")},
 			_seqResult{qcErr: errors.New("import failed")},
@@ -410,7 +357,6 @@ func TestEnsurePgsodiumKey(t *testing.T) {
 	})
 }
 
-// TestSetPgsodiumKeyIDForTest verifies the test spy records the last-set ID.
 func TestSetPgsodiumKeyIDForTest(t *testing.T) {
 	db.ResetPgsodiumKeyID()
 	db.ResetLastSetPgsodiumKeyIDForTest()
@@ -433,10 +379,6 @@ func TestSetPgsodiumKeyIDForTest(t *testing.T) {
 	assert.Equal(t, int64(0), db.GetLastSetPgsodiumKeyIDForTest())
 }
 
-// ---------------------------------------------------------------------------
-// buildUsersBackfillQuery tests
-// ---------------------------------------------------------------------------
-
 func TestBuildUsersBackfillQuery(t *testing.T) {
 	query := buildUsersBackfillQuery(99)
 	assert.Contains(t, query, "UPDATE users SET")
@@ -449,10 +391,6 @@ func TestBuildUsersBackfillQuery(t *testing.T) {
 	assert.Contains(t, query, "WHERE email_encrypted IS NULL")
 }
 
-// ---------------------------------------------------------------------------
-// buildEmailVerificationsBackfillQuery tests
-// ---------------------------------------------------------------------------
-
 func TestBuildEmailVerificationsBackfillQuery(t *testing.T) {
 	query := buildEmailVerificationsBackfillQuery(5)
 	assert.Contains(t, query, "UPDATE email_verifications SET")
@@ -460,10 +398,6 @@ func TestBuildEmailVerificationsBackfillQuery(t *testing.T) {
 	assert.Contains(t, query, "token_encrypted = pgsodium.crypto_aead_det_encrypt(token::text, '', 5)")
 	assert.Contains(t, query, "WHERE email_encrypted IS NULL")
 }
-
-// ---------------------------------------------------------------------------
-// backfillEncryptedPII tests
-// ---------------------------------------------------------------------------
 
 func TestBackfillEncryptedPII_SkipsWhenKeyEmpty(t *testing.T) {
 	resetTestEnv(t)
@@ -500,10 +434,8 @@ func TestBackfillEncryptedPII_SkipsWhenKeyIDZero(t *testing.T) {
 	backfillEncryptedPII(ctx, mockDB, log)
 }
 
-// usersBackfillPattern matches the SQL produced by buildUsersBackfillQuery(id).
 var usersBackfillPattern = `^UPDATE users SET email_encrypted = pgsodium\.crypto_aead_det_encrypt\(email::text, '', \d+\), email_hash = encode\(digest\(lower\(email\), 'sha256'\), 'hex'\), full_name_encrypted = pgsodium\.crypto_aead_det_encrypt\(full_name::text, '', \d+\), full_name_hash = encode\(digest\(lower\(full_name\), 'sha256'\), 'hex'\), nickname_encrypted = pgsodium\.crypto_aead_det_encrypt\(nickname::text, '', \d+\), nickname_hash = encode\(digest\(lower\(nickname\), 'sha256'\), 'hex'\)\s+WHERE email_encrypted IS NULL$`
 
-// evBackfillPattern matches the SQL produced by buildEmailVerificationsBackfillQuery(id).
 var evBackfillPattern = `^UPDATE email_verifications SET email_encrypted = pgsodium\.crypto_aead_det_encrypt\(email::text, '', \d+\), token_encrypted = pgsodium\.crypto_aead_det_encrypt\(token::text, '', \d+\)\s+WHERE email_encrypted IS NULL$`
 
 func expectColumnListing(mock sqlmock.Sqlmock, table string, columns ...string) {
@@ -639,10 +571,6 @@ func TestBackfillEncryptedPII_EmailVerificationsError(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-// ---------------------------------------------------------------------------
-// reencryptPIIFromPgcrypto tests
-// ---------------------------------------------------------------------------
-
 func TestReencryptPIIFromPgcrypto_SkipsWhenKeyEmpty(t *testing.T) {
 	resetTestEnv(t)
 	defer resetTestEnv(t)
@@ -687,21 +615,15 @@ func TestReencryptPIIFromPgcrypto_Executes(t *testing.T) {
 	ctx := context.Background()
 	log := newTestLogger(t)
 
-	// Use sqlmock - reencryptPIIFromPgcrypto uses QueryContext/ExecContext
 	mockDB, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	defer func() { _ = mockDB.Close() }()
 
-	// Will query users table - expect query
 	mock.ExpectQuery("SELECT").WillReturnError(errors.New("skip"))
 
 	reencryptPIIFromPgcrypto(ctx, mockDB, log)
 	_ = mock
 }
-
-// ---------------------------------------------------------------------------
-// migrateTablePII tests
-// ---------------------------------------------------------------------------
 
 func TestMigrateTablePII_InvalidTable(t *testing.T) {
 	resetTestEnv(t)
@@ -715,7 +637,6 @@ func TestMigrateTablePII_InvalidTable(t *testing.T) {
 
 	tbl := piiTable{name: "nonexistent_table", idCol: "id", pairs: []pair{{enc: "col_encrypted", plain: "col"}}}
 	migrateTablePII(ctx, mockDB, log, tbl, "key", 1)
-	// Should return early without querying due to invalid table
 }
 
 func TestMigrateTablePII_QueryError(t *testing.T) {
@@ -732,7 +653,6 @@ func TestMigrateTablePII_QueryError(t *testing.T) {
 	mock.ExpectQuery("SELECT").WillReturnError(assert.AnError)
 
 	migrateTablePII(ctx, mockDB, log, tbl, "key", 1)
-	// Should log error and return early
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -786,7 +706,6 @@ func TestMigratePIIRow_Success(t *testing.T) {
 		id:       1,
 	}
 
-	// convert_from returns no rows -> probe stays "", continue to pgp_sym_decrypt
 	mock.ExpectQuery("SELECT convert_from").
 		WillReturnRows(sqlmock.NewRows([]string{"convert_from"}))
 
@@ -829,10 +748,6 @@ func TestMigratePIIRow_False(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
-// ---------------------------------------------------------------------------
-// migrateTablePII additional error branches
-// ---------------------------------------------------------------------------
-
 func TestMigrateTablePII_ScanError(t *testing.T) {
 	resetTestEnv(t)
 	defer resetTestEnv(t)
@@ -845,7 +760,6 @@ func TestMigrateTablePII_ScanError(t *testing.T) {
 
 	tbl := piiTable{name: "users", idCol: "id", pairs: []pair{{enc: "email_encrypted", plain: "email"}}}
 
-	// Return fewer columns than expected to force rows.Scan error.
 	mock.ExpectQuery("SELECT").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow("1"))
 
@@ -873,10 +787,6 @@ func TestMigrateTablePII_RowErrAfterIteration(t *testing.T) {
 	migrateTablePII(ctx, mockDB, log, tbl, "key", 1)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
-
-// ---------------------------------------------------------------------------
-// migratePIIRow additional false branches
-// ---------------------------------------------------------------------------
 
 func TestMigratePIIRow_AlreadyPgsodium(t *testing.T) {
 	resetTestEnv(t)

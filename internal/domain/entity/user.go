@@ -1,4 +1,4 @@
-// Package entity defines core domain entities.
+// Пакет entity определяет основные доменные сущности.
 package entity
 
 import "time"

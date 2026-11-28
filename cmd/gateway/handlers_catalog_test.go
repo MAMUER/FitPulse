@@ -1,4 +1,4 @@
-package main
+﻿package main
 
 import (
 	"bytes"
@@ -21,8 +21,6 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 )
 
-// newCatalogMockDB creates a sqlmock-backed *sql.DB for the catalog/friends/report
-// handler tests and closes it on cleanup.
 func newCatalogMockDB(t *testing.T) (*sql.DB, sqlmock.Sqlmock) {
 	t.Helper()
 	db, mock, err := sqlmock.New()
@@ -42,10 +40,8 @@ func catalogReq(ctx context.Context, method, target, body string) *http.Request 
 	return httptest.NewRequestWithContext(ctx, method, target, bytes.NewBufferString(body))
 }
 
-// ========== handlers_dishes.go ==========
-
 func TestDishes_GetDishesHandler_NilDB(t *testing.T) {
-	g := newTestGateway() // db == nil
+	g := newTestGateway()
 
 	w := httptest.NewRecorder()
 	g.getDishesHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/dishes", ""))
@@ -96,7 +92,7 @@ func TestDishes_AddDishHandler_Unauthorized(t *testing.T) {
 }
 
 func TestDishes_AddDishHandler_NilDB(t *testing.T) {
-	g := newTestGateway() // db == nil
+	g := newTestGateway()
 
 	w := httptest.NewRecorder()
 	g.addDishHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/dishes", `{"name":"x"}`))
@@ -201,8 +197,6 @@ func TestDishes_AddDishHandler_InsertError(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 
-// ========== handlers_friends.go ==========
-
 func TestFriends_GetFriendsHandler_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 
@@ -213,7 +207,7 @@ func TestFriends_GetFriendsHandler_Unauthorized(t *testing.T) {
 }
 
 func TestFriends_GetFriendsHandler_NilDB(t *testing.T) {
-	g := newTestGateway() // db == nil
+	g := newTestGateway()
 
 	w := httptest.NewRecorder()
 	g.getFriendsHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/friends", ""))
@@ -268,7 +262,7 @@ func TestFriends_AddFriendHandler_Unauthorized(t *testing.T) {
 }
 
 func TestFriends_AddFriendHandler_NilDB(t *testing.T) {
-	g := newTestGateway() // db == nil
+	g := newTestGateway()
 
 	w := httptest.NewRecorder()
 	g.addFriendHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/friends", `{"friend_name":"x"}`))
@@ -338,7 +332,7 @@ func TestFriends_RemoveFriendHandler_Unauthorized(t *testing.T) {
 }
 
 func TestFriends_RemoveFriendHandler_NilDB(t *testing.T) {
-	g := newTestGateway() // db == nil
+	g := newTestGateway()
 
 	w := httptest.NewRecorder()
 	g.removeFriendHandler(w, catalogReq(catalogCtx(), "DELETE", "/api/v1/friends/1", ""))
@@ -395,8 +389,6 @@ func TestFriends_RemoveFriendHandler_ExecError(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 
-// ========== handlers_report.go ==========
-
 func TestReport_Handler_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 
@@ -416,10 +408,9 @@ func TestReport_Handler_InvalidJSON(t *testing.T) {
 }
 
 func TestReport_Handler_NilDB(t *testing.T) {
-	// notifyOncall must not attempt a network call without Telegram env.
 	t.Setenv("TELEGRAM_BOT_TOKEN", "")
 	t.Setenv("TELEGRAM_CHAT_ID", "")
-	g := newTestGateway() // db == nil
+	g := newTestGateway()
 
 	w := httptest.NewRecorder()
 	g.reportHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/report",
@@ -453,7 +444,6 @@ func TestReport_InsertError(t *testing.T) {
 	g := newTestGateway()
 	g.repo = pgrepo.NewGatewayRepository(db)
 
-	// Insert error is logged but not fatal: the handler still returns ok.
 	mock.ExpectExec("INSERT INTO reports").WillReturnError(errors.New("boom"))
 
 	w := httptest.NewRecorder()
@@ -462,8 +452,6 @@ func TestReport_InsertError(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 }
-
-// ========== getEnvOrFile ==========
 
 func TestGetEnvOrFile_DirectEnv(t *testing.T) {
 	t.Setenv("FP_TEST_DIRECT", "value-from-env")

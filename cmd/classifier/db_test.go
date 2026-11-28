@@ -32,6 +32,5 @@ func TestConnectClassifierDB_Unreachable(t *testing.T) {
 	t.Setenv("POSTGRES_DB", "d")
 	t.Setenv("DB_SSLMODE", "disable")
 
-	// Порт 1 заведомо закрыт — Ping должен провалиться, соединение закрыто.
 	assert.Nil(t, connectClassifierDB())
 }

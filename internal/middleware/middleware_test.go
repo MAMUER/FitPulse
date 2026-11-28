@@ -149,29 +149,29 @@ func TestAuthMiddleware(t *testing.T) {
 		{
 			name:           "missing auth header",
 			authHeader:     "",
-			expectedStatus: http.StatusNotFound, // изменено с 401 на 404
+			expectedStatus: http.StatusNotFound,
 			expectedUserID: "",
 			expectedRole:   "",
 		},
 		{
 			name:           "invalid format",
 			authHeader:     "InvalidFormat",
-			expectedStatus: http.StatusNotFound, // изменено с 401 на 404
+			expectedStatus: http.StatusNotFound,
 		},
 		{
 			name:           "wrong prefix",
 			authHeader:     "Basic token",
-			expectedStatus: http.StatusNotFound, // изменено с 401 на 404
+			expectedStatus: http.StatusNotFound,
 		},
 		{
 			name:           "invalid token",
 			authHeader:     "Bearer invalid.token.string",
-			expectedStatus: http.StatusNotFound, // изменено с 401 на 404
+			expectedStatus: http.StatusNotFound,
 		},
 		{
 			name:           "expired token",
 			authHeader:     "Bearer " + generateExpiredAccessToken(),
-			expectedStatus: http.StatusNotFound, // изменено с 401 на 404
+			expectedStatus: http.StatusNotFound,
 		},
 	}
 
@@ -253,7 +253,7 @@ func TestAuthMiddlewareLogging(t *testing.T) {
 	middleware.ServeHTTP(rr, req)
 
 	logs := recorded.All()
-	assert.Equal(t, http.StatusNotFound, rr.Code) // изменено с 401 на 404
+	assert.Equal(t, http.StatusNotFound, rr.Code)
 
 	found := false
 	for _, logEntry := range logs {
@@ -264,10 +264,6 @@ func TestAuthMiddlewareLogging(t *testing.T) {
 	}
 	assert.True(t, found, "Token validation error not logged")
 }
-
-// ==========================================
-// LoggingMiddleware Tests
-// ==========================================
 
 func TestLoggingMiddleware(t *testing.T) {
 	core, recorded := observer.New(zap.InfoLevel)
@@ -325,7 +321,6 @@ func TestLoggingMiddlewareWithoutCorrelationID(t *testing.T) {
 
 	handler := LoggingMiddleware(log, nil, nil, nil)(nextHandler)
 
-	// Context without CorrelationIDKey
 	req := httptest.NewRequestWithContext(context.Background(), "DELETE", "/resource/1", nil)
 	rr := httptest.NewRecorder()
 
@@ -333,7 +328,6 @@ func TestLoggingMiddlewareWithoutCorrelationID(t *testing.T) {
 
 	logs := recorded.All()
 	require.Len(t, logs, 1)
-	// GetCorrelationID returns "unknown" when key not found
 	assert.Equal(t, "unknown", logs[0].ContextMap()["correlationId"])
 }
 
@@ -354,7 +348,6 @@ func TestLoggingMiddlewareLogsDuration(t *testing.T) {
 
 	logs := recorded.All()
 	require.Len(t, logs, 1)
-	// Duration should be present and non-negative
 	durationMs, ok := logs[0].ContextMap()["durationMs"].(int64)
 	assert.True(t, ok)
 	assert.GreaterOrEqual(t, durationMs, int64(0))
@@ -381,10 +374,6 @@ func TestLoggingMiddlewareMultipleRequests(t *testing.T) {
 	assert.Len(t, logs, 3)
 }
 
-// ==========================================
-// RecoveryMiddleware Tests
-// ==========================================
-
 func TestRecoveryMiddlewareRecoversFromPanic(t *testing.T) {
 	core, recorded := observer.New(zap.ErrorLevel)
 	log := zap.New(core)
@@ -398,7 +387,6 @@ func TestRecoveryMiddlewareRecoversFromPanic(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/panic", nil)
 	rr := httptest.NewRecorder()
 
-	// Should not panic
 	handler.ServeHTTP(rr, req)
 
 	assert.Equal(t, http.StatusInternalServerError, rr.Code)
@@ -499,7 +487,6 @@ func TestRecoveryMiddlewareResponseHeadersSet(t *testing.T) {
 	log := zap.New(core)
 
 	panicHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Set some headers before panic
 		w.Header().Set("X-Custom", "value")
 		panic("crash")
 	})
@@ -558,10 +545,6 @@ func TestRecoveryMiddlewareNextHandlerCompletes(t *testing.T) {
 	assert.True(t, completed)
 	assert.Equal(t, http.StatusAccepted, rr.Code)
 }
-
-// ==========================================
-// RequireRole Tests
-// ==========================================
 
 func setupRequireRoleDB(t *testing.T, expectedRole, userID string) (*sql.DB, *zap.Logger) {
 	t.Helper()
@@ -833,7 +816,6 @@ func TestRequireRoleChainWithWrongRole(t *testing.T) {
 	assert.False(t, called)
 }
 
-// Test CorrelationID middleware with and without header
 func TestCorrelationID(t *testing.T) {
 	called := false
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -853,10 +835,6 @@ func TestCorrelationID(t *testing.T) {
 	assert.True(t, called)
 	assert.Equal(t, http.StatusOK, rr.Code)
 }
-
-// ==========================================
-// RecoveryGRPC Tests
-// ==========================================
 
 func TestRecoveryGRPC_ReturnsErrorOnPanic(t *testing.T) {
 	log, err := zap.NewDevelopment()
@@ -927,10 +905,6 @@ func TestRecoveryGRPC_PanicWithIntValue(t *testing.T) {
 	assert.Error(t, err)
 }
 
-// ==========================================
-// getClientIP Tests
-// ==========================================
-
 func TestGetClientIP_XForwardedFor(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -999,10 +973,6 @@ func TestGetClientIP_XRealIPTakesPrecedenceOverRemoteAddr(t *testing.T) {
 	ip := getClientIP(req)
 	assert.Equal(t, "203.0.113.5", ip)
 }
-
-// ==========================================
-// LoggingMiddleware with Prometheus Tests
-// ==========================================
 
 func TestLoggingMiddleware_WithPrometheusMetrics(t *testing.T) {
 	core, recorded := observer.New(zap.InfoLevel)

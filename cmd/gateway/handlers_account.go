@@ -8,11 +8,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// deleteAccountHandler удаляет аккаунт пользователя и все его данные.
-// Большинство таблиц имеют FK ... ON DELETE CASCADE от users(id), поэтому
-// достаточно удалить строку users. Таблицы без каскада (friends, friend_requests,
-// nutrition_meals, calendar_events, menstrual_cycles, leaderboard, reports)
-// чистим явно (ошибки «table not found» игнорируем).
 func (g *gateway) deleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
@@ -24,7 +19,6 @@ func (g *gateway) deleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Явная очистка таблиц, которые могут не иметь ON DELETE CASCADE.
 	explicit := []pgrepo.Statement{
 		{Query: "DELETE FROM friends WHERE user_id = $1", Args: []interface{}{userID}},
 		{Query: "DELETE FROM friend_requests WHERE from_user_id = $1", Args: []interface{}{userID}},
@@ -35,7 +29,6 @@ func (g *gateway) deleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 		{Query: "DELETE FROM reports WHERE reporter_id = $1", Args: []interface{}{userID}},
 	}
 
-	// Удаление пользователя каскадит остальные FK-таблицы.
 	if err := g.repo.DeleteAccount(r.Context(), userID, explicit); err != nil {
 		g.log.Error("delete account failed", zap.Error(err))
 		g.writeJSON(w, http.StatusInternalServerError, map[string]interface{}{"error": "failed to delete account"})

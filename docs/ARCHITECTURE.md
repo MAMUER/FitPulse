@@ -11,19 +11,19 @@
 │   │   └── training.proto
 │   └── gen/                          # сгенерированные .go файлы (committed в репозиторий)
 ├── cmd/
-│   ├── gateway/                      # HTTP/gRPC gateway
-│   ├── user-service/                 # Users, auth, profile
-│   ├── biometric-service/            # Biometric data ingestion + Open Wearables webhook
-│   ├── classifier/                   # Classifier service (rule-based, Phase 1)
-│   ├── data-processor/               # Background data processing (RabbitMQ consumer, Phase 1 production)
-│   ├── device-aggregator/            # Open Wearables webhook-forwarder (Phase 1 production)
-│   └── admin-cli/                    # CLI tool for administration (Vault, PostgreSQL, invites)
+│   ├── gateway/                      # HTTP/gRPC-шлюз
+│   ├── user-service/                 # Пользователи, аутентификация, профиль
+│   ├── biometric-service/            # Приём биометрических данных + веб-хук Open Wearables
+│   ├── classifier/                   # Сервис классификации (на основе правил, этап 1)
+│   ├── data-processor/               # Фоновая обработка данных (потребитель RabbitMQ, этап 1)
+│   ├── device-aggregator/            # Пересылка веб-хуков Open Wearables (этап 1)
+│   └── admin-cli/                    # CLI для администрирования (Vault, PostgreSQL, приглашения)
 ├── configs/
 │   └── k8s/
 │       ├── base/
 │       │   ├── deployments/          # Deployment манифесты
 │       │   ├── services/             # Service манифесты
-│       │   ├── ingress-nginx/        # NGINX Ingress Controller
+│       │   ├── ingress-nginx/        # Контроллер NGINX Ingress
 │       │   ├── configmap.yaml
 │       │   ├── limit-range.yaml
 │       │   ├── local-path-provisioner.yaml
@@ -34,38 +34,38 @@
 │       ├── overlays/
 │       │   └── production/
 │       │       └── kustomization.yaml
-│       └── scripts/                  # Helper scripts for k8s bootstrap
+│       └── scripts/                  # Вспомогательные скрипты развёртывания k8s
 ├── db/
 │   └── migrations/                   # SQL миграции (версионированные)
-│       └── V1__full_schema.sql       # Consolidated idempotent schema
+│       └── V1__full_schema.sql       # Сводная идемпотентная схема
 ├── docs/                             # Документация
 ├── internal/
-│   ├── apperrors/                    # Application error types
-│   ├── auth/                         # JWT, TOTP, refresh tokens
-│   ├── biometric/                    # Domain, repository, service (biometric)
-│   ├── cache/                        # Valkey cache abstraction
-│   ├── config/                       # Configuration loader
-│   ├── crypto/                       # Encryption utilities
-│   ├── db/                           # Database connection, PGP encryption
-│   ├── domain/                       # Shared domain models
-│   ├── email/                        # Email sender, templates
-│   ├── grpc/                         # gRPC server/client utilities, mTLS
-│   ├── logger/                       # Structured logging
-│   ├── metrics/                      # Prometheus metrics
-│   ├── middleware/                    # HTTP middleware (auth, rate limit, etc.)
-│   ├── queue/                        # RabbitMQ publisher/consumer
-│   ├── repository/                   # Generic repositories
-│   ├── sanitize/                     # HTML/XSS sanitization
-│   ├── templates/                    # Training templates (Go)
-│   ├── planner/                      # Plan engine (Go)
-│   ├── chat/                         # Rule-based FAQ + optional external LLM
-│   ├── telemetry/                    # OpenTelemetry tracing
-│   ├── totp/                         # TOTP 2FA
-│   └── validator/                    # Request validators
-├── models/                           # ML модели
+│   ├── apperrors/                    # Типы ошибок приложения
+│   ├── auth/                         # JWT, TOTP, refresh-токены
+│   ├── biometric/                    # Доменные модели, репозиторий, сервис (биометрия)
+│   ├── cache/                        # Абстракция кэша Valkey
+│   ├── config/                       # Загрузчик конфигурации
+│   ├── crypto/                       # Утилиты шифрования
+│   ├── db/                           # Подключение к БД, PGP-шифрование
+│   ├── domain/                       # Общие доменные модели
+│   ├── email/                        # Отправка писем, шаблоны
+│   ├── grpc/                         # Утилиты gRPC-сервера/клиента, mTLS
+│   ├── logger/                       # Структурированное журналирование
+│   ├── metrics/                      # Метрики Prometheus
+│   ├── middleware/                    # HTTP-middleware (аутентификация, лимиты и т.д.)
+│   ├── queue/                        # Публикация/потребление RabbitMQ
+│   ├── repository/                   # Обобщённые репозитории
+│   ├── sanitize/                     # Очистка HTML/XSS
+│   ├── templates/                    # Шаблоны тренировок (Go)
+│   ├── planner/                      # Движок планов (Go)
+│   ├── chat/                         # FAQ на правилах + опциональный внешний LLM
+│   ├── telemetry/                    # Трассировка OpenTelemetry
+│   ├── totp/                         # Двухфакторная аутентификация TOTP
+│   └── validator/                    # Валидаторы запросов
+├── models/                           # ML-модели
 ├── scripts/                          # Вспомогательные скрипты
-├── web/                              # React SPA фронтенд
-│   ├── index.html                    # Vite entry point
+├── web/                              # Фронтенд (React SPA)
+│   ├── index.html                    # Точка входа Vite
 │   ├── package.json                  # Зависимости (React 19, React Router v7, Chart.js)
 │   ├── vite.config.js                # Vite конфиг с proxy /api
 │   ├── src/
@@ -73,14 +73,14 @@
 │   │   ├── App.jsx                   # Роутер с защищёнными маршрутами
 │   │   ├── index.css                 # Глобальные стили, CSS-переменные
 │   │   ├── contexts/
-│   │   │   └── AuthContext.jsx        # Auth state management
+│   │   │   └── AuthContext.jsx        # Управление состоянием аутентификации
 │   │   ├── utils/
 │   │   │   ├── api.js                # HTTP-запросы к Gateway
 │   │   │   ├── validators.js         # Валидаторы форм
 │   │   │   └── exerciseNames.js      # Названия упражнений
 │   │   └── components/
-│   │       ├── Layout/               # Top bar, tab bar
-│   │       ├── Auth/                 # Login, Register, 2FA, Confirm
+│   │       ├── Layout/               # Верхняя панель, панель вкладок
+│   │       ├── Auth/                 # Вход, регистрация, 2FA, подтверждение
 │   │       ├── Dashboard/            # Обзор с Chart.js
 │   │       ├── Profile/              # Профиль, смена пароля/email, 2FA
 │   │       ├── Training/             # Тренировочные планы
@@ -91,7 +91,7 @@
 │   │       ├── ML/                   # ML классификация, генерация планов
 │   │       └── Admin/                # Админка: invites, users
 │   └── static/
-│       ├── fonts/                    # Self-hosted шрифты (JetBrains Mono, Inter)
+│       ├── fonts/                    # Локальные шрифты (JetBrains Mono, Inter)
 │       └── errors/                   # Страницы ошибок (403, 404, 500)
 ├── .github/
 │   └── workflows/
@@ -104,7 +104,7 @@
 
 ---
 
-## C4 Context Diagram
+### C4: контекстная диаграмма
 
 ```mermaid
 C4Context
@@ -124,7 +124,7 @@ C4Context
     Rel(fitpulse, email_smtp, "Отправка email", "SMTP / STARTTLS")
 ```
 
-## C4 Container Diagram
+### C4: контейнерная диаграмма
 
 ```mermaid
 C4Container
@@ -175,9 +175,9 @@ C4Container
     Rel(loki, prometheus, "Метрики", "HTTP /metrics")
 ```
 
-## 1. Компоненты инфраструктуры
+### 1. Компоненты инфраструктуры
 
-### 1.1 Message Broker: RabbitMQ
+#### 1.1 Message Broker: RabbitMQ
 
 ```yaml
 component: "RabbitMQ"
@@ -201,7 +201,7 @@ requirements:
 - Persistent queues: `durable=true` при объявлении очередей
 - Мониторинг: queue depth, consumer lag, message rates через Prometheus
 
-### 1.2 Logging Stack: Fluent Bit
+#### 1.2 Logging Stack: Fluent Bit
 
 ```yaml
 component: "Fluent Bit"
@@ -243,7 +243,7 @@ current_state:
 }
 ```
 
-### 1.3 Metrics Stack: Prometheus + Grafana
+#### 1.3 Metrics Stack: Prometheus + Grafana
 
 ```yaml
 component: "Prometheus + Grafana"
@@ -262,7 +262,7 @@ current_state:
 
 ---
 
-## 2. Матрица конфигураций по окружениям
+### 2. Матрица конфигураций по окружениям
 
 | Параметр | Dev | Test | Staging | Prod |
 | --- | --- | --- | --- | --- |
@@ -278,9 +278,9 @@ current_state:
 
 ---
 
-## 3. Наблюдаемость: логи, метрики, алерты
+### 3. Наблюдаемость: логи, метрики, алерты
 
-### 3.1 Обязательные поля логирования
+#### 3.1 Обязательные поля логирования
 
 Все сервисы должны логировать в следующем формате:
 
@@ -293,7 +293,7 @@ current_state:
 | `userId` | string \| null | ID пользователя (если аутентифицирован) |
 | `action` | string | Семантическое имя действия (UPPER_SNAKE_CASE) |
 
-### 3.2 Prometheus-метрики (обязательный набор)
+#### 3.2 Prometheus-метрики (обязательный набор)
 
 ```yaml
 prometheus_metrics:
@@ -325,9 +325,9 @@ prometheus_metrics:
     description: "Задержка между получением данных с устройства и обработкой"
 ```
 
-### 3.3 Минимальный набор алертов
+#### 3.3 Минимальный набор алертов
 
-#### Критические (SEV-1)
+##### Критические (SEV-1)
 
 | Алерт | Условие | Каналы |
 | --- | --- | --- |
@@ -335,7 +335,7 @@ prometheus_metrics:
 | `DBConnectionPoolExhausted` | `db_connection_pool_usage > 0.9` за 1 мин | Grafana OnCall |
 | `BackupFailed` | `backup_success{type='full'} == 0` | Grafana OnCall |
 
-#### Предупреждения (SEV-3)
+##### Предупреждения (SEV-3)
 
 | Алерт | Условие | Каналы |
 | --- | --- | --- |
@@ -352,9 +352,9 @@ prometheus_metrics:
 
 ---
 
-## 4. Безопасность развертывания и управление обновлениями
+### 4. Безопасность развертывания и управление обновлениями
 
-### 4.1 Сетевая сегментация (Network Policies)
+#### 4.1 Сетевая сегментация (Network Policies)
 
 ```yaml
 zones:
@@ -383,7 +383,7 @@ verification:
   - "Penetration test: изоляция зон, попытки lateral movement"
 ```
 
-### 4.2 RBAC и привилегии
+#### 4.2 RBAC и привилегии
 
 ```yaml
 implementation: "Kubernetes RBAC + ServiceAccount per service"
@@ -398,7 +398,7 @@ verification:
   - "CIS Kubernetes Benchmark via kube-bench"
 ```
 
-### 4.3 Шифрование
+#### 4.3 Шифрование
 
 **At rest**:
 
@@ -411,7 +411,7 @@ verification:
 - mTLS для gRPC-коммуникации между микросервисами (TLS 1.3, сертификаты в Kubernetes Secret)
 - HSTS + OCSP Stapling + CT logs (pinning не применяется для SPA)
 
-### 4.4 Управление зависимостями
+#### 4.4 Управление зависимостями
 
 | Инструмент | Функция |
 | --- | --- |
@@ -424,7 +424,7 @@ verification:
 - High CVE: патч в течение 3–7 рабочих дней
 - Запрет на использование пакетов с известными уязвимостями (blacklist)
 
-### 4.5 Аудит администраторов
+#### 4.5 Аудит администраторов
 
 ```yaml
 implementation: "Audit Service + ELK"
@@ -444,7 +444,7 @@ verification:
   - "Compliance check: соответствие внутренним политикам"
 ```
 
-### 4.6 WAF (Web Application Firewall)
+#### 4.6 WAF (Web Application Firewall)
 
 **Текущая реализация**:
 
@@ -460,7 +460,7 @@ verification:
 - Geo-blocking: доступ только из разрешённых регионов (опционально)
 - Health checks bypass WAF (`/health` endpoint)
 
-### 4.7 Ротация секретов
+#### 4.7 Ротация секретов
 
 ```yaml
 policy:
@@ -474,9 +474,9 @@ verification:
 
 ---
 
-## 4.8 User Service (user-service)
+### 4.8 User Service (user-service)
 
-### 4.8.1 Назначение
+#### 4.8.1 Назначение
 
 gRPC-сервис для управления пользователями, аутентификацией и профилями. Отвечает за:
 
@@ -490,7 +490,7 @@ gRPC-сервис для управления пользователями, ау
 - Пригласительные коды для регистрации тренеров/клиентов
 - Шифрование PII через pgsodium AEAD
 
-### 4.8.2 gRPC методы
+#### 4.8.2 gRPC методы
 
 | RPC | описание |
 | --- | --- |
@@ -529,7 +529,7 @@ gRPC-сервис для управления пользователями, ау
 | `UpdateMenstrualCycle` | Обновить менструальный цикл |
 | `DeleteMenstrualCycle` | Удалить менструальный цикл |
 
-### 4.8.3 Конфигурация
+#### 4.8.3 Конфигурация
 
 | Переменная | Default | Описание |
 | --- | --- | --- |
@@ -542,7 +542,7 @@ gRPC-сервис для управления пользователями, ау
 | `YANDEX_CLIENT_ID` | — | Yandex ID Client ID |
 | `DB_ENCRYPTION_KEY` | — | Ключ для pgsodium PII шифрования |
 
-### 4.8.4 Безопасность
+#### 4.8.4 Безопасность
 
 - Пароли: Argon2id (m=65536, t=3, p=1), salt 16 байт, hash 32 байта
 - PII шифрование: pgsodium AEAD (`email_encrypted`, `full_name_encrypted`, `nickname_encrypted`, `token_encrypted`, `totp_secret_encrypted`)
@@ -552,23 +552,23 @@ gRPC-сервис для управления пользователями, ау
 - Yandex ID: автоматическая привязка/создание пользователя
 - Email верификация: токены с сроком 24 часа
 
-### 4.8.5 Graceful Shutdown
+#### 4.8.5 Graceful Shutdown
 
 - `signal.NotifyContext` для SIGINT/SIGTERM
 - Graceful shutdown gRPC сервера (`GracefulStop`) и metrics-сервера (таймаут 10 секунд)
 
-### 4.8.6 Метрики
+#### 4.8.6 Метрики
 
 - gRPC server interceptor: `metrics.UnaryServerInterceptor("user-service")`
 - HTTP endpoint: `:9096/metrics` (Prometheus `promhttp.Handler`)
 
-### 4.8.7 Middleware
+#### 4.8.7 Middleware
 
 - gRPC recovery interceptor (`middleware.RecoveryGRPC`)
 - Correlation ID interceptor (`middleware.CorrelationIDGRPC`)
 - Telemetry interceptor (`telemetry.ServerHandlerOption`)
 
-### 4.8.8 Особенности
+#### 4.8.8 Особенности
 
 - Логгер: `internal/logger` с полем `service: "user-service"`
 - PII миграция: автоматическое перекодирование pgcrypto → pgsodium при старте
@@ -576,19 +576,19 @@ gRPC-сервис для управления пользователями, ау
 - Транзакционная целостность: `CreateMenstrualCycle` и `UpdateMenstrualCycle` используют транзакции
 - Invite-коды: хранятся в БД, поддерживают role/specialty/max_uses
 
-### 4.8.9 Интеграционные тесты
+#### 4.8.9 Интеграционные тесты
 
 Пропущены (`t.Skip`). Запуск: `go test ./cmd/user-service/...`
 
 ---
 
-## 4.9 Биометрический сервис (biometric-service)
+### 4.9 Биометрический сервис (biometric-service)
 
-### 4.9.1 Назначение
+#### 4.9.1 Назначение
 
 gRPC-сервис для приёма, валидации, дедупликации и хранения биометрических данных (пульс, SpO2, температура, артериальное давление, шаги, HRV). Публикует события в RabbitMQ для асинхронной ML-обработки.
 
-### 4.9.2 gRPC-авторизация
+#### 4.9.2 gRPC-авторизация
 
 Все методы требуют JWT access token (ES256) в gRPC metadata:
 
@@ -599,7 +599,7 @@ authorization: Bearer <access_token>
 Interceptor: `middleware.GRPCAuthInterceptor` (`internal/middleware/grpc_auth.go`).
 Токен валидируется по JWKS публичному ключу из `JWT_PUBLIC_KEY_PEM_FILE`.
 
-### 4.9.3 Health Check
+#### 4.9.3 Health Check
 
 Динамический health check раз в 10 секунд:
 
@@ -607,19 +607,19 @@ Interceptor: `middleware.GRPCAuthInterceptor` (`internal/middleware/grpc_auth.go
 - Пингует RabbitMQ (`queue.Publisher.Ping()`)
 - gRPC health protocol возвращает `SERVING` / `NOT_SERVING`
 
-### 4.9.4 Метрики
+#### 4.9.4 Метрики
 
 - gRPC interceptor: `metrics.UnaryServerInterceptor("biometric-service")` — `grpc_requests_total`, `grpc_request_duration_seconds`, `grpc_errors_total`
 - HTTP endpoint: `:9090/metrics` (Prometheus `promhttp.Handler`)
 - Бизнес-метрики: `biometric_sync_lag_seconds`
 
-### 4.9.5 Дедупликация
+#### 4.9.5 Дедупликация
 
 Уникальное ограничение на `(user_id, metric_type, timestamp, device_type)`.
 Миграция: `db/migrations/V1__full_schema.sql`.
 Вставки используют `ON CONFLICT DO NOTHING`.
 
-### 4.9.6 Валидация метрик
+#### 4.9.6 Валидация метрик
 
 | metric_type | диапазон |
 | --- | --- |
@@ -631,7 +631,7 @@ Interceptor: `middleware.GRPCAuthInterceptor` (`internal/middleware/grpc_auth.go
 | `steps` | 0–100000 |
 | `hrv` | 0–200 |
 
-### 4.9.7 gRPC методы
+#### 4.9.7 gRPC методы
 
 | RPC | описание |
 | --- | --- |
@@ -642,16 +642,16 @@ Interceptor: `middleware.GRPCAuthInterceptor` (`internal/middleware/grpc_auth.go
 | `UpdateRecord` | Обновить запись по `id` |
 | `DeleteRecord` | Удалить запись по `id` |
 
-### 4.9.8 Интеграционные тесты
+#### 4.9.8 Интеграционные тесты
 
 Используют Testcontainers (PostgreSQL + RabbitMQ) через `internal/testcontainers`.
 Запуск: `go test ./cmd/biometric-service/...` (без `-short`).
 
 ---
 
-## 4.10 Training Service (training-service)
+### 4.10 Training Service (training-service)
 
-### 4.10.1 Назначение
+#### 4.10.1 Назначение
 
 gRPC-сервис для управления тренировочными планами. Отвечает за:
 
@@ -661,7 +661,7 @@ gRPC-сервис для управления тренировочными пл�
 - Начисление достижений (`user_achievements`)
 - Публикацию событий о генерации планов в RabbitMQ
 
-### 4.10.2 gRPC методы
+#### 4.10.2 gRPC методы
 
 | RPC | описание |
 | --- | --- |
@@ -671,7 +671,7 @@ gRPC-сервис для управления тренировочными пл�
 | `CompleteWorkout` | Отметить тренировку выполненной |
 | `GetProgress` | Прогресс пользователя |
 
-### 4.10.3 Конфигурация
+#### 4.10.3 Конфигурация
 
 | Переменная | Default | Описание |
 | ------------ | --------- | ---------- |
@@ -681,7 +681,7 @@ gRPC-сервис для управления тренировочными пл�
 | `RABBITMQ_URL` | — | RabbitMQ URL (опционально) |
 | `BIOMETRIC_SERVICE_ADDR` | — | Адрес biometric-service (не используется напрямую) |
 
-### 4.10.4 Генерация плана
+#### 4.10.4 Генерация плана
 
 `GeneratePlan` выполняет:
 
@@ -692,7 +692,7 @@ gRPC-сервис для управления тренировочными пл�
 5. Сохранение плана и деталей в транзакции PostgreSQL
 6. Публикацию события `plan_generated` в RabbitMQ
 
-### 4.10.5 Достижения
+#### 4.10.5 Достижения
 
 Автоматическое начисление достижений при выполнении тренировок:
 
@@ -700,27 +700,27 @@ gRPC-сервис для управления тренировочными пл�
 - `ten_workouts` — после 10 выполненных тренировок
 - `fifty_workouts` — после 50 выполненных тренировок
 
-### 4.10.6 Graceful Shutdown
+#### 4.10.6 Graceful Shutdown
 
 - `signal.NotifyContext` для SIGINT/SIGTERM
 - Graceful shutdown gRPC сервера (`GracefulStop`) и metrics-сервера (таймаут 10 секунд)
 
-### 4.10.7 Метрики
+#### 4.10.7 Метрики
 
 - gRPC server interceptor: `metrics.UnaryServerInterceptor("training-service")`
 - HTTP endpoint: `:9095/metrics` (Prometheus `promhttp.Handler`)
 
-### 4.10.8 Middleware
+#### 4.10.8 Middleware
 
 - gRPC recovery interceptor (`middleware.RecoveryGRPC`)
 - Correlation ID interceptor (`middleware.CorrelationIDGRPC`)
 - Telemetry interceptor (`telemetry.ServerHandlerOption`)
 
-### 4.10.9 Интеграционные тесты
+#### 4.10.9 Интеграционные тесты
 
 Пропущены (`t.Skip`). Запуск: `go test ./cmd/training-service/...`
 
-### 4.10.10 Особенности
+#### 4.10.10 Особенности
 
 - Логгер: `internal/logger` с полем `service: "training-service"`
 - Транзакционная целостность: `GeneratePlan` использует единую транзакцию для плана и деталей
@@ -728,13 +728,13 @@ gRPC-сервис для управления тренировочными пл�
 
 ---
 
-## 4.11 Классификатор состояний (classifier)
+### 4.11 Классификатор состояний (classifier)
 
-### 4.11.1 Назначение
+#### 4.11.1 Назначение
 
 HTTP-сервис для классификации физиологического состояния пользователя по 7 зонам на основе биометрических данных (пульс, HRV, SpO2, температура, АД, сон). Использует rule-based модель. Вызывается из gateway через `POST /api/v1/classify`.
 
-### 4.11.2 Endpoints
+#### 4.11.2 Endpoints
 
 | Endpoint | Назначение |
 | ---------- | ----------- |
@@ -744,14 +744,14 @@ HTTP-сервис для классификации физиологическо
 | `GET /classes` | Список поддерживаемых классов |
 | `GET /model-info` | Информация о модели |
 
-### 4.11.3 Конфигурация
+#### 4.11.3 Конфигурация
 
 | Переменная | Default | Описание |
 | ------------ | --------- | ---------- |
 | `CLASSIFIER_PORT` | `8001` | Порт сервера |
 | `CLASSIFIER_METRICS_PORT` | `9091` | Порт metrics-сервера |
 
-### 4.11.4 Формат запроса `POST /classify`
+#### 4.11.4 Формат запроса `POST /classify`
 
 ```json
 {
@@ -772,7 +772,7 @@ HTTP-сервис для классификации физиологическо
 }
 ```
 
-### 4.11.5 Формат ответа
+#### 4.11.5 Формат ответа
 
 ```json
 {
@@ -799,7 +799,7 @@ HTTP-сервис для классификации физиологическо
 }
 ```
 
-### 4.11.6 Классы состояний
+#### 4.11.6 Классы состояний
 
 | # | Класс (slug) | Название RU | Ключевые правила |
 | --- | -------------- | ------------- | ------------------ |
@@ -810,26 +810,26 @@ HTTP-сервис для классификации физиологическо
 | 4 | `overtraining` | Перетренированность | HRV < 30 И HR < 60% HRmax |
 | 5 | `illness` | Заболевание | Температура > 37.5°C |
 
-### 4.11.7 Middleware
+#### 4.11.7 Middleware
 
 - Recovery middleware (`middleware.RecoveryMiddleware`)
 - Request ID (`middleware.RequestID`)
 - CORS (`corsMiddleware`)
 - Логирование с Prometheus-метриками (`classifierLoggingMiddleware`)
 
-### 4.11.8 Graceful Shutdown
+#### 4.11.8 Graceful Shutdown
 
 - `signal.NotifyContext` для SIGINT/SIGTERM
 - Graceful shutdown основного и metrics серверов (таймаут 10 секунд)
 
-### 4.11.9 Метрики
+#### 4.11.9 Метрики
 
 - `http_request_duration_seconds{method, path}`
 - `http_requests_total{method, path, status}`
 - `error_total{service="classifier", error_type}`
 - `classification_confidence{model_version="rule-based", class}`
 
-### 4.11.10 Валидация
+#### 4.11.10 Валидация
 
 Валидация входных данных с диапазонами:
 
@@ -843,7 +843,7 @@ HTTP-сервис для классификации физиологическо
 
 Нулевые значения считаются не указанными и пропускаются.
 
-### 4.11.11 Интеграционные тесты
+#### 4.11.11 Интеграционные тесты
 
 Реальные e2e-тесты с поднятым HTTP-сервером:
 
@@ -854,7 +854,7 @@ HTTP-сервис для классификации физиологическо
 
 Запуск: `go test ./cmd/classifier/...` (без `-short`).
 
-### 4.11.12 Особенности
+#### 4.11.12 Особенности
 
 - Логгер: `internal/logger` с полем `service: "classifier"`
 - Gateway трансформирует ответ в контракт API: добавляет `status`, `state`, `fatigue_level`, `motivation_score`, `recovery_quality`
@@ -862,48 +862,48 @@ HTTP-сервис для классификации физиологическо
 
 ---
 
-## 4.12 Device Aggregator (device-aggregator)
+### 4.12 Device Aggregator (device-aggregator)
 
-### 4.12.1 Назначение
+#### 4.12.1 Назначение
 
 Легковесный HTTP-relay для Open Wearables webhook. В рамках миграции на Open Wearables прямые OAuth-интеграции удалены, `device-aggregator` оставлен как минимальный webhook-forwarder без хранения токенов.
 
-### 4.12.2 Endpoints
+#### 4.12.2 Endpoints
 
 | Endpoint | Назначение |
 | ---------- | ----------- |
 | `GET /health` | Health check |
 | `POST /api/v1/integrations/open-wearables/webhook` | Проксирование webhook от Open Wearables в biometric-service |
 
-### 4.12.3 Конфигурация
+#### 4.12.3 Конфигурация
 
 | Переменная | Default | Описание |
 | ------------ | --------- | ---------- |
 | `DEVICE_AGGREGATOR_PORT` | `8083` | Порт сервера |
 
-### 4.12.4 Безопасность
+#### 4.12.4 Безопасность
 
 - Валидация HMAC-SHA256 подписи выполняется в `biometric-service`
 - Реле не хранит секреты
 
-### 4.12.5 Graceful Shutdown
+#### 4.12.5 Graceful Shutdown
 
 - Ожидание SIGINT/SIGTERM с таймаутом 10 секунд
 
-### 4.12.6 Метрики
+#### 4.12.6 Метрики
 
 - `http_request_duration_seconds{method, path}`
 - `http_requests_total{method, path, status}`
 - `error_total{service="device-aggregator", error_type}`
 
-### 4.12.7 Особенности
+#### 4.12.7 Особенности
 
 - Логгер: `internal/logger` с полем `service: "device-aggregator"`
 - Без зависимости от базы данных и шифрования токенов
 
 ---
 
-### 4.13.5 Формат ответа регистрации источника
+#### 4.13.5 Формат ответа регистрации источника
 
 ```json
 {
@@ -913,7 +913,7 @@ HTTP-сервис для классификации физиологическо
 }
 ```
 
-### 4.13.6 Формат запроса `POST /api/v1/integrations/open-wearables/webhook`
+#### 4.13.6 Формат запроса `POST /api/v1/integrations/open-wearables/webhook`
 
 ```json
 {
@@ -931,7 +931,7 @@ HTTP-сервис для классификации физиологическо
 }
 ```
 
-### 4.13.7 Формат ответа ingest
+#### 4.13.7 Формат ответа ingest
 
 ```json
 {
@@ -942,7 +942,7 @@ HTTP-сервис для классификации физиологическо
 }
 ```
 
-### 4.13.8 Валидация записей
+#### 4.13.8 Валидация записей
 
 - `metric_type` не может быть пустым
 - `value` не может быть отрицательным
@@ -950,48 +950,48 @@ HTTP-сервис для классификации физиологическо
 - Для `spo2`: диапазон 70–100
 - Для остальных метрик: проверка по `metricSyncRules`
 
-### 4.13.9 Дедупликация
+#### 4.13.9 Дедупликация
 
 Дубликаты определяются по триплету `(device_id, timestamp, metric_type)` через таблицу `device_ingest_log`.
 
-### 4.13.10 gRPC форвардинг
+#### 4.13.10 gRPC форвардинг
 
 Валидные записи форвардятся в `biometric-service` через `AddRecord` с предварительной валидацией `validator.ValidateBiometricRecord`.
 
-### 4.13.11 Graceful Shutdown
+#### 4.13.11 Graceful Shutdown
 
 - `signal.NotifyContext` для SIGINT/SIGTERM
 - Graceful shutdown основного и metrics серверов (таймаут 10 секунд)
 
-### 4.13.12 Метрики
+#### 4.13.12 Метрики
 
 - `http_request_duration_seconds{method, path}`
 - `http_requests_total{method, path, status}`
 - `error_total{service="device-aggregator", error_type}`
 - gRPC client metrics через `metrics.UnaryClientInterceptor`
 
-### 4.13.13 Middleware
+#### 4.13.13 Middleware
 
 - Recovery middleware
 - Request ID
 - Correlation ID
 - Logging с Prometheus
 
-### 4.13.14 Тесты
+#### 4.13.14 Тесты
 
 - Unit-тесты: `isValidDeviceType`, `metricSyncRules`, `healthHandler`, `registerDeviceHandler`, `ingestInputs`, `validateIngestRecord`, `authenticateDevice`
 - Запуск: `go test ./cmd/device-aggregator/...`
 
-### 4.13.15 Особенности
+#### 4.13.15 Особенности
 
 - Логгер: `internal/logger` с полем `service: "device-aggregator"`
 - Источники данных поступают через Open Wearables webhook
 
 ---
 
-## 4.14 Background Data Processor (data-processor)
+### 4.14 Background Data Processor (data-processor)
 
-### 4.14.1 Назначение
+#### 4.14.1 Назначение
 
 Фоновый сервис для потребления биометрических событий из RabbitMQ (`biometric_events`) и сохранения их в PostgreSQL. Обеспечивает:
 
@@ -1000,14 +1000,14 @@ HTTP-сервис для классификации физиологическо
 - Graceful shutdown с ожиданием завершения in-flight сообщений
 - Health check и metrics endpoints
 
-### 4.14.2 Endpoints
+#### 4.14.2 Endpoints
 
 | Endpoint | Назначение |
 | ---------- | ----------- |
 | `GET /health` | Health check (JSON `{"status":"healthy"}`) |
 | `GET /metrics` | Prometheus метрики |
 
-### 4.14.3 Конфигурация
+#### 4.14.3 Конфигурация
 
 | Переменная | Default | Описание |
 | ------------ | --------- | ---------- |
@@ -1016,13 +1016,13 @@ HTTP-сервис для классификации физиологическо
 | `DB_HOST`, `DB_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DB_SSLMODE` | — | PostgreSQL подключение |
 | `RABBITMQ_URL` | — | RabbitMQ подключение (обязателен) |
 
-### 4.14.4 Graceful Shutdown
+#### 4.14.4 Graceful Shutdown
 
 - `signal.NotifyContext` для SIGINT/SIGTERM
 - Ожидание завершения текущих сообщений (таймаут 30 секунд)
 - Graceful shutdown health и metrics серверов
 
-### 4.14.5 Валидация событий
+#### 4.14.5 Валидация событий
 
 Перед записью в БД проверяются:
 
@@ -1030,12 +1030,12 @@ HTTP-сервис для классификации физиологическо
 - `value >= 0`
 - `value` в допустимых диапазонах для каждого типа метрики (heart_rate: 30–220, spo2: 70–100 и т.д.)
 
-### 4.14.6 Метрики
+#### 4.14.6 Метрики
 
 - `error_total{service="data-processor", error_type="parse_error|validation_error|insert_error"}`
 - `queue_messages_total{queue, status}` (через `internal/queue`)
 
-### 4.14.7 Тесты
+#### 4.14.7 Тесты
 
 - Unit-тесты: парсинг, валидация, getMetricRules, вставка в БД
 - Интеграционные тесты с Testcontainers (PostgreSQL + RabbitMQ), пропускаются если Docker недоступен
@@ -1043,18 +1043,18 @@ HTTP-сервис для классификации физиологическо
 
 ---
 
-## 5. Порядок выпуска версий (Release Pipeline)
+### 5. Порядок выпуска версий (Release Pipeline)
 
-### 5.1 Девять этапов релиза
+#### 5.1 Девять этапов релиза
 
-#### Этап 1: Разработка (Development)
+##### Этап 1: Разработка (Development)
 
 - Ветка: `feature/*`
 - Действия:
   - Разработка в изолированной ветке
   - Pre-commit hooks: lint, format, secret scan
 
-#### Этап 2: Code Review
+##### Этап 2: Code Review
 
 - Требования:
   - Minimum 1 approving review (Dependabot PRs auto-approve)
@@ -1063,7 +1063,7 @@ HTTP-сервис для классификации физиологическо
 - Артефакты:
   - Approved PR с changelog
 
-#### Этап 3: CI Build
+##### Этап 3: CI Build
 
 - Jobs:
   - Unit tests (`make check`)
@@ -1072,7 +1072,7 @@ HTTP-сервис для классификации физиологическо
   - Build Docker images (single-arch, не multi-arch)
 - Output: Image tag: `ghcr.io/mamuer/project/<service>:<sha>`
 
-#### Этап 4: Deploy Test
+##### Этап 4: Deploy Test
 
 - Environment: `test` (k3s on VPS)
 - Automation: fully automated via `provision-k8s-vps` job
@@ -1081,7 +1081,7 @@ HTTP-сервис для классификации физиологическо
   - DB migrations applied
   - Seed admin created
 
-#### Этап 5: Deploy Production
+##### Этап 5: Deploy Production
 
 - Environment: `production`
 - Действия:
@@ -1090,7 +1090,7 @@ HTTP-сервис для классификации физиологическо
   - Security scan: Trivy + Kubescape — **автоматизировано в CI**
 - Approval: Product Owner + Tech Lead sign-off (ручное)
 
-#### Этап 6: Release Candidate
+##### Этап 6: Release Candidate
 
 - Артефакты:
   - Git tag: `v2.1.0-rc1`
@@ -1098,7 +1098,7 @@ HTTP-сервис для классификации физиологическо
   - Migration plan: K8s Job (`migrate-db.yaml`)
   - Runbook: шаги деплоя + отката
 
-#### Этап 7: Deploy Production (Rolling)
+##### Этап 7: Deploy Production (Rolling)
 
 **Rolling фаза**:
 
@@ -1108,7 +1108,7 @@ interval: "ручное подтверждение между обновлени
 health_check: "readiness probe"
 ```
 
-#### Этап 8: Post-Deploy Monitoring
+##### Этап 8: Post-Deploy Monitoring
 
 - Duration: 24 hours
 - Metrics watch:
@@ -1118,7 +1118,7 @@ health_check: "readiness probe"
   - ML model confidence drift
 - Alert thresholds: см. раздел "Наблюдаемость"
 
-#### Этап 9: Ручной откат (Rollback Trigger)
+##### Этап 9: Ручной откат (Rollback Trigger)
 
 **Откат срабатывает при**:
 
@@ -1133,18 +1133,18 @@ health_check: "readiness probe"
 # Kubernetes
 kubectl rollout undo deployment/fitness-api -n prod
 
-# Database
+# База данных
 kubectl apply -f configs/k8s/base/jobs/migrate-db.yaml -n fitness-platform-production
 
-# Verification
-# Smoke tests + synthetic user journey
+# Проверка
+# Smoke-тесты + синтетический пользовательский сценарий
 ```
 
 ---
 
-## 6. Критерии приемки архитектуры (Definition of Done)
+### 6. Критерии приемки архитектуры (Definition of Done)
 
-### 6.1 Доступность (Availability)
+#### 6.1 Доступность (Availability)
 
 **Требование**: > 99.9% uptime annually
 
@@ -1155,28 +1155,28 @@ Monitoring: Prometheus uptime probe + synthetic transactions
 
 **Пример**: 99.9% = 365 дней - 43.2 минуты максимум downtime в год.
 
-### 6.2 Производительность (Performance)
+#### 6.2 Производительность (Performance)
 
 **Требование**: p95 latency < 5 seconds для 95% пользовательских запросов
 
 - Measurement: Histogram metrics + RUM (Real User Monitoring)
 - Exceptions: ML inference endpoints: p95 < 15s (с уведомлением пользователя)
 
-### 6.3 Масштабируемость (Scalability)
+#### 6.3 Масштабируемость (Scalability)
 
 **Требование**: Автомасштабирование: 2× нагрузка → 2× поды за ≤ 3 минуты
 
 - Implementation: Kubernetes HPA + Cluster Autoscaler
 - Testing: Load test: k6 с постепенным увеличением RPS
 
-### 6.4 Отказоустойчивость (Resilience)
+#### 6.4 Отказоустойчивость (Resilience)
 
 **Требование**: Восстановление после сбоя < 5 минут
 
 - Verification: Chaos Engineering: регулярные тесты (kill pod, network partition)
 - Metrics: MTTR (Mean Time To Recovery) tracked in Grafana
 
-### 6.5 Безопасность (Security)
+#### 6.5 Безопасность (Security)
 
 **Требование**: 0 critical vulnerabilities после penetration test
 
@@ -1185,7 +1185,7 @@ Monitoring: Prometheus uptime probe + synthetic transactions
 - Ежемесячный внутренний скан (gosec, Trivy, govulncheck)
 - Remediation SLA (best effort): critical 1–3 рабочих дней, high 3–7 рабочих дней
 
-### 6.6 Резервное копирование (Backup)
+#### 6.6 Резервное копирование (Backup)
 
 **Требование**: Ежедневное резервное копирование с возможностью восстановления за < 1 час
 
@@ -1193,7 +1193,7 @@ Monitoring: Prometheus uptime probe + synthetic transactions
 
 - Ежедневный `pg_dump` через cron job (`backup-postgres.sh`)
 
-### 6.7 Документация (Documentation)
+#### 6.7 Документация (Documentation)
 
 **Требование**: Актуальная документация в репозитории
 
@@ -1208,20 +1208,20 @@ Monitoring: Prometheus uptime probe + synthetic transactions
 
 ---
 
-## 7. Контрольный список проверки архитектуры
+### 7. Контрольный список проверки архитектуры
 
-### Инфраструктура
+#### Инфраструктура
 
 - [x] Матрица окружений применена к основным компонентам
 - [x] RabbitMQ настроен с persistent queues и DLQ
 - [x] Prometheus: service discovery, дашборды Grafana
 
-### Наблюдаемость
+#### Наблюдаемость
 
 - [x] Все сервисы логируют в обязательном JSON-формате
 - [x] Реализованы 6 обязательных Prometheus-метрик
 
-### Безопасность
+#### Безопасность
 
 - [x] Network Policies разделяют зоны dmz/app/data/monitoring
 - [x] RBAC: минимальные права, отдельные ServiceAccount
@@ -1229,29 +1229,29 @@ Monitoring: Prometheus uptime probe + synthetic transactions
 - [x] mTLS для внутренних gRPC-вызовов (hand-rolled TLS 1.3)
 - [x] WAF настроен с базовым набором правил (Ingress NGINX + ModSecurity + OWASP CRS v4 + cert-manager)
 
-### Релизный процесс
+#### Релизный процесс
 
 - [x] Пайплайн включает стадии: lint, test, security scan, build, deploy
 - [x] Gosec
 - [x] Govulncheck + Trivy
 
-### Приемка
+#### Приемка
 
 - [x] Определены метрики для availability
 - [x] Настроены k6 нагрузочные тесты
 
-### Документация
+#### Документация
 
 - [x] ADR для архитектурных решений
 - [x] Runbook для эксплуатации и отката
 - [x] API Specification (Protobuf + docs/API.md)
 
-## 8. Генерация Protobuf (локальная разработка)
+### 8. Генерация Protobuf (локальная разработка)
 
 При изменении `api/proto/*.proto` сгенерированный Go-код (`api/gen/**`) нужно
 пересоздать и закоммитить. Используйте цель `make proto` (см. `Makefile`, цель `proto`).
 
-### Зависимости
+#### Зависимости
 
 - **`protoc`** — компилятор Protocol Buffers.
 - **Плагины генерации Go** (должны быть в `PATH`):
@@ -1264,7 +1264,7 @@ Monitoring: Prometheus uptime probe + synthetic transactions
   Убедитесь, что `$GOPATH/bin` (по умолчанию `~/go/bin`) добавлен в `PATH`,
   иначе `protoc` завершится с ошибкой «protoc-gen-go: plugin not found».
 
-### Установка `protoc` по платформам
+#### Установка `protoc` по платформам
 
 ```bash
 # macOS (Homebrew)
@@ -1286,16 +1286,16 @@ make proto
 См. также раздел «Протоколы (Protobuf)» в `CONTRIBUTING.md` для правил
 версионирования `.proto` файлов.
 
-## 9. Shared library `internal/auth` — ограничения и правила использования
+### 9. Shared library `internal/auth` — ограничения и правила использования
 
-### 9.1 Роль
+#### 9.1 Роль
 
 `internal/auth` — это **общая библиотека JWT-аутентификации**, которая используется
 несколькими сервисами (`gateway`, `user-service`, `middleware`). Она предоставляет
 криптографические примитивы (ES256 ключи, подпись/валидация JWT, fingerprinting)
 и доменные типы для claims.
 
-### 9.2 Структура пакета
+#### 9.2 Структура пакета
 
 ```text
 internal/auth/
@@ -1308,7 +1308,7 @@ internal/auth/
 - **`jwt.go`**: зависит от `crypto/ecdsa`, `crypto/x509`, `encoding/pem`, `jwt/v5`.
   Содержит всю инфраструктурную логику. Должен использоваться только в infra-слое.
 
-### 9.3 Правила использования
+#### 9.3 Правила использования
 
 1. **Каждый сервис определяет свой порт** в `cmd/<service>/ports/auth.go`:
 
@@ -1332,7 +1332,7 @@ internal/auth/
    хранение refresh-токенов, проверку ролей, интеграцию с БД). Этот пакет —
    только криптографические утилиты.
 
-### 9.4 Обоснование
+#### 9.4 Обоснование
 
 Полная гексагональная архитектура требовала бы вынесения JWT-логики в отдельный
 auth-сервис. Однако для текущего масштаба проекта это избыточно. Компромисс:
@@ -1342,7 +1342,7 @@ auth-сервис. Однако для текущего масштаба про�
   (mock-реализации `TokenProvider`) и возможность смены алгоритма/библиотеки
   без изменения domain-слоя.
 
-### 9.5 Миграция с прямого импорта
+#### 9.5 Миграция с прямого импорта
 
 Если вы видите в коде сервиса прямой импорт `"github.com/MAMUER/project/internal/auth"`,
 это технический долг. Правильный паттерн:
@@ -1358,9 +1358,9 @@ import "github.com/MAMUER/project/cmd/<service>/infra"
 token, err := s.tokenProvider.GenerateAccessToken(...)
 ```
 
-## 10. Shared library `internal/config` — типизированная конфигурация и env helpers
+### 10. Shared library `internal/config` — типизированная конфигурация и env helpers
 
-### 10.1 Роль
+#### 10.1 Роль
 
 `internal/config` — это **общая библиотека конфигурации**, которая используется
 всем сервисами (`gateway`, `user-service`, `biometric-service` и др.). Она предоставляет:
@@ -1371,7 +1371,7 @@ token, err := s.tokenProvider.GenerateAccessToken(...)
 - типизированные конфигурационные структуры (`CacheConfig`, `JWTConfig`, `ServerConfig`) с валидацией
 - centralized constants (`DefaultTimeout`, `MaxBatchSize`, `ValkeyTTLSeconds`, `JWTExpirationHours`, `MinHeartRate`, `MaxHeartRate`, `MinSpO2`, `MaxSpO2`, `CorrelationIDHeader`)
 
-### 10.2 Структура пакета
+#### 10.2 Структура пакета
 
 ```text
 internal/config/
@@ -1383,7 +1383,7 @@ internal/config/
 └── limits_test.go
 ```
 
-### 10.3 Environment variable loading
+#### 10.3 Environment variable loading
 
 Приоритет источников: `KEY_FILE` > `KEY` > `defaultValue`.
 
@@ -1401,7 +1401,7 @@ JWT_PRIVATE_KEY_PEM_FILE=/run/secrets/jwt_private_key.pem
 privateKey := config.GetEnv("JWT_PRIVATE_KEY_PEM")
 ```
 
-### 10.4 Typed accessors
+#### 10.4 Typed accessors
 
 | Функция | Тип возврата | Поведение при invalid/empty |
 | --- | --- | --- |
@@ -1415,7 +1415,7 @@ privateKey := config.GetEnv("JWT_PRIVATE_KEY_PEM")
 
 `GetEnvBool` поддерживает: `true`, `false`, `1`, `0`, `yes`, `no`, `on`, `off` (case-insensitive).
 
-### 10.5 Configuration structs
+#### 10.5 Configuration structs
 
 ```go
 type CacheConfig struct {
@@ -1436,7 +1436,7 @@ type ServerConfig struct {
 
 Каждая структура имеет метод `Validate() error`.
 
-### 10.6 Loaders
+#### 10.6 Loaders
 
 ```go
 func LoadCacheConfig() CacheConfig
@@ -1446,7 +1446,7 @@ func LoadServerConfig(envVar, defaultAddr string) ServerConfig
 
 - `LoadJWTConfig` использует `GetEnvRequired`, поэтому при отсутствии `JWT_PRIVATE_KEY_PEM` или `JWT_PUBLIC_KEY_PEM` процесс завершится panic на старте.
 
-### 10.7 Logging configuration
+#### 10.7 Logging configuration
 
 ```go
 config.LogConfig(log, cfg)
@@ -1455,7 +1455,7 @@ config.LogConfig(log, cfg)
 Логирует конфигурацию на уровне info, маскируя секреты (`[REDACTED]`).
 Поддерживаемые типы: `CacheConfig`, `JWTConfig`, `ServerConfig`.
 
-### 10.8 Constants
+#### 10.8 Constants
 
 | Constant | Значение | Назначение |
 | --- | --- | --- |
@@ -1469,7 +1469,7 @@ config.LogConfig(log, cfg)
 | `MaxSpO2` | `100` | Максимальный допустимый SpO2, % |
 | `CorrelationIDHeader` | `X-Correlation-ID` | HTTP-заголовок для корреляции запросов |
 
-### 10.9 Правила использования
+#### 10.9 Правила использования
 
 1. **Вся конфигурация загружается через typed loaders** (`LoadCacheConfig`, `LoadJWTConfig`, `LoadServerConfig`).
 2. **Обязательные переменные** — только через `GetEnvRequired` или loaders, которые его используют.
@@ -1477,9 +1477,9 @@ config.LogConfig(log, cfg)
 4. **Логирование** — `LogConfig` вызывается один раз после валидации для отладки/аудита.
 5. **Секреты** — передаются через `_FILE` или env vars, логируются в маскированном виде.
 
-## 11. Shared library `internal/domain` — доменные модели биометрических данных
+### 11. Shared library `internal/domain` — доменные модели биометрических данных
 
-### 11.1 Роль
+#### 11.1 Роль
 
 `internal/domain` — это **ядро доменной модели** платформы. Он содержит:
 
@@ -1488,15 +1488,15 @@ config.LogConfig(log, cfg)
 - Валидацию инвариантов на уровне домена
 - JSON-сериализацию для API
 
-### 11.2 Структура пакета
+#### 11.2 Структура пакета
 
 ```text
 internal/domain/
-├── biometric_data.go      # BiometricData entity, MetricType enum, Validate()
+├── biometric_data.go      # Сущность BiometricData, перечисление MetricType, Validate()
 └── biometric_data_test.go # Тесты конструктора, валидации, констант
 ```
 
-### 11.3 Доменная модель
+#### 11.3 Доменная модель
 
 ```go
 type BiometricData struct {
@@ -1510,7 +1510,7 @@ type BiometricData struct {
 }
 ```
 
-### 11.4 MetricType enum
+#### 11.4 MetricType enum
 
 ```go
 const (
@@ -1531,7 +1531,7 @@ const (
 )
 ```
 
-### 11.5 Валидация
+#### 11.5 Валидация
 
 ```go
 func NewBiometricData(userID, metricType string, value float64, timestamp time.Time, deviceType string) (*BiometricData, error)
@@ -1547,16 +1547,16 @@ func (b *BiometricData) Validate() error
 - `DeviceType` не может быть пустым
 - `CreatedAt` устанавливается автоматически в `time.Now()`
 
-### 11.6 Правила использования
+#### 11.6 Правила использования
 
 1. **Конструктор `NewBiometricData`** — всегда используйте его для создания сущности, он валидирует инварианты.
 2. **MetricType** — используйте только константы из пакета, избегайте magic strings.
 3. **Репозиторий** — `internal/repository/biometric_repository.go` маппит `BiometricData` в/из PostgreSQL через `database/sql`.
 4. **Сериализация** — JSON-теги используются для REST/gRPC responses.
 
-## 12. Shared library `internal/crypto` — шифрование AES-GCM
+### 12. Shared library `internal/crypto` — шифрование AES-GCM
 
-### 12.1 Роль
+#### 12.1 Роль
 
 `internal/crypto` — это **общая библиотека симметричного шифрования**, которая используется
 всем сервисами для защиты чувствительных данных:
@@ -1564,14 +1564,14 @@ func (b *BiometricData) Validate() error
 - `device-aggregator`: шифрование токенов устройств перед сохранением в БД
 - `user-service`: шифрование TOTP-секретов перед сохранением в БД
 
-### 12.2 Структура пакета
+#### 12.2 Структура пакета
 
 ```text
 internal/crypto/
 └── totp_crypto.go   # AES-GCM encryptor (256-bit key)
 ```
 
-### 12.3 Алгоритм и параметры
+#### 12.3 Алгоритм и параметры
 
 | Параметр | Значение |
 | --- | --- |
@@ -1580,7 +1580,7 @@ internal/crypto/
 | Nonce | CSPRNG, размер равен `NonceSize()` (обычно 12 байт) |
 | AAD | `nil` |
 
-### 12.4 API
+#### 12.4 API
 
 ```go
 type AESGCMEncryptor struct { ... }
@@ -1596,16 +1596,16 @@ func (e *AESGCMEncryptor) Decrypt(ciphertext []byte) ([]byte, error)
 - `Encrypt` возвращает `nonce || ciphertext || tag`
 - `Decrypt` ожидает тот же формат, проверяет тег GCM
 
-### 12.5 Правила использования
+#### 12.5 Правила использования
 
 1. **Ключ загружается через `config`** в композиционном корне (`main.go`), передаётся в адаптер через DI.
 2. **Никакого stateful init**: нет `Init*()` функций, которые хранят encryptor в пакетном состоянии.
 3. **Данные никогда не логируются в открытом виде**: только маскированные или зашифрованные.
 4. **Ключ ротируется через замену env var** и перезапуск сервиса.
 
-## 13. Shared library `internal/db` — подключение к PostgreSQL и PII-шифрование
+### 13. Shared library `internal/db` — подключение к PostgreSQL и PII-шифрование
 
-### 13.1 Роль
+#### 13.1 Роль
 
 `internal/db` — это **общая библиотека работы с PostgreSQL**, которая используется
 всем сервисами для:
@@ -1615,17 +1615,17 @@ func (e *AESGCMEncryptor) Decrypt(ciphertext []byte) ([]byte, error)
 - Генерации nonce для шифрования полей.
 - Загрузки ключа шифрования `DB_ENCRYPTION_KEY` из окружения.
 
-### 13.2 Структура пакета
+#### 13.2 Структура пакета
 
 ```text
 internal/db/
-├── db.go        # Config, LoadConfig, NewConnection, connection pool metrics
+├── db.go        # Config, LoadConfig, NewConnection, метрики пула соединений
 ├── db_test.go   # Тесты подключения, пула, blind index, nonce, pgsodium helpers
 ├── pgp.go       # EncryptionKey, EmailHash
 └── pgsodium.go  # PII-шифрование: aegis256 AEAD, blind index, nonce
 ```
 
-### 13.3 Подключение к PostgreSQL
+#### 13.3 Подключение к PostgreSQL
 
 ```go
 type Config struct {
@@ -1644,7 +1644,7 @@ type Config struct {
 - Connection pool: `MaxOpenConns=25`, `MaxIdleConns=10`, `ConnMaxLifetime=5m`.
 - Метрика `DBConnectionPoolUsage` обновляется каждые 15 секунд.
 
-### 13.4 PII-шифрование (pgsodium)
+#### 13.4 PII-шифрование (pgsodium)
 
 | Функция | Назначение |
 | --- | --- |
@@ -1654,13 +1654,13 @@ type Config struct {
 | `PgsodiumRandomEncryptParam($N, $M)` | рандомизированное шифрование с nonce |
 | `PgsodiumDecryptParam(ct, nonce, alias)` | расшифровка aegis256 |
 
-### 13.5 Ключи
+#### 13.5 Ключи
 
 - `EncryptionKey()` возвращает ключ из `DB_ENCRYPTION_KEY` (64 hex chars или raw).
 - `SetPgsodiumKeyID(id)` фиксирует идентификатор ключа в keyring pgsodium.
 - `PgsodiumKeyringName()` возвращает имя ключа `fitpulse_pii`.
 
-### 13.6 Правила использования
+#### 13.6 Правила использования
 
 1. **Конфигурация загружается через `LoadConfig()`** в композиционном корне (`main.go`), затем валидируется.
 2. **Ключ pgsodium импортируется один раз** при старте через `ensurePgsodiumKey` (`cmd/user-service/main.go`).
@@ -1668,9 +1668,9 @@ type Config struct {
 4. **Детерминированное шифрование удалено**: все поля используют nonce + aegis256.
 5. **Никаких SQL-инъекций**: все литералы sanitize через `sanitize.String`, параметры передаются через `$N`.
 
-## 14. Shared library `internal/email` — SMTP email sending
+### 14. Shared library `internal/email` — SMTP email sending
 
-### 14.1 Роль
+#### 14.1 Роль
 
 `internal/email` — это **общая библиотека отправки email**, которая используется
 сервисами для:
@@ -1679,15 +1679,15 @@ type Config struct {
 - Поддержки TLS для production SMTP серверов (Yandex, Mail.ru, Gmail).
 - Контроля дневного лимита и пропуска тестовых доменов.
 
-### 14.2 Структура пакета
+#### 14.2 Структура пакета
 
 ```text
 internal/email/
-├── email.go      # Config, LoadConfig, EmailSender interface, SMTPClient
+├── email.go      # Config, LoadConfig, интерфейс EmailSender, SMTPClient
 └── email_test.go # Тесты конфигурации, SMTP, HTML шаблонов
 ```
 
-### 14.3 Architecture
+#### 14.3 Architecture
 
 ```go
 // EmailSender is the port for sending emails.
@@ -1702,7 +1702,7 @@ type SMTPClient struct { ... }
 - `EmailSender` — порт (интерфейс), который используется в доменных сервисах.
 - `SMTPClient` — адаптер, реализующий отправку через `net/smtp`.
 
-### 14.4 Configuration
+#### 14.4 Configuration
 
 ```go
 type Config struct {
@@ -1721,7 +1721,7 @@ type Config struct {
 - `Validate()` проверяет обязательные поля и корректность порта.
 - Environment variables: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS`, `EMAIL_DAILY_LIMIT`, `EMAIL_SKIP_DOMAINS`.
 
-### 14.5 Правила использования
+#### 14.5 Правила использования
 
 1. **В сервисах используйте только порт `EmailSender`**, никогда не импортируйте `SMTPClient` напрямую в доменный слой.
 2. **Конфигурация загружается через `LoadConfig()`** в композиционном корне (`main.go`), затем валидируется.
@@ -1730,9 +1730,9 @@ type Config struct {
 5. **Skip domains** — используются для тестовых окружений, возвращают ошибку `skipped: test domain ...`.
 6. **TLS**: для production SMTP серверов используйте `UseTLS=true` с портом 465/587.
 
-## 15. Shared library `internal/logger` — structured logging
+### 15. Shared library `internal/logger` — structured logging
 
-### 15.1 Роль
+#### 15.1 Роль
 
 `internal/logger` — это **общая библиотека логирования**, которая обеспечивает:
 
@@ -1742,15 +1742,15 @@ type Config struct {
 - Development-режим с цветным консольным выводом для локальной разработки.
 - Флуент-API для построения цепочек логгеров без потери типа.
 
-### 15.2 Структура пакета
+#### 15.2 Структура пакета
 
 ```text
 internal/logger/
 ├── logger.go      # Logger, New, Development, FromContext, WithRequestID, WithUserID ...
-└── logger_test.go # Unit-тесты всех методов и конфигураций
+└── logger_test.go # Модульные тесты всех методов и конфигураций
 ```
 
-### 15.3 Создание логгера
+#### 15.3 Создание логгера
 
 ```go
 import "github.com/MAMUER/project/internal/logger"
@@ -1764,7 +1764,7 @@ log := logger.Development("gateway")
 
 Оба конструктора читают `LOG_LEVEL` из окружения (`DEBUG`, `INFO`, `WARN`, `ERROR`).
 
-### 15.4 Контекстная пропагация
+#### 15.4 Контекстная пропагация
 
 Middleware кладут `correlationId` и `userId` в `context.Context`. Логгер автоматически их подхватывает:
 
@@ -1773,7 +1773,7 @@ log := logger.FromContext(r.Context(), baseLogger)
 log.Info("request processed")
 ```
 
-### 15.5 Fluent API
+#### 15.5 Fluent API
 
 Все методы возвращают `*Logger`, сохраняя fluent-цепочку:
 
@@ -1798,7 +1798,7 @@ log.Info("request completed")
 - `WithFields(fields ...zap.Field) *Logger`
 - `WithCallerSkip(skip int) *Logger`
 
-### 15.6 Error-aware логирование
+#### 15.6 Error-aware логирование
 
 ```go
 log.Errorw("operation failed", err, zap.String("operation", "create"))
@@ -1806,7 +1806,7 @@ log.Errorw("operation failed", err, zap.String("operation", "create"))
 
 Поле `error` добавляется только если `err != nil`.
 
-### 15.7 Правила использования
+#### 15.7 Правила использования
 
 1. **Сервисное имя**: всегда передавайте имя сервиса в `New(service)` или `Development(service)`.
 2. **Контекст**: используйте `FromContext(ctx, base)` в хендлерах для автоматической подстановки correlationId/userId.
@@ -1814,9 +1814,9 @@ log.Errorw("operation failed", err, zap.String("operation", "create"))
 4. **Fluent API**: не вызывайте `l.Logger` напрямую, используйте методы `*Logger`.
 5. **Sync**: вызывайте `defer log.Sync()` в `main()` для гарантии записи буферизированных логов.
 
-## 16. Shared library `internal/grpc` — gRPC server/client utilities with mTLS
+### 16. Shared library `internal/grpc` — gRPC server/client utilities with mTLS
 
-### 16.1 Роль
+#### 16.1 Роль
 
 `internal/grpc` — это **общая библиотека для работы с gRPC**, которая используется
 всем сервисами для:
@@ -1826,7 +1826,7 @@ log.Errorw("operation failed", err, zap.String("operation", "create"))
 - Регистрации health check сервиса.
 - Централизованной загрузки TLS конфигурации из окружения.
 
-### 16.2 Структура пакета
+#### 16.2 Структура пакета
 
 ```text
 internal/grpc/
@@ -1835,7 +1835,7 @@ internal/grpc/
 └── tls.go       # GetServerTLSCredentials, GetClientTLSCredentials
 ```
 
-### 16.3 Configuration
+#### 16.3 Configuration
 
 ```go
 type Config struct {
@@ -1849,7 +1849,7 @@ type Config struct {
 - `Validate()` проверяет, что если TLS включен, то указаны cert и key.
 - Environment variables: `GRPC_TLS_CERT_FILE`, `GRPC_TLS_KEY_FILE`, `GRPC_TLS_CA_FILE`.
 
-### 16.4 Server
+#### 16.4 Server
 
 ```go
 func NewServer(opts ...grpc.ServerOption) *grpc.Server
@@ -1859,7 +1859,7 @@ func NewServer(opts ...grpc.ServerOption) *grpc.Server
 - Если TLS не настроен, создает insecure сервер.
 - Автоматически регистрирует `grpc_health_v1.Health` сервис.
 
-### 16.5 Client
+#### 16.5 Client
 
 ```go
 func NewClient(target string, opts ...grpc.DialOption) (*grpc.ClientConn, error)
@@ -1869,13 +1869,13 @@ func NewClient(target string, opts ...grpc.DialOption) (*grpc.ClientConn, error)
 - Если CA не указан, создает insecure подключение.
 - Поддерживает все стандартные `grpc.DialOption`.
 
-### 16.6 TLS
+#### 16.6 TLS
 
 - TLS 1.3 minimum (`tls.VersionTLS13`).
 - mTLS: если указан `GRPC_TLS_CA_FILE`, сервер требует и проверяет client cert.
 - Пути к файлам проверяются на path traversal (`..`).
 
-### 16.7 Правила использования
+#### 16.7 Правила использования
 
 1. **Серверы**: используйте `grpctls.NewServer(opts...)` вместо ручного вызова `GetServerTLSCredentials()`.
 2. **Клиенты**: используйте `grpctls.NewClient(target, opts...)` вместо ручного вызова `GetClientTLSCredentials()`.
@@ -1883,9 +1883,9 @@ func NewClient(target string, opts ...grpc.DialOption) (*grpc.ClientConn, error)
 4. **Health check**: регистрируется автоматически в `NewServer`.
 5. **Secrets**: сертификаты поддерживают `_FILE` суффикс для Docker/Kubernetes secrets.
 
-## 17. Shared library `internal/metrics` — Prometheus observability
+### 17. Shared library `internal/metrics` — Prometheus observability
 
-### 17.1 Роль
+#### 17.1 Роль
 
 `internal/metrics` — это **общая библиотека метрик Prometheus**, которая обеспечивает:
 
@@ -1894,19 +1894,19 @@ func NewClient(target string, opts ...grpc.DialOption) (*grpc.ClientConn, error)
 - Бизнес-метрики: `classification_confidence`, `db_connection_pool_usage`, `notification_queue_depth`, `biometric_sync_lag_seconds`, `backup_success`.
 - gRPC interceptors для автоматического сбора метрик на серверной и клиентской стороне.
 
-### 17.2 Структура пакета
+#### 17.2 Структура пакета
 
 ```text
 internal/metrics/
 ├── metrics.go      # Общие HTTP метрики
 ├── extended.go     # Бизнес-метрики
-├── rpc.go          # gRPC interceptors и RPC метрики
+├── rpc.go          # gRPC-перехватчики и метрики RPC
 ├── class_names.go  # Маппинг ID классов тренировок
 ├── metrics_test.go # Тесты HTTP метрик
 └── rpc_test.go     # Тесты gRPC interceptors
 ```
 
-### 17.3 Использование HTTP метрик
+#### 17.3 Использование HTTP метрик
 
 ```go
 import "github.com/MAMUER/project/internal/metrics"
@@ -1917,7 +1917,7 @@ metrics.RequestDuration.WithLabelValues(r.Method, r.URL.Path).Observe(duration.S
 metrics.ErrorTotal.WithLabelValues("gateway", errorType).Inc()
 ```
 
-### 17.4 Использование gRPC interceptors
+#### 17.4 Использование gRPC interceptors
 
 ```go
 // Серверная сторона
@@ -1932,7 +1932,7 @@ conn, err := grpc.Dial(
 )
 ```
 
-### 17.5 Бизнес-метрики
+#### 17.5 Бизнес-метрики
 
 ```go
 // Доля использования connection pool
@@ -1948,7 +1948,7 @@ metrics.BiometricSyncLagSeconds.WithLabelValues("heart_rate", "premium").Set(lag
 metrics.BackupSuccess.WithLabelValues("postgres", "daily").Set(1)
 ```
 
-### 17.6 Маппинг классов тренировок
+#### 17.6 Маппинг классов тренировок
 
 ```go
 import "github.com/MAMUER/project/internal/metrics"
@@ -1962,7 +1962,7 @@ for _, name := range metrics.AllClassNames {
 }
 ```
 
-### 17.7 Правила использования
+#### 17.7 Правила использования
 
 1. **Именование**: используйте существующие метрики, не создавайте дубликаты. Новые бизнес-метрики добавляйте в `extended.go`.
 2. **Labels**: используйте осмысленные значения labels, избегайте high-cardinality (например, user IDs).
@@ -1970,9 +1970,9 @@ for _, name := range metrics.AllClassNames {
 4. **Тестирование**: метрики регистрируются в default registry через `promauto`. В тестах используйте `prometheus.NewRegistry()` и пересоздавайте метрики через `prometheus.NewCounterVec` для изоляции.
 5. **ClassNames**: `AllClassNames` отсортирован для детерминированного вывода. `ClassNamesByID` — это конфигурационный мап, не изменяйте его в рантайме.
 
-## 18. Shared library `internal/queue` — RabbitMQ messaging with DLQ
+### 18. Shared library `internal/queue` — RabbitMQ messaging with DLQ
 
-### 18.1 Роль
+#### 18.1 Роль
 
 `internal/queue` — это **адаптер обмена сообщениями на RabbitMQ**, который обеспечивает:
 
@@ -1981,17 +1981,17 @@ for _, name := range metrics.AllClassNames {
 - Автоматическую настройку Dead Letter Queue (DLQ) для обработки неудачных сообщений.
 - Prometheus-метрики глубины очереди и количества опубликованных сообщений.
 
-### 18.2 Структура пакета
+#### 18.2 Структура пакета
 
 ```text
 internal/queue/
-├── interface.go  # Publisher, Consumer интерфейсы и опции
+├── interface.go  # Интерфейсы Publisher, Consumer и опции
 ├── queue.go      # Реализации Publisher/Consumer, метрики, depth reporter
 ├── dlq.go        # Объявление очереди с DLQ
-├── queue_test.go # Unit и интеграционные тесты
+├── queue_test.go # Модульные и интеграционные тесты
 ```
 
-### 18.3 Интерфейсы
+#### 18.3 Интерфейсы
 
 ```go
 type Publisher interface {
@@ -2008,7 +2008,7 @@ type Consumer interface {
 }
 ```
 
-### 18.4 Создание Publisher
+#### 18.4 Создание Publisher
 
 ```go
 pub, err := queue.NewPublisher(
@@ -2019,7 +2019,7 @@ pub, err := queue.NewPublisher(
 )
 ```
 
-### 18.5 Создание Consumer
+#### 18.5 Создание Consumer
 
 ```go
 consumer, err := queue.NewConsumer(
@@ -2030,7 +2030,7 @@ consumer, err := queue.NewConsumer(
 )
 ```
 
-### 18.6 Dead Letter Queue
+#### 18.6 Dead Letter Queue
 
 `DeclareQueueWithDLQ` автоматически создает DLQ и настраивает основную очередь:
 
@@ -2039,7 +2039,7 @@ consumer, err := queue.NewConsumer(
 - Максимальная длина очереди: 10 000 сообщений
 - Routing key для DLQ: `<queue-name>.dlq`
 
-### 18.7 Метрики
+#### 18.7 Метрики
 
 ```go
 // Глубина очереди (обновляется через StartDepthReporter)
@@ -2049,7 +2049,7 @@ metrics.NotificationQueueDepth.WithLabelValues("biometric_events", "high").Set(f
 queue.ExportQueueDepth(queueName, priority, depth)
 ```
 
-### 18.8 Depth Reporter
+#### 18.8 Depth Reporter
 
 ```go
 // Запускает периодическое обновление глубины очереди
@@ -2057,7 +2057,7 @@ stop := queue.StartDepthReporter(ctx, channel, "biometric_events", queue.WithCon
 defer stop()
 ```
 
-### 18.9 Правила использования
+#### 18.9 Правила использования
 
 1. **Логгер**: передавайте `*logger.Logger` вместо `*zap.Logger` для согласованности с проектом.
 2. **Приоритет**: используйте `WithPublisherPriority`/`WithConsumerPriority` для корректного маркирования метрик.
@@ -2067,9 +2067,9 @@ defer stop()
 6. **DLQ**: мониторьте DLQ отдельно — сообщения в ней требуют ручного анализа или автоматического reprocessing.
 7. **Тестирование**: интеграционные тесты требуют запущенного RabbitMQ. Unit-тесты используют `-short` флаг для пропуска.
 
-## 19. Shared library `internal/repository` — data access layer for biometric data
+### 19. Shared library `internal/repository` — data access layer for biometric data
 
-### 19.1 Роль
+#### 19.1 Роль
 
 `internal/repository` — это **слой доступа к данным (repository layer)** для персистентности биометрических данных. Он:
 
@@ -2078,15 +2078,15 @@ defer stop()
 - Гарантирует контекстную пропагацию (`context.Context`) для отмены и таймаутов.
 - Обеспечивает стандартную обработку ошибок: `sql.ErrNoRows` для "not found", обернутые ошибки для DB ошибок.
 
-### 19.2 Структура пакета
+#### 19.2 Структура пакета
 
 ```text
 internal/repository/
 ├── biometric_repository.go      # BiometricRepository interface + PostgreSQL implementation
-└── biometric_repository_test.go # Unit-тесты с sqlmock
+└── biometric_repository_test.go # Модульные тесты с sqlmock
 ```
 
-### 19.3 Интерфейс
+#### 19.3 Интерфейс
 
 ```go
 type BiometricRepository interface {
@@ -2096,7 +2096,7 @@ type BiometricRepository interface {
 }
 ```
 
-### 19.4 Использование
+#### 19.4 Использование
 
 ```go
 repo := repository.NewBiometricRepository(db)
@@ -2121,7 +2121,7 @@ if errors.Is(err, sql.ErrNoRows) {
 }
 ```
 
-### 19.5 Правила использования
+#### 19.5 Правила использования
 
 1. **Интерфейс**: внедряйте `BiometricRepository` через конструктор (DIP), не используйте `*sql.DB` напрямую в usecases.
 2. **Контекст**: всегда передавайте `ctx` для поддержки отмены и таймаутов.
@@ -2131,9 +2131,9 @@ if errors.Is(err, sql.ErrNoRows) {
 6. **Лимиты**: `GetByUser` проверяет, что `limit >= 0`. Отрицательные лимиты возвращают ошибку.
 7. **Тестирование**: используйте `sqlmock` для unit-тестирования. Интеграционные тесты требуют PostgreSQL.
 
-## 20. Shared library `internal/sanitize` — input sanitization for security
+### 20. Shared library `internal/sanitize` — input sanitization for security
 
-### 20.1 Роль
+#### 20.1 Роль
 
 `internal/sanitize` — это **библиотека санитизации входных данных**, которая обеспечивает:
 
@@ -2142,16 +2142,16 @@ if errors.Is(err, sql.ErrNoRows) {
 - Очистка строк перед записью в базу данных, логирование или отображение.
 - Фаззинг-тесты для проверки устойчивости к обходным атакам.
 
-### 20.2 Структура пакета
+#### 20.2 Структура пакета
 
 ```text
 internal/sanitize/
 ├── sanitize.go      # String, LogString, Strings, MapStringString, MapStringInterface
-├── sanitize_test.go # Unit-тесты
-└── fuzz_test.go     # Fuzzing-тесты для String
+├── sanitize_test.go # Модульные тесты
+└── fuzz_test.go     # Фаззинг-тесты для String
 ```
 
-### 20.3 Основные функции
+#### 20.3 Основные функции
 
 ```go
 // String sanitizes a string for safe HTML output and storage.
@@ -2173,7 +2173,7 @@ cleaned := sanitize.MapStringString(params)
 cleaned := sanitize.MapStringInterface(jsonPayload)
 ```
 
-### 20.4 LogString против log injection
+#### 20.4 LogString против log injection
 
 OWASP рекомендует удалять все управляющие символы из пользовательского ввода перед логированием:
 
@@ -2185,7 +2185,7 @@ log.Info("device event", zap.String("device_id", sanitize.LogString(deviceID)))
 log.Info("device event", zap.String("device_id", deviceID))
 ```
 
-### 20.5 Правила использования
+#### 20.5 Правила использования
 
 1. **User input для HTML/DB**: используйте `String()` для полей, которые отображаются в UI или сохраняются в БД.
 2. **Логирование**: всегда используйте `LogString()` для любых пользовательских данных, попадающих в логи.
@@ -2194,9 +2194,9 @@ log.Info("device event", zap.String("device_id", deviceID))
 5. **Fuzzing**: `fuzz_test.go` обеспечивает автоматический поиск edge-cases. Запускайте `go test -fuzz=FuzzString` регулярно.
 6. **Order matters**: `String()` заменяет `&` первым, чтобы избежать double-encoding. Не меняйте порядок замен.
 
-## 21. Shared library `internal/telemetry` — OpenTelemetry distributed tracing
+### 21. Shared library `internal/telemetry` — OpenTelemetry distributed tracing
 
-### 21.1 Роль
+#### 21.1 Роль
 
 `internal/telemetry` — это **общая библиотека распределенного трейсинга OpenTelemetry**, которая обеспечивает:
 
@@ -2205,17 +2205,17 @@ log.Info("device event", zap.String("device_id", deviceID))
 - Единый service name через environment variables.
 - Graceful shutdown для сброса буферизованных трейсов.
 
-### 21.2 Структура пакета
+#### 21.2 Структура пакета
 
 ```text
 internal/telemetry/
 ├── trace.go    # InitTracer, service name resolution
-├── grpc.go     # gRPC server/client StatsHandler options
-├── http.go     # HTTP middleware with tracing
-└── telemetry_test.go # Unit-тесты
+├── grpc.go     # Опции StatsHandler для gRPC-сервера/клиента
+├── http.go     # HTTP-middleware с трассировкой
+└── telemetry_test.go # Модульные тесты
 ```
 
-### 21.3 Инициализация трейсинга
+#### 21.3 Инициализация трейсинга
 
 ```go
 import "github.com/MAMUER/project/internal/telemetry"
@@ -2232,7 +2232,7 @@ func main() {
 }
 ```
 
-### 21.4 Service name resolution
+#### 21.4 Service name resolution
 
 Priority:
 
@@ -2240,7 +2240,7 @@ Priority:
 2. `SERVICE_NAME`
 3. `"unknown-service"` (fallback)
 
-### 21.5 gRPC инструментация
+#### 21.5 gRPC инструментация
 
 ```go
 // Серверная сторона
@@ -2259,7 +2259,7 @@ conn, err := grpc.Dial(
 )
 ```
 
-### 21.6 HTTP инструментация
+#### 21.6 HTTP инструментация
 
 ```go
 import "github.com/MAMUER/project/internal/telemetry"
@@ -2273,7 +2273,7 @@ Middleware автоматически:
 - Добавляет `X-Trace-ID` заголовок в ответ.
 - Логирует trace_id, method и path.
 
-### 21.7 Логирование trace_id
+#### 21.7 Логирование trace_id
 
 ```go
 import "github.com/MAMUER/project/internal/telemetry"
@@ -2282,7 +2282,7 @@ import "github.com/MAMUER/project/internal/telemetry"
 telemetry.LogTraceFromContext(ctx, log)
 ```
 
-### 21.8 Окружение
+#### 21.8 Окружение
 
 | Переменная | Описание | По умолчанию |
 | ------------ | ---------- | -------------- |
@@ -2290,7 +2290,7 @@ telemetry.LogTraceFromContext(ctx, log)
 | `OTEL_SERVICE_NAME` | Имя сервиса для трейсов | - |
 | `SERVICE_NAME` | Fallback имя сервиса | `unknown-service` |
 
-### 21.9 Правила использования
+#### 21.9 Правила использования
 
 1. **Инициализация**: вызывайте `InitTracer()` в `main()` до запуска серверов.
 2. **Shutdown**: всегда используйте `defer shutdownTraces(context.Background())` для graceful shutdown.
@@ -2301,9 +2301,9 @@ telemetry.LogTraceFromContext(ctx, log)
 7. **Error handling**: если `OTEL_EXPORTER_OTLP_ENDPOINT` не задан, трейсинг отключается без паники.
 8. **Тестирование**: unit-тесты не требуют запущенного OTLP коллектора; `InitTracer()` возвращает noop shutdown при отсутствии endpoint.
 
-## 22. Shared library `internal/testcontainers` — ephemeral infrastructure for integration tests
+### 22. Shared library `internal/testcontainers` — ephemeral infrastructure for integration tests
 
-### 22.1 Роль
+#### 22.1 Роль
 
 `internal/testcontainers` — это **общая библиотека для управления ephemeral инфраструктурой** в интеграционных и smoke-тестах. Она:
 
@@ -2312,16 +2312,16 @@ telemetry.LogTraceFromContext(ctx, log)
 - Автоматически terminates контейнеры после завершения теста через `t.Cleanup`.
 - Содержит smoke-тесты для проверки работоспособности инфраструктуры.
 
-### 22.2 Структура пакета
+#### 22.2 Структура пакета
 
 ```text
 internal/testcontainers/
 ├── containers.go        # StartInfrastructure, ResolveHost
-├── containers_test.go   # Unit-тесты для parsePort и ResolveHost
+├── containers_test.go   # Модульные тесты для parsePort и ResolveHost
 └── smoke_test.go        # Smoke-тест с build tag `smoke`
 ```
 
-### 22.3 Использование
+#### 22.3 Использование
 
 ```go
 import "github.com/MAMUER/project/internal/testcontainers"
@@ -2351,7 +2351,7 @@ func TestSomething(t *testing.T) {
 }
 ```
 
-### 22.4 Container struct
+#### 22.4 Container struct
 
 ```go
 type Container struct {
@@ -2368,7 +2368,7 @@ type Container struct {
 }
 ```
 
-### 22.5 ResolveHost
+#### 22.5 ResolveHost
 
 ```go
 // ResolveHost корректирует host для Docker Desktop (Windows/macOS)
@@ -2376,7 +2376,7 @@ host := testcontainers.ResolveHost(t, infra.ValkeyHost)
 address := host + ":" + strconv.Itoa(infra.ValkeyPort)
 ```
 
-### 22.6 Smoke tests
+#### 22.6 Smoke tests
 
 Smoke-тесты помечены build tag `smoke` и запускаются отдельно:
 
@@ -2384,7 +2384,7 @@ Smoke-тесты помечены build tag `smoke` и запускаются о
 go test -tags=smoke ./internal/testcontainers/...
 ```
 
-### 22.7 Правила использования
+#### 22.7 Правила использования
 
 1. **Docker required**: интеграционные тесты требуют запущенный Docker. Используйте `testing.Short()` для пропуска.
 2. **Cleanup**: `StartInfrastructure` автоматически регистрирует `t.Cleanup` для termination контейнеров.
@@ -2394,9 +2394,9 @@ go test -tags=smoke ./internal/testcontainers/...
 6. **Timeouts**: контейнеры имеют startup timeouts (30-60 секунд). Увеличивайте при необходимости.
 7. **Тестирование**: unit-тесты для `parsePort` и `ResolveHost` не требуют Docker и запускаются в обычном `go test`.
 
-## 23. Shared library `internal/totp` — TOTP two-factor authentication
+### 23. Shared library `internal/totp` — TOTP two-factor authentication
 
-### 23.1 Роль
+#### 23.1 Роль
 
 `internal/totp` — это **библиотека для двухфакторной аутентификации (2FA) на основе TOTP**, которая обеспечивает:
 
@@ -2405,14 +2405,14 @@ go test -tags=smoke ./internal/testcontainers/...
 - Управление резервными кодами (backup codes) с хешированием перед сохранением.
 - Шифрование/дешифрование TOTP секретов через AES-GCM.
 
-### 23.2 Структура пакета
+#### 23.2 Структура пакета
 
 ```text
 internal/totp/
 └── totp_service.go      # Service, GenerateTOTPSecret, ValidateTOTPCode, backup codes
 ```
 
-### 23.3 Использование
+#### 23.3 Использование
 
 ```go
 import "github.com/MAMUER/project/internal/totp"
@@ -2443,7 +2443,7 @@ ciphertext, err := svc.EncryptSecret(setup.Secret)
 plaintext, err := svc.DecryptSecret(ciphertext)
 ```
 
-### 23.4 Конфигурация
+#### 23.4 Конфигурация
 
 ```go
 const (
@@ -2453,7 +2453,7 @@ const (
 )
 ```
 
-### 23.5 Security considerations
+#### 23.5 Security considerations
 
 1. **Secret encryption**: TOTP секреты должны шифроваться при хранении. Используйте `svc.EncryptSecret()` перед записью в БД.
 2. **Backup codes**: резервные коды хешируются SHA-256 перед сохранением. Никогда не храните их в plaintext.
@@ -2461,7 +2461,7 @@ const (
 4. **Algorithm**: используется SHA-1 (совместимость с большинством authenticator apps). Для повышенной безопасности можно переключиться на SHA-256.
 5. **Period**: 30 секунд — стандартный период TOTP.
 
-### 23.6 Правила использования
+#### 23.6 Правила использования
 
 1. **Service**: всегда создавайте `totp.NewService(encryptor)` с настроенным шифрованием.
 2. **Enrollment**: сохраняйте только зашифрованный секрет (`EncryptSecret`) и хешированные резервные коды (`HashBackupCodes`).
@@ -2471,9 +2471,9 @@ const (
 6. **Normalization**: `normalizeBackupCode` автоматически нормализует ввод (lowercase, убирает пробелы и дефисы). Не выполняйте нормализацию перед вызовом `HashBackupCodes` — она уже внутренняя.
 7. **Тестирование**: unit-тесты покрывают генерацию, валидацию, шифрование и нормализацию. Интеграционные тесты требуют реального времени.
 
-## 24. Shared library `internal/validator` — gRPC request validation
+### 24. Shared library `internal/validator` — gRPC request validation
 
-### 24.1 Роль
+#### 24.1 Роль
 
 `internal/validator` — это **shared библиотека для валидации gRPC запросов**, которая обеспечивает:
 
@@ -2481,17 +2481,17 @@ const (
 - Единообразную обработку ошибок через gRPC status codes (`codes.InvalidArgument`).
 - Избегание дублирования валидационной логики между сервисами.
 
-### 24.2 Структура пакета
+#### 24.2 Структура пакета
 
 ```text
 internal/validator/
 ├── biometric.go       # ValidateBiometricRequest, ValidateBiometricRecord
 ├── training.go        # ValidateGeneratePlanRequest, ValidateCompleteWorkoutRequest, etc.
 ├── user.go            # ValidateRegisterRequest, ValidateLoginRequest, ValidateProfileUpdate
-└── validator_test.go  # Unit-тесты для всех валидаторов
+└── validator_test.go  # Модульные тесты для всех валидаторов
 ```
 
-### 24.3 Использование
+#### 24.3 Использование
 
 ```go
 import "github.com/MAMUER/project/internal/validator"
@@ -2515,7 +2515,7 @@ if err := validator.ValidateBiometricRequest(req); err != nil {
 }
 ```
 
-### 24.4 Конфигурация
+#### 24.4 Конфигурация
 
 ```go
 const (
@@ -2524,14 +2524,14 @@ const (
 )
 ```
 
-### 24.5 Security considerations
+#### 24.5 Security considerations
 
 1. **Input validation**: все внешние gRPC запросы проходят через валидаторы перед обработкой.
 2. **Consistent errors**: все ошибки возвращаются как gRPC status errors с кодом `InvalidArgument`.
 3. **No side effects**: валидаторы не должны мутировать входные запросы. Значения по умолчанию применяются в сервисном слое.
 4. **Range checks**: числовые поля проверяются на допустимые диапазоны (например, пульс 30-220).
 
-### 24.6 Правила использования
+#### 24.6 Правила использования
 
 1. **Service layer**: валидаторы вызываются в gRPC handler'ах перед бизнес-логикой.
 2. **Error handling**: возвращайте ошибку валидатора напрямую или оборачивайте через `fmt.Errorf("context: %w", err)` для сохранения gRPC status.
@@ -2541,9 +2541,9 @@ const (
 6. **gRPC codes**: используйте `codes.InvalidArgument` для ошибок валидации. Не используйте `codes.Internal` или другие коды.
 7. **Тестирование**: unit-тесты не требуют запущенных зависимостей; проверяйте как успешные, так и ошибочные сценарии.
 
-## 25. Shared library `internal/middleware` — HTTP and gRPC middleware
+### 25. Shared library `internal/middleware` — HTTP and gRPC middleware
 
-### 25.1 Роль
+#### 25.1 Роль
 
 `internal/middleware` — это **shared библиотека middleware** для HTTP и gRPC, которая обеспечивает:
 
@@ -2556,7 +2556,7 @@ const (
 - Безопасность: CSP nonce-based, HSTS, security headers, panic recovery
 - Валидация привилегий через БД для защиты от отозванных claims
 
-### 25.2 Структура пакета
+#### 25.2 Структура пакета
 
 ```text
 internal/middleware/
@@ -2572,7 +2572,7 @@ internal/middleware/
 └── security_headers.go  # SecurityHeaders, RemoveServerHeader, GetNonce, LogoutHeaders
 ```
 
-### 25.3 Использование
+#### 25.3 Использование
 
 ```go
 import "github.com/MAMUER/project/internal/middleware"
@@ -2599,7 +2599,7 @@ server := grpc.NewServer(
 )
 ```
 
-### 25.4 Конфигурация
+#### 25.4 Конфигурация
 
 ```go
 // Rate limits
@@ -2613,7 +2613,7 @@ const (
 )
 ```
 
-### 25.5 Security considerations
+#### 25.5 Security considerations
 
 1. **CSP nonce-based**: все `<script>` теги на главной странице получают nonce, генерируемый `crypto/rand` (256 бит).
 2. **Security headers**: HSTS, X-Frame-Options, X-Content-Type-Options, Permissions Policy, COOP/COEP.
@@ -2622,7 +2622,7 @@ const (
 5. **Role verification**: `RequireRole` и `RequirePrivilege` проверяют актуальную роль в БД, а не только JWT claims.
 6. **Logout headers**: `LogoutHeaders` явно инвалидирует cookies через `Max-Age=0`.
 
-### 25.6 Правила использования
+#### 25.6 Правила использования
 
 1. **Order matters**: применяйте middleware в правильном порядке: security headers → correlation → request ID → recovery → auth → rate limit → logging.
 2. **gRPC auth**: используйте `GRPCAuthInterceptor` для gRPC сервисов. Ключ метаданных: `authorization`.
@@ -2635,9 +2635,9 @@ const (
 9. **Testing**: `resetRateLimiters()` доступна для тестов. Не создавайте новые лимитеры в production коде.
 10. **Тестирование**: unit-тесты покрывают все middleware; rate limiter тесты используют `resetRateLimiters` для изоляции.
 
-## 26. Kubernetes deployment configs (`configs/k8s`) — Production infrastructure
+### 26. Kubernetes deployment configs (`configs/k8s`) — Production infrastructure
 
-### 26.1 Роль
+#### 26.1 Роль
 
 `configs/k8s` — это **Kubernetes манифесты для production deployment** всей платформы на k3s. Обеспечивает:
 
@@ -2648,17 +2648,17 @@ const (
 - WAF: ModSecurity CRS v4 на ingress-nginx
 - Автоматизация: Jobs для миграций, seed-admin, обновления CRS
 
-### 26.2 Структура
+#### 26.2 Структура
 
 ```text
 configs/k8s/
 ├── base/
-│   ├── namespace.yaml                    # fitness-platform-production namespace
-│   ├── configmap.yaml                    # Shared env config
-│   ├── resource-quota.yaml               # CPU/memory/pod quotas
-│   ├── limit-range.yaml                  # Default container limits
-│   ├── serviceaccount.yaml               # Per-service SA
-│   ├── rbac/                             # Roles and RoleBindings
+│   ├── namespace.yaml                    # пространство имён fitness-platform-production
+│   ├── configmap.yaml                    # Общая конфигурация окружения
+│   ├── resource-quota.yaml               # Квоты CPU/памяти/подов
+│   ├── limit-range.yaml                  # Лимиты контейнера по умолчанию
+│   ├── serviceaccount.yaml               # Учётная запись сервиса
+│   ├── rbac/                             # Роли и привязки ролей
 │   ├── network-policies/                 # Zero-trust network segmentation
 │   ├── deployments/                      # StatefulSets and Deployments
 │   ├── services/                         # ClusterIP/NodePort services
@@ -2673,7 +2673,7 @@ configs/k8s/
         └── hpa.yaml                      # Autoscaling (1-1 replicas)
 ```
 
-### 26.3 Безопасность
+#### 26.3 Безопасность
 
 1. **Pod Security Standards**: namespace `fitness-platform-production` использует `restricted`, ingress-nginx — `baseline` (из-за `hostNetwork: true`)
 2. **Network segmentation**: NetworkPolicy ограничивает трафик между DMZ, App, Data и Monitoring зонами
@@ -2682,14 +2682,14 @@ configs/k8s/
 5. **TLS**: Let's Encrypt через cert-manager, HSTS enforced
 6. **Security headers**: X-Frame-Options, X-Content-Type-Options, CSP, Permissions-Policy
 
-### 26.4 Мониторинг
+#### 26.4 Мониторинг
 
 1. **Prometheus**: scrape интервал 30s, retention 1h, ServiceMonitor через annotations
 2. **Grafana**: provisioning через ConfigMap, дашборд "FitPulse Platform Overview"
 3. **Fluent Bit**: сбор логов контейнеров, парсинг Docker JSON, отправка в stdout
 4. **Alertmanager**: routing по severity, inhibit rules
 
-### 26.5 Правила использования
+#### 26.5 Правила использования
 
 1. **Deployment**: используйте `kubectl apply -k configs/k8s/overlays/production`
 2. **Secrets**: создайте `app-secrets` и `monitoring-secrets` перед deployment
@@ -2701,7 +2701,7 @@ configs/k8s/
 
 ---
 
-## 27. Сканирование образов и конфигураций (`trivy.yaml`)
+### 27. Сканирование образов и конфигураций (`trivy.yaml`)
 
 `trivy.yaml` — конфигурация [Trivy](https://trivy.dev/) для сканирования в CI (джобы `docker`/`deploy`):
 
@@ -2710,3 +2710,40 @@ configs/k8s/
 - **`scan.skip-dirs`** — пропускать `node_modules`, `.git`, `vendor`, `dist`, `test-results` и т.п. (Trivy использует lock-файлы `package-lock.json`/`go.sum`, а не выгруженные деревья зависимостей) — быстрее и меньше шума.
 
 **Зачем:** CI сканирует образы (Trivy image scan) и манифесты (KSV/trivy config). `trivy.yaml` задаёт доверенные реестры (меньше ложных срабатываний) и источник severity (GHSA). Исключения по конкретным CVE/KSV — в `.trivyignore` и в `SECURITY.md`.`
+
+---
+
+## Назначение конфигурационных файлов проекта
+
+### sonar-project.properties
+
+Файл задаёт параметры статического анализа SonarQube Cloud для проекта `fitness-platform` (организация `mamuer`). Разделы:
+
+| Ключи | Назначение |
+| --- | --- |
+| `sonar.projectKey`, `sonar.projectName`, `sonar.organization` | идентификация проекта в SonarCloud |
+| `sonar.sources` | каталоги исходников: `cmd`, `internal`, `api`, `web/src` |
+| `sonar.tests` | каталоги тестов: `cmd`, `internal`, `web/src` |
+| `sonar.test.inclusions` | маски тестовых файлов (`*_test.go`, `*_test.py`, `*.test.jsx`, `*.test.js`) |
+| `sonar.exclusions` | что не анализировать: сгенерированный код (`api/gen`, `*.pb.go`), сборки (`web/dist`), зависимости, отчёты, `*.proto`, `surveyQuestions.js` |
+| `sonar.python.coverage.reportPaths` | отчёт покрытия Python (`bin/coverage.xml`) |
+| `sonar.coverage.exclusions` | исключения из покрытия (сгенерированный код, `main.go`, инфраструктурные пакеты) |
+| `sonar.go.coverage.reportPaths` | отчёт покрытия Go (`bin/coverage.out`) |
+| `sonar.javascript.lcov.reportPaths` | отчёт покрытия JS (`bin/lcov.info`) |
+| `sonar.qualitygate.wait` | ждать результат Quality Gate |
+| `sonar.python.version` | версия Python (3.14) |
+| `sonar.issue.ignore.multicriteria.*` | серверные подавления ложных срабатываний (e3–e38) с обоснованием в комментариях |
+
+### Прочие конфигурационные файлы
+
+| Файл | Назначение |
+| --- | --- |
+| `buf.yaml`, `api/proto/buf.gen.yaml` | генерация protobuf-кода |
+| `pyproject.toml` | конфигурация Python-инструментов (ruff, pytest) |
+| `package.json`, `web/package.json` | зависимости и скрипты Node/React |
+| `tailwind.config.js`, `postcss.config.js`, `web/vite.config.js` | сборка фронтенда |
+| `Dockerfile`, `docker-compose.yml` | локальная сборка и запуск |
+| `.github/workflows/*.yml` | CI: линтеры, тесты, сборка, сканирование, деплой |
+| `configs/k8s/**` | манифесты Kubernetes (base + overlays) |
+| `db/migrations/*.sql` | версионированные миграции БД |
+| `sonar-project.properties` | параметры SonarQube Cloud |

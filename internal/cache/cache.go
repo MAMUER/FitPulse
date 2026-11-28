@@ -1,6 +1,4 @@
-// Package cache provides a type-safe, observable caching abstraction over Valkey.
-// It uses go-redis/v9, which is wire-compatible with Valkey, and supports JSON
-// serialization, key validation, Prometheus metrics, and common cache patterns.
+// Пакет cache — кэш Valkey.
 package cache
 
 import (
@@ -16,10 +14,8 @@ import (
 )
 
 var (
-	// ErrKeyNotFound is returned when a cache key does not exist.
 	ErrKeyNotFound = errors.New("cache key not found")
-	// ErrInvalidKey is returned when a cache key is empty.
-	ErrInvalidKey = errors.New("cache key cannot be empty")
+	ErrInvalidKey  = errors.New("cache key cannot be empty")
 )
 
 var (
@@ -59,35 +55,22 @@ var (
 	)
 )
 
-// Config holds configuration for the cache client.
 type Config struct {
-	// Addr is the Valkey server address.
-	Addr string
-	// Password is the Valkey password.
-	Password string
-	// DB is the Valkey database number.
-	DB int
-	// PoolSize is the maximum number of socket connections.
-	PoolSize int
-	// MinIdleConns is the minimum number of idle connections.
+	Addr         string
+	Password     string
+	DB           int
+	PoolSize     int
 	MinIdleConns int
-	// DialTimeout is the timeout for establishing new connections.
-	DialTimeout time.Duration
-	// ReadTimeout is the timeout for socket reads.
-	ReadTimeout time.Duration
-	// WriteTimeout is the timeout for socket writes.
+	DialTimeout  time.Duration
+	ReadTimeout  time.Duration
 	WriteTimeout time.Duration
-	// PoolTimeout is the timeout for waiting for a connection from the pool.
-	PoolTimeout time.Duration
+	PoolTimeout  time.Duration
 }
 
-// Client is a Valkey cache client.
-// It uses go-redis/v9, which is wire-compatible with Valkey.
 type Client struct {
 	rdb *redis.Client
 }
 
-// NewClientWithConfig creates a new cache client with the given configuration.
 func NewClientWithConfig(ctx context.Context, cfg Config) (*Client, error) {
 	rdb := redis.NewClient(&redis.Options{
 		Addr:         cfg.Addr,
@@ -106,7 +89,6 @@ func NewClientWithConfig(ctx context.Context, cfg Config) (*Client, error) {
 	return &Client{rdb: rdb}, nil
 }
 
-// NewClient creates a new cache client.
 func NewClient(addr, password string, db int) (*Client, error) {
 	return NewClientWithConfig(context.Background(), Config{
 		Addr:     addr,
@@ -115,13 +97,10 @@ func NewClient(addr, password string, db int) (*Client, error) {
 	})
 }
 
-// FromRedisClient creates a Cache Client from an existing Redis/Valkey client.
 func FromRedisClient(rdb *redis.Client) *Client {
 	return &Client{rdb: rdb}
 }
 
-// NewClientFromValkey creates a Cache Client from an existing Valkey client.
-// Valkey is wire-compatible with Redis, so this accepts a *redis.Client.
 func NewClientFromValkey(rdb *redis.Client) *Client {
 	return FromRedisClient(rdb)
 }
@@ -137,7 +116,6 @@ func observeLatency(operation string, start time.Time) {
 	cacheLatency.WithLabelValues(operation).Observe(time.Since(start).Seconds())
 }
 
-// Set stores a value in the cache with the given expiration.
 func (c *Client) Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -153,7 +131,6 @@ func (c *Client) Set(ctx context.Context, key string, value interface{}, expirat
 	return nil
 }
 
-// Get retrieves a value from the cache.
 func (c *Client) Get(ctx context.Context, key string) (string, error) {
 	if err := c.validateKey(key); err != nil {
 		return "", err
@@ -176,7 +153,6 @@ func (c *Client) Get(ctx context.Context, key string) (string, error) {
 	return val, nil
 }
 
-// GetDecoded retrieves a JSON-encoded value from the cache and decodes it into v.
 func (c *Client) GetDecoded(ctx context.Context, key string, v interface{}) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -199,7 +175,6 @@ func (c *Client) GetDecoded(ctx context.Context, key string, v interface{}) erro
 	return json.Unmarshal([]byte(val), v)
 }
 
-// SetDecoded JSON-encodes value and stores it in the cache.
 func (c *Client) SetDecoded(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -221,8 +196,6 @@ func (c *Client) SetDecoded(ctx context.Context, key string, value interface{}, 
 	return nil
 }
 
-// GetOrSetDecoded implements a cache-aside pattern.
-// It tries to get the value from cache; on miss, it calls fetchFn, stores the result, and decodes it into v.
 func (c *Client) GetOrSetDecoded(ctx context.Context, key string, expiration time.Duration, fetchFn func() (interface{}, error), v interface{}) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -256,7 +229,6 @@ func mustMarshal(v interface{}) []byte {
 	return data
 }
 
-// Del deletes one or more keys from the cache.
 func (c *Client) Del(ctx context.Context, keys ...string) error {
 	if len(keys) == 0 {
 		return nil
@@ -277,7 +249,6 @@ func (c *Client) Del(ctx context.Context, keys ...string) error {
 	return nil
 }
 
-// Exists checks whether a key exists in the cache.
 func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
 	if err := c.validateKey(key); err != nil {
 		return false, err
@@ -294,7 +265,6 @@ func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
 	return n > 0, nil
 }
 
-// TTL returns the remaining TTL for a key.
 func (c *Client) TTL(ctx context.Context, key string) (time.Duration, error) {
 	if err := c.validateKey(key); err != nil {
 		return 0, err
@@ -311,7 +281,6 @@ func (c *Client) TTL(ctx context.Context, key string) (time.Duration, error) {
 	return duration, nil
 }
 
-// RefreshTTL extends the TTL for an existing key.
 func (c *Client) RefreshTTL(ctx context.Context, key string, expiration time.Duration) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -327,7 +296,6 @@ func (c *Client) RefreshTTL(ctx context.Context, key string, expiration time.Dur
 	return nil
 }
 
-// Close closes the cache client.
 func (c *Client) Close() error {
 	if c.rdb != nil {
 		if err := c.rdb.Close(); err != nil {

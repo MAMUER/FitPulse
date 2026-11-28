@@ -91,7 +91,6 @@ func TestHealthHandlers(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &mockUserClientHealth{}
 
-	// list health
 	req := httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodGet, "/api/v1/health/conditions", nil)
 	w := httptest.NewRecorder()
 	g.listHealthConditionsHandler(w, req)
@@ -108,7 +107,6 @@ func TestHealthHandlers(t *testing.T) {
 	g.listHealthConditionsHandler(w, req)
 	require.NotEqual(t, http.StatusOK, w.Code)
 
-	// upsert
 	g.userClient = &mockUserClientHealth{}
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodPost, "/api/v1/health/conditions", bytes.NewBufferString(`{"condition_type":"a"}`))
 	w = httptest.NewRecorder()
@@ -133,7 +131,6 @@ func TestHealthHandlers(t *testing.T) {
 
 func TestDeleteEntityHandler(t *testing.T) {
 	g := newTestGateway()
-	// no user
 	req := httptest.NewRequest(http.MethodDelete, "/api/v1/health/conditions/1", nil)
 	rctx := chi.NewRouteContext()
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -141,7 +138,6 @@ func TestDeleteEntityHandler(t *testing.T) {
 	g.deleteEntityHandler(w, req, "condition_id", func(string) error { return nil })
 	require.Equal(t, http.StatusUnauthorized, w.Code)
 
-	// no param
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodDelete, "/api/v1/health/conditions/", nil)
 	rctx = chi.NewRouteContext()
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -149,7 +145,6 @@ func TestDeleteEntityHandler(t *testing.T) {
 	g.deleteEntityHandler(w, req, "condition_id", func(string) error { return nil })
 	require.Equal(t, http.StatusBadRequest, w.Code)
 
-	// error
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodDelete, "/api/v1/health/conditions/1", nil)
 	rctx = chi.NewRouteContext()
 	rctx.URLParams.Add("condition_id", "1")
@@ -158,7 +153,6 @@ func TestDeleteEntityHandler(t *testing.T) {
 	g.deleteEntityHandler(w, req, "condition_id", func(string) error { return assert.AnError })
 	require.NotEqual(t, http.StatusOK, w.Code)
 
-	// success
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodDelete, "/api/v1/health/conditions/1", nil)
 	rctx = chi.NewRouteContext()
 	rctx.URLParams.Add("condition_id", "1")
@@ -172,7 +166,6 @@ func TestHealthBodyAndMenstrual(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &mockUserClientHealth{}
 
-	// create body
 	req := httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodPost, "/api/v1/health/body-composition", bytes.NewBufferString(`{"weight_kg":70}`))
 	w := httptest.NewRecorder()
 	g.createBodyCompositionHandler(w, req)
@@ -193,7 +186,6 @@ func TestHealthBodyAndMenstrual(t *testing.T) {
 	g.createBodyCompositionHandler(w, req)
 	require.NotEqual(t, http.StatusOK, w.Code)
 
-	// list body
 	g.userClient = &mockUserClientHealth{}
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodGet, "/api/v1/health/body-composition?limit=50", nil)
 	w = httptest.NewRecorder()
@@ -216,7 +208,6 @@ func TestMenstrualHandlers(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &mockUserClientHealth{}
 
-	// list
 	req := httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodGet, "/api/v1/health/menstrual-cycles", nil)
 	w := httptest.NewRecorder()
 	g.listMenstrualCyclesHandler(w, req)
@@ -233,7 +224,6 @@ func TestMenstrualHandlers(t *testing.T) {
 	g.listMenstrualCyclesHandler(w, req)
 	require.NotEqual(t, http.StatusOK, w.Code)
 
-	// create
 	g.userClient = &mockUserClientHealth{}
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodPost, "/api/v1/health/menstrual-cycles", bytes.NewBufferString(`{"cycle_start_date":"2026-01-01"}`))
 	w = httptest.NewRecorder()
@@ -255,7 +245,6 @@ func TestMenstrualHandlers(t *testing.T) {
 	g.createMenstrualCycleHandler(w, req)
 	require.NotEqual(t, http.StatusOK, w.Code)
 
-	// update
 	g.userClient = &mockUserClientHealth{}
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodPut, "/api/v1/health/menstrual-cycles/1", bytes.NewBufferString(`{}`))
 	rctx := chi.NewRouteContext()
@@ -295,7 +284,6 @@ func TestMenstrualHandlers(t *testing.T) {
 	g.updateMenstrualCycleHandler(w, req)
 	require.NotEqual(t, http.StatusOK, w.Code)
 
-	// delete hc
 	g.userClient = &mockUserClientHealth{}
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodDelete, "/api/v1/health/conditions/1", nil)
 	rctx = chi.NewRouteContext()
@@ -315,7 +303,6 @@ func TestMenstrualHandlers(t *testing.T) {
 	g.deleteHealthConditionHandler(w, req)
 	require.NotEqual(t, http.StatusOK, w.Code)
 
-	// delete mc
 	g.userClient = &mockUserClientHealth{}
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodDelete, "/api/v1/health/menstrual-cycles/1", nil)
 	rctx = chi.NewRouteContext()
@@ -349,49 +336,42 @@ func TestHealthFeaturesEncodeErrors(_ *testing.T) {
 
 	ctx := context.WithValue(context.Background(), middleware.UserIDKey, "u1")
 
-	// listHealthConditions
 	{
 		w := &failingHW{ResponseWriter: httptest.NewRecorder()}
 		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/health/conditions", nil)
 		g.listHealthConditionsHandler(w, req)
 	}
 
-	// upsertHealthCondition
 	{
 		w := &failingHW{ResponseWriter: httptest.NewRecorder()}
 		req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/health/conditions", bytes.NewBufferString(`{"condition_type":"a"}`))
 		g.upsertHealthConditionHandler(w, req)
 	}
 
-	// createBodyComposition
 	{
 		w := &failingHW{ResponseWriter: httptest.NewRecorder()}
 		req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/health/body-composition", bytes.NewBufferString(`{}`))
 		g.createBodyCompositionHandler(w, req)
 	}
 
-	// listBodyComposition
 	{
 		w := &failingHW{ResponseWriter: httptest.NewRecorder()}
 		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/health/body-composition", nil)
 		g.listBodyCompositionHandler(w, req)
 	}
 
-	// listMenstrualCycles
 	{
 		w := &failingHW{ResponseWriter: httptest.NewRecorder()}
 		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/health/menstrual-cycles", nil)
 		g.listMenstrualCyclesHandler(w, req)
 	}
 
-	// createMenstrualCycle
 	{
 		w := &failingHW{ResponseWriter: httptest.NewRecorder()}
 		req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/health/menstrual-cycles", bytes.NewBufferString(`{"cycle_start_date":"2026-01-01"}`))
 		g.createMenstrualCycleHandler(w, req)
 	}
 
-	// updateMenstrualCycle
 	{
 		rctx := chi.NewRouteContext()
 		rctx.URLParams.Add("cycle_id", "1")
@@ -400,7 +380,6 @@ func TestHealthFeaturesEncodeErrors(_ *testing.T) {
 		g.updateMenstrualCycleHandler(w, req)
 	}
 
-	// deleteHealthCondition via deleteEntityHandler
 	{
 		rctx := chi.NewRouteContext()
 		rctx.URLParams.Add("condition_id", "1")

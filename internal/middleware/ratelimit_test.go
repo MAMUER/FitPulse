@@ -22,7 +22,6 @@ func TestRateLimit(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/", nil)
 	req.RemoteAddr = "192.0.2.1:12345"
 
-	// burst = 200: 200 запросов проходят, 201-й получает 429.
 	for i := 0; i < 200; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, req)
@@ -52,7 +51,6 @@ func TestRateLimitDifferentIPs(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 
-	// Два разных IP — каждый имеет свой лимит
 	for _, ip := range []string{"192.0.2.1:1", "192.0.2.2:1"} {
 		req := httptest.NewRequestWithContext(context.Background(), "GET", "/", nil)
 		req.RemoteAddr = ip
@@ -108,7 +106,6 @@ func TestAuthRateLimitLoginExceeded(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/login", nil)
 	req.RemoteAddr = "192.0.2.10:12345"
 
-	// burst = 5: пять запросов проходят, шестой получает 429 + X-Captcha-Required.
 	for i := 0; i < 5; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, req)
@@ -153,7 +150,6 @@ func TestAuthRateLimitOtherPathSkipped(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/profile", nil)
 	req.RemoteAddr = "192.0.2.12:12345"
 
-	// Неаuth-путь не лимитируется вообще.
 	for i := 0; i < 20; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, req)
@@ -189,7 +185,6 @@ func TestUserRateLimitWithoutUserID(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/data", nil)
 	req.RemoteAddr = "192.0.2.30:12345"
 
-	// Без user_id в контексте запрос всегда проходит.
 	for i := 0; i < 10; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, req)
@@ -229,7 +224,6 @@ func TestUserRateLimitExceeded(t *testing.T) {
 	ctx := context.WithValue(req.Context(), UserIDKey, "user-limit-test")
 	req = req.WithContext(ctx)
 
-	// burst = 200: 200 запросов проходят, следующий получает 429.
 	for i := 0; i < 200; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, req)

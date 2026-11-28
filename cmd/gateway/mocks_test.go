@@ -25,8 +25,6 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// ========== Mock Biometric Client ==========
-
 type mockBiometricClient struct {
 	records       map[string]*biometricpb.BiometricRecord
 	latest        *biometricpb.BiometricRecord
@@ -103,8 +101,6 @@ func (m *mockBiometricClient) GetSources(ctx context.Context, req *biometricpb.G
 	return &biometricpb.GetSourcesResponse{Sources: m.sources}, nil
 }
 
-// ========== Mock Training Client ==========
-
 type mockTrainingClient struct {
 	plans           map[string]*trainingpb.TrainingPlan
 	planData        *trainingpb.GeneratePlanResponse
@@ -173,8 +169,6 @@ func (m *mockTrainingClient) GetProgress(ctx context.Context, req *trainingpb.Ge
 	}
 	return &trainingpb.GetProgressResponse{}, nil
 }
-
-// ========== Test Gateway Setup ==========
 
 func newTestGateway() *gateway {
 	log := &logger.Logger{Logger: zap.NewNop()}

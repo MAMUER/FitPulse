@@ -1,4 +1,3 @@
-// Package metrics provides Prometheus metrics collection and RPC instrumentation.
 package metrics
 
 import (
@@ -12,8 +11,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// grpcStatusFromError извлекает gRPC-статус из ошибки.
-// Если ошибка не является gRPC-статусом, она классифицируется как Unknown.
 func grpcStatusFromError(err error) *status.Status {
 	if st, ok := status.FromError(err); ok {
 		return st
@@ -48,7 +45,6 @@ var (
 	)
 )
 
-// UnaryServerInterceptor возвращает interceptor для сбора метрик gRPC
 func UnaryServerInterceptor(serviceName string) grpc.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,
@@ -76,7 +72,6 @@ func UnaryServerInterceptor(serviceName string) grpc.UnaryServerInterceptor {
 	}
 }
 
-// UnaryClientInterceptor возвращает interceptor для клиентских вызовов
 func UnaryClientInterceptor(serviceName string) grpc.UnaryClientInterceptor {
 	return func(
 		ctx context.Context,

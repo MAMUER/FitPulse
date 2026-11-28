@@ -249,9 +249,9 @@ func TestConnectionPoolSettings(t *testing.T) {
 
 func TestBlindIndex(t *testing.T) {
 	assert.Equal(t, BlindIndex("Test"), BlindIndex("Test"))
-	assert.Equal(t, BlindIndex("Test"), BlindIndex("test")) // case-insensitive
+	assert.Equal(t, BlindIndex("Test"), BlindIndex("test"))
 	assert.NotEqual(t, BlindIndex("Test"), BlindIndex("other"))
-	assert.Len(t, BlindIndex("Test"), 64) // SHA256 hex
+	assert.Len(t, BlindIndex("Test"), 64)
 }
 
 func TestNicknameHash(t *testing.T) {

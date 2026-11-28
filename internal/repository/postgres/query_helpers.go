@@ -1,5 +1,3 @@
-// Package postgres provides PostgreSQL repository implementations.
-
 package postgres
 
 import (
@@ -14,16 +12,6 @@ const (
 
 	wherePrefix = " WHERE "
 )
-
-// BuildDateRangeQuery builds a SQL query with optional date range filtering.
-
-// table: the table name (already validated/constant)
-
-// columns: the SELECT columns
-
-// userIDColumn: the user id column name, typically "user_id"
-
-// limitClause: the LIMIT/OFFSET clause, e.g. "ORDER BY recorded_at DESC LIMIT $N"
 
 func BuildDateRangeQuery(table, columns, userIDColumn, userID string, from, to *time.Time, limit int) (string, []interface{}) {
 
@@ -62,10 +50,6 @@ func BuildDateRangeQuery(table, columns, userIDColumn, userID string, from, to *
 	return query, args
 
 }
-
-// ScanRows scans rows into a slice using the provided scan function.
-
-// scanFunc should scan the current row into an entity and return it.
 
 func ScanRows[T any](rows *sql.Rows, scanFunc func(*sql.Rows) (T, error)) ([]T, error) {
 

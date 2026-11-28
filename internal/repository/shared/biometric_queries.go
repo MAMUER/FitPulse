@@ -1,4 +1,3 @@
-// Package shared contains reusable biometric queries.
 package shared
 
 import (

@@ -75,7 +75,6 @@ func (s *ganService) generatePlanHandler(w http.ResponseWriter, r *http.Request)
 		req.NumSamples = 1
 	}
 
-	// Вызываем локальный Python GAN скрипт
 	plans, err := s.callPythonGAN(req)
 	if err != nil {
 		s.log.Error("Ошибка вызова локального GAN", zap.Error(err), zap.String("user_id", sanitize.LogString(r.URL.Query().Get("user_id"))))
@@ -99,7 +98,8 @@ func (s *ganService) generatePlanHandler(w http.ResponseWriter, r *http.Request)
 }
 
 func (s *ganService) callPythonGAN(req generatePlanRequest) ([]generatedPlan, error) {
-	// #nosec G204 -- exec arguments are validated and sourced from trusted config
+
+	// #nosec G204 -- аргументы валидируются и берутся из доверенной конфигурации
 	cmd := exec.Command(
 		s.pythonPath,
 		s.ganScript,

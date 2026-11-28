@@ -42,9 +42,6 @@ func dialContractService(t *testing.T, addr, name string) *grpc.ClientConn {
 	return conn
 }
 
-// ensureServiceReachable skips the test when the service is not running.
-// Without this check a transport error ("connection refused") is indistinguishable
-// from a server-side validation error and nil-request assertions pass vacuously.
 func ensureServiceReachable(t *testing.T, addr, name string) {
 	t.Helper()
 	conn, err := net.DialTimeout("tcp", addr, 3*time.Second)

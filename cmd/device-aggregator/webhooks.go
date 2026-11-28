@@ -21,7 +21,6 @@ import (
 	"github.com/MAMUER/project/internal/sanitize"
 )
 
-// biometricWebhookPath — путь приёма вебхуков в biometric-service.
 const biometricWebhookPath = "/api/v1/integrations/open-wearables/webhook"
 
 func openWearablesWebhookHandler(w http.ResponseWriter, r *http.Request) {
@@ -72,8 +71,6 @@ func handleAggregatorWebhook(w http.ResponseWriter, r *http.Request, extractFiel
 		zap.Any("fields", sanitize.MapStringString(fields)),
 	)
 
-	// Агрегатор не должен быть «чёрной дырой»: пересылаем payload в
-	// biometric-service, который сохраняет метрики в biometric_data.
 	forwarded, forwardErr := forwardToBiometricService(r.Context(), body)
 	if forwardErr != nil {
 		log.Warn("Не удалось переслать вебхук в biometric-service", zap.Error(forwardErr))
@@ -93,8 +90,6 @@ func handleAggregatorWebhook(w http.ResponseWriter, r *http.Request, extractFiel
 	}
 }
 
-// forwardToBiometricService отправляет исходный payload в biometric-service,
-// подписывая его тем же HMAC-секретом, что и внешний провайдер.
 func forwardToBiometricService(ctx context.Context, body []byte) (string, error) {
 	target := strings.TrimRight(os.Getenv("BIOMETRIC_SERVICE_URL"), "/")
 	if target == "" {
@@ -115,6 +110,7 @@ func forwardToBiometricService(ctx context.Context, body []byte) (string, error)
 	req.Header.Set("X-Webhook-Id", "device-aggregator-"+timestamp)
 
 	client := &http.Client{Timeout: 5 * time.Second}
+
 	// #nosec G704 -- target из env, не из пользовательского ввода
 	resp, err := client.Do(req)
 	if err != nil {
@@ -128,7 +124,6 @@ func forwardToBiometricService(ctx context.Context, body []byte) (string, error)
 	return resp.Status, nil
 }
 
-// signPayload — HMAC-SHA256 над строкой timestamp + "." + body.
 func signPayload(secret []byte, timestamp string, body []byte) string {
 	mac := hmac.New(sha256.New, secret)
 	mac.Write([]byte(timestamp))

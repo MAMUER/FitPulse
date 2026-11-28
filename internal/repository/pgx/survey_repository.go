@@ -10,17 +10,14 @@ import (
 	"github.com/MAMUER/project/internal/repository/shared"
 )
 
-// SurveyRepositoryPGX implements survey operations using pgxpool.Pool.
 type SurveyRepositoryPGX struct {
 	db DB
 }
 
-// NewSurveyRepositoryPGX creates a new survey repository.
 func NewSurveyRepositoryPGX(db DB) *SurveyRepositoryPGX {
 	return &SurveyRepositoryPGX{db: db}
 }
 
-// SaveSurvey saves survey data to user_profiles.
 func (r *SurveyRepositoryPGX) SaveSurvey(ctx context.Context, userID string, survey map[string]interface{}, completed bool, completedAt *time.Time) error {
 	surveyJSON, err := json.Marshal(survey)
 	if err != nil {
@@ -39,7 +36,6 @@ func (r *SurveyRepositoryPGX) SaveSurvey(ctx context.Context, userID string, sur
 	return nil
 }
 
-// LoadSurvey loads survey data from user_profiles.
 func (r *SurveyRepositoryPGX) LoadSurvey(ctx context.Context, userID string) (map[string]interface{}, bool, *time.Time, error) {
 	var surveyJSON []byte
 	var completed bool
@@ -70,5 +66,4 @@ func (r *SurveyRepositoryPGX) LoadSurvey(ctx context.Context, userID string) (ma
 	return survey, completed, completedAt, nil
 }
 
-// Ensure SurveyRepositoryPGX implements port.SurveyRepository.
 var _ port.SurveyRepository = (*SurveyRepositoryPGX)(nil)

@@ -21,7 +21,6 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// mockBiometricRepo — реализация port.BiometricRepository для тестов.
 type mockBiometricRepo struct {
 	createFn      func(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error)
 	batchCreateFn func(ctx context.Context, records []*entity.BiometricRecord) (int, error)
@@ -73,7 +72,6 @@ func (m *mockBiometricRepo) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-// mockProfileRepo — реализация port.ProfileRepository для тестов.
 type mockProfileRepo struct {
 	exists bool
 	err    error

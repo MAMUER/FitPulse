@@ -34,69 +34,29 @@ jobs:
       - name: Build and push preview images
         env:
           PR_NUMBER: ${{ github.event.number }}
-        run: |
-          SHA=$(git rev-parse --short HEAD)
-          IMAGE_TAG="pr-${PR_NUMBER}-${SHA}"
-
-          for service in gateway user-service biometric-service training-service classifier device-aggregator data-processor; do
-            docker build -t "ghcr.io/mamuer/project/${service}:${IMAGE_TAG}" \
-              --build-arg SERVICE_NAME=${service} \
-              -f "cmd/${service}/Dockerfile" .
-            docker push "ghcr.io/mamuer/project/${service}:${IMAGE_TAG}"
-          done
-
+        run: bash scripts/ci/steps/preview-01.sh
       - name: Set up kubectl
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e
-        # Removed hardcoded version to let the action use the latest compatible version automatically
 
       - name: Configure kubeconfig
         env:
           KUBECONFIG: ${{ secrets.KUBECONFIG }}
-        run: |
-          mkdir -p ~/.kube
-          printf '%s' "$KUBECONFIG" > ~/.kube/config
-          chmod 600 ~/.kube/config
-
+        run: bash scripts/ci/steps/preview-02.sh
       - name: Create preview namespace
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCKER_PASSWORD: ${{ secrets.GHCR_TOKEN }}
           PR_NUMBER: ${{ github.event.number }}
           GH_ACTOR: ${{ github.actor }}
-        run: |
-          NAMESPACE="fitness-platform-preview-${PR_NUMBER}"
-          kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply --validate=false -f -
-          kubectl create secret docker-registry ghcr-pull-secret \
-            --docker-server=ghcr.io \
-            --docker-username="$GH_ACTOR" \
-            --docker-password="$DOCKER_PASSWORD" \
-            -n "${NAMESPACE}" \
-            --dry-run=client -o yaml | kubectl apply --validate=false -f -
-
+        run: bash scripts/ci/steps/preview-03.sh
       - name: Deploy to preview namespace
         env:
           PR_NUMBER: ${{ github.event.number }}
-        run: |
-          SHA=$(git rev-parse --short HEAD)
-          IMAGE_TAG="pr-${PR_NUMBER}-${SHA}"
-          NAMESPACE="fitness-platform-preview-${PR_NUMBER}"
-
-          cd configs/k8s/base
-           for svc in gateway user-service biometric-service training-service classifier device-aggregator data-processor; do
-            kustomize edit set image "ghcr.io/mamuer/project/$svc=ghcr.io/mamuer/project/$svc:${IMAGE_TAG}" || true
-          done
-
-          kustomize build . > /tmp/preview-manifests.yaml
-          sed "s/namespace: fitness-platform-production/namespace: ${NAMESPACE}/g" /tmp/preview-manifests.yaml | kubectl apply --validate=false -f -
-
+        run: bash scripts/ci/steps/preview-04.sh
       - name: Wait for preview deployment
         env:
           PR_NUMBER: ${{ github.event.number }}
-        run: |
-          NAMESPACE="fitness-platform-preview-${PR_NUMBER}"
-          kubectl wait --for=condition=ready pod -l app=gateway -n "${NAMESPACE}" --timeout=180s || true
-          kubectl get pods -n "${NAMESPACE}"
-
+        run: bash scripts/ci/steps/preview-05.sh
       - name: Comment preview URL on PR
         if: success()
         env:
@@ -104,10 +64,7 @@ jobs:
           PR_NUMBER: ${{ github.event.number }}
           PR_NUMBER_REF: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-        run: |
-          PREVIEW_URL="https://pr-${PR_NUMBER}-fitpulse.tail6f5dca.ts.net"
-          gh pr comment "$PR_NUMBER_REF" --repo "$REPO" --body "🚀 Preview environment deployed: ${PREVIEW_URL}"
-
+        run: bash scripts/ci/steps/preview-06.sh
   cleanup:
     name: Cleanup Preview Environment
     runs-on: ubuntu-latest
@@ -122,14 +79,8 @@ jobs:
       - name: Configure kubeconfig
         env:
           KUBECONFIG: ${{ secrets.KUBECONFIG }}
-        run: |
-          mkdir -p ~/.kube
-          printf '%s' "$KUBECONFIG" > ~/.kube/config
-          chmod 600 ~/.kube/config
-
+        run: bash scripts/ci/steps/preview-07.sh
       - name: Delete preview namespace
         env:
           PR_NUMBER: ${{ github.event.number }}
-        run: |
-          NAMESPACE="fitness-platform-preview-${PR_NUMBER}"
-          kubectl delete namespace "${NAMESPACE}" --ignore-not-found=true --timeout=60s || true
+        run: bash scripts/ci/steps/preview-08.sh

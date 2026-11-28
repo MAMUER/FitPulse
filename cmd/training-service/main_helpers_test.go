@@ -31,7 +31,6 @@ func TestMapClassToTrainingGoal(t *testing.T) {
 		assert.Equal(t, want, mapClassToTrainingGoal(class), "класс %s", class)
 	}
 
-	// Неизвестный класс маппится в общую цель.
 	assert.Equal(t, "general_fitness", mapClassToTrainingGoal("nonexistent_class"))
 	assert.Equal(t, "general_fitness", mapClassToTrainingGoal(""))
 }
@@ -47,8 +46,6 @@ func TestCalculatePlanDates(t *testing.T) {
 	assert.True(t, end.After(start))
 
 	_, zeroEnd := s.calculatePlanDates(0)
-	// Не сравниваем отформатированные строки: два вызова time.Now() могут
-	// попасть на разные секунды, и тест becomes flaky на границе секунды.
 	assert.WithinDuration(t, start, zeroEnd, time.Minute)
 	assert.False(t, zeroEnd.Before(start))
 }

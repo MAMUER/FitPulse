@@ -1,4 +1,3 @@
-// Package telemetry provides OpenTelemetry tracing for gRPC and HTTP services.
 package telemetry
 
 import (
@@ -20,16 +19,10 @@ var (
 	tp           *sdktrace.TracerProvider
 )
 
-// InitTracer initializes OpenTelemetry tracing with OTLP export.
-// It returns a shutdown function that should be deferred in main().
-// If OTLP endpoint is not configured or initialization fails, it returns a no-op shutdown function.
 func InitTracer() func(context.Context) error {
 	return InitTracerWithContext(context.Background())
 }
 
-// InitTracerWithContext initializes OpenTelemetry tracing with OTLP export using the provided context.
-// It returns a shutdown function that should be deferred in main().
-// If OTLP endpoint is not configured or initialization fails, it returns a no-op shutdown function.
 func InitTracerWithContext(ctx context.Context) func(context.Context) error {
 	return initTracerWithFactories(ctx, otlptracegrpc.New, resource.New)
 }

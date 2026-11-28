@@ -10,10 +10,8 @@ import (
 	"github.com/MAMUER/project/internal/apperrors"
 )
 
-// ErrDeviceNotFound возвращается, если устройство не найдено.
 var ErrDeviceNotFound = apperrors.NotFound("device not found")
 
-// Device — устройство пользователя.
 type Device struct {
 	ID          string
 	UserID      string
@@ -24,17 +22,14 @@ type Device struct {
 	LastSync    interface{}
 }
 
-// DeviceClient — адаптер работы с таблицей devices.
 type DeviceClient struct {
 	db *sql.DB
 }
 
-// NewDeviceClient создаёт адаптер.
 func NewDeviceClient(db *sql.DB) *DeviceClient {
 	return &DeviceClient{db: db}
 }
 
-// CreateOrUpdateDevice добавляет устройство.
 func (c *DeviceClient) CreateOrUpdateDevice(ctx context.Context, userID, deviceType, deviceName, token string) (string, error) {
 	id := fmt.Sprintf("dev_%d_%d", time.Now().UnixNano(), len(userID))
 	_, err := c.db.ExecContext(ctx,
@@ -48,7 +43,6 @@ func (c *DeviceClient) CreateOrUpdateDevice(ctx context.Context, userID, deviceT
 	return id, nil
 }
 
-// GetByType возвращает подключённое устройство по типу.
 func (c *DeviceClient) GetByType(ctx context.Context, userID, deviceType string) (*Device, error) {
 	device := &Device{}
 	err := c.db.QueryRowContext(ctx,
@@ -68,7 +62,6 @@ func (c *DeviceClient) GetByType(ctx context.Context, userID, deviceType string)
 	return device, nil
 }
 
-// UpdateLastSync обновляет время синхронизации.
 func (c *DeviceClient) UpdateLastSync(ctx context.Context, deviceID string) error {
 	_, err := c.db.ExecContext(ctx, `UPDATE devices SET last_sync = NOW() WHERE id = $1`, deviceID)
 	if err != nil {

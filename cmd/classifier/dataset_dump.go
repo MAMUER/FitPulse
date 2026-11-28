@@ -10,8 +10,6 @@ import (
 	"strings"
 )
 
-// dumpDatasetFlag извлекает -dump-dataset <path> из аргументов запуска.
-// Флаг не поднимает сервер: classifier-DATESET <path> завершается сразу.
 func dumpDatasetFlag(args []string) string {
 	for i, arg := range args {
 		if arg == "-dump-dataset" && i+1 < len(args) {
@@ -24,17 +22,8 @@ func dumpDatasetFlag(args []string) string {
 	return ""
 }
 
-// distillAge — опорный возраст, для которого строится обучающая выборка.
-// Модель линейна и не получает возраст на входе, поэтому ЧСС канонизируется
-// к этому возрасту (см. canonicalHeartRate): на инференсе ЧСС пользователя
-// пересчитывается к тому же опорному max HR, иначе rule-based и ML расходятся.
 const distillAge = 30
 
-// canonicalHeartRate приводит ЧСС пользователя к шкале опорного возраста.
-// 220-30 = 190 — опорный HRmax; 220-age — фактический HRmax пользователя.
-//
-// Функция оставлена как часть контракта датасета: она документирует, как
-// ЧСС пересчитывается к distillAge. Используется в тестах консистентности.
 func canonicalHeartRate(hr float64, age int) float64 {
 	if age <= 0 {
 		return hr
@@ -47,9 +36,6 @@ func canonicalHeartRate(hr float64, age int) float64 {
 	return hr * refHRMax / hrMax
 }
 
-// distillArchetype описывает центр выборки для одного функционального класса.
-// Разброс задаётся долей от диапазона, чтобы линейная модель видела плавные
-// границы, а не только идеальные точки.
 type distillArchetype struct {
 	name      string
 	heartRate [2]float64
@@ -73,10 +59,6 @@ func jitter(rng *rand.Rand, bounds [2]float64) float64 {
 	return bounds[0] + rng.Float64()*(bounds[1]-bounds[0])
 }
 
-// dumpDistilledDataset генерирует CSV с эталонными состояниями, размеченными
-// rule-based классификатором. Это «учитель» для линейной аппроксимации:
-// модель обучается на той же предметной логике, что работает в проде, поэтому
-// ML-путь не может расходиться с правилами на базовой выборке.
 func dumpDistilledDataset(path string, perClass int) error {
 	if dir := filepath.Dir(path); dir != "" && dir != "." {
 		// #nosec G703 -- путь задаётся флагом запуска

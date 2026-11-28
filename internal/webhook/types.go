@@ -1,4 +1,3 @@
-// Package webhook provides Open Wearables webhook handling.
 package webhook
 
 import (
@@ -116,7 +115,6 @@ var allowedSourceTypes = map[SourceType]struct{}{
 	SourceTypeGoogleHealthConnect: {},
 }
 
-// OpenWearablesWebhookPayload represents normalized data from Open Wearables
 type OpenWearablesWebhookPayload struct {
 	UserID    string                `json:"user_id"`
 	Source    SourceType            `json:"source"`
@@ -125,7 +123,6 @@ type OpenWearablesWebhookPayload struct {
 	Metrics   []OpenWearablesMetric `json:"metrics"`
 }
 
-// OpenWearablesMetric represents a single biometric metric
 type OpenWearablesMetric struct {
 	Type      MetricType `json:"metric_type"`
 	Value     float64    `json:"value"`
@@ -133,13 +130,11 @@ type OpenWearablesMetric struct {
 	Timestamp time.Time  `json:"timestamp,omitempty"`
 }
 
-// WebhookResponse represents the response sent back to Open Wearables
 type WebhookResponse struct {
 	Status  string `json:"status"`
 	Message string `json:"message,omitempty"`
 }
 
-// Validate validates the webhook payload
 func (p *OpenWearablesWebhookPayload) Validate() error {
 	if p.UserID == "" {
 		return ErrEmptyUserID
@@ -170,7 +165,6 @@ func (p *OpenWearablesWebhookPayload) Validate() error {
 	return nil
 }
 
-// DecodePayload decodes JSON payload into OpenWearablesWebhookPayload
 func DecodePayload(body []byte) (*OpenWearablesWebhookPayload, error) {
 	var payload OpenWearablesWebhookPayload
 	if err := json.Unmarshal(body, &payload); err != nil {
@@ -179,7 +173,6 @@ func DecodePayload(body []byte) (*OpenWearablesWebhookPayload, error) {
 	return &payload, nil
 }
 
-// WriteResponse writes JSON response to HTTP client
 func WriteResponse(w http.ResponseWriter, statusCode int, response WebhookResponse) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
@@ -188,7 +181,6 @@ func WriteResponse(w http.ResponseWriter, statusCode int, response WebhookRespon
 	}
 }
 
-// LogFields returns zap fields for logging
 func LogFields(payload *OpenWearablesWebhookPayload) []zap.Field {
 	return []zap.Field{
 		zap.String("user_id", sanitize.LogString(payload.UserID)),

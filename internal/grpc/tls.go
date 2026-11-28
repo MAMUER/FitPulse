@@ -35,7 +35,7 @@ func GetServerTLSCredentials() (credentials.TransportCredentials, error) {
 		if strings.Contains(cleanCAFile, "..") {
 			return nil, errors.New("invalid gRPC CA file path")
 		}
-		caPem, err := os.ReadFile(cleanCAFile)
+		caPem, err := os.ReadFile(cleanCAFile) // #nosec G304 -- путь из конфигурации
 		if err != nil {
 			return nil, err
 		}
@@ -61,7 +61,7 @@ func GetClientTLSCredentials() (credentials.TransportCredentials, error) {
 		return nil, errors.New("invalid gRPC CA file path")
 	}
 
-	caPem, err := os.ReadFile(cleanCAFile)
+	caPem, err := os.ReadFile(cleanCAFile) // #nosec G304 -- путь из конфигурации
 	if err != nil {
 		return nil, err
 	}

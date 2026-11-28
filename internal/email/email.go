@@ -1,7 +1,4 @@
-// Package email provides SMTP email sending for verification emails.
-
-// Supports TLS connections for production SMTP servers (Yandex, Mail.ru, Gmail).
-
+// Пакет email — отправка электронной почты.
 package email
 
 import (
@@ -23,8 +20,6 @@ import (
 	"github.com/MAMUER/project/internal/config"
 )
 
-// Config holds SMTP server configuration.
-
 type Config struct {
 	Host string
 
@@ -38,15 +33,12 @@ type Config struct {
 
 	UseTLS bool
 
-	DailyLimit int // maximum emails per day (0 = unlimited)
+	DailyLimit int
 
-	SkipSendDomains []string // domains for which sending is skipped (test)
+	SkipSendDomains []string
 
-	DryRun bool // if true, log the email instead of sending (SMTP_DRY_RUN=true)
-
+	DryRun bool
 }
-
-// Validate checks that the configuration is valid.
 
 func (c Config) Validate() error {
 
@@ -71,10 +63,6 @@ func (c Config) Validate() error {
 	return nil
 
 }
-
-// LoadConfig reads SMTP configuration from environment variables.
-
-// Supports _FILE suffix for Docker/Kubernetes secrets.
 
 func LoadConfig() Config {
 
@@ -157,14 +145,10 @@ func splitCSV(s string) []string {
 
 }
 
-// EmailSender is the port for sending emails.
-
 type EmailSender interface {
 	SendVerificationEmail(ctx context.Context, toEmail, verifyToken, baseURL string) error
 	SendPasswordResetEmail(ctx context.Context, toEmail, code, baseURL string) error
 }
-
-// SMTPClient is an SMTP implementation of EmailSender.
 
 type SMTPClient struct {
 	cfg Config
@@ -174,17 +158,11 @@ type SMTPClient struct {
 	mu sync.Mutex
 }
 
-// NewSMTPClient creates a new SMTP email sender with the given configuration.
-
 func NewSMTPClient(cfg Config) *SMTPClient {
 
 	return &SMTPClient{cfg: cfg}
 
 }
-
-// SendVerificationEmail sends an email verification message to the given address.
-
-// The email contains a clickable link and a manual token for confirmation.
 
 func (s *SMTPClient) SendVerificationEmail(ctx context.Context, toEmail, verifyToken, baseURL string) error {
 	if err := ctx.Err(); err != nil {
@@ -200,18 +178,12 @@ func (s *SMTPClient) SendVerificationEmail(ctx context.Context, toEmail, verifyT
 	return s.deliverMessage(ctx, toEmail, subject, body)
 }
 
-// smtpSendMailFn is the actual implementation of smtp.SendMail.
-// Tests can override this to avoid real network connections.
 var smtpSendMailFn = func(addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
 
 	return smtp.SendMail(addr, auth, from, sanitizeRecipients(to), msg)
 
 }
 
-// sanitizeRecipients — барьер на границе с net/smtp. Пропускает только адреса,
-// проходящие net/mail.ParseAddress, и склеивает их без CR/LF. Это закрывает
-// SMTP-инъекцию (CWE-93) и даёт CodeQL распознаваемый санитайзер для
-// go/email-injection: раньше невалидный адрес мог уехать в конверт как есть.
 func sanitizeRecipients(to []string) []string {
 	safe := make([]string, 0, len(to))
 	for _, raw := range to {
@@ -223,10 +195,6 @@ func sanitizeRecipients(to []string) []string {
 	}
 	return safe
 }
-
-// sendWithTLSImpl is the actual implementation of sendWithTLS.
-
-// Tests can override this to avoid real network connections.
 
 var sendWithTLSImpl = func(ctx context.Context, cfg Config, addr, toEmail, msg string) (sendErr error) {
 
@@ -271,7 +239,7 @@ var sendWithTLSImpl = func(ctx context.Context, cfg Config, addr, toEmail, msg s
 		}
 	}()
 
-	client, err := smtp.NewClient(conn, cfg.Host) // NOSONAR go:S5332 - conn is already a TLS connection created by tls.Dialer with MinVersion TLS 1.2; clear-text traffic is not used here
+	client, err := smtp.NewClient(conn, cfg.Host) // NOSONAR go:S5332 - conn уже TLS-соединение, созданное tls.Dialer с MinVersion TLS 1.2; открытый трафик не используется
 
 	if err != nil {
 
@@ -307,7 +275,6 @@ var sendWithTLSImpl = func(ctx context.Context, cfg Config, addr, toEmail, msg s
 
 }
 
-// deliverSMTPSession проводит SMTP-сессию: MAIL FROM, RCPT TO и тело письма.
 func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) error {
 
 	if mailErr := client.Mail(cfg.From); mailErr != nil {
@@ -330,11 +297,7 @@ func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) er
 
 	}
 
-	// Тело письма легитимно содержит переводы строк, поэтому «санитайз» тут
-	// сводился бы к удалению \n. Вся подстановка значений в msg уже проходит
-	// через buildMessage: From/To — net/mail.ParseAddress, тема — stripCRLF,
-	// тело — html.EscapeString. Инъекция заголовков невозможна.
-	_, err = w.Write([]byte(msg)) // codeql[go/email-injection]
+	_, err = w.Write([]byte(msg))
 
 	if err != nil {
 
@@ -351,17 +314,13 @@ func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) er
 	return nil
 }
 
-// stripCRLF removes CR and LF characters so user-controlled values cannot
-// inject extra SMTP headers or break out of an HTML context.
 func stripCRLF(s string) string {
 	s = strings.ReplaceAll(s, "\r", "")
 	return strings.ReplaceAll(s, "\n", "")
 }
 
 func buildMessage(from, to, subject, body string) string {
-	// Валидируем From/To через net/mail.ParseAddress — это распознаваемый
-	// CodeQL-барьер (CWE-93/CWE-640). Если адрес некорректен (в т.ч. содержит
-	// CR/LF), сбрасываем его. Тему чистим от CR/LF.
+
 	if addr, err := mail.ParseAddress(from); err == nil {
 		from = addr.Address
 	} else {
@@ -402,9 +361,6 @@ var emailCSS string
 var emailHTMLTemplate string
 
 func buildVerificationHTML(emailAddr, token, confirmURL string) string {
-	// Escape user-controlled values before embedding them in the HTML body
-	// (prevents HTML/content injection in the email). The CSS block is injected
-	// into <head> so the template file itself stays CSS-free.
 	style := "<style>" + emailCSS + "</style>"
 	return fmt.Sprintf(
 		emailHTMLTemplate,
@@ -415,14 +371,8 @@ func buildVerificationHTML(emailAddr, token, confirmURL string) string {
 	)
 }
 
-// prepareSend — общая часть SendVerificationEmail и SendPasswordResetEmail:
-// снимает CR/LF, валидирует адрес через net/mail, проверяет skip-домены и
-// дневной лимит. Вынесена, чтобы не дублировать ~35 строк в двух отправителях.
 func (s *SMTPClient) prepareSend(toEmail string) (string, error) {
-	// Защита от SMTP-инъекции: убираем CR/LF из адреса получателя.
 	toEmail = stripCRLF(toEmail)
-	// Валидация через net/mail — барьер для CodeQL и гарантия корректного
-	// конверта/заголовка без инъекций.
 	parsed, addrErr := mail.ParseAddress(toEmail)
 	if addrErr != nil {
 		return "", fmt.Errorf("invalid recipient address: %w", addrErr)
@@ -443,8 +393,6 @@ func (s *SMTPClient) prepareSend(toEmail string) (string, error) {
 	return toEmail, nil
 }
 
-// deliverMessage отправляет готовое письмо (DryRun/TLS/plain) и учитывает
-// дневной лимит. Тоже общая часть двух отправителей.
 func (s *SMTPClient) deliverMessage(ctx context.Context, toEmail, subject, body string) error {
 	msg := buildMessage(s.cfg.From, toEmail, subject, body)
 	addr := fmt.Sprintf("%s:%d", s.cfg.Host, s.cfg.Port)

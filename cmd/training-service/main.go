@@ -39,7 +39,7 @@ import (
 	"github.com/MAMUER/project/internal/planner"
 	"github.com/MAMUER/project/internal/queue"
 	"github.com/MAMUER/project/internal/repository/pgx"
-	pgrepo "github.com/MAMUER/project/internal/repository/postgres" // registers PostgreSQL driver
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/MAMUER/project/internal/server"
 	"github.com/MAMUER/project/internal/telemetry"
@@ -111,7 +111,6 @@ func (s *trainingServer) GeneratePlan(ctx context.Context, req *pb.GeneratePlanR
 		return nil, status.Error(codes.Canceled, "запрос отменён")
 	}
 
-	// Профиль обязателен: без возраста/пола/веса/роста план строить нельзя.
 	if _, ok := s.loadUserProfile(ctx, req.UserId); !ok {
 		return nil, status.Error(codes.FailedPrecondition,
 			"Заполните профиль: возраст, пол, вес и рост")
@@ -123,10 +122,6 @@ func (s *trainingServer) GeneratePlan(ctx context.Context, req *pb.GeneratePlanR
 	biometrics := s.loadBiometricsForUser(ctx, req.UserId)
 	availableDays := prepareAvailableDays(req.AvailableDays)
 
-	// Класс состояния: если клиент его не передал (или передал пустую строку),
-	// определяем через classifier по реальной биометрии пользователя. Раньше
-	// здесь всегда была заглушка "endurance_basic" — GAN генерировал один и тот
-	// же класс независимо от пользователя.
 	classificationClass := sanitize.String(req.Classification)
 	if classificationClass == "" {
 		classificationClass = s.resolveClassification(ctx, req.UserId, biometrics)
@@ -168,8 +163,6 @@ func (s *trainingServer) GeneratePlan(ctx context.Context, req *pb.GeneratePlanR
 	return &pb.GeneratePlanResponse{PlanId: planID, PlanData: planData}, nil
 }
 
-// generatePlanData строит план тренировок: через GAN, если вектор доступен,
-// иначе через шаблон класса. Возвращает план, недели и параметры GAN.
 func (s *trainingServer) generatePlanData(
 	ctx context.Context,
 	req *pb.GeneratePlanRequest,
@@ -178,12 +171,8 @@ func (s *trainingServer) generatePlanData(
 	biometrics *planner.Biometrics,
 	availableDays []int,
 ) (*entity.TrainingPlan, []*entity.PlanWeek, ganPlanParams, error) {
-	// Запрашиваем у gan-service персонализированный вектор плана
-	// (condition = класс + демография).
 	ganParams := s.resolveGANParams(ctx, req.UserId, classificationClass)
 
-	// Персонализация по всем данным пользователя: возраст, вес, рост, цель,
-	// менструальная фаза, ограничения, аллергии, стресс, сон, биометрия.
 	personalization := s.buildPersonalization(ctx, req.UserId, survey, biometrics)
 
 	constraints := planner.PlanConstraints{
@@ -192,9 +181,6 @@ func (s *trainingServer) generatePlanData(
 	}
 
 	if ganParams.GenerationMethod == "gan" && len(ganParams.RawVector) > 0 {
-		// GAN-вектор реально формирует план: интенсивность, длительность, частота,
-		// подходы, повторения, отдых и выбор упражнений из пула класса.
-		// Персонализация домножает вектор до декодирования.
 		plan, weeks, err := planner.GeneratePlanFromGAN(
 			classificationClass,
 			ganParams.RawVector,
@@ -223,7 +209,6 @@ func (s *trainingServer) generatePlanData(
 	return plan, weeks, ganParams, nil
 }
 
-// prepareAvailableDays конвертирует []int32 в []int, подставляя значения по умолчанию при пустом списке.
 func prepareAvailableDays(days []int32) []int {
 	availableDays := make([]int, len(days))
 	for i, d := range days {
@@ -235,7 +220,6 @@ func prepareAvailableDays(days []int32) []int {
 	return availableDays
 }
 
-// buildPlanData формирует типизированный план для ответа.
 func buildPlanData(plan *entity.TrainingPlan, req *pb.GeneratePlanRequest, trainingGoal string, weeks []*entity.PlanWeek, ganParams ganPlanParams) *pb.PlanData {
 	data := &pb.PlanData{
 		Class:              plan.Classification,
@@ -260,7 +244,6 @@ func buildPlanData(plan *entity.TrainingPlan, req *pb.GeneratePlanRequest, train
 	return data
 }
 
-// buildPlanWeek преобразует доменную неделю плана в protobuf.
 func buildPlanWeek(week *entity.PlanWeek) *pb.PlanWeekData {
 	data := &pb.PlanWeekData{
 		Week:                 week.WeekNumber,
@@ -277,7 +260,6 @@ func buildPlanWeek(week *entity.PlanWeek) *pb.PlanWeekData {
 	return data
 }
 
-// buildPlanDay преобразует доменный день плана в protobuf.
 func buildPlanDay(day *entity.PlanDay) *pb.PlanDayData {
 	data := &pb.PlanDayData{
 		DayOfWeek:            day.DayOfWeek,
@@ -305,7 +287,6 @@ func buildPlanDay(day *entity.PlanDay) *pb.PlanDayData {
 	return data
 }
 
-// buildPlanSummaries сериализует доменные планы в protobuf-структуры для ListPlans.
 func buildPlanSummaries(plans []*entity.TrainingPlan) []*pb.TrainingPlan {
 	pbPlans := make([]*pb.TrainingPlan, 0, len(plans))
 	for _, plan := range plans {
@@ -354,9 +335,6 @@ func (s *trainingServer) loadSurveyForUser(ctx context.Context, userID string) (
 	return s.surveyRepo.LoadSurvey(ctx, userID)
 }
 
-// buildPersonalization собирает все особенности пользователя для генерации
-// плана: антропометрию, цель, менструальную фазу, ограничения по здоровью,
-// аллергии, стресс, сон и биометрию с устройства.
 func (s *trainingServer) buildPersonalization(
 	ctx context.Context,
 	userID string,
@@ -370,7 +348,6 @@ func (s *trainingServer) buildPersonalization(
 	return in
 }
 
-// userEntityFromProfile переводит упрощённый профиль в доменную сущность.
 func userEntityFromProfile(prof userProfile) *entity.User {
 	return &entity.User{
 		Age:      int32(prof.Age),
@@ -381,7 +358,6 @@ func userEntityFromProfile(prof userProfile) *entity.User {
 	}
 }
 
-// applyMenstrualPhase добавляет фазу цикла для женщин.
 func (s *trainingServer) applyMenstrualPhase(
 	ctx context.Context,
 	userID string,
@@ -412,7 +388,6 @@ func (s *trainingServer) applyMenstrualPhase(
 	return in
 }
 
-// latestCycle возвращает запись с самой поздней датой начала.
 func latestCycle(cycles []*port.UserMenstrualCycle) *port.UserMenstrualCycle {
 	latest := cycles[0]
 	for _, cycle := range cycles[1:] {
@@ -423,7 +398,6 @@ func latestCycle(cycles []*port.UserMenstrualCycle) *port.UserMenstrualCycle {
 	return latest
 }
 
-// applyHealthRestrictions добавляет ограничения по здоровью из профиля.
 func (s *trainingServer) applyHealthRestrictions(
 	ctx context.Context,
 	userID string,
@@ -450,7 +424,6 @@ func (s *trainingServer) applyHealthRestrictions(
 	return in
 }
 
-// genderFromCode переводит числовой гендер профиля (0 female, 1 male) в строку.
 func genderFromCode(code float64) string {
 	if code == 0 {
 		return "female"
@@ -458,7 +431,6 @@ func genderFromCode(code float64) string {
 	return "male"
 }
 
-// goalFromCode переводит числовую цель профиля в строку.
 func goalFromCode(code float64) string {
 	switch int(code) {
 	case 0:
@@ -474,7 +446,6 @@ func goalFromCode(code float64) string {
 	}
 }
 
-// isFemaleGender проверяет гендер без жёсткой зависимости от языка.
 func isFemaleGender(gender string) bool {
 	switch strings.ToLower(strings.TrimSpace(gender)) {
 	case "female", "f", "жен", "женский":
@@ -484,7 +455,6 @@ func isFemaleGender(gender string) bool {
 	}
 }
 
-// temperatureBaseline — скользящее среднее температуры за 14 дней.
 func (s *trainingServer) temperatureBaseline(ctx context.Context, userID string) float64 {
 	if s.trainingRepo == nil || userID == "" {
 		return 0
@@ -497,18 +467,12 @@ func (s *trainingServer) temperatureBaseline(ctx context.Context, userID string)
 	return math.Round(avg*10) / 10
 }
 
-// resolveClassification определяет класс функционального состояния через
-// classifier-сервис. Если сервис недоступен или биометрии нет — безопасный
-// фоллбек endurance_basic.
 func (s *trainingServer) resolveClassification(ctx context.Context, userID string, b *planner.Biometrics) string {
 	const fallback = "endurance_basic"
 	if s.classifierURL == "" || b == nil {
 		return fallback
 	}
 
-	// temperature_source не передаётся явно: платформа измеряет только температуру
-	// кожи запястья, поэтому классификатор по умолчанию применяет "wrist"
-	// (см. resolveTemperatureSource в cmd/classifier).
 	payload := map[string]interface{}{
 		"user_id": userID,
 		"physiological_data": map[string]interface{}{
@@ -595,16 +559,14 @@ func (s *trainingServer) loadBiometricsForUser(ctx context.Context, userID strin
 	}
 }
 
-// userProfile хранит демографические признаки пользователя для кондиционирования GAN.
 type userProfile struct {
 	Age    float64
-	Gender float64 // 0 female, 1 male
+	Gender float64
 	Weight float64
 	Height float64
 	Goal   float64
 }
 
-// genderCode переводит NULL/строку в числовой код пола (0 female, 1 male).
 func genderCode(g string) (float64, bool) {
 	if strings.TrimSpace(g) == "" {
 		return 0, false
@@ -619,7 +581,6 @@ func genderCode(g string) (float64, bool) {
 	}
 }
 
-// goalCode переводит строку цели в числовой код.
 func goalCode(g string) float64 {
 	switch strings.ToLower(g) {
 	case "weight_loss":
@@ -656,7 +617,6 @@ func (s *trainingServer) loadUserProfile(ctx context.Context, userID string) (us
 	return prof, complete
 }
 
-// classToGANIndex отображает имя класса состояния на индекс класса для GAN (0-5).
 func classToGANIndex(classification string) int {
 	switch classification {
 	case "recovery":
@@ -676,7 +636,6 @@ func classToGANIndex(classification string) int {
 	}
 }
 
-// ganPlanResponse — ответ от gan-service.
 type ganPlanResponse struct {
 	Status     string          `json:"status"`
 	ClassIndex int             `json:"class_index"`
@@ -689,7 +648,6 @@ type generatedPlan struct {
 	Plan   []float64 `json:"plan"`
 }
 
-// ganPlanParams — параметры плана, выведенные из 19-мерного вектора GAN.
 type ganPlanParams struct {
 	Intensity        float64
 	DurationMinutes  int
@@ -736,7 +694,6 @@ func (s *trainingServer) callGANService(classIndex int, prof userProfile) (*ganP
 	return &gr, nil
 }
 
-// vectorToGANParams преобразует 19-мерный вектор GAN в параметры плана.
 func vectorToGANParams(vec []float64) ganPlanParams {
 	params := ganPlanParams{
 		Intensity:        0.5,
@@ -748,7 +705,6 @@ func vectorToGANParams(vec []float64) ganPlanParams {
 	if len(vec) == 0 {
 		return params
 	}
-	// dim0: интенсивность (0-1)
 	intensity := vec[0]
 	if intensity < 0 {
 		intensity = 0
@@ -757,11 +713,9 @@ func vectorToGANParams(vec []float64) ganPlanParams {
 		intensity = 1
 	}
 	params.Intensity = intensity
-	// dim1: коэффициент длительности (0-1) -> 30..90 мин
 	if len(vec) > 1 {
 		params.DurationMinutes = 30 + int(vec[1]*60)
 	}
-	// dim2: частота занятий (0-1) -> 1..7 раз в неделю
 	if len(vec) > 2 {
 		params.SessionsPerWeek = 1 + int(vec[2]*6)
 		if params.SessionsPerWeek > 7 {
@@ -775,8 +729,6 @@ func vectorToGANParams(vec []float64) ganPlanParams {
 	return params
 }
 
-// resolveGANParams вызывает GAN-сервис и возвращает параметры плана.
-// При недоступности GAN возвращает параметры шаблона (template).
 func (s *trainingServer) resolveGANParams(ctx context.Context, userID, classificationClass string) ganPlanParams {
 	params := ganPlanParams{
 		Intensity:        0.5,
@@ -985,7 +937,6 @@ func (s *trainingServer) GetProgress(ctx context.Context, req *pb.GetProgressReq
 	}, nil
 }
 
-// planWeeksFromMaps преобразует недели плана (map-представление) в protobuf.
 func planWeeksFromMaps(weeks []map[string]interface{}) []*pb.PlanWeekData {
 	result := make([]*pb.PlanWeekData, 0, len(weeks))
 	for _, week := range weeks {
@@ -994,7 +945,6 @@ func planWeeksFromMaps(weeks []map[string]interface{}) []*pb.PlanWeekData {
 	return result
 }
 
-// planWeeksFromAny разбирает недели плана из JSON-представления.
 func planWeeksFromAny(value interface{}) []*pb.PlanWeekData {
 	switch typed := value.(type) {
 	case []map[string]interface{}:
@@ -1012,7 +962,6 @@ func planWeeksFromAny(value interface{}) []*pb.PlanWeekData {
 	}
 }
 
-// planWeekFromMap преобразует неделю плана в protobuf.
 func planWeekFromMap(week map[string]interface{}) *pb.PlanWeekData {
 	data := &pb.PlanWeekData{
 		Week:                 mapInt32(week["week_number"]),
@@ -1030,7 +979,6 @@ func planWeekFromMap(week map[string]interface{}) *pb.PlanWeekData {
 	return data
 }
 
-// planDayFromMap преобразует день плана в protobuf.
 func planDayFromMap(day map[string]interface{}) *pb.PlanDayData {
 	data := &pb.PlanDayData{
 		DayOfWeek:            mapInt32(day["day_of_week"]),
@@ -1053,7 +1001,6 @@ func planDayFromMap(day map[string]interface{}) *pb.PlanDayData {
 	return data
 }
 
-// planExerciseFromMap преобразует упражнение в protobuf.
 func planExerciseFromMap(ex map[string]interface{}) *pb.PlanExerciseData {
 	data := &pb.PlanExerciseData{
 		Name:            mapString(ex["exercise_name"]),
@@ -1069,7 +1016,6 @@ func planExerciseFromMap(ex map[string]interface{}) *pb.PlanExerciseData {
 	return data
 }
 
-// mapInt32 извлекает int32 из map-представления.
 func mapInt32(value interface{}) int32 {
 	switch typed := value.(type) {
 	case int32:
@@ -1085,7 +1031,6 @@ func mapInt32(value interface{}) int32 {
 	}
 }
 
-// mapString извлекает строку из map-представления.
 func mapString(value interface{}) string {
 	if str, ok := value.(string); ok {
 		return str
@@ -1093,8 +1038,6 @@ func mapString(value interface{}) string {
 	return ""
 }
 
-// planWeeksToMaps преобразует доменные недели плана в map-представление
-// (для сохранения в plan_data JSON).
 func planWeeksToMaps(weeks []*entity.PlanWeek) []map[string]interface{} {
 	result := make([]map[string]interface{}, 0, len(weeks))
 	for _, week := range weeks {
@@ -1295,7 +1238,6 @@ func createRabbitQueue(rabbitURL, queueName string, log *logger.Logger) queue.Pu
 	return rabbitQueue
 }
 
-// trainingServerDeps — зависимости сервера (обход ограничения Sonar на число параметров).
 type trainingServerDeps struct {
 	db              *sql.DB
 	trainingSvc     service.TrainingService
@@ -1328,8 +1270,6 @@ func setupGRPCServer(log *logger.Logger, deps trainingServerDeps) (*grpc.Server,
 	}
 	pb.RegisterTrainingServiceServer(s, ts)
 
-	// The shared constructor registers the health service; publish the service
-	// name on that instance so gRPC clients and generic probes share its state.
 	healthServer.SetServingStatus("training.v1.TrainingService", grpc_health_v1.HealthCheckResponse_SERVING)
 
 	return s, ts
@@ -1370,7 +1310,7 @@ func main() {
 	})
 	ts.ganURL = ganServiceURL
 
-	lis, err := net.Listen("tcp", ":"+port) // #nosec G102
+	lis, err := net.Listen("tcp", ":"+port) // #nosec G102 -- под слушает 0.0.0.0, как требует Kubernetes
 	if err != nil {
 		log.Fatal("Не удалось запустить сервер", zap.Error(err))
 	}

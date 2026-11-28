@@ -36,11 +36,9 @@ func TestErrorHandler_LogsErrors(t *testing.T) {
 	logs := observed.All()
 	require.Len(t, logs, 1)
 	assert.Equal(t, "Error response", logs[0].Message)
-	// zap stores status as int64
 	assert.Equal(t, int64(http.StatusInternalServerError), logs[0].ContextMap()["status"])
 	assert.Equal(t, "/test", logs[0].ContextMap()["path"])
 	assert.Equal(t, "GET", logs[0].ContextMap()["method"])
-	// GetCorrelationID returns "unknown" when CorrelationIDKey is missing
 	assert.Equal(t, "unknown", logs[0].ContextMap()["correlationId"])
 }
 
@@ -66,7 +64,7 @@ func TestErrorHandler_DoesNotLogClientErrorBelow400(t *testing.T) {
 	log := zap.New(core)
 
 	handler := ErrorHandler(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusNotModified) // 304 < 400
+		w.WriteHeader(http.StatusNotModified)
 	}))
 
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/test", nil)
@@ -107,7 +105,7 @@ func TestErrorHandler_DefaultStatusCode(t *testing.T) {
 	log := zap.New(core)
 
 	handler := ErrorHandler(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Do not call WriteHeader — default should be 200
+
 		if _, err := w.Write([]byte("ok")); err != nil {
 			t.Fatalf("write response: %v", err)
 		}
@@ -144,7 +142,7 @@ func TestJSONError_ForbiddenConvertedToNotFound(t *testing.T) {
 	assert.Equal(t, "Не найдено", errObj["message"])
 
 	assert.NotEmpty(t, body["timestamp"])
-	// GetCorrelationID returns "unknown" when CorrelationIDKey is missing
+
 	assert.Equal(t, "unknown", body["correlationId"])
 }
 
@@ -222,7 +220,6 @@ func TestJSONError_TimestampFormat(t *testing.T) {
 
 	ts, ok := body["timestamp"].(string)
 	require.True(t, ok)
-	// RFC3339 format
 	_, parseErr := time.Parse(time.RFC3339, ts)
 	assert.NoError(t, parseErr, "timestamp should be parseable as RFC3339")
 }
@@ -269,7 +266,7 @@ func TestResponseWriter_WriteHeader_OnlyCalledOnce(t *testing.T) {
 	rw := &responseWriter{ResponseWriter: rr, statusCode: http.StatusOK}
 
 	rw.WriteHeader(http.StatusNotFound)
-	rw.WriteHeader(http.StatusInternalServerError) // Should be ignored
+	rw.WriteHeader(http.StatusInternalServerError)
 
 	assert.Equal(t, http.StatusNotFound, rw.statusCode)
 }
@@ -295,7 +292,6 @@ func TestResponseWriter_Write_SetsWrittenFlag(t *testing.T) {
 	}
 
 	assert.True(t, rw.written)
-	// statusCode remains default since WriteHeader was not called
 	assert.Equal(t, http.StatusOK, rw.statusCode)
 }
 
@@ -319,7 +315,6 @@ func TestResponseWriter_Write_WithoutWriteHeader(t *testing.T) {
 	rr := httptest.NewRecorder()
 	rw := &responseWriter{ResponseWriter: rr, statusCode: http.StatusOK}
 
-	// Write without calling WriteHeader first — should set written flag but not call underlying WriteHeader
 	if _, err := rw.Write([]byte("body")); err != nil {
 		t.Fatalf("write response: %v", err)
 	}
@@ -392,7 +387,6 @@ func TestJSONError_ForbiddenWithCustomMessageStillConverted(t *testing.T) {
 	rr := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/secret", nil)
 
-	// Even with a custom message, 403 gets converted to 404 with "Не найдено"
 	JSONError(rr, req, http.StatusForbidden, "you shall not pass")
 
 	assert.Equal(t, http.StatusNotFound, rr.Code)

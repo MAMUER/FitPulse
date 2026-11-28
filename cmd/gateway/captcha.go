@@ -13,15 +13,13 @@ import (
 	"go.uber.org/zap"
 )
 
-// CaptchaProvider defines the interface for CAPTCHA verification.
 type CaptchaProvider interface {
 	Verify(responseToken, clientIP string) (bool, error)
 	Name() string
 }
 
-// postCaptcha sends a form-encoded POST to a CAPTCHA verify endpoint and returns the body.
 func postCaptcha(logPrefix, url, secret, token, clientIP string) ([]byte, error) {
-	resp, err := http.Post(url, // #nosec G107
+	resp, err := http.Post(url, // #nosec G107 -- url задаётся конфигом (Turnstile verify)
 		"application/x-www-form-urlencoded",
 		strings.NewReader(fmt.Sprintf("secret=%s&response=%s&remoteip=%s",
 			secret, token, clientIP)))
@@ -46,7 +44,6 @@ type turnstileConfig struct {
 	timeout   time.Duration
 }
 
-// newTurnstileProvider creates a Cloudflare Turnstile CAPTCHA provider.
 func newTurnstileProvider(secretKey string) CaptchaProvider {
 	return &turnstileConfig{
 		secretKey: secretKey,
@@ -58,7 +55,6 @@ func (c *turnstileConfig) Name() string {
 	return "cloudflare-turnstile"
 }
 
-// Verify validates a Turnstile response token with Cloudflare.
 func (c *turnstileConfig) Verify(responseToken, clientIP string) (bool, error) {
 	if responseToken == "" {
 		return false, nil
@@ -89,20 +85,17 @@ func (c *turnstileConfig) Verify(responseToken, clientIP string) (bool, error) {
 	return true, nil
 }
 
-// captchaMiddleware adds CAPTCHA verification when rate limit is exceeded.
 type captchaMiddleware struct {
 	provider CaptchaProvider
 	log      *zap.Logger
 }
 
-// captchaResponse represents the JSON response when CAPTCHA is required.
 type captchaResponse struct {
 	Error           string `json:"error"`
 	CaptchaRequired bool   `json:"captcha_required"`
 	SiteKey         string `json:"site_key,omitempty"`
 }
 
-// WriteCaptchaRequired writes a 429 response with CAPTCHA challenge.
 func (m *captchaMiddleware) WriteCaptchaRequired(w http.ResponseWriter, siteKey string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusTooManyRequests)
@@ -115,7 +108,6 @@ func (m *captchaMiddleware) WriteCaptchaRequired(w http.ResponseWriter, siteKey 
 	}
 }
 
-// VerifyCaptchaToken verifies the CAPTCHA token from request.
 func (m *captchaMiddleware) VerifyCaptchaToken(r *http.Request, clientIP string) (bool, error) {
 	token := r.Header.Get("X-Captcha-Token")
 	if token == "" {
@@ -128,7 +120,6 @@ func (m *captchaMiddleware) VerifyCaptchaToken(r *http.Request, clientIP string)
 	return valid, err
 }
 
-// loadCaptchaProvider initializes CAPTCHA provider from environment.
 func loadCaptchaProvider() (CaptchaProvider, string, error) {
 	provider := os.Getenv("CAPTCHA_PROVIDER")
 	switch provider {
@@ -159,7 +150,6 @@ func loadCaptchaProvider() (CaptchaProvider, string, error) {
 	}
 }
 
-// hCaptcha provider implementation.
 type hCaptchaConfig struct {
 	secretKey string
 	timeout   time.Duration
@@ -204,7 +194,6 @@ func (c *hCaptchaConfig) Verify(responseToken, clientIP string) (bool, error) {
 	return true, nil
 }
 
-// CaptchaMiddleware returns a chi middleware that enforces CAPTCHA verification.
 func (g *gateway) CaptchaMiddleware(next http.Handler) http.Handler {
 	if g.captchaProvider == nil {
 		return next
@@ -230,10 +219,6 @@ func (g *gateway) CaptchaMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// ValidateCaptcha reports whether token is a valid captcha solution for clientIP.
-// It implements middleware.CaptchaValidator so the auth rate limiter can serve a
-// challenged client once it proves it is human, instead of raising the limit for
-// everyone. It returns false when captcha is not configured.
 func (g *gateway) ValidateCaptcha(token, clientIP string) bool {
 	if g.captchaProvider == nil || token == "" {
 		return false
@@ -246,18 +231,14 @@ func (g *gateway) ValidateCaptcha(token, clientIP string) bool {
 	return valid
 }
 
-// getClientIP extracts client IP from request.
 func getClientIP(r *http.Request) string {
-	// Check X-Forwarded-For (set by ingress/WAF)
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		parts := strings.Split(xff, ",")
 		return strings.TrimSpace(parts[0])
 	}
-	// Check X-Real-IP
 	if xri := r.Header.Get("X-Real-IP"); xri != "" {
 		return xri
 	}
-	// Fallback to RemoteAddr
 	ip := r.RemoteAddr
 	if idx := strings.LastIndex(ip, ":"); idx != -1 {
 		return ip[:idx]

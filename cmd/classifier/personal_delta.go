@@ -6,7 +6,6 @@ import (
 	"sync"
 )
 
-// DeltaUpdateRequest содержит обратную связь пользователя для обновления персональной дельты.
 type DeltaUpdateRequest struct {
 	UserID       string             `json:"user_id"`
 	ClassIndex   int                `json:"class_index"`
@@ -15,7 +14,6 @@ type DeltaUpdateRequest struct {
 	LearningRate float64            `json:"learning_rate"`
 }
 
-// DeltaUpdateResponse ответ после обновления дельты.
 type DeltaUpdateResponse struct {
 	Status     string  `json:"status"`
 	UserID     string  `json:"user_id"`
@@ -24,7 +22,6 @@ type DeltaUpdateResponse struct {
 	Applied    bool    `json:"applied"`
 }
 
-// DeltaStore интерфейс для хранения персональных дельт пользователей.
 type DeltaStore interface {
 	GetDelta(userID string) ([]float64, bool)
 	SetDelta(userID string, delta []float64)
@@ -32,14 +29,12 @@ type DeltaStore interface {
 	DeltaSize() int
 }
 
-// InMemoryDeltaStore реализация DeltaStore в памяти.
 type InMemoryDeltaStore struct {
 	mu     sync.RWMutex
 	deltas map[string][]float64
 	size   int
 }
 
-// NewInMemoryDeltaStore создаёт новый in-memory хранилище дельт.
 func NewInMemoryDeltaStore(deltaSize int) *InMemoryDeltaStore {
 	return &InMemoryDeltaStore{
 		deltas: make(map[string][]float64),
@@ -47,7 +42,6 @@ func NewInMemoryDeltaStore(deltaSize int) *InMemoryDeltaStore {
 	}
 }
 
-// GetDelta возвращает дельту пользователя или нулевой вектор если не существует.
 func (s *InMemoryDeltaStore) GetDelta(userID string) ([]float64, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -61,7 +55,6 @@ func (s *InMemoryDeltaStore) GetDelta(userID string) ([]float64, bool) {
 	return deltaCopy, true
 }
 
-// SetDelta сохраняет дельту пользователя.
 func (s *InMemoryDeltaStore) SetDelta(userID string, delta []float64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -70,7 +63,6 @@ func (s *InMemoryDeltaStore) SetDelta(userID string, delta []float64) {
 	s.deltas[userID] = deltaCopy
 }
 
-// ResetDelta сбрасывает дельту пользователя.
 func (s *InMemoryDeltaStore) ResetDelta(userID string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -78,14 +70,12 @@ func (s *InMemoryDeltaStore) ResetDelta(userID string) {
 	s.deltas[userID] = zero
 }
 
-// DeltaSize возвращает размер дельты.
 func (s *InMemoryDeltaStore) DeltaSize() int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.size
 }
 
-// GetAllDeltas возвращает копию всех дельт.
 func (s *InMemoryDeltaStore) GetAllDeltas() map[string][]float64 {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -98,15 +88,11 @@ func (s *InMemoryDeltaStore) GetAllDeltas() map[string][]float64 {
 	return out
 }
 
-// PersonalDeltaClassifier — обёртка над моделью, добавляющая персональную
-// дельту Δ_u к итоговым оценкам классов. Работает и с линейной, и с
-// древовидной моделью (scoreModel).
 type PersonalDeltaClassifier struct {
 	classifier scoreModel
 	store      DeltaStore
 }
 
-// NewPersonalDeltaClassifier создаёт классификатор с персональными дельтами.
 func NewPersonalDeltaClassifier(classifier scoreModel, store DeltaStore) *PersonalDeltaClassifier {
 	return &PersonalDeltaClassifier{
 		classifier: classifier,
@@ -156,7 +142,6 @@ func (p *PersonalDeltaClassifier) PredictWithDelta(features map[string]float64, 
 	return labels[best], p.classifier.Confidence(scores), nil
 }
 
-// UpdateDelta пересчитывает дельту по обратной связи пользователя.
 func (p *PersonalDeltaClassifier) UpdateDelta(userID string, classIndex int, targetValue float64, features map[string]float64, learningRate float64) ([]float64, error) {
 	if p.classifier == nil {
 		return nil, errors.New("classifier not initialized")
@@ -204,7 +189,6 @@ func sigmoid(v float64) float64 {
 	return 1.0 / (1.0 + math.Exp(-v))
 }
 
-// validateFeatureKeys требует наличия всех признаков модели.
 func validateFeatureKeys(keys []string, features map[string]float64) error {
 	for _, key := range keys {
 		if _, ok := features[key]; !ok {
@@ -214,7 +198,6 @@ func validateFeatureKeys(keys []string, features map[string]float64) error {
 	return nil
 }
 
-// deltaForUser возвращает дельту пользователя или нулевой вектор нужного размера.
 func (p *PersonalDeltaClassifier) deltaForUser(userID string, size int) []float64 {
 	delta, _ := p.store.GetDelta(userID)
 	if len(delta) != size {
@@ -223,7 +206,6 @@ func (p *PersonalDeltaClassifier) deltaForUser(userID string, size int) []float6
 	return delta
 }
 
-// applyGradient обновляет дельту целевого класса.
 func applyGradient(delta []float64, offset int, x []float64, step float64) {
 	for j := range x {
 		if offset+j >= len(delta) {
@@ -233,7 +215,6 @@ func applyGradient(delta []float64, offset int, x []float64, step float64) {
 	}
 }
 
-// clampDelta ограничивает дельту диапазоном [-5, 5].
 func clampDelta(delta []float64, offset, numFeatures int) {
 	const maxDelta = 5.0
 	for j := 0; j < numFeatures; j++ {
@@ -276,7 +257,6 @@ func (s *classifierServer) classifyWithDelta(features map[string]float64, userID
 	return 0, 0, errors.New("no classifier available")
 }
 
-// predictWithModel — предсказание без персональной дельты.
 func predictWithModel(model scoreModel, features map[string]float64) (int, float64, error) {
 	if model == nil {
 		return 0, 0, errors.New("classifier not initialized")

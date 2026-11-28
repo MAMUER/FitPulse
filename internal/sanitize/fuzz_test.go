@@ -25,19 +25,14 @@ func FuzzString(f *testing.F) {
 			t.Errorf("raw dangerous character in result: %q -> %q", input, result)
 		}
 
-		// Result should not exceed a reasonable expansion bound.
-		// Each input char expands to at most 6 chars (&quot; = 6 chars).
-		// Plus trimming, so result <= len(input)*6 is a safe upper bound.
 		if len(input) > 0 && len(result) > len(input)*6+10 {
 			t.Errorf("result unexpectedly long: input=%d, result=%d", len(input), len(result))
 		}
 
-		// Empty input should produce empty output
 		if input == "" && result != "" {
 			t.Errorf("empty input produced non-empty result: %q", result)
 		}
 
-		// Result should not start or end with whitespace (trimmed)
 		if result != strings.TrimSpace(result) {
 			t.Errorf("result has leading/trailing whitespace: %q", result)
 		}

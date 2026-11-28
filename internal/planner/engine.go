@@ -1,4 +1,4 @@
-// Package planner generates training plans from templates.
+// Пакет planner — движок построения планов.
 package planner
 
 import (

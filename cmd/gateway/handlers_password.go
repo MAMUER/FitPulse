@@ -13,13 +13,6 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 )
 
-// changePasswordHandler меняет пароль текущего пользователя.
-//
-// Раньше кнопка «Изменить пароль» вообще ничего не делала: фронтхаб
-// (api.changePassword) только проверял длину и возвращал {oldPass,newPass},
-// а бэкенд-эндпоинта не существовало. Здесь — реальная реализация:
-// проверка текущего пароля через Argon2id, запись нового хеша и отзыв
-// refresh-токенов (чтобы старые сессии не пережили смену пароля).
 func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
@@ -42,7 +35,6 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "old_password and new_password are required", http.StatusBadRequest)
 		return
 	}
-	// Минимум 8 символов — синхронно с validator.ValidateRegisterRequest.
 	if len(req.NewPassword) < 8 {
 		http.Error(w, "password must be at least 8 characters", http.StatusBadRequest)
 		return
@@ -84,7 +76,6 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// Отзываем все refresh-токены: старые сессии должны умереть.
 	if err := g.repo.DeleteRefreshTokens(r.Context(), userID); err != nil {
 		g.log.Warn("Failed to revoke refresh tokens after password change", zap.Error(err))
 	}
@@ -92,10 +83,6 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, map[string]interface{}{"status": "ok"})
 }
 
-// changeEmailHandler меняет email текущего пользователя.
-//
-// Раньше RPC ChangeEmail был объявлен в user.proto, но не реализован, а в
-// gateway не было ни хендлера, ни маршрута — сменить почту было невозможно.
 func (g *gateway) changeEmailHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
@@ -136,7 +123,6 @@ func (g *gateway) changeEmailHandler(w http.ResponseWriter, r *http.Request) {
 		"message": resp.GetMessage(),
 	})
 
-	// Отзываем refresh-токены: клиент должен перелогиниться с новым email.
 	if g.repo != nil {
 		if err := g.repo.DeleteRefreshTokens(r.Context(), userID); err != nil {
 			g.log.Warn("Failed to revoke refresh tokens after email change", zap.Error(err))

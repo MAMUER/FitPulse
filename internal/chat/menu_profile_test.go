@@ -23,7 +23,6 @@ func TestBuildDayMenuForProfile_AllergyReplacesMeal(t *testing.T) {
 
 	menu := BuildDayMenuForProfile("balance", profile)
 
-	// Молоко было в oatmeal/йогурте — завтрак и перекус должны быть заменены.
 	assert.NotContains(t, strings.ToLower(menu.Meals[0].Description), "молок")
 	assert.NotContains(t, strings.ToLower(menu.Meals[2].Description), "йогурт")
 	assert.Contains(t, menu.Note, "Персонализация")
@@ -37,7 +36,6 @@ func TestBuildDayMenuForProfile_NoAllergiesKeepsTemplate(t *testing.T) {
 }
 
 func TestBuildDayMenuForProfile_ScalesCalories(t *testing.T) {
-	// Женщина 30 лет, 60 кг, 165 см, сидячий образ жизни, цель — похудение.
 	profile := DietProfile{
 		Goal:     "weight_loss",
 		Age:      30,
@@ -51,7 +49,6 @@ func TestBuildDayMenuForProfile_ScalesCalories(t *testing.T) {
 	target := estimateCalories(profile)
 	require.Greater(t, target, 0)
 
-	// П口径 допуск ±15%: шаблон масштабируется целиком.
 	diff := menu.TotalKcal - target
 	if diff < 0 {
 		diff = -diff

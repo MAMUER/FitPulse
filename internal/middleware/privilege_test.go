@@ -28,7 +28,6 @@ func TestRequirePrivilege_MissingUserID(t *testing.T) {
 	}))
 
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/test", nil)
-	// Context without UserIDKey
 	rr := httptest.NewRecorder()
 
 	handler.ServeHTTP(rr, req)
@@ -191,7 +190,7 @@ func TestRequirePrivilege_ContextCancelled(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/test", nil)
 	ctx, cancel := context.WithCancel(req.Context())
 	ctx = context.WithValue(ctx, UserIDKey, "user-1")
-	cancel() // Cancel before execution
+	cancel()
 	req = req.WithContext(ctx)
 	rr := httptest.NewRecorder()
 

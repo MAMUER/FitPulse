@@ -293,7 +293,6 @@ func TestValidateAccessToken_InvalidClaimsType(t *testing.T) {
 	token := jwt.NewWithClaims(jwt.SigningMethodES256, jwt.MapClaims{"sub": "x"})
 	//nolint:gosec // test-only signing key
 	signed, err := token.SignedString([]byte("x"))
-	// This will fail at signing; skip if it fails
 	if err != nil {
 		t.Skip()
 		return

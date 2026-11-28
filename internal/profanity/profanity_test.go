@@ -11,8 +11,8 @@ func TestContains(t *testing.T) {
 		{"Alice", false},
 		{"", false},
 		{"хуй", true},
-		{"Х*У*Й", true},   // obfuscated
-		{"f.u.c.k", true}, // obfuscated EN
+		{"Х*У*Й", true},
+		{"f.u.c.k", true},
 		{"fuck", true},
 		{"bitch", true},
 		{"nice guy", false},

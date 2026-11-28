@@ -1,7 +1,3 @@
-// Package postgres provides PostgreSQL repository implementations.
-
-// Package postgres provides PostgreSQL repository implementations.
-
 package postgres
 
 import (
@@ -203,7 +199,6 @@ func (r *TrainingRepository) CompleteWorkout(ctx context.Context, userID, planID
 
 }
 
-// DeletePlan удаляет план пользователя.
 func (r *TrainingRepository) DeletePlan(ctx context.Context, userID, planID string) error {
 
 	_, err := r.db.ExecContext(ctx, `DELETE FROM training_plans WHERE id = $1 AND user_id = $2`, planID, userID)
@@ -218,7 +213,6 @@ func (r *TrainingRepository) DeletePlan(ctx context.Context, userID, planID stri
 
 }
 
-// GetProfile возвращает профиль пользователя для построения плана.
 func (r *TrainingRepository) GetProfile(ctx context.Context, userID string) (*port.TrainingProfile, error) {
 	p := &port.TrainingProfile{}
 	err := r.db.QueryRowContext(ctx, `
@@ -235,7 +229,6 @@ func (r *TrainingRepository) GetProfile(ctx context.Context, userID string) (*po
 	return p, nil
 }
 
-// AvgTemperature возвращает среднюю температуру за 14 дней (0, если данных нет).
 func (r *TrainingRepository) AvgTemperature(ctx context.Context, userID string) (float64, error) {
 	var avg float64
 	err := r.db.QueryRowContext(ctx, `
@@ -249,7 +242,6 @@ func (r *TrainingRepository) AvgTemperature(ctx context.Context, userID string) 
 	return avg, nil
 }
 
-// WorkoutExists проверяет, была ли тренировка уже выполнена.
 func (r *TrainingRepository) WorkoutExists(ctx context.Context, userID, planID, workoutID string) (bool, error) {
 	var exists bool
 	err := r.db.QueryRowContext(ctx, `
@@ -262,7 +254,6 @@ func (r *TrainingRepository) WorkoutExists(ctx context.Context, userID, planID, 
 	return exists, nil
 }
 
-// AddWorkoutCompletion сохраняет факт выполнения тренировки.
 func (r *TrainingRepository) AddWorkoutCompletion(ctx context.Context, userID, planID, workoutID, feedback string) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO workout_completions (user_id, training_plan_id, workout_id, completed, completed_at, feedback)
@@ -274,7 +265,6 @@ func (r *TrainingRepository) AddWorkoutCompletion(ctx context.Context, userID, p
 	return nil
 }
 
-// CountCompletedWorkouts возвращает число выполненных тренировок.
 func (r *TrainingRepository) CountCompletedWorkouts(ctx context.Context, userID string) (int, error) {
 	var count int
 	err := r.db.QueryRowContext(ctx, `
@@ -286,7 +276,6 @@ func (r *TrainingRepository) CountCompletedWorkouts(ctx context.Context, userID 
 	return count, nil
 }
 
-// AddAchievement идемпотентно добавляет достижение пользователю.
 func (r *TrainingRepository) AddAchievement(ctx context.Context, userID, achievementID string) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO user_achievements (user_id, achievement_id)

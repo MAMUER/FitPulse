@@ -6,20 +6,16 @@ import (
 	"sync"
 )
 
-// DeltaStore хранит персональные дельты Δ_u в PostgreSQL.
-// Без него дельта жила бы только в RAM и терялась при рестарте пода.
 type DeltaStore struct {
 	db   *sql.DB
 	mu   sync.Mutex
 	size int
 }
 
-// NewDeltaStore создаёт хранилище дельт.
 func NewDeltaStore(db *sql.DB) *DeltaStore {
 	return &DeltaStore{db: db}
 }
 
-// GetDelta возвращает сохранённую дельту пользователя.
 func (s *DeltaStore) GetDelta(userID string) ([]float64, bool) {
 	if s == nil || s.db == nil || userID == "" {
 		return nil, false
@@ -43,7 +39,6 @@ func (s *DeltaStore) GetDelta(userID string) ([]float64, bool) {
 	return delta, true
 }
 
-// SetDelta сохраняет дельту пользователя (upsert).
 func (s *DeltaStore) SetDelta(userID string, delta []float64) {
 	if s == nil || s.db == nil || userID == "" || len(delta) == 0 {
 		return
@@ -66,7 +61,6 @@ func (s *DeltaStore) SetDelta(userID string, delta []float64) {
 	`, userID, payload)
 }
 
-// ResetDelta удаляет дельту пользователя.
 func (s *DeltaStore) ResetDelta(userID string) {
 	if s == nil || s.db == nil || userID == "" {
 		return
@@ -74,7 +68,6 @@ func (s *DeltaStore) ResetDelta(userID string) {
 	_, _ = s.db.Exec(`DELETE FROM classifier_deltas WHERE user_id = $1`, userID)
 }
 
-// DeltaSize возвращает последний известный размер дельты.
 func (s *DeltaStore) DeltaSize() int {
 	if s == nil {
 		return 0
@@ -84,7 +77,6 @@ func (s *DeltaStore) DeltaSize() int {
 	return s.size
 }
 
-// GetAllDeltas возвращает все дельты — используется /classify/delta-info.
 func (s *DeltaStore) GetAllDeltas() map[string][]float64 {
 	out := make(map[string][]float64)
 	if s == nil || s.db == nil {

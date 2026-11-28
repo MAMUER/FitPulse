@@ -1,4 +1,4 @@
-// Package db provides database connection utilities.
+// Пакет db — подключение к PostgreSQL.
 package db
 
 import (
@@ -10,14 +10,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	// Register PostgreSQL driver for database/sql.
-	_ "github.com/lib/pq"
+	_ "github.com/lib/pq" // регистрирует драйвер postgres для database/sql (sql.Open("postgres", ...))
 
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/metrics"
 )
 
-// Config holds database connection settings.
 type Config struct {
 	Host     string
 	Port     string
@@ -27,13 +25,11 @@ type Config struct {
 	SSLMode  string
 }
 
-// ConnectionString returns a PostgreSQL connection string.
 func (c Config) ConnectionString() string {
 	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
 		c.Host, c.Port, c.User, c.Password, c.DBName, c.SSLMode)
 }
 
-// Validate checks that the database configuration is valid.
 func (c Config) Validate() error {
 	if c.Host == "" {
 		return errors.New("db host is required")
@@ -53,8 +49,6 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// LoadConfig loads database configuration from environment variables.
-// It supports the _FILE suffix for Docker/Kubernetes secrets.
 func LoadConfig() Config {
 	return Config{
 		Host:     config.GetEnv("DB_HOST", "localhost"),
@@ -74,7 +68,6 @@ const (
 	databasePingTimeout  = 15 * time.Second
 )
 
-// NewConnection opens a new PostgreSQL connection using database/sql and reports pool usage metrics.
 func NewConnection(cfg Config) (*sql.DB, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid db config: %w", err)
@@ -141,13 +134,11 @@ func pingWithRetry(ctx context.Context, ping func(context.Context) error, attemp
 	return fmt.Errorf("database ping failed after %d attempts: %w", attempts, lastErr)
 }
 
-// PgxConfig returns a pgx connection config from the standard Config.
 func (c Config) PgxConfig() string {
 	return fmt.Sprintf("postgresql://%s:%s@%s:%s/%s?sslmode=%s",
 		c.User, c.Password, c.Host, c.Port, c.DBName, c.SSLMode)
 }
 
-// NewPgxPool opens a new pgx connection pool and reports pool usage metrics.
 func NewPgxPool(cfg Config) (*pgxpool.Pool, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid db config: %w", err)

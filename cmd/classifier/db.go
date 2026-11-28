@@ -6,15 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	// Registers the "pgx" database/sql driver used by sql.Open below.
-	_ "github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/jackc/pgx/v5/stdlib" // регистрирует драйвер pgx для database/sql
 
 	"github.com/MAMUER/project/internal/config"
 )
 
-// connectClassifierDB открывает подключение к PostgreSQL для хранения
-// персональных дельт. Возвращает nil, если БД не настроена — тогда
-// используется in-memory store (дельты теряются при рестарте).
 func connectClassifierDB() *sql.DB {
 	host := config.GetEnv("DB_HOST", "")
 	if host == "" {

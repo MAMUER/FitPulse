@@ -24,7 +24,6 @@ const (
 	statusError           = "error"
 )
 
-// resetMetrics recreates the metric vectors with a new registry to isolate test cases.
 func resetMetrics(t *testing.T) *prometheus.Registry {
 	t.Helper()
 	registry := prometheus.NewRegistry()
@@ -60,8 +59,6 @@ func resetMetrics(t *testing.T) *prometheus.Registry {
 	return registry
 }
 
-// assertMetricMatches finds the first metric in the provided families whose name
-// matches expectedName and whose labels match expectedLabels, and fails the test otherwise.
 func assertMetricMatches(t *testing.T, metrics []*dto.MetricFamily, expectedName string, expectedLabels map[string]string) *dto.Metric {
 	t.Helper()
 	for _, m := range metrics {
@@ -91,10 +88,6 @@ func labelsMatch(metric *dto.Metric, expectedLabels map[string]string) bool {
 	return true
 }
 
-// ---------------------------------------------------------------------------
-// UnaryServerInterceptor tests
-// ---------------------------------------------------------------------------
-
 func TestUnaryServerInterceptor_Success(t *testing.T) {
 	registry := resetMetrics(t)
 
@@ -118,7 +111,6 @@ func TestUnaryServerInterceptor_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"id": "1"}, resp)
 
-	// Verify rpcRequestsTotal incremented with status "ok"
 	count := testutil.CollectAndCount(registry, metricRequestsTotal)
 	assert.Equal(t, 1, count, "expected exactly one grpc_requests_total series")
 
@@ -132,14 +124,12 @@ func TestUnaryServerInterceptor_Success(t *testing.T) {
 	})
 	assert.InDelta(t, float64(1), metric.GetCounter().GetValue(), 0.0001)
 
-	// Verify rpcDurationSeconds observed
 	durationMetric := assertMetricMatches(t, requestsMetric, metricDurationSeconds, map[string]string{
 		"service": serviceName,
 		"method":  fullMethod,
 	})
 	assert.Greater(t, durationMetric.GetHistogram().GetSampleCount(), uint64(0))
 
-	// Verify no errors recorded
 	errCount := testutil.CollectAndCount(registry, metricErrorsTotal)
 	assert.Equal(t, 0, errCount, "expected no grpc_errors_total on success")
 }
@@ -239,13 +229,11 @@ func TestUnaryServerInterceptor_MultipleCalls(t *testing.T) {
 		return nil, status.Error(codes.DeadlineExceeded, "timeout")
 	}
 
-	// 3 successful calls
 	for i := 0; i < 3; i++ {
 		_, err := interceptor(context.Background(), nil, info, successHandler)
 		require.NoError(t, err)
 	}
 
-	// 2 error calls
 	for i := 0; i < 2; i++ {
 		_, err := interceptor(context.Background(), nil, info, errorHandler)
 		require.Error(t, err)
@@ -291,10 +279,6 @@ func TestUnaryServerInterceptor_DurationIsRecorded(t *testing.T) {
 	_, err := interceptor(context.Background(), nil, info, slowHandler)
 	require.NoError(t, err)
 }
-
-// ---------------------------------------------------------------------------
-// UnaryClientInterceptor tests
-// ---------------------------------------------------------------------------
 
 func TestUnaryClientInterceptor_Success(t *testing.T) {
 	registry := resetMetrics(t)
@@ -425,7 +409,6 @@ func TestUnaryClientInterceptor_NonStatusError(t *testing.T) {
 	metrics, err := registry.Gather()
 	require.NoError(t, err)
 
-	// Should still record request as error, but error_code will be "OK" (unknown error)
 	metric := assertMetricMatches(t, metrics, metricRequestsTotal, map[string]string{
 		"service": serviceName,
 		"method":  method,
@@ -464,13 +447,11 @@ func TestUnaryClientInterceptor_MultipleCalls(t *testing.T) {
 		return status.Error(codes.Unavailable, "service unavailable")
 	}
 
-	// 5 successful calls
 	for i := 0; i < 5; i++ {
 		err := interceptor(context.Background(), method, nil, nil, nil, successInvoker)
 		require.NoError(t, err)
 	}
 
-	// 3 error calls
 	for i := 0; i < 3; i++ {
 		err := interceptor(context.Background(), method, nil, nil, nil, errorInvoker)
 		require.Error(t, err)

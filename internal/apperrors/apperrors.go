@@ -1,4 +1,4 @@
-// Package apperrors provides structured application errors.
+// Пакет apperrors — типы ошибок приложения.
 package apperrors
 
 import (

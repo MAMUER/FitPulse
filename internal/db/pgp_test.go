@@ -34,7 +34,6 @@ func TestIsHex(t *testing.T) {
 func TestEncryptionKey(t *testing.T) {
 	defer ResetTestEncryptionKey()
 
-	// Без оверрайда возвращается продакшен-ключ (в тестах он не задан).
 	assert.Nil(t, EncryptionKey())
 
 	SetTestEncryptionKey([]byte("test-key"))

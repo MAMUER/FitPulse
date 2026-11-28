@@ -1,5 +1,3 @@
-// Package postgres provides PostgreSQL repository implementations.
-
 package postgres
 
 import (
@@ -45,7 +43,6 @@ func (r *refreshTokenRepository) Create(ctx context.Context, rt *port.RefreshTok
 	}
 
 	query := db.PgsodiumRefreshTokenInsertQuery()
-	// #nosec G202
 	_, err = r.db.ExecContext(ctx, query, tokenHash, rt.Token, nonce, rt.UserID, rt.ExpiresAt)
 	if err != nil {
 		return apperrors.Internal("failed to create refresh token", err)

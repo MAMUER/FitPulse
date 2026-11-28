@@ -692,9 +692,6 @@ func TestConcurrentGetOrSetDecodedFetchesOnce(t *testing.T) {
 	var mu sync.Mutex
 	fetchCalls := 0
 	var fetchErr error
-	// The cache-aside path has no singleflight: every worker that misses the
-	// cache calls fetchFn. Release them together so the test is deterministic:
-	// the first worker's Set must not win the race before the others read.
 	var arrived sync.WaitGroup
 	arrived.Add(workers)
 	var first sync.Once
@@ -742,9 +739,6 @@ func TestConcurrentGetOrSetDecodedFetchesOnce(t *testing.T) {
 	require.Error(t, client.GetOrSetDecoded(ctx, "other_fetch", time.Minute, fetchFn, &outErr))
 }
 
-// flakyMarshaler marshals successfully the first time and fails afterwards.
-// GetOrSetDecoded marshals the fetched value twice: once in SetDecoded and once
-// in mustMarshal, so this lets us exercise the panic branch deterministically.
 type flakyMarshaler struct {
 	calls int32
 }

@@ -1,5 +1,4 @@
-// Package testcontainers provides helpers for spinning up
-// ephemeral infrastructure containers in integration and smoke tests.
+// Пакет testcontainers — тестовые контейнеры PostgreSQL/Redis.
 package testcontainers
 
 import (
@@ -17,7 +16,6 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-// Container holds connection info for started infrastructure containers.
 type Container struct {
 	Postgres *postgres.PostgresContainer
 	Valkey   *valkey.ValkeyContainer
@@ -31,10 +29,6 @@ type Container struct {
 	RabbitMQPort int
 }
 
-// retryStart runs fn until it succeeds or the attempts are exhausted.
-// Container startup on shared CI runners can fail transit because the
-// testcontainers reaper (Ryuk) takes longer than its connection timeout
-// on the very first request of a session.
 func retryStart[T any](t *testing.T, attempts int, name string, fn func() (T, error)) (T, error) {
 	t.Helper()
 	var zero T
@@ -53,9 +47,6 @@ func retryStart[T any](t *testing.T, attempts int, name string, fn func() (T, er
 	return zero, lastErr
 }
 
-// StartInfrastructure starts PostgreSQL, Valkey and RabbitMQ containers
-// and returns a Container struct with connection details.
-// Containers are automatically terminated when the test ends.
 func StartInfrastructure(t *testing.T) *Container {
 	t.Helper()
 	ctx := context.Background()
@@ -152,7 +143,6 @@ func StartInfrastructure(t *testing.T) *Container {
 	}
 }
 
-// parsePort преобразует строковый порт контейнера в число.
 func parsePort(s string) (int, error) {
 	port, err := strconv.Atoi(s)
 	if err != nil {
@@ -161,7 +151,6 @@ func parsePort(s string) (int, error) {
 	return port, nil
 }
 
-// mustParsePort возвращает порт, завершая тест при некорректном значении.
 func mustParsePort(t *testing.T, s string) int {
 	t.Helper()
 	port, err := parsePort(s)
@@ -171,9 +160,6 @@ func mustParsePort(t *testing.T, s string) int {
 	return port
 }
 
-// ResolveHost resolves a container host to an IP address suitable for connecting
-// from the host to a container. On Docker Desktop (Windows/macOS) the host may
-// need special handling.
 func ResolveHost(t *testing.T, host string) string {
 	t.Helper()
 	if host == "localhost" || host == "127.0.0.1" {

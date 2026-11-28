@@ -123,11 +123,11 @@ run_coverage() {
 		echo "lcov.info not found in web/coverage"
 	fi
 	if [[ -f bin/coverage.out ]]; then
-		# Unified coverage accounting (scripts/ci/coverage-check.sh), computed
+		# Unified coverage accounting (scripts/ci/test/coverage-check.sh), computed
 		# BEFORE the path rewrites below (go tool cover needs the module paths).
 		# Threshold 0 = report-only: SonarCloud is the authority on coverage.
 		echo "--- Go coverage (report-only) ---"
-		bash scripts/ci/coverage-check.sh bin/coverage.out 0
+		bash scripts/ci/test/coverage-check.sh bin/coverage.out 0
 		echo "--- fixing Go coverage paths for Sonar ---"
 		sed -i 's|github.com/MAMUER/project/||g' bin/coverage.out
 		sed -i '/^api\/gen\//d' bin/coverage.out

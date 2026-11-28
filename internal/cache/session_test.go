@@ -27,8 +27,6 @@ func setupSessionTest(t *testing.T) (*SessionStore, *miniredis.Miniredis) {
 	return store, mr
 }
 
-// --- AuthCode tests ---
-
 func TestCreateAuthCode(t *testing.T) {
 	store, mr := setupSessionTest(t)
 	defer mr.Close()
@@ -36,7 +34,7 @@ func TestCreateAuthCode(t *testing.T) {
 	code, err := store.CreateAuthCode(context.Background(), "user-1", "client-1", "http://localhost/callback")
 	require.NoError(t, err)
 	assert.NotEmpty(t, code)
-	assert.Len(t, code, 43) // base64url encoded 32 bytes truncated
+	assert.Len(t, code, 43)
 }
 
 func TestExchangeAuthCodeSuccess(t *testing.T) {
@@ -92,12 +90,9 @@ func TestExchangeAuthCodeDeletesAfterUse(t *testing.T) {
 	_, err = store.ExchangeAuthCode(context.Background(), code, "client-1", "http://localhost/callback")
 	require.NoError(t, err)
 
-	// Second exchange should fail — code is deleted
 	_, err = store.ExchangeAuthCode(context.Background(), code, "client-1", "http://localhost/callback")
 	assert.Error(t, err)
 }
-
-// --- Critical Session tests ---
 
 func TestCreateCriticalSession(t *testing.T) {
 	store, mr := setupSessionTest(t)
@@ -145,11 +140,9 @@ func TestValidateCriticalSessionDeletesAfterUse(t *testing.T) {
 	token, err := store.CreateCriticalSession(context.Background(), "user-1")
 	require.NoError(t, err)
 
-	// First validation succeeds
 	err = store.ValidateCriticalSession(context.Background(), token, "user-1")
 	require.NoError(t, err)
 
-	// Second should fail — session is deleted
 	err = store.ValidateCriticalSession(context.Background(), token, "user-1")
 	assert.ErrorIs(t, err, ErrSessionExpired)
 }
@@ -161,14 +154,11 @@ func TestCriticalSessionExpiration(t *testing.T) {
 	token, err := store.CreateCriticalSession(context.Background(), "user-1")
 	require.NoError(t, err)
 
-	// Fast-forward past 15-minute TTL
 	mr.FastForward(16 * time.Minute)
 
 	err = store.ValidateCriticalSession(context.Background(), token, "user-1")
 	assert.ErrorIs(t, err, ErrSessionExpired)
 }
-
-// --- User Session tests ---
 
 func TestAddAndGetUserSession(t *testing.T) {
 	store, mr := setupSessionTest(t)
@@ -209,7 +199,7 @@ func TestInvalidateNonExistentSession(t *testing.T) {
 	defer mr.Close()
 
 	err := store.InvalidateUserSession(context.Background(), "nonexistent")
-	assert.NoError(t, err) // should not error
+	assert.NoError(t, err)
 }
 
 func TestUserSessionExpiration(t *testing.T) {
@@ -224,8 +214,6 @@ func TestUserSessionExpiration(t *testing.T) {
 	_, err = store.GetUserSession(context.Background(), "user-1")
 	assert.Error(t, err)
 }
-
-// --- Error values tests ---
 
 func TestErrorValues(t *testing.T) {
 	assert.Contains(t, ErrCodeNotFound.Error(), "authorization code not found")

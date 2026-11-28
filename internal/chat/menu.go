@@ -1,3 +1,4 @@
+// Пакет chat реализует меню, FAQ и персонализацию.
 package chat
 
 import (
@@ -5,7 +6,6 @@ import (
 	"strings"
 )
 
-// Meal is one eating occasion in a generated day menu.
 type Meal struct {
 	Name        string `json:"name"`
 	Time        string `json:"time"`
@@ -16,10 +16,6 @@ type Meal struct {
 	Description string `json:"description"`
 }
 
-// DayMenu is a deterministic, generated nutrition plan for one day. It is
-// produced from the user's request without any external LLM: the goal is
-// inferred from keywords and the meals are picked from fixed per-goal
-// templates, so the same request always yields the same menu.
 type DayMenu struct {
 	Goal      string `json:"goal"`
 	GoalLabel string `json:"goal_label"`
@@ -32,7 +28,6 @@ type DayMenu struct {
 	Note      string `json:"note"`
 }
 
-// kcal computes the energy value of a meal from its macros.
 func kcal(protein, carbs, fat int) int {
 	return protein*4 + carbs*4 + fat*9
 }
@@ -49,7 +44,6 @@ func meal(name, time, description string, protein, carbs, fat int) Meal {
 	}
 }
 
-// Названия приёмов пищи — общие для всех шаблонов меню.
 const (
 	mealBreakfast = "Завтрак"
 	mealLunch     = "Обед"
@@ -57,7 +51,6 @@ const (
 	mealDinner    = "Ужин"
 )
 
-// menuTemplate is a full day of meals for one goal.
 type menuTemplate struct {
 	label     string
 	waterMl   int
@@ -96,7 +89,6 @@ var menuTemplates = map[string]menuTemplate{
 		snack:     meal(mealSnack, "16:30", "Яблоко и горсть миндаля", 12, 25, 6),
 		dinner:    meal(mealDinner, "19:30", "Треска с киноа и салатом из свежих овощей", 38, 30, 18),
 	},
-	// "light_dinner" — обычный день, но ужин заменён на лёгкий (кнопка «Ужин»).
 	"light_dinner": {
 		label:     "Лёгкий ужин",
 		waterMl:   2200,
@@ -108,8 +100,6 @@ var menuTemplates = map[string]menuTemplate{
 	},
 }
 
-// IsMenuRequest reports whether the question asks to compose/plan a menu or
-// meals (as opposed to a general FAQ question).
 func IsMenuRequest(question string) bool {
 	q := strings.ToLower(question)
 	menuWords := []string{
@@ -125,8 +115,6 @@ func IsMenuRequest(question string) bool {
 	return false
 }
 
-// goalKeywords сопоставляет ключевые слова (в нижнем регистре) с целью питания.
-// Порядок важен: более специфичные (light_dinner) идут раньше общих (weight).
 var goalKeywords = []struct {
 	goal     string
 	keywords []string
@@ -136,7 +124,6 @@ var goalKeywords = []struct {
 	{"muscle_gain", []string{"мышц", "масс", "набор", "протеин", "белок", "bulk", "muscle"}},
 }
 
-// DetectGoal infers a nutrition goal key from the question text.
 func DetectGoal(question string) string {
 	q := strings.ToLower(question)
 	for _, entry := range goalKeywords {
@@ -149,7 +136,6 @@ func DetectGoal(question string) string {
 	return "balance"
 }
 
-// BuildDayMenu builds a deterministic day menu for the given goal key.
 func BuildDayMenu(goal string) DayMenu {
 	tmpl, ok := menuTemplates[goal]
 	if !ok {
@@ -179,7 +165,6 @@ func BuildDayMenu(goal string) DayMenu {
 	}
 }
 
-// MenuSummary builds a human-readable summary of a generated menu.
 func MenuSummary(menu DayMenu) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Составил меню на сегодня (%s, ~%d ккал).", menu.GoalLabel, menu.TotalKcal)
@@ -194,9 +179,6 @@ func MenuSummary(menu DayMenu) string {
 	return b.String()
 }
 
-// Respond produces a chat answer for a question. When the question asks for a
-// menu, it returns a generated DayMenu (and a summary answer); otherwise it
-// falls back to the rule-based FAQ.
 func Respond(question string) (answer string, menu *DayMenu) {
 	return RespondWithProfile(question, DietProfile{})
 }

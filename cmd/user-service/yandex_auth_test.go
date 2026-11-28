@@ -10,9 +10,6 @@ import (
 	"github.com/MAMUER/project/internal/apperrors"
 )
 
-// TestIsNoSuchUser фиксирует контракт, из-за нарушения которого первая
-// авторизация через Яндекс падала в 500 "database error": репозиторий отдаёт
-// типизированную apperrors.NotFound ("user not found"), а не сырой sql.ErrNoRows.
 func TestIsNoSuchUser(t *testing.T) {
 	t.Run("raw sql.ErrNoRows", func(t *testing.T) {
 		assert.True(t, isNoSuchUser(sql.ErrNoRows))

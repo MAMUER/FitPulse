@@ -246,7 +246,6 @@ func initGateway(ctx context.Context, log *logger.Logger, cfg gatewayConfig, met
 	return g, userConn, nil
 }
 
-// newSessionStore создаёт хранилище сессий, если Valkey доступен.
 func newSessionStore(valkeyConnected bool, valkeyDB *redis.Client) *cache.SessionStore {
 	if !valkeyConnected {
 		return nil
@@ -254,7 +253,6 @@ func newSessionStore(valkeyConnected bool, valkeyDB *redis.Client) *cache.Sessio
 	return cache.NewSessionStoreFromRedis(valkeyDB)
 }
 
-// loadGatewayCaptcha загружает CAPTCHA провайдера, логируя предупреждение при неверной конфигурации.
 func loadGatewayCaptcha(log *logger.Logger) (CaptchaProvider, string) {
 	captchaProvider, captchaSiteKey, err := loadCaptchaProvider()
 	if err != nil {
@@ -263,7 +261,6 @@ func loadGatewayCaptcha(log *logger.Logger) (CaptchaProvider, string) {
 	return captchaProvider, captchaSiteKey
 }
 
-// connectGatewayDatabase подключается к БД для интеграций с устройствами, если она сконфигурирована.
 func connectGatewayDatabase(log *logger.Logger, cfg gatewayConfig) *sql.DB {
 	if cfg.dbHost == "" || cfg.dbUser == "" || cfg.dbPassword == "" || cfg.dbName == "" {
 		return nil
@@ -292,7 +289,6 @@ func connectGatewayDatabase(log *logger.Logger, cfg gatewayConfig) *sql.DB {
 	return database
 }
 
-// closeUserServiceConn закрывает соединение с user-service, логируя ошибку.
 func closeUserServiceConn(log *logger.Logger, conn *grpc.ClientConn) {
 	if closeErr := conn.Close(); closeErr != nil {
 		log.Error("Failed to close user service connection", zap.Error(closeErr))
@@ -430,9 +426,9 @@ func buildYandexOAuthConfig(log *logger.Logger, cfg gatewayConfig) *oauth2.Confi
 
 		Endpoint: oauth2.Endpoint{ //nolint:gosec // G101: public OAuth endpoint URLs, not credentials
 
-			AuthURL: "https://oauth.yandex.ru/authorize",
+			AuthURL: "https://oauth.yandex.ru/authorize", // #nosec G101 -- публичный URL, не секрет
 
-			TokenURL: "https://oauth.yandex.ru/token",
+			TokenURL: "https://oauth.yandex.ru/token", // #nosec G101 -- публичный URL, не секрет
 		},
 	}
 
@@ -887,9 +883,6 @@ func buildGateway(opts gatewayBuildOptions) *gateway {
 
 }
 
-// newPrefixProxy создаёт reverse proxy с явной подстановкой целевого хоста.
-// Префикс пути уже удалён через http.StripPrefix, поэтому достаточно
-// перенести оставшийся путь на target.
 func newPrefixProxy(target *url.URL) *httputil.ReverseProxy {
 
 	return &httputil.ReverseProxy{
@@ -978,7 +971,6 @@ func startGatewayServers(log *logger.Logger, cfg gatewayConfig, mainRouter http.
 
 }
 
-// newHTTPSServer создаёт HTTPS сервер с жёсткой фиксацией TLS 1.3.
 func newHTTPSServer(handler http.Handler) *http.Server {
 	return &http.Server{
 
@@ -996,7 +988,6 @@ func newHTTPSServer(handler http.Handler) *http.Server {
 	}
 }
 
-// serveHTTP запускает HTTP сервер и логирует фатальные ошибки.
 func serveHTTP(log *logger.Logger, srv *http.Server, port string, redirectToHTTPS bool) {
 	log.Info("HTTP server starting", zap.String("port", sanitize.LogString(port)), zap.Bool("redirect_to_https", redirectToHTTPS))
 
@@ -1008,7 +999,6 @@ func serveHTTP(log *logger.Logger, srv *http.Server, port string, redirectToHTTP
 
 }
 
-// serveHTTPS запускает HTTPS сервер на TLS 1.3.
 func serveHTTPS(log *logger.Logger, srv *http.Server, tlsCfg gatewayTLSConfig, classifierURL string) {
 	log.Info("HTTPS server starting",
 
@@ -1033,7 +1023,6 @@ func serveHTTPS(log *logger.Logger, srv *http.Server, tlsCfg gatewayTLSConfig, c
 
 }
 
-// waitForShutdown ожидает сигнал завершения и останавливает серверы.
 func waitForShutdown(log *logger.Logger, httpSrv, httpsSrv *http.Server, tlsAvailable bool) {
 	quit := make(chan os.Signal, 1)
 
@@ -1236,13 +1225,9 @@ func validateRedirectTarget(redirectURL *url.URL, host string) error {
 
 }
 
-// registerRoutes registers all HTTP routes on the router
-
 func (g *gateway) registerRoutes() *chi.Mux {
 
 	r := chi.NewRouter()
-
-	// ========== Security middleware (applied to ALL routes) ==========
 
 	r.Use(middleware.RemoveServerHeader)
 
@@ -1281,17 +1266,10 @@ func (g *gateway) registerRoutes() *chi.Mux {
 
 	g.registerProtectedRoutes(r, authMiddleware)
 
-	// ========== Static files ==========
-
 	fsStatic := http.StripPrefix("/static/", http.FileServer(http.Dir("./web/dist/static/")))
 
 	r.Get("/static/*", fsStatic.ServeHTTP)
 
-	// OpenWearables публикуется через gateway: ingress-nginx не входит в
-	// контур запроса (Tailscale Funnel → NodePort 30081 → gateway), поэтому
-	// reverse proxy выполняет роль ingress. Фронтенд SvelteKit собирается с
-	// base=/open-wearables/, поэтому префикс сохраняется; API живёт в корне
-	// контейнера, поэтому для него префикс снимается.
 	r.Handle("/open-wearables/*", g.openWearablesProxy)
 
 	r.Handle("/ow-api/*", http.StripPrefix("/ow-api", g.openWearablesAPIProxy))
@@ -1302,11 +1280,7 @@ func (g *gateway) registerRoutes() *chi.Mux {
 
 }
 
-// registerPublicRoutes registers routes that do not require authentication.
-
 func (g *gateway) registerPublicRoutes(r chi.Router) {
-
-	// ========== Public routes (без авторизации) ==========
 
 	r.With(middleware.AuthRateLimit(g.log.Logger, g)).Post("/api/v1/register", g.registerHandler)
 
@@ -1324,41 +1298,23 @@ func (g *gateway) registerPublicRoutes(r chi.Router) {
 
 	r.Get("/health", g.healthHandler)
 
-	// Metrics endpoint
-
 	r.Method("GET", "/metrics", promhttp.Handler())
-
-	// JWKS endpoint for JWT public key distribution
 
 	r.Get("/.well-known/jwks.json", g.jwksHandler)
 
-	// CSP violation reports (browser Reporting API / report-uri) -> ELK
-
 	r.Post("/api/security/csp-report", g.cspReportHandler)
-
-	// Email confirmation page
 
 	r.Get("/confirm", g.emailConfirmPageHandler)
 
-	// 2FA TOTP verify (public route - uses temp_token)
-
 	r.Post("/api/v1/auth/2fa/verify", g.verifyTOTPHandler)
-
-	// Refresh token (public - uses opaque refresh token)
 
 	r.Post("/api/v1/auth/refresh", g.refreshHandler)
 
-	// Open Wearables webhook (public - Open Wearables sends this)
-
 	r.Post("/api/v1/integrations/open-wearables/webhook", g.proxyToBiometricWebhook)
-
-	// Password reset (public)
 
 	r.With(middleware.AuthRateLimit(g.log.Logger, g)).Post("/api/v1/auth/forgot-password", g.forgotPasswordHandler)
 
 	r.Post("/api/v1/auth/reset", g.resetPasswordHandler)
-
-	// CAPTCHA verification (public)
 
 	if g.captchaProvider != nil {
 
@@ -1368,16 +1324,10 @@ func (g *gateway) registerPublicRoutes(r chi.Router) {
 
 }
 
-// registerProtectedRoutes registers routes under /api/v1 that require authentication.
-
 const profilePath = "/api/v1/profile"
 
 func (g *gateway) registerProtectedRoutes(r chi.Router, authMiddleware func(http.Handler) http.Handler) {
 
-	// ВАЖНО: Group, а не Route. Route("/api/v1", ...) монтирует subrouter по
-	// /api/v1, а пути внутри уже абсолютные ("/api/v1/profile") — получался
-	// двойной префикс /api/v1/api/v1/profile и 404 на всех защищённых
-	// эндпоинтах. Group только навешивает middleware, не меняя префикс.
 	r.Group(func(r chi.Router) {
 
 		r.Use(authMiddleware)
@@ -1402,10 +1352,7 @@ func (g *gateway) registerProtectedRoutes(r chi.Router, authMiddleware func(http
 
 }
 
-// registerAccountRoutes регистрирует маршруты профиля, анкеты и чата.
 func (g *gateway) registerAccountRoutes(r chi.Router) {
-
-	// Profile
 
 	r.Get(profilePath, g.getProfileHandler)
 
@@ -1413,33 +1360,23 @@ func (g *gateway) registerAccountRoutes(r chi.Router) {
 
 	r.Delete(profilePath, g.deleteProfileHandler)
 
-	// Смена пароля (проверка текущего пароля + отзыв refresh-токенов).
 	r.Post("/api/v1/auth/change-password", g.changePasswordHandler)
 
-	// Смена email (подтверждение текущим паролем).
 	r.Put("/api/v1/auth/email", g.changeEmailHandler)
 
-	// Полное удаление аккаунта (все данные пользователя).
 	r.Delete("/api/v1/account", g.deleteAccountHandler)
 
 	r.Get(profilePath+"/export", g.exportUserDataHandler)
-
-	// Survey
 
 	r.Get("/api/v1/survey", g.loadSurveyHandler)
 
 	r.Post("/api/v1/survey", g.saveSurveyHandler)
 
-	// Chat
-
 	r.Post("/api/v1/chat", g.chatHandler)
 
 }
 
-// registerHealthFeatureRoutes регистрирует маршруты состояния здоровья.
 func (g *gateway) registerHealthFeatureRoutes(r chi.Router) {
-
-	// Health features
 
 	r.Get("/api/v1/health/conditions", g.listHealthConditionsHandler)
 
@@ -1461,10 +1398,7 @@ func (g *gateway) registerHealthFeatureRoutes(r chi.Router) {
 
 }
 
-// registerTFARoutes регистрирует защищённые маршруты двухфакторной аутентификации.
 func (g *gateway) registerTFARoutes(r chi.Router) {
-
-	// 2FA TOTP (protected routes - require auth)
 
 	r.Post("/api/v1/auth/2fa/setup", g.setupTOTPHandler)
 
@@ -1478,10 +1412,7 @@ func (g *gateway) registerTFARoutes(r chi.Router) {
 
 }
 
-// registerBiometricRoutes регистрирует маршруты биометрических показателей.
 func (g *gateway) registerBiometricRoutes(r chi.Router) {
-
-	// Biometrics
 
 	r.Post("/api/v1/biometrics", g.addBiometricRecordHandler)
 
@@ -1489,51 +1420,31 @@ func (g *gateway) registerBiometricRoutes(r chi.Router) {
 
 }
 
-// registerTrainingRoutes регистрирует маршруты тренировок и достижений.
 func (g *gateway) registerTrainingRoutes(r chi.Router) {
 
-	// Training
-
 	r.Get("/api/v1/training/plans", g.listPlansHandler)
-
 	r.Post("/api/v1/training/generate", g.generatePlanHandler)
-
 	r.Get("/api/v1/training/plans/{plan_id}", g.getPlanHandler)
-
 	r.Get("/api/v1/training/progress", g.getProgressHandler)
-
 	r.Post("/api/v1/training/complete", g.completeWorkoutHandler)
-
 	r.Get("/api/v1/achievements", g.getAchievementsHandler)
-
-	// Friends (social graph)
 	r.Get("/api/v1/friends", g.getFriendsHandler)
 	r.Post("/api/v1/friends", g.addFriendHandler)
 	r.Delete("/api/v1/friends/{id}", g.removeFriendHandler)
 	r.Post("/api/v1/friends/request", g.sendFriendRequestHandler)
 	r.Get("/api/v1/friends/requests", g.listFriendRequestsHandler)
 	r.Post("/api/v1/friends/requests/{id}/{action}", g.respondFriendRequestHandler)
-
-	// Leaderboard + user search
 	r.Get("/api/v1/leaderboard", g.getLeaderboardHandler)
 	r.Put("/api/v1/leaderboard/me", g.syncLeaderboardHandler)
 	r.Get("/api/v1/users/search", g.searchUsersHandler)
 	r.Post("/api/v1/report", g.reportHandler)
-
-	// Dish catalog (nutrition)
 	r.Get("/api/v1/dishes", g.getDishesHandler)
 	r.Post("/api/v1/dishes", g.addDishHandler)
-
-	// ML
-
 	r.Post("/api/v1/ml/feedback", g.handleMLFeedback)
 
 }
 
-// registerMealCalendarRoutes регистрирует маршруты питания, календаря, видео и logout.
 func (g *gateway) registerMealCalendarRoutes(r chi.Router) {
-
-	// Nutrition
 
 	r.Get("/api/v1/nutrition/meals", g.listMealsHandler)
 
@@ -1541,8 +1452,6 @@ func (g *gateway) registerMealCalendarRoutes(r chi.Router) {
 	r.Put("/api/v1/nutrition/meals/{meal_id}", g.updateMealHandler)
 
 	r.Delete("/api/v1/nutrition/meals/{meal_id}", g.deleteMealHandler)
-
-	// Calendar
 
 	r.Get("/api/v1/calendar/events", g.listCalendarEventsHandler)
 
@@ -1552,30 +1461,20 @@ func (g *gateway) registerMealCalendarRoutes(r chi.Router) {
 
 	r.Delete("/api/v1/calendar/events/{event_id}", g.deleteCalendarEventHandler)
 
-	// Videos
-
 	r.Get("/api/v1/videos", g.listVideosHandler)
-
-	// Body composition
 
 	r.Get("/api/v1/health/body-composition", g.listBodyCompositionHandler)
 
 	r.Post("/api/v1/health/body-composition", g.createBodyCompositionHandler)
 
-	// Logout
-
 	r.Post("/api/v1/logout", g.logoutHandler)
 
 }
 
-// registerIntegrationRoutes регистрирует маршруты интеграций с внешними сервисами.
 func (g *gateway) registerIntegrationRoutes(r chi.Router) {
-
-	// Open Wearables integration management (requires auth)
 
 	r.Get("/api/v1/integrations/providers", g.proxyToBiometricWithUser)
 
-	// POST /api/v1/integrations/{source}/disconnect
 	r.Post("/api/v1/integrations/{source}/disconnect", func(w http.ResponseWriter, r *http.Request) {
 
 		source := chi.URLParam(r, "source")
@@ -1591,8 +1490,6 @@ func (g *gateway) registerIntegrationRoutes(r chi.Router) {
 	})
 
 }
-
-// ===================== Lazy Client Getters (Advanced Decoupling) =====================
 
 func (g *gateway) getBiometricClient() (biometricpb.BiometricServiceClient, error) {
 
@@ -1620,8 +1517,6 @@ func (g *gateway) getBiometricClient() (biometricpb.BiometricServiceClient, erro
 
 	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(middleware.CorrelationIDGRPCClient()))
 
-	// biometric-service проверяет bearer-токен сам: без проброса заголовка
-	// каждый вызов падает с Unauthenticated.
 	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(middleware.GRPCAuthForwardClient()))
 
 	conn, err := grpctls.NewClient(g.biometricAddr, dialOpts...)
@@ -1666,8 +1561,6 @@ func (g *gateway) getTrainingClient() (trainingpb.TrainingServiceClient, error) 
 
 	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(resilience.UnaryClientInterceptor(g.log)))
 
-	// training-service проверяет bearer-токен сам: без проброса заголовка
-	// каждый вызов падает с Unauthenticated.
 	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(middleware.GRPCAuthForwardClient()))
 
 	conn, err := grpctls.NewClient(g.trainingAddr, dialOpts...)
@@ -1836,8 +1729,6 @@ func (g *gateway) captchaVerifyHandler(w http.ResponseWriter, r *http.Request) {
 
 	}
 
-	// Reset rate limiters for this IP after successful CAPTCHA
-
 	resetRateLimersForIP(clientIP)
 
 	g.log.Info("CAPTCHA verified, rate limit reset", zap.String("ip", sanitize.LogString(clientIP)))
@@ -1853,8 +1744,6 @@ func (g *gateway) captchaVerifyHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 }
-
-// resetRateLimersForIP removes rate limit entries for the given IP.
 
 func resetRateLimersForIP(ip string) {
 

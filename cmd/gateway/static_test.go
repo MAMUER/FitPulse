@@ -58,9 +58,6 @@ func TestSPAFileHandler(t *testing.T) {
 	}
 }
 
-// TestSPAFileHandlerRejectsTraversal guards the routing path normalisation in
-// spaFileHandler: the "/api" prefix check must still catch dot-segment
-// variants, and file reads must never escape distDir.
 func TestSPAFileHandlerRejectsTraversal(t *testing.T) {
 	distDir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(distDir, "index.html"), []byte("index"), 0o600))
@@ -96,7 +93,6 @@ func TestSPAFileHandlerRejectsTraversal(t *testing.T) {
 				"response leaked content outside distDir for path %q", p)
 			assert.NotEqual(t, http.StatusOK, rec.Code,
 				"expected non-200 for traversal path %q", p)
-			// Dot-segments must never reach the SPA fallback either.
 			assert.NotContains(t, rec.Body.String(), `<div id="app">`,
 				"traversal path %q was rewritten to the SPA index", p)
 		})

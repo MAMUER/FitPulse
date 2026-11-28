@@ -13,8 +13,6 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 )
 
-// ========== Profile Handlers ==========
-
 // @Summary      Get user profile
 // @Description  Retrieves the authenticated user's profile information
 // @Tags         Profile
@@ -129,9 +127,6 @@ func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 }
-
-// ========== Security #10: Server-side Role Re-verification ==========
-// Role verification is now performed inside user-service RPCs.
 
 // @Summary      Delete user profile
 // @Description  Deletes the authenticated user's profile after password confirmation

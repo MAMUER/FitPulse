@@ -28,13 +28,13 @@ func TestDumpDistilledDataset(t *testing.T) {
 			lines++
 		}
 	}
-	// 7 архетипов × 5 строк + заголовок
+
 	assert.GreaterOrEqual(t, lines, 10)
 }
 
 func TestDumpDistilledDataset_InvalidPath(t *testing.T) {
 	err := dumpDistilledDataset(filepath.Join(t.TempDir(), "sub", "..", "..", "x.csv"), 1)
-	// Путь с «..» может быть отклонён или создан — главное, что не паникует.
+
 	_ = err
 }
 

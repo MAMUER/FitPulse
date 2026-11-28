@@ -17,7 +17,6 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// testLogger returns a no-op logger for gateways built in tests.
 func testLogger() *logger.Logger {
 	return &logger.Logger{Logger: zap.NewNop()}
 }
@@ -386,8 +385,6 @@ func TestVerifyCaptchaToken_ProviderError(t *testing.T) {
 }
 
 func TestGatewayValidateCaptcha(t *testing.T) {
-	// Implements middleware.CaptchaValidator so the auth rate limiter can let a
-	// challenged client through once it proves it is human.
 	t.Run("no provider configured", func(t *testing.T) {
 		g := &gateway{log: testLogger()}
 		assert.False(t, g.ValidateCaptcha("token-xyz", "10.0.0.9"))

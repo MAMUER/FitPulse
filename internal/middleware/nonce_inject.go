@@ -10,10 +10,8 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// nonceInjectLog используется в обёртке ResponseWriter, где логгер недоступен.
 var nonceInjectLog = logger.New("middleware")
 
-// scriptTagRE находит открывающие <script ...> теги, у которых ещё нет атрибута nonce.
 var scriptTagRE = regexp.MustCompile(`(?i)<script\b([^>]*?)>`)
 
 func HTMLNonceInject(next http.Handler) http.Handler {
@@ -61,13 +59,11 @@ func (w *nonceInjectWriter) WriteHeader(status int) {
 	w.ResponseWriter.WriteHeader(status)
 }
 
-// injectNonce добавляет атрибут nonce во все <script> теги, у которых его ещё нет.
 func injectNonce(body []byte, nonce string) string {
 	return scriptTagRE.ReplaceAllStringFunc(string(body), func(tag string) string {
 		if nonceAttrRE.MatchString(tag) {
 			return tag
 		}
-		// <script ...> -> <script nonce="..." ...>
 		return scriptTagRE.ReplaceAllString(tag, `<script nonce="`+nonce+`"$1>`)
 	})
 }

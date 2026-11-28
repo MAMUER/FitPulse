@@ -5,7 +5,6 @@ FROM golang:1.27.4-alpine AS builder
 ENV GOPROXY=https://proxy.golang.org,direct
 ENV GOTOOLCHAIN=auto
 
-# git and ca-certificates are build-time only and not shipped in the runtime stage
 # hadolint ignore=DL3018
 RUN apk add --no-cache git ca-certificates
 
@@ -18,8 +17,6 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 COPY cmd/classifier/ ./cmd/classifier/
 COPY internal/ ./internal/
 COPY api/ ./api/
-# Веса ML-модели. Без них NewONNXClassifier падает и classifier молча
-# переходит на rule-based fallback — ML-слой в проде не работает.
 COPY models/ ./models/
 
 RUN --mount=type=cache,target=/go/pkg/mod \

@@ -15,15 +15,9 @@ import (
 )
 
 const (
-	// msgDBUnavailable — user-facing message when the database is not configured.
 	msgDBUnavailable = "database unavailable"
-	// msgDefaultName — fallback display name for a user without a set name.
 	msgDefaultName = "Участник"
 )
-
-// ---------------------------------------------------------------------------
-// Leaderboard
-// ---------------------------------------------------------------------------
 
 // @Summary      Leaderboard
 // @Description  Returns the top users by points.
@@ -136,10 +130,6 @@ func (g *gateway) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "users": users})
 }
-
-// ---------------------------------------------------------------------------
-// Friend requests
-// ---------------------------------------------------------------------------
 
 // @Summary      Send a friend request
 // @Tags         friends
@@ -271,7 +261,6 @@ func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Req
 	writeJSON(w, map[string]interface{}{"status": "ok"})
 }
 
-// linkFriends adds friendID to userID's friends list if not already present.
 func (g *gateway) linkFriends(userID, friendID string) {
 	if userID == "" || friendID == "" || userID == friendID {
 		return

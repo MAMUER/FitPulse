@@ -52,8 +52,6 @@ func (g *gateway) chatHandler(w http.ResponseWriter, r *http.Request) {
 		"user_id":   userID,
 		"timestamp": time.Now().Unix(),
 	}
-	// When the user asked for a menu, attach the generated day plan so the
-	// frontend renders a structured "План питания" block (see web useAI.js).
 	if menu != nil {
 		resp["diet"] = menu
 	}
@@ -65,9 +63,6 @@ func (g *gateway) chatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// loadDietProfile собирает профиль питания из user_profiles и survey_data.
-// Аллергии и ограничения из опроса влияют на меню, а антропометрия — на
-// суточную калорийность.
 func (g *gateway) loadDietProfile(ctx context.Context, userID string) chat.DietProfile {
 	profile := chat.DietProfile{Goal: "balance"}
 	if g.repo == nil || userID == "" {
@@ -145,7 +140,6 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
-// goalKey переводит ответ опроса о целях в ключ шаблона меню.
 func goalKey(v interface{}) string {
 	for _, item := range stringSlice(v) {
 		lower := strings.ToLower(item)
@@ -159,7 +153,6 @@ func goalKey(v interface{}) string {
 	return ""
 }
 
-// latestMenstrualPhase вычисляет фазу цикла по последней записи.
 func (g *gateway) latestMenstrualPhase(ctx context.Context, userID string) string {
 	if g.repo == nil {
 		return ""
@@ -196,7 +189,6 @@ func isFemaleProfile(gender string) bool {
 	}
 }
 
-// stressFromSurvey читает уровень стресса; косвенно — цель «снизить стресс».
 func stressFromSurvey(survey map[string]interface{}) float64 {
 	for _, key := range []string{"stress", "stressLevel", "stress_level"} {
 		if v := firstNumber(survey[key]); v > 0 {

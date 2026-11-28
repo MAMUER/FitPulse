@@ -29,8 +29,6 @@ type classifierServer struct {
 	personalClassifier *PersonalDeltaClassifier
 }
 
-// activeModel возвращает приоритетную модель: деревья HistGradientBoosting
-// точнее линейной аппроксимации (99.9% против ~71%).
 func (s *classifierServer) activeModel() scoreModel {
 	if s.treeModel != nil {
 		return s.treeModel
@@ -166,17 +164,13 @@ type physiologicalData struct {
 	HeartRateVariability   float64 `json:"heart_rate_variability"`
 	SpO2                   float64 `json:"spo2"`
 	Temperature            float64 `json:"temperature"`
-	TemperatureSource      string  `json:"temperature_source"`             // "wrist" (браслет) | "core"
-	TemperatureBaseline    float64 `json:"temperature_baseline,omitempty"` // скользящее среднее, °C
+	TemperatureSource      string  `json:"temperature_source"`
+	TemperatureBaseline    float64 `json:"temperature_baseline,omitempty"`
 	BloodPressureSystolic  float64 `json:"blood_pressure_systolic"`
 	BloodPressureDiastolic float64 `json:"blood_pressure_diastolic"`
 	SleepHours             float64 `json:"sleep_hours"`
 }
 
-// temperatureThresholds возвращает пороги «лёгкой лихорадки» и «высокой».
-// Для браслетов (кожа запястья) абсолютные core-пороги (37.5/38.0) не годятся:
-// кожа на 2–3 °C холоднее ядра. Если есть персональный базлайн — считаем
-// отклонение от него, иначе используем абсолютные wrist-пороги.
 func (d physiologicalData) temperatureThresholds() (subfebrile, feverSign, high float64) {
 	if strings.EqualFold(d.TemperatureSource, "core") {
 		return 37.3, 37.5, 38.0
@@ -187,9 +181,6 @@ func (d physiologicalData) temperatureThresholds() (subfebrile, feverSign, high 
 	return 35.8, 36.0, 36.5
 }
 
-// resolveTemperatureSource определяет источник температуры, если он не задан явно.
-// Платформа измеряет только температуру кожи запястья, поэтому по умолчанию
-// используется "wrist". Явно переданные "core"/"wrist" имеют приоритет.
 func resolveTemperatureSource(data physiologicalData) string {
 	source := strings.ToLower(strings.TrimSpace(data.TemperatureSource))
 	if source == "core" || source == "wrist" {
@@ -239,7 +230,6 @@ type healthResponse struct {
 	AsyncEnabled bool   `json:"async_enabled"`
 }
 
-// modelHasScaler сообщает, сохранена ли min-max нормализация.
 func (s *classifierServer) modelHasScaler() bool {
 	if s.treeModel != nil {
 		return len(s.treeModel.featureMin) > 0
@@ -252,8 +242,7 @@ func (s *classifierServer) modelHasScaler() bool {
 
 func (s *classifierServer) healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(headerContentType, contentTypeJSON)
-	// Фактическое состояние: раньше здесь всегда стояло true, поэтому
-	// scripts/ml-e2e.py не мог обнаружить отсутствие модели в образе.
+
 	modelLoaded := s.activeModel() != nil
 	scalerLoaded := modelLoaded && s.modelHasScaler()
 	if err := json.NewEncoder(w).Encode(healthResponse{
@@ -311,7 +300,6 @@ func (s *classifierServer) modelInfoHandler(w http.ResponseWriter, r *http.Reque
 	}
 }
 
-// autoDelta обновляет персональную дельту автоматически, без кнопки.
 func (s *classifierServer) autoDelta(req classifyRequest, ruleClass, mlClass int, data physiologicalData) {
 	if s.personalClassifier == nil || req.UserID == "" {
 		return
@@ -334,7 +322,6 @@ func (s *classifierServer) autoDelta(req classifyRequest, ruleClass, mlClass int
 	}
 }
 
-// buildClassifyResponse собирает ответ /classify.
 func buildClassifyResponse(
 	predictedClass int,
 	confidence float64,
@@ -365,7 +352,6 @@ func buildClassifyResponse(
 	}
 }
 
-// applyPhysiologicalDefaults подставляет нейтральные значения для отсутствующих метрик.
 func applyPhysiologicalDefaults(data physiologicalData) physiologicalData {
 	data.HeartRateVariability = defaultIfZero(data.HeartRateVariability, 50.0)
 	data.SpO2 = defaultIfZero(data.SpO2, 98.0)
@@ -376,10 +362,6 @@ func applyPhysiologicalDefaults(data physiologicalData) physiologicalData {
 	return data
 }
 
-// defaultTemperature возвращает нейтральное значение температуры для источника:
-// кожа запястья ~33.5 °C, ядро — 37.0 °C. Ранее для всех подставлялось 37.0,
-// и при wrist-порогах (>36.5 — лихорадка) отсутствие измерения приводило к
-// class=illness в 100% запросов.
 func defaultTemperature(source string) float64 {
 	if strings.EqualFold(source, "core") {
 		return 37.0
@@ -387,7 +369,6 @@ func defaultTemperature(source string) float64 {
 	return 33.5
 }
 
-// resolveAge возвращает возраст из профиля или 30 по умолчанию.
 func resolveAge(profile *userProfile) int {
 	if profile != nil && profile.Age > 0 {
 		return profile.Age
@@ -395,10 +376,6 @@ func resolveAge(profile *userProfile) int {
 	return 30
 }
 
-// buildClassifierFeatures формирует карту признаков для ML-модели.
-// Отсутствующие (нулевые) показатели НЕ подставляются: дерево HistGradientBoosting
-// обучено на пропусках и использует missing_go_to_left. Если подставить 0,
-// поведение разойдётся с обучением.
 func (s *classifierServer) buildClassifierFeatures(data physiologicalData) map[string]float64 {
 	features := make(map[string]float64, 7)
 	if data.HeartRate > 0 {
@@ -467,11 +444,6 @@ func (s *classifierServer) classifyHandler(w http.ResponseWriter, r *http.Reques
 	data = applyPhysiologicalDefaults(data)
 	age := resolveAge(req.UserProfile)
 
-	// Правила — первичный источник истины: они кодируют предметную семантику
-	// (core temperature, SpO2, сон) и корректно работают во всём диапазоне.
-	// ML-модель на реальных публичных датасетах откалибрована на кожную
-	// температуру (~33 °C) и почти не имеет SpO2, поэтому применяется только
-	// там, где правила не дают ответа (unknown).
 	ruleClass, ruleConfidence, ruleProbs := classifyState(data, age)
 	predictedClass, confidence, probs := ruleClass, ruleConfidence, ruleProbs
 	modelUsed := modelRuleBased
@@ -508,7 +480,6 @@ func (s *classifierServer) classifyHandler(w http.ResponseWriter, r *http.Reques
 		zap.String("model", sanitize.LogString(modelUsed)),
 	)
 
-	// Авто-персонализация без участия пользователя: ML должен согласовываться с правилами.
 	s.autoDelta(req, ruleClass, predictedClass, data)
 
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -666,8 +637,6 @@ func defaultIfZero(val, def float64) float64 {
 	return val
 }
 
-// missingMetrics возвращает показатели, которых не было в запросе.
-// ЧСС обязательна (проверяется валидацией), поэтому в списке её нет.
 func missingMetrics(d physiologicalData) []string {
 	missing := make([]string, 0, 6)
 	if d.HeartRateVariability <= 0 {
@@ -691,7 +660,6 @@ func missingMetrics(d physiologicalData) []string {
 	return missing
 }
 
-// dataQuality оценивает полноту входных данных.
 func dataQuality(missing []string) string {
 	switch {
 	case len(missing) == 0:
@@ -703,8 +671,6 @@ func dataQuality(missing []string) string {
 	}
 }
 
-// applyQualityPenalty снижает уверенность при неполных данных: подставленные
-// дефолты не должны выглядеть как измерения.
 func applyQualityPenalty(confidence float64, quality string) float64 {
 	switch quality {
 	case "low":
@@ -1030,8 +996,6 @@ func main() {
 
 	config.InitViper("classifier")
 
-	// Сервисный режим: сформировать эталонный датасет для обучения линейной
-	// аппроксимации (используется scripts/train_classifier_linear.py).
 	if dumpPath := dumpDatasetFlag(os.Args[1:]); dumpPath != "" {
 		if err := dumpDistilledDataset(dumpPath, 1500); err != nil {
 			log.Error("Не удалось сформировать датасет", zap.Error(err))

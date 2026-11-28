@@ -8,18 +8,14 @@ import (
 	"github.com/MAMUER/project/internal/apperrors"
 )
 
-// GatewayRepository — адаптер доступа к данным для HTTP-хендлеров gateway.
-// Вынесен из cmd/gateway, чтобы HTTP-слой не зависел от database/sql.
 type GatewayRepository struct {
 	db *sql.DB
 }
 
-// NewGatewayRepository создаёт репозиторий gateway.
 func NewGatewayRepository(db *sql.DB) *GatewayRepository {
 	return &GatewayRepository{db: db}
 }
 
-// MealRow — строка nutrition_meals.
 type MealRow struct {
 	ID        int64
 	Name      string
@@ -28,7 +24,6 @@ type MealRow struct {
 	CreatedAt time.Time
 }
 
-// ListMeals возвращает блюда пользователя.
 func (r *GatewayRepository) ListMeals(ctx context.Context, userID string) ([]MealRow, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, name, calories, meal_time, created_at
@@ -51,7 +46,6 @@ func (r *GatewayRepository) ListMeals(ctx context.Context, userID string) ([]Mea
 	return out, rows.Err()
 }
 
-// CreateMeal добавляет блюдо.
 func (r *GatewayRepository) CreateMeal(ctx context.Context, userID, name string, calories int, mealTime string) (MealRow, error) {
 	var m MealRow
 	err := r.db.QueryRowContext(ctx, `
@@ -66,7 +60,6 @@ func (r *GatewayRepository) CreateMeal(ctx context.Context, userID, name string,
 	return m, nil
 }
 
-// UpdateMeal обновляет блюдо; возвращает число затронутых строк.
 func (r *GatewayRepository) UpdateMeal(ctx context.Context, id int64, userID, name string, calories int, mealTime string) (int64, error) {
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE nutrition_meals SET name = $1, calories = $2, meal_time = $3
@@ -78,7 +71,6 @@ func (r *GatewayRepository) UpdateMeal(ctx context.Context, id int64, userID, na
 	return res.RowsAffected()
 }
 
-// DeleteMeal удаляет блюдо; возвращает число затронутых строк.
 func (r *GatewayRepository) DeleteMeal(ctx context.Context, id int64, userID string) (int64, error) {
 	res, err := r.db.ExecContext(ctx, `DELETE FROM nutrition_meals WHERE id = $1 AND user_id = $2`, id, userID)
 	if err != nil {
@@ -87,7 +79,6 @@ func (r *GatewayRepository) DeleteMeal(ctx context.Context, id int64, userID str
 	return res.RowsAffected()
 }
 
-// ListDishes возвращает блюда каталога.
 func (r *GatewayRepository) ListDishes(ctx context.Context, userID, slot, query string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, name, meal_slot, kcal, protein_g, fat_g, carbs_g, image_url
@@ -117,7 +108,6 @@ func (r *GatewayRepository) ListDishes(ctx context.Context, userID, slot, query 
 	return out, rows.Err()
 }
 
-// CountDishes возвращает число собственных блюд пользователя.
 func (r *GatewayRepository) CountDishes(ctx context.Context, userID string) (int, error) {
 	var count int
 	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM dishes WHERE owner_user_id = $1`, userID).Scan(&count); err != nil {
@@ -126,7 +116,6 @@ func (r *GatewayRepository) CountDishes(ctx context.Context, userID string) (int
 	return count, nil
 }
 
-// DishInput — параметры нового блюда.
 type DishInput struct {
 	Name     string
 	Slot     string
@@ -137,7 +126,6 @@ type DishInput struct {
 	Carbs    int
 }
 
-// CreateDish добавляет блюдо; возвращает id.
 func (r *GatewayRepository) CreateDish(ctx context.Context, userID string, in DishInput) (int64, error) {
 	var id int64
 	err := r.db.QueryRowContext(ctx, `
@@ -150,7 +138,6 @@ func (r *GatewayRepository) CreateDish(ctx context.Context, userID string, in Di
 	return id, nil
 }
 
-// ListFriends возвращает друзей пользователя.
 func (r *GatewayRepository) ListFriends(ctx context.Context, userID string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, friend_name, friend_user_id, status
@@ -178,7 +165,6 @@ func (r *GatewayRepository) ListFriends(ctx context.Context, userID string) ([]m
 	return out, rows.Err()
 }
 
-// CreateFriend добавляет друга; возвращает id.
 func (r *GatewayRepository) CreateFriend(ctx context.Context, userID, name string, friendUserID sql.NullString, status string) (int64, error) {
 	var id int64
 	err := r.db.QueryRowContext(ctx, `
@@ -191,7 +177,6 @@ func (r *GatewayRepository) CreateFriend(ctx context.Context, userID, name strin
 	return id, nil
 }
 
-// DeleteFriend удаляет друга.
 func (r *GatewayRepository) DeleteFriend(ctx context.Context, id int64, userID string) error {
 	if _, err := r.db.ExecContext(ctx, `DELETE FROM friends WHERE id = $1 AND user_id = $2`, id, userID); err != nil {
 		return apperrors.Internal("failed to delete friend", err)
@@ -199,7 +184,6 @@ func (r *GatewayRepository) DeleteFriend(ctx context.Context, id int64, userID s
 	return nil
 }
 
-// CreateReport сохраняет жалобу.
 func (r *GatewayRepository) CreateReport(ctx context.Context, reporterID, reportedID, reason string) error {
 	if _, err := r.db.ExecContext(ctx, `
 		INSERT INTO reports (reporter_id, reported_user_id, reason)
@@ -209,7 +193,6 @@ func (r *GatewayRepository) CreateReport(ctx context.Context, reporterID, report
 	return nil
 }
 
-// DeleteAccount удаляет пользователя и связанные данные.
 func (r *GatewayRepository) DeleteAccount(ctx context.Context, userID string, statements []Statement) error {
 	for _, stmt := range statements {
 		_, _ = r.db.ExecContext(ctx, stmt.Query, stmt.Args...)
@@ -220,13 +203,11 @@ func (r *GatewayRepository) DeleteAccount(ctx context.Context, userID string, st
 	return nil
 }
 
-// Statement — параметризованный запрос для каскадной очистки.
 type Statement struct {
 	Query string
 	Args  []interface{}
 }
 
-// GetPasswordHash возвращает хеш пароля пользователя.
 func (r *GatewayRepository) GetPasswordHash(ctx context.Context, userID string) (string, error) {
 	var hash string
 	if err := r.db.QueryRowContext(ctx,
@@ -236,7 +217,6 @@ func (r *GatewayRepository) GetPasswordHash(ctx context.Context, userID string) 
 	return hash, nil
 }
 
-// UpdatePasswordHash меняет хеш пароля.
 func (r *GatewayRepository) UpdatePasswordHash(ctx context.Context, userID, hash string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`UPDATE users SET password_hash = $1 WHERE id = $2`, hash, userID); err != nil {
@@ -245,7 +225,6 @@ func (r *GatewayRepository) UpdatePasswordHash(ctx context.Context, userID, hash
 	return nil
 }
 
-// DeleteRefreshTokens отзывав все refresh-токены пользователя.
 func (r *GatewayRepository) DeleteRefreshTokens(ctx context.Context, userID string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`DELETE FROM refresh_tokens WHERE user_id = $1`, userID); err != nil {
@@ -254,7 +233,6 @@ func (r *GatewayRepository) DeleteRefreshTokens(ctx context.Context, userID stri
 	return nil
 }
 
-// DietProfileRow — данные профиля для меню.
 type DietProfileRow struct {
 	Age       int
 	Gender    string
@@ -264,7 +242,6 @@ type DietProfileRow struct {
 	SurveyRaw []byte
 }
 
-// LoadDietProfile читает профиль пользователя.
 func (r *GatewayRepository) LoadDietProfile(ctx context.Context, userID string) (*DietProfileRow, error) {
 	row := &DietProfileRow{}
 	err := r.db.QueryRowContext(ctx, `
@@ -277,7 +254,6 @@ func (r *GatewayRepository) LoadDietProfile(ctx context.Context, userID string) 
 	return row, nil
 }
 
-// LatestMenstrualPhase возвращает дату начала последнего цикла.
 func (r *GatewayRepository) LatestMenstrualPhase(ctx context.Context, userID string) string {
 	var start string
 	err := r.db.QueryRowContext(ctx, `
@@ -291,7 +267,6 @@ func (r *GatewayRepository) LatestMenstrualPhase(ctx context.Context, userID str
 	return start
 }
 
-// UpdatePasswordByEmail меняет пароль по хешу email.
 func (r *GatewayRepository) UpdatePasswordByEmail(ctx context.Context, emailHash, hash string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`UPDATE users SET password_hash = $1 WHERE email_hash = $2`, hash, emailHash); err != nil {
@@ -300,7 +275,6 @@ func (r *GatewayRepository) UpdatePasswordByEmail(ctx context.Context, emailHash
 	return nil
 }
 
-// ListLeaderboard возвращает топ-50 лидерборда.
 func (r *GatewayRepository) ListLeaderboard(ctx context.Context) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT user_id, display_name, points, xp, workouts
@@ -327,7 +301,6 @@ func (r *GatewayRepository) ListLeaderboard(ctx context.Context) ([]map[string]i
 	return out, rows.Err()
 }
 
-// UpsertLeaderboard обновляет запись лидерборда.
 func (r *GatewayRepository) UpsertLeaderboard(ctx context.Context, userID, name string, points, xp, workouts int) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO leaderboard (user_id, display_name, points, xp, workouts, updated_at)
@@ -345,7 +318,6 @@ func (r *GatewayRepository) UpsertLeaderboard(ctx context.Context, userID, name 
 	return nil
 }
 
-// SearchUsers ищет пользователей по имени.
 func (r *GatewayRepository) SearchUsers(ctx context.Context, q, userID string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT user_id, display_name, points
@@ -370,7 +342,6 @@ func (r *GatewayRepository) SearchUsers(ctx context.Context, q, userID string) (
 	return out, rows.Err()
 }
 
-// CreateFriendRequest создаёт заявку в друзья.
 func (r *GatewayRepository) CreateFriendRequest(ctx context.Context, fromID, toID string) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO friend_requests (from_user_id, to_user_id, status)
@@ -382,7 +353,6 @@ func (r *GatewayRepository) CreateFriendRequest(ctx context.Context, fromID, toI
 	return nil
 }
 
-// ListFriendRequests возвращает входящие заявки.
 func (r *GatewayRepository) ListFriendRequests(ctx context.Context, userID string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT fr.id, fr.from_user_id, COALESCE(l.display_name, '') AS display_name
@@ -409,7 +379,6 @@ func (r *GatewayRepository) ListFriendRequests(ctx context.Context, userID strin
 	return out, rows.Err()
 }
 
-// GetFriendRequest возвращает отправителя и статус заявки.
 func (r *GatewayRepository) GetFriendRequest(ctx context.Context, id int64, toID string) (string, string, error) {
 	var fromID, status string
 	err := r.db.QueryRowContext(ctx,
@@ -421,7 +390,6 @@ func (r *GatewayRepository) GetFriendRequest(ctx context.Context, id int64, toID
 	return fromID, status, nil
 }
 
-// UpdateFriendRequestStatus меняет статус заявки.
 func (r *GatewayRepository) UpdateFriendRequestStatus(ctx context.Context, id int64, status string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`UPDATE friend_requests SET status = $1 WHERE id = $2`, status, id); err != nil {
@@ -430,7 +398,6 @@ func (r *GatewayRepository) UpdateFriendRequestStatus(ctx context.Context, id in
 	return nil
 }
 
-// GetDisplayName возвращает имя пользователя из лидерборда.
 func (r *GatewayRepository) GetDisplayName(ctx context.Context, userID string) string {
 	var name string
 	if err := r.db.QueryRowContext(ctx,
@@ -440,7 +407,6 @@ func (r *GatewayRepository) GetDisplayName(ctx context.Context, userID string) s
 	return name
 }
 
-// FriendExists проверяет, есть ли пользователь в друзьях.
 func (r *GatewayRepository) FriendExists(ctx context.Context, userID, friendID string) bool {
 	var exists bool
 	if err := r.db.QueryRowContext(ctx,
@@ -451,7 +417,6 @@ func (r *GatewayRepository) FriendExists(ctx context.Context, userID, friendID s
 	return exists
 }
 
-// AddFriend добавляет друга.
 func (r *GatewayRepository) AddFriend(ctx context.Context, userID, name, friendID string) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO friends (user_id, friend_name, friend_user_id, status)

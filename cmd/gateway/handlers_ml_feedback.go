@@ -17,25 +17,17 @@ import (
 	"github.com/MAMUER/project/internal/sanitize"
 )
 
-// mlFeedbackRequest represents the request body for ml feedback
 type mlFeedbackRequest struct {
 	PredictionID string `json:"prediction_id"`
 	Feedback     string `json:"feedback"`
 	UserID       string `json:"user_id,omitempty"`
-	// ClassIndex — индекс класса (0..6), который пользователь подтвердил.
-	// Если не задан, берётся classifier_state / metadata.predicted_class.
 	ClassIndex *int `json:"class_index,omitempty"`
-	// ClassifierState — имя класса («endurance_basic», «recovery», ...).
 	ClassifierState string `json:"classifier_state,omitempty"`
-	// Features — физиологические признаки, на которых была сделана оценка.
 	Features map[string]float64 `json:"features,omitempty"`
-	// TargetValue — целевая метка для дельты: 1.0 «класс подтверждён»,
-	// 0.0 «класс неверен». По умолчанию 1.0.
 	TargetValue *float64               `json:"target_value,omitempty"`
 	Metadata    map[string]interface{} `json:"metadata,omitempty"`
 }
 
-// mlFeedbackResponse represents the response body for ml feedback
 type mlFeedbackResponse struct {
 	Status       string    `json:"status"`
 	FeedbackID   string    `json:"feedback_id"`
@@ -44,8 +36,6 @@ type mlFeedbackResponse struct {
 	Timestamp    time.Time `json:"timestamp"`
 }
 
-// classifierStateToIndex — имена классов в порядке обучения модели.
-// Должны совпадать с trainingClasses в cmd/classifier.
 var classifierStateToIndex = map[string]int{
 	"recovery":            0,
 	"endurance_basic":     1,
@@ -70,7 +60,6 @@ type deltaResponse struct {
 	UpdatedAt  time.Time `json:"updated_at"`
 }
 
-// handleMLFeedback handles POST /api/v1/ml/feedback
 func (g *gateway) handleMLFeedback(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
@@ -109,7 +98,6 @@ func (g *gateway) handleMLFeedback(w http.ResponseWriter, r *http.Request) {
 		Timestamp:  timestamp,
 	}
 
-	// Дельта обновляется только когда известен пользователь и класс.
 	if req.UserID == "" {
 		resp.DeltaReason = "user_id is required for personalization"
 		g.writeJSON(w, http.StatusOK, resp)
@@ -141,7 +129,6 @@ func (g *gateway) handleMLFeedback(w http.ResponseWriter, r *http.Request) {
 	g.writeJSON(w, http.StatusOK, resp)
 }
 
-// resolveFeedbackClassIndex определяет индекс класса из запроса или метаданных.
 func (g *gateway) resolveFeedbackClassIndex(req *mlFeedbackRequest) (int, bool) {
 	if req.ClassIndex != nil && *req.ClassIndex >= 0 && *req.ClassIndex < 7 {
 		return *req.ClassIndex, true
@@ -156,7 +143,6 @@ func normalizeState(state string) string {
 	return strings.ToLower(strings.TrimSpace(state))
 }
 
-// classIndexFromMetadata достаёт класс из metadata.predicted_class / class_index.
 func classIndexFromMetadata(metadata map[string]interface{}) (int, bool) {
 	if metadata == nil {
 		return 0, false
@@ -189,9 +175,6 @@ func toInt(v interface{}) (int, bool) {
 	}
 }
 
-// applyClassifierDelta пересылает дельту в classifier /classify/delta.
-// Это и есть персональное дообучение: Δ_u накапливается из подтверждений
-// пользователя и влияет на его следующие оценки.
 func (g *gateway) applyClassifierDelta(
 	ctx context.Context,
 	userID string,
@@ -237,11 +220,9 @@ func (g *gateway) applyClassifierDelta(
 	return nil
 }
 
-// generateID generates a unique feedback ID.
 func generateID() string {
 	buf := make([]byte, 8)
 	if _, err := rand.Read(buf); err != nil {
-		// crypto/rand недоступен — используем время с наносекундами.
 		return "fb-" + time.Now().UTC().Format("20060102150405.000000000")
 	}
 	return "fb-" + hex.EncodeToString(buf)

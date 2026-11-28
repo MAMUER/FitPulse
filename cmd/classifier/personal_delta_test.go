@@ -47,7 +47,6 @@ func (s *mockDeltaStore) DeltaSize() int {
 func TestInMemoryDeltaStore(t *testing.T) {
 	store := newMockDeltaStore(4)
 
-	// GetDelta on non-existent user returns zero vector
 	delta, ok := store.GetDelta("user-1")
 	assert.False(t, ok)
 	assert.Len(t, delta, 4)
@@ -55,13 +54,11 @@ func TestInMemoryDeltaStore(t *testing.T) {
 		assert.Equal(t, 0.0, v)
 	}
 
-	// SetDelta and GetDelta
 	store.SetDelta("user-1", []float64{1.0, 2.0, 3.0, 4.0})
 	delta, ok = store.GetDelta("user-1")
 	assert.True(t, ok)
 	assert.Equal(t, []float64{1.0, 2.0, 3.0, 4.0}, delta)
 
-	// ResetDelta
 	store.ResetDelta("user-1")
 	delta, ok = store.GetDelta("user-1")
 	assert.True(t, ok)
@@ -69,14 +66,12 @@ func TestInMemoryDeltaStore(t *testing.T) {
 		assert.Equal(t, 0.0, v)
 	}
 
-	// DeltaSize
 	assert.Equal(t, 4, store.DeltaSize())
 }
 
 func TestRealInMemoryDeltaStore(t *testing.T) {
 	store := NewInMemoryDeltaStore(4)
 
-	// GetDelta on non-existent user returns zero vector
 	delta, ok := store.GetDelta("user-1")
 	assert.False(t, ok)
 	assert.Len(t, delta, 4)
@@ -84,21 +79,17 @@ func TestRealInMemoryDeltaStore(t *testing.T) {
 		assert.Equal(t, 0.0, v)
 	}
 
-	// DeltaSize
 	assert.Equal(t, 4, store.DeltaSize())
 
-	// SetDelta and GetDelta
 	store.SetDelta("user-1", []float64{1.0, 2.0, 3.0, 4.0})
 	delta, ok = store.GetDelta("user-1")
 	assert.True(t, ok)
 	assert.Equal(t, []float64{1.0, 2.0, 3.0, 4.0}, delta)
 
-	// GetDelta returns a copy (modifying returned slice doesn't affect store)
 	delta[0] = 99.0
 	delta2, _ := store.GetDelta("user-1")
 	assert.Equal(t, 1.0, delta2[0])
 
-	// ResetDelta
 	store.ResetDelta("user-1")
 	delta, ok = store.GetDelta("user-1")
 	assert.True(t, ok)
@@ -159,7 +150,7 @@ func TestPersonalDeltaClassifier_DeltaNorm(t *testing.T) {
 	}
 
 	norm := pc.DeltaNorm("user-1")
-	assert.Equal(t, 5.0, norm) // sqrt(3^2 + 4^2) = 5
+	assert.Equal(t, 5.0, norm)
 }
 
 func TestPersonalDeltaClassifier_ResetUserDelta(t *testing.T) {
@@ -336,7 +327,6 @@ func TestPersonalDeltaClassifier_UpdateDelta_ClampsDelta(t *testing.T) {
 	store := newMockDeltaStore(8)
 	pc := NewPersonalDeltaClassifier(classifier, store)
 
-	// High learning rate should produce delta values that get clamped to [-5, 5]
 	_, err := pc.UpdateDelta("user-1", 0, 1.0, testFeatures(), 10.0)
 	assert.NoError(t, err)
 

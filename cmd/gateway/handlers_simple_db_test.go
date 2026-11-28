@@ -16,16 +16,12 @@ import (
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 )
 
-// simpleReqWithParam builds a request with a single chi URL param (e.g. meal_id).
 func simpleReqWithParam(ctx context.Context, method, target, body, value string) *http.Request {
 	r := catalogReq(ctx, method, target, body)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("meal_id", value)
 	return r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, rctx))
 }
-
-// These tests cover the DB-backed branches (g.repo != nil) of handlers_simple.go,
-// which the in-memory tests in handlers_simple_test.go do not exercise.
 
 func TestSimpleDB_ListMeals_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)

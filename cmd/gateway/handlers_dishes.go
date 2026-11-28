@@ -11,12 +11,8 @@ import (
 	"go.uber.org/zap"
 )
 
-// maxDishesPerUser ограничивает число собственных блюд на аккаунт, чтобы
-// пользователь случайно не «засрал» БД.
 const maxDishesPerUser = 100
 
-// listDishesFromDB returns global + user dishes, optionally filtered by slot
-// and/or a case-insensitive name substring.
 func (g *gateway) listDishesFromDB(
 	ctx context.Context,
 	userID, slot, query string,
@@ -93,15 +89,12 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 	if slot == "" {
 		slot = "any"
 	}
-	// Ограничиваем размер data URL, чтобы не складывать в БД мегабайты base64.
 	imageURL := strings.TrimSpace(req.ImageURL)
 	if len(imageURL) > 400_000 {
 		http.Error(w, "слишком большое фото", http.StatusRequestEntityTooLarge)
 		return
 	}
 
-	// Не даём пользователю завалить БД случайными записями: максимум 100
-	// собственных блюд на аккаунт.
 	count, err := g.repo.CountDishes(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to count dishes", zap.Error(err))

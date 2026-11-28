@@ -1,3 +1,4 @@
+// Пакет queue — публикация и потребление RabbitMQ.
 package queue
 
 import (
@@ -19,7 +20,6 @@ import (
 	"github.com/MAMUER/project/internal/metrics"
 )
 
-// Prometheus метрики для очереди
 var (
 	queueMessagesTotal = promauto.NewCounterVec(
 		prometheus.CounterOpts{
@@ -30,7 +30,6 @@ var (
 	)
 )
 
-// QueueMetrics ties queue/priority labels for depth reporting.
 type QueueMetrics struct {
 	queue    string
 	priority string
@@ -55,33 +54,28 @@ func registerQueueMetrics(queue, priority string) *QueueMetrics {
 	return m
 }
 
-// ExportQueueDepth exports queue depth for consumer-side tracking.
 func ExportQueueDepth(queue, priority string, depth int) {
 	registerQueueMetrics(queue, priority).Set(depth)
 }
 
-// PublisherOption настраивает Publisher при создании.
 type PublisherOption func(*publisherOptions)
 
 type publisherOptions struct {
 	priority string
 }
 
-// WithPublisherPriority задаёт приоритет очереди для метрик.
 func WithPublisherPriority(priority string) PublisherOption {
 	return func(o *publisherOptions) {
 		o.priority = priority
 	}
 }
 
-// ConsumerOption настраивает Consumer при создании.
 type ConsumerOption func(*consumerOptions)
 
 type consumerOptions struct {
 	priority string
 }
 
-// WithConsumerPriority задаёт приоритет очереди для метрик.
 func WithConsumerPriority(priority string) ConsumerOption {
 	return func(o *consumerOptions) {
 		o.priority = priority
@@ -97,7 +91,6 @@ func ensureLogger(log *logger.Logger) *logger.Logger {
 	return log
 }
 
-// rabbitPublisher — реализация Publisher
 type rabbitPublisher struct {
 	conn             *amqp.Connection
 	channel          *amqp.Channel
@@ -110,7 +103,6 @@ type rabbitPublisher struct {
 	reconnectBackoff time.Duration
 }
 
-// rabbitConsumer — реализация Consumer
 type rabbitConsumer struct {
 	conn             *amqp.Connection
 	channel          *amqp.Channel
@@ -123,9 +115,6 @@ type rabbitConsumer struct {
 	reconnectBackoff time.Duration
 }
 
-// closeAMQPResources закрывает канал и соединение RabbitMQ, логируя ошибки.
-// Ошибки закрытия уже используемого канала/соединения некритичны, поэтому
-// они логируются как предупреждение, а не теряются молча.
 func closeAMQPResources(log *logger.Logger, conn *amqp.Connection, channel *amqp.Channel) {
 	if channel != nil {
 		if closeErr := channel.Close(); closeErr != nil && !isClosedError(closeErr) {
@@ -159,7 +148,6 @@ func dialAndDeclare(url, queueName string, log *logger.Logger) (*amqp.Connection
 	return conn, ch, nil
 }
 
-// NewPublisher создаёт нового издателя
 func NewPublisher(url, queueName string, log *logger.Logger, opts ...PublisherOption) (Publisher, error) {
 	log = ensureLogger(log)
 
@@ -341,7 +329,6 @@ func closeResourcesKeepClosedFlag(log *logger.Logger, mu *sync.RWMutex, conn *am
 	closeAMQPResources(log, conn, channel)
 }
 
-// NewConsumer создаёт нового потребителя
 func NewConsumer(url, queueName string, log *logger.Logger, opts ...ConsumerOption) (Consumer, error) {
 	log = ensureLogger(log)
 
@@ -432,13 +419,11 @@ func isClosedError(err error) bool {
 	return errors.Is(err, io.EOF) || errors.Is(err, amqp.ErrClosed)
 }
 
-// StartDepthReporter periodically updates NotificationQueueDepth for the consumer queue.
-// It returns a stop function for graceful shutdown.
 func StartDepthReporter(ctx context.Context, ch *amqp.Channel, queueName string, opts ...ConsumerOption) func() {
 	if ch == nil || queueName == "" {
+		// Возвращаем no-op, если канал не задан: репортер глубины не запускается.
 		return func() {
-			// No-op stop function: channel or queue name is invalid,
-			// no background goroutine was started.
+			// no-op: репортер глубины очереди не запускается без канала.
 		}
 	}
 

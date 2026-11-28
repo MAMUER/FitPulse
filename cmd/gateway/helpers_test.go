@@ -35,24 +35,20 @@ func TestSafeIntToInt32(t *testing.T) {
 }
 
 func TestParsePagination(t *testing.T) {
-	// Defaults
 	page, pageSize := parsePagination(httptest.NewRequest(http.MethodGet, "/", nil))
 	assert.Equal(t, 1, page)
 	assert.Equal(t, 20, pageSize)
 
-	// Custom values
 	r := httptest.NewRequest(http.MethodGet, "/?page=3&page_size=50", nil)
 	page, pageSize = parsePagination(r)
 	assert.Equal(t, 3, page)
 	assert.Equal(t, 50, pageSize)
 
-	// Invalid values ignored
 	r = httptest.NewRequest(http.MethodGet, "/?page=abc&page_size=xyz", nil)
 	page, pageSize = parsePagination(r)
 	assert.Equal(t, 1, page)
 	assert.Equal(t, 20, pageSize)
 
-	// Page size capped at 100
 	r = httptest.NewRequest(http.MethodGet, "/?page_size=200", nil)
 	page, pageSize = parsePagination(r)
 	assert.Equal(t, 1, page)
@@ -69,12 +65,10 @@ func TestIsValidServiceURL(t *testing.T) {
 }
 
 func TestGrpcToHTTPStatus(t *testing.T) {
-	// nil error
 	code, msg := grpcToHTTPStatus(nil)
 	assert.Equal(t, http.StatusOK, code)
 	assert.Equal(t, "", msg)
 
-	// Unknown error
 	code, msgUnknown := grpcToHTTPStatus(assert.AnError)
 	assert.Equal(t, http.StatusInternalServerError, code)
 	_ = msgUnknown
@@ -97,11 +91,9 @@ func TestContainsIgnoreCase(t *testing.T) {
 
 func TestWriteJSONEncodeError(t *testing.T) {
 	t.Parallel()
-	// Test writeJSON with a writer that fails
 	w := &failingResponseWriter{}
 	g := &gateway{log: &logger.Logger{Logger: zap.NewNop()}}
 	g.writeJSON(w, http.StatusOK, map[string]string{"key": "value"})
-	// Should not panic, just log error
 }
 
 type failingResponseWriter struct {
@@ -119,37 +111,31 @@ func (f *failingResponseWriter) Write([]byte) (int, error) {
 }
 
 func TestMapGRPCToHTTP(t *testing.T) {
-	// codes.OK -> 200, empty msg
 	st := status.New(codes.OK, "")
 	code, msg := mapGRPCToHTTP(st)
 	assert.Equal(t, http.StatusOK, code)
 	assert.Equal(t, "", msg)
 
-	// codes.NotFound -> 404, fixed msg
 	st = status.New(codes.NotFound, "something")
 	code, msg = mapGRPCToHTTP(st)
 	assert.Equal(t, http.StatusNotFound, code)
 	assert.Equal(t, "Не найдено", msg)
 
-	// codes.InvalidArgument -> 400, translated msg
 	st = status.New(codes.InvalidArgument, "email is required")
 	code, msg = mapGRPCToHTTP(st)
 	assert.Equal(t, http.StatusBadRequest, code)
 	assert.Equal(t, "Укажите email", msg)
 
-	// codes.Unauthenticated -> 401
 	st = status.New(codes.Unauthenticated, "bad token")
 	code, msg = mapGRPCToHTTP(st)
 	assert.Equal(t, http.StatusUnauthorized, code)
 	assert.Equal(t, "Неверные учётные данные", msg)
 
-	// codes.Internal -> 500
 	st = status.New(codes.Internal, "boom")
 	code, msg = mapGRPCToHTTP(st)
 	assert.Equal(t, http.StatusInternalServerError, code)
 	assert.Equal(t, "Внутренняя ошибка сервера", msg)
 
-	// Unknown grpc code -> 500, translated error msg
 	st = status.New(codes.Code(999), "custom grpc error")
 	code, msg = mapGRPCToHTTP(st)
 	assert.Equal(t, http.StatusInternalServerError, code)
@@ -157,22 +143,18 @@ func TestMapGRPCToHTTP(t *testing.T) {
 }
 
 func TestGrpcToHTTPStatus_Codes(t *testing.T) {
-	// codes.ResourceExhausted -> 429
 	code, msg := grpcToHTTPStatus(grpcError(codes.ResourceExhausted, "too many"))
 	assert.Equal(t, http.StatusTooManyRequests, code)
 	assert.Equal(t, "Превышен лимит запросов", msg)
 
-	// codes.AlreadyExists -> 409, translated
 	code, msg = grpcToHTTPStatus(grpcError(codes.AlreadyExists, "email already exists"))
 	assert.Equal(t, http.StatusConflict, code)
 	assert.Equal(t, "Этот email уже зарегистрирован", msg)
 
-	// codes.PermissionDenied -> 404
 	code, msg = grpcToHTTPStatus(grpcError(codes.PermissionDenied, "no access"))
 	assert.Equal(t, http.StatusNotFound, code)
 	assert.Equal(t, "Не найдено", msg)
 
-	// codes.DeadlineExceeded -> 504
 	code, msg = grpcToHTTPStatus(grpcError(codes.DeadlineExceeded, "timeout"))
 	assert.Equal(t, http.StatusGatewayTimeout, code)
 	assert.Equal(t, "Превышено время ожидания", msg)

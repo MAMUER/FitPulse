@@ -1,4 +1,4 @@
-// Package validator provides input validation utilities for API requests.
+// Пакет validator проверяет биометрические и профильные запросы.
 package validator
 
 import (
@@ -21,15 +21,11 @@ type MetricRules struct {
 	Name     string
 }
 
-// GetMetricRules returns validation rules for a given biometric metric type.
 func GetMetricRules(metricType string) (MetricRules, bool) {
 	rules := map[string]MetricRules{
 		"heart_rate":         {30, 220, "heart_rate"},
 		"resting_heart_rate": {20, 220, "resting_heart_rate"},
 		"spo2":               {70, 100, "spo2"},
-		// Кожа запястья на 2–3 °C холоднее ядра, поэтому нижняя граница
-		// расширена до 30 °C: иначе wrist-значения (~31–34.5 °C) отклоняются
-		// при приёме и не попадают в biometric_data.
 		"temperature":              {30.0, 38.5, "temperature"},
 		"body_temperature":         {30.0, 38.5, "body_temperature"},
 		"blood_pressure_systolic":  {80, 200, "blood_pressure_systolic"},
@@ -57,7 +53,6 @@ func GetMetricRules(metricType string) (MetricRules, bool) {
 	return r, ok
 }
 
-// ValidateBiometricRequest validates an AddRecordRequest for biometric data.
 func ValidateBiometricRequest(req *pb.AddRecordRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -70,7 +65,6 @@ func ValidateBiometricRequest(req *pb.AddRecordRequest) error {
 	return ValidateBiometricRecord(req)
 }
 
-// ValidateBiometricRecord validates the biometric record fields.
 func ValidateBiometricRecord(req *pb.AddRecordRequest) error {
 	if req == nil {
 		return NilRequestError()

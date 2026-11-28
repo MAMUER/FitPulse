@@ -15,7 +15,6 @@ import (
 
 const msgMealNotFound = "Блюдо не найдено"
 
-// requireUserID извлекает идентификатор пользователя из контекста.
 func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -25,14 +24,12 @@ func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	return userID, true
 }
 
-// mealRequest — тело запроса создания/обновления блюда.
 type mealRequest struct {
 	Name     string `json:"name"`
 	Calories int    `json:"calories"`
 	Time     string `json:"time"`
 }
 
-// decodeMealRequest разбирает и нормализует тело запроса блюда.
 func decodeMealRequest(w http.ResponseWriter, r *http.Request) (mealRequest, bool) {
 	var req mealRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -189,6 +186,12 @@ func (s *simpleStore) deleteEvent(userID, eventID string) bool {
 
 var globalStore = newSimpleStore()
 
+// @Summary      Список блюд питания
+// @Description  Возвращает блюда пользователя из nutrition_meals.
+// @Tags         nutrition
+// @Produce      json
+// @Success      200  {object}  map[string]interface{}
+// @Router       /api/v1/nutrition/meals [get]
 func (g *gateway) listMealsHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -225,6 +228,13 @@ func (g *gateway) listMealsHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// @Summary      Добавить блюдо
+// @Description  Создаёт запись в nutrition_meals.
+// @Tags         nutrition
+// @Accept       json
+// @Produce      json
+// @Success      201  {object}  map[string]interface{}
+// @Router       /api/v1/nutrition/meals [post]
 func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -262,6 +272,14 @@ func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// @Summary      Обновить блюдо
+// @Description  Изменяет название, калорийность и время приёма.
+// @Tags         nutrition
+// @Accept       json
+// @Produce      json
+// @Param        id   path      int  true  "ID блюда"
+// @Success      200  {object}  map[string]interface{}
+// @Router       /api/v1/nutrition/meals/{id} [put]
 func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -292,7 +310,6 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok"})
 		return
 	}
-	// Fallback в памяти: delete + add.
 	if !globalStore.deleteMeal(userID, mealID) {
 		http.Error(w, msgMealNotFound, http.StatusNotFound)
 		return
@@ -302,6 +319,13 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]interface{}{"status": "ok", "meal": updated})
 }
 
+// @Summary      Удалить блюдо
+// @Description  Удаляет запись из nutrition_meals.
+// @Tags         nutrition
+// @Produce      json
+// @Param        id   path      int  true  "ID блюда"
+// @Success      200  {object}  map[string]interface{}
+// @Router       /api/v1/nutrition/meals/{id} [delete]
 func (g *gateway) deleteMealHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {

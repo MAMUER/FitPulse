@@ -19,9 +19,9 @@ import (
 const (
 	dateFormat                   = "dateFormat"
 	errFailedToGetTrainingClient = "Failed to get training client"
+	msgUnmarshalPlanData         = "Failed to unmarshal plan data"
 )
 
-// writeJSON writes a JSON response with proper content-type header.
 func writeJSON(w http.ResponseWriter, data interface{}) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(data); err != nil {
@@ -96,8 +96,6 @@ func parseGeneratePlanRequest(w http.ResponseWriter, r *http.Request) (generateP
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return generatePlanPayload{}, &http.Response{StatusCode: http.StatusBadRequest}
 	}
-	// Класс не подставляем: если клиент не передал его, training-service
-	// определит класс через classifier по реальной биометрии.
 	return req, nil
 }
 
@@ -131,7 +129,7 @@ func writeGeneratePlanResponse(g *gateway, w http.ResponseWriter, resp *training
 	planData := make(map[string]interface{})
 	if len(planDataJSON) > 0 && string(planDataJSON) != "null" {
 		if err := json.Unmarshal(planDataJSON, &planData); err != nil {
-			g.log.Error("Failed to unmarshal plan data", zap.Error(err))
+			g.log.Error(msgUnmarshalPlanData, zap.Error(err))
 			http.Error(w, "encodeResponseError", http.StatusInternalServerError)
 			return
 		}
@@ -221,7 +219,7 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 	for i, plan := range resp.Plans {
 		planData, err := unmarshalPlanData(plan.PlanData)
 		if err != nil {
-			g.log.Error("Failed to unmarshal plan data", zap.Error(err))
+			g.log.Error(msgUnmarshalPlanData, zap.Error(err))
 			http.Error(w, encodeResponseError, http.StatusInternalServerError)
 			return
 		}
@@ -405,7 +403,7 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 
 	planDataMap, err := unmarshalPlanData(resp.GetPlanData())
 	if err != nil {
-		g.log.Error("Failed to unmarshal plan data", zap.Error(err))
+		g.log.Error(msgUnmarshalPlanData, zap.Error(err))
 		http.Error(w, encodeResponseError, http.StatusInternalServerError)
 		return
 	}

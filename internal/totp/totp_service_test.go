@@ -115,7 +115,7 @@ func TestHashBackupCodes(t *testing.T) {
 }
 
 func TestEncryptDecryptSecret(t *testing.T) {
-	encryptor, err := crypto.NewAESGCMEncryptor("1234567890123456789012345678901@") // 32 bytes, not valid base64
+	encryptor, err := crypto.NewAESGCMEncryptor("1234567890123456789012345678901@")
 	require.NoError(t, err)
 
 	svc := NewService(encryptor)
@@ -223,7 +223,7 @@ func TestBackupCodeLength(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, code := range setup.BackupCodes {
-		assert.Len(t, code, BackupCodeLength+1) // XXXX-XXXX = 9 chars
+		assert.Len(t, code, BackupCodeLength+1)
 		assert.Contains(t, code, "-")
 	}
 }
@@ -242,7 +242,7 @@ func TestSecretFormat(t *testing.T) {
 	setup, err := svc.GenerateTOTPSecret("user@example.com")
 	require.NoError(t, err)
 
-	assert.Len(t, setup.Secret, 32) // Base32 encoded 20-byte secret
+	assert.Len(t, setup.Secret, 32)
 	assert.Regexp(t, `^[A-Z2-7]+$`, setup.Secret)
 }
 

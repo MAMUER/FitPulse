@@ -1,2 +1,2 @@
-// Package shared contains reusable training scanner helpers.
+// Пакет shared — общие SQL-запросы и сканеры.
 package shared

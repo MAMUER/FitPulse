@@ -26,22 +26,18 @@ type authVisitor struct {
 	lastSeen time.Time
 }
 
-// rateLimiter manages rate limiting state for IP-based limiting
 type rateLimiter struct {
 	visitors sync.Map
 }
 
-// userRateLimiter manages rate limiting state for user-based limiting
 type userRateLimiter struct {
 	visitors sync.Map
 }
 
-// authRateLimiter manages rate limiting state for IP-based auth endpoints limiting
 type authRateLimiter struct {
 	visitors sync.Map
 }
 
-// Package-level singletons initialized at startup
 var RateLimiterInstance = &rateLimiter{}
 
 var UserRateLimiterInstance = &userRateLimiter{}
@@ -93,28 +89,19 @@ func resetRateLimiters() {
 	})
 }
 
-// ResetRateLimiterForIP removes rate limit entries for the given IP.
 func ResetRateLimiterForIP(ip string) {
 	RateLimiterInstance.visitors.Delete(ip)
 	AuthRateLimiterInstance.visitors.Delete(ip)
 }
 
-// ResetUserRateLimiterForID removes rate limit entries for the given user ID.
 func ResetUserRateLimiterForID(userID string) {
 	UserRateLimiterInstance.visitors.Delete(userID)
 }
 
-// CaptchaValidator reports whether token is a valid captcha solution for clientIP.
-// The gateway implements it so a rate-limited client can prove it is human
-// instead of forcing the limit to be raised for everyone.
 type CaptchaValidator interface {
 	ValidateCaptcha(token, clientIP string) bool
 }
 
-// AuthRateLimit enforces per-IP rate limiting for auth endpoints (5 attempts/minute, burst 5).
-// When a CaptchaValidator is supplied, a client that exceeds the limit can still
-// proceed by presenting a valid X-Captcha-Token; the 429 response advertises
-// X-Captcha-Required so the UI knows to render the challenge.
 func AuthRateLimit(log *zap.Logger, captcha ...CaptchaValidator) func(http.Handler) http.Handler {
 	var validator CaptchaValidator
 	if len(captcha) > 0 {
@@ -127,9 +114,6 @@ func AuthRateLimit(log *zap.Logger, captcha ...CaptchaValidator) func(http.Handl
 	}
 }
 
-// authorizeAuthRequest applies the auth rate limit to a single request. A
-// request over the limit is served when it carries a valid captcha token,
-// otherwise it is rejected with 429 and X-Captcha-Required.
 func authorizeAuthRequest(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -164,7 +148,6 @@ func authorizeAuthRequest(
 	http.Error(w, "Превышен лимит запросов для авторизации", http.StatusTooManyRequests)
 }
 
-// authVisitorFor returns the per-IP auth limiter, creating it on first use.
 func authVisitorFor(ip string) *authVisitor {
 	visitor, ok := AuthRateLimiterInstance.visitors.Load(ip)
 	if !ok {
@@ -178,8 +161,6 @@ func authVisitorFor(ip string) *authVisitor {
 	return visitor.(*authVisitor)
 }
 
-// captchaVerified reports whether the request carries a captcha token accepted
-// by the configured validator.
 func captchaVerified(validator CaptchaValidator, r *http.Request, ip string) bool {
 	if validator == nil {
 		return false
@@ -187,13 +168,6 @@ func captchaVerified(validator CaptchaValidator, r *http.Request, ip string) boo
 	return validator.ValidateCaptcha(r.Header.Get("X-Captcha-Token"), ip)
 }
 
-// RateLimit enforces per-IP rate limiting (50 r/s, burst 200).
-//
-// Лимит поднят с 10 r/s (burst 50): приложение за один рендер страницы шлёт
-// ~10 запросов (profile, friends, friends/requests, achievements, 2fa/status,
-// biometrics) плюс ретраи, а за Tailscale Funnel ВСЕ пользователи приходят с
-// одного egress-IP — старый лимит валил легитимные запросы и давал 429 на каждой
-// странице. Основной контроль для аутентифицированного трафика — UserRateLimit.
 func RateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -221,7 +195,6 @@ func RateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// UserRateLimit enforces per-user rate limiting (100 r/s, burst 200)
 func UserRateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

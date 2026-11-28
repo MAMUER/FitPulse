@@ -96,7 +96,6 @@ func TestPersonalize_RestrictionsAndStress(t *testing.T) {
 		Restrictions: []string{"Гипертония"},
 		StressLevel:  8,
 	})
-	// 0.75 (гипертония) * 0.75 (стресс) = 0.5625
 	assert.InDelta(t, 0.5625, adj.IntensityFactor, 1e-9)
 	require.NotEmpty(t, adj.Notes)
 }
@@ -120,7 +119,6 @@ func TestPersonalizeVector_KeepsLengthAndScales(t *testing.T) {
 	require.Len(t, out, 19, "длина вектора GAN не должна меняться")
 	assert.Less(t, out[0], vec[0], "интенсивность должна снизиться")
 	assert.NotEmpty(t, notes)
-	// Исходный вектор не мутируем.
 	assert.InDelta(t, 0.8, vec[0], 1e-9)
 }
 
@@ -149,10 +147,10 @@ func TestMenstrualPhaseFromCycle(t *testing.T) {
 		start string
 		want  string
 	}{
-		{"2026-11-22", "menstruation"}, // день 1
-		{"2026-11-14", "follicular"},   // день 9
-		{"2026-11-08", "ovulation"},    // день 15
-		{"2026-11-01", "luteal"},       // день 22
+		{"2026-11-22", "menstruation"},
+		{"2026-11-14", "follicular"},
+		{"2026-11-08", "ovulation"},
+		{"2026-11-01", "luteal"},
 	}
 	for _, tc := range tests {
 		phase, _ := MenstrualPhaseFromCycle(tc.start, now)
@@ -185,7 +183,6 @@ func TestGeneratePlanFromGAN_Personalized(t *testing.T) {
 	require.True(t, ok, "персонализация должна попасть в plan_data")
 	assert.NotEmpty(t, notes)
 
-	// Интенсивность в плане должна быть ниже исходных 0.8.
 	intensity, ok := plan.PlanData["intensity"].(float64)
 	require.True(t, ok)
 	assert.Less(t, intensity, 0.8)

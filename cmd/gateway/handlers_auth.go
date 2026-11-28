@@ -32,8 +32,6 @@ import (
 	"github.com/MAMUER/project/internal/validator"
 )
 
-// ========== Auth Handlers ==========
-
 const (
 	totpRateLimitAttempts = 5
 
@@ -437,9 +435,6 @@ func (g *gateway) requireCriticalSession(r *http.Request, userID string) error {
 
 }
 
-// requireTOTPAuth performs the common authentication, critical session, and rate limit
-// checks for TOTP handlers. Returns the user ID and true if all checks pass,
-// or "" and false if the HTTP response has already been written.
 func (g *gateway) requireTOTPAuth(w http.ResponseWriter, r *http.Request, handlerName, rateLimitPrefix string) (string, bool) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -613,7 +608,6 @@ func (g *gateway) registerHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Reject profanity in full_name (RU/EN, obfuscation-tolerant).
 	if profanity.Contains(req.FullName) {
 		http.Error(w, "Имя содержит недопустимые слова", http.StatusBadRequest)
 		return
@@ -641,8 +635,6 @@ func (g *gateway) registerHandler(w http.ResponseWriter, r *http.Request) {
 		return
 
 	}
-
-	// Return registration result
 
 	response := map[string]interface{}{"status": "ok"}
 
@@ -943,7 +935,6 @@ func (g *gateway) loginHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
-// writeTwoFARequired сохраняет временный токен 2FA и отвечает запросом кода.
 func (g *gateway) writeTwoFARequired(ctx context.Context, w http.ResponseWriter, userID, encodeErrorMessage string) {
 
 	tempToken := uuid.New().String()
@@ -971,7 +962,6 @@ func (g *gateway) writeTwoFARequired(ctx context.Context, w http.ResponseWriter,
 
 }
 
-// writeLoginSuccess устанавливает access и refresh cookie для успешного входа.
 func (g *gateway) writeLoginSuccess(ctx context.Context, w http.ResponseWriter, resp *userpb.LoginResponse) {
 
 	setAccessCookie(w, resp.GetAccessToken())
@@ -1163,26 +1153,19 @@ func (g *gateway) confirmEmailHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary      Email confirmation page
-
 // @Description  Serves the email confirmation HTML page
-
 // @Tags         Auth
-
 // @Produce      html
-
 // @Success      200  {string}  string
-
 // @Failure      404  {object}  map[string]interface{}
-
 // @Failure      500  {object}  map[string]interface{}
-
 // @Router       /confirm [get]
 
 func (g *gateway) emailConfirmPageHandler(w http.ResponseWriter, _ *http.Request) {
 
 	indexPath := "./web/dist/index.html"
 
-	indexBytes, err := os.ReadFile(indexPath)
+	indexBytes, err := os.ReadFile(indexPath) // #nosec G304 -- путь фиксирован в коде
 
 	if err != nil {
 
@@ -1387,14 +1370,10 @@ func (g *gateway) yandexCallbackHandler(w http.ResponseWriter, r *http.Request) 
 	}
 	http.SetCookie(w, accessCookie)
 
-	// Браузер остаётся на странице колбэка, поэтому после успешного входа
-	// перенаправляем пользователя в приложение. Раньше здесь писался JSON
-	// ("status":"ok"), и пользователь видел голый JSON вместо главной страницы.
 	http.Redirect(w, r, "/", http.StatusFound)
 
 }
 
-// yandexUserInfo представляет профиль пользователя, полученный от Yandex ID.
 type yandexUserInfo struct {
 	ID           string `json:"id"`
 	Login        string `json:"login"`
@@ -1404,8 +1383,6 @@ type yandexUserInfo struct {
 	Email        string `json:"email"`
 }
 
-// yandexAccessToken проверяет OAuth state, обменивает код на токен и возвращает access token.
-// При ошибке пишет ответ клиенту и возвращает false.
 func (g *gateway) yandexAccessToken(w http.ResponseWriter, r *http.Request) (string, bool) {
 
 	state := r.URL.Query().Get("state")
@@ -1480,7 +1457,6 @@ func (g *gateway) yandexAccessToken(w http.ResponseWriter, r *http.Request) (str
 	return accessToken, true
 }
 
-// fetchYandexUserInfo запрашивает профиль пользователя Yandex по access token.
 func (g *gateway) fetchYandexUserInfo(ctx context.Context, accessToken string) (*yandexUserInfo, error) {
 
 	req, err := http.NewRequestWithContext(ctx, "GET", "https://login.yandex.ru/info?format=json", nil)
@@ -1532,32 +1508,18 @@ func (g *gateway) fetchYandexUserInfo(ctx context.Context, accessToken string) (
 	return &info, nil
 }
 
-// 2FA TOTP endpoints
-
 // @Summary      Setup TOTP two-factor authentication
-
 // @Description  Generates TOTP secret and QR code for two-factor authentication setup
-
 // @Tags         Auth
-
 // @Accept       json
-
 // @Produce      json
-
 // @Success      200  {object}  map[string]interface{}
-
 // @Failure      401  {object}  map[string]interface{}
-
 // @Failure      412  {object}  map[string]interface{}
-
 // @Failure      429  {object}  map[string]interface{}
-
 // @Failure      409  {object}  map[string]interface{}
-
 // @Failure      500  {object}  map[string]interface{}
-
 // @Failure      503  {object}  map[string]interface{}
-
 // @Router       /api/v1/auth/2fa/setup [post]
 
 func (g *gateway) setupTOTPHandler(w http.ResponseWriter, r *http.Request) {
@@ -1680,7 +1642,6 @@ func (g *gateway) confirmTOTPHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// If TOTP confirmation was not successful, return 400 Bad Request
 	if !resp.Success {
 		g.log.Warn("TOTP confirmation failed", zap.String("message", resp.Message))
 		http.Error(w, resp.Message, http.StatusBadRequest)
@@ -1696,27 +1657,16 @@ func (g *gateway) confirmTOTPHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary      Verify TOTP code
-
 // @Description  Verifies TOTP passcode using temporary token and returns access tokens
-
 // @Tags         Auth
-
 // @Accept       json
-
 // @Produce      json
-
 // @Param        request  body  object  required  "TOTP verification request"
-
 // @Success      200  {object}  map[string]interface{}
-
 // @Failure      400  {object}  map[string]interface{}
-
 // @Failure      401  {object}  map[string]interface{}
-
 // @Failure      429  {object}  map[string]interface{}
-
 // @Failure      500  {object}  map[string]interface{}
-
 // @Router       /api/v1/auth/2fa/verify [post]
 
 func (g *gateway) verifyTOTPHandler(w http.ResponseWriter, r *http.Request) {
@@ -1803,15 +1753,12 @@ func (g *gateway) verifyTOTPHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
-// verifyTOTPRequest содержит тело запроса проверки TOTP-кода.
 type verifyTOTPRequest struct {
 	TempToken    string `json:"temp_token"`
 	Passcode     string `json:"passcode"`
 	IsBackupCode bool   `json:"is_backup_code"`
 }
 
-// decodeVerifyTOTPRequest разбирает и валидирует тело запроса проверки TOTP.
-// Если запрос некорректен, пишет ответ клиенту и возвращает false.
 func (g *gateway) decodeVerifyTOTPRequest(w http.ResponseWriter, r *http.Request) (*verifyTOTPRequest, bool) {
 
 	var req verifyTOTPRequest
@@ -1839,8 +1786,6 @@ func (g *gateway) decodeVerifyTOTPRequest(w http.ResponseWriter, r *http.Request
 	return &req, true
 }
 
-// resolveTwoFATempToken возвращает userID по временному токену 2FA.
-// Если токен недействителен, пишет ответ клиенту и возвращает false.
 func (g *gateway) resolveTwoFATempToken(w http.ResponseWriter, r *http.Request, tempToken string) (string, bool) {
 
 	userID, err := g.valkeyDB.Get(r.Context(), twoFATempPrefix+tempToken).Result()
@@ -1858,7 +1803,6 @@ func (g *gateway) resolveTwoFATempToken(w http.ResponseWriter, r *http.Request, 
 	return userID, true
 }
 
-// writeSessionCookies выдаёт access и refresh cookie после успешной проверки 2FA.
 func (g *gateway) writeSessionCookies(ctx context.Context, w http.ResponseWriter, userID string) {
 
 	accessToken, err := g.issueJWT(ctx, userID)
@@ -1891,7 +1835,6 @@ func (g *gateway) writeSessionCookies(ctx context.Context, w http.ResponseWriter
 
 }
 
-// setAccessCookie устанавливает access token cookie.
 func setAccessCookie(w http.ResponseWriter, accessToken string) {
 
 	http.SetCookie(w, &http.Cookie{
@@ -1905,7 +1848,6 @@ func setAccessCookie(w http.ResponseWriter, accessToken string) {
 	})
 }
 
-// setRefreshCookie устанавливает refresh token cookie.
 func setRefreshCookie(w http.ResponseWriter, refreshToken string) {
 
 	http.SetCookie(w, &http.Cookie{
@@ -1920,31 +1862,18 @@ func setRefreshCookie(w http.ResponseWriter, refreshToken string) {
 }
 
 // @Summary      Disable TOTP two-factor authentication
-
 // @Description  Disables two-factor authentication after verifying current passcode
-
 // @Tags         Auth
-
 // @Accept       json
-
 // @Produce      json
-
 // @Param        request  body  object  required  "TOTP disable request"
-
 // @Success      200  {object}  map[string]interface{}
-
 // @Failure      400  {object}  map[string]interface{}
-
 // @Failure      401  {object}  map[string]interface{}
-
 // @Failure      412  {object}  map[string]interface{}
-
 // @Failure      429  {object}  map[string]interface{}
-
 // @Failure      409  {object}  map[string]interface{}
-
 // @Failure      500  {object}  map[string]interface{}
-
 // @Router       /api/v1/auth/2fa/disable [post]
 
 func (g *gateway) disableTOTPHandler(w http.ResponseWriter, r *http.Request) {
@@ -2181,9 +2110,6 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 
 	code := fmt.Sprintf("%06d", time.Now().UnixNano()%1000000)
 
-	// Store the reset code in Valkey (TTL 15 min) so resetPasswordHandler can
-	// validate it. Key: reset:{email}. Best-effort — if Valkey is unavailable,
-	// the code is still returned for tests but won't validate (fail-safe).
 	if g.valkeyDB != nil {
 		key := "reset:" + strings.ToLower(strings.TrimSpace(req.Email))
 		if err := g.valkeyDB.Set(r.Context(), key, code, 15*time.Minute).Err(); err != nil {
@@ -2191,8 +2117,6 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	// Send the reset code by email (async, non-blocking). On failure the code
-	// is still stored/returned so the flow is testable.
 	if g.emailSender != nil {
 		go func() {
 			emailCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 15*time.Second)
@@ -2274,8 +2198,6 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 	}
 
-	// Validate the reset code: it must match the one stored in Valkey by
-	// forgotPasswordHandler (TTL 15 min). Without this, any code was accepted.
 	if g.valkeyDB != nil {
 		key := "reset:" + strings.ToLower(strings.TrimSpace(req.Email))
 		stored, getErr := g.valkeyDB.Get(r.Context(), key).Result()
@@ -2285,13 +2207,9 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Неверный или истёкший код", http.StatusBadRequest)
 			return
 		}
-		// Code is valid — consume it so it can't be reused.
 		g.valkeyDB.Del(r.Context(), key)
 	}
 
-	// Change the password: hash with Argon2id and update users.password_hash
-	// (lookup by email_hash = SHA256(lower(email))). Best-effort: if the DB is
-	// unavailable, return an error so the user can retry.
 	hash, hashErr := password.HashArgon2id(req.NewPassword)
 	if hashErr != nil {
 		g.log.Error("Failed to hash new password", zap.Error(hashErr))
@@ -2315,7 +2233,6 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
-// handleGRPCError handles gRPC errors and returns true if an error was handled (response already written).
 func (g *gateway) handleGRPCError(w http.ResponseWriter, err error, msg string) bool {
 	if err == nil {
 		return false
@@ -2326,7 +2243,6 @@ func (g *gateway) handleGRPCError(w http.ResponseWriter, err error, msg string) 
 	return true
 }
 
-// writeJSONMap writes a map as JSON response and returns true if an error occurred (response already written).
 func (g *gateway) writeJSONMap(w http.ResponseWriter, data map[string]interface{}, errorMsg string) bool {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(data); err != nil {

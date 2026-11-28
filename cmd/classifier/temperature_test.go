@@ -68,7 +68,7 @@ func TestClassifyState_TemperatureSemantics(t *testing.T) {
 		data := base
 		data.TemperatureSource = "wrist"
 		data.TemperatureBaseline = 33.0
-		data.Temperature = 34.4 // baseline + 1.4 -> выше high-порога
+		data.Temperature = 34.4
 		class, _, _ := classifyState(data, 30)
 		assert.Equal(t, 5, class, "болезнь при отклонении от базлайна")
 	})

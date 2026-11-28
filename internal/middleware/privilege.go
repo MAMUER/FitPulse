@@ -1,4 +1,3 @@
-// Package middleware provides HTTP middleware for authentication, logging, and security.
 package middleware
 
 import (
@@ -10,10 +9,8 @@ import (
 	"go.uber.org/zap"
 )
 
-// PrivilegeKey — ключ для хранения подтверждённой роли в контексте
 type PrivilegeKey struct{}
 
-// RequirePrivilege проверяет привилегию пользователя непосредственно в БД
 func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,7 +55,6 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 	}
 }
 
-// GetConfirmedPrivilege получает подтверждённую роль из контекста
 func GetConfirmedPrivilege(ctx context.Context) (string, bool) {
 	role, ok := ctx.Value(PrivilegeKey{}).(string)
 	return role, ok

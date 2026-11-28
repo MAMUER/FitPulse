@@ -39,7 +39,6 @@ func TestValidateRecords(t *testing.T) {
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 	assert.Contains(t, err.Error(), "record[0]")
 
-	// Отменённый контекст прерывает валидацию.
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	err = validateRecords(ctx, valid)

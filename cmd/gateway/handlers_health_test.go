@@ -95,7 +95,6 @@ func TestHealth_CheckTCPServiceCloseError(t *testing.T) {
 	closeErr := lis.Close()
 	_ = closeErr
 
-	// Make conn.Close fail by closing the listener first
 	got := checkTCPService(zap.NewNop(), addr)
 	assert.Equal(t, "down", got)
 }
@@ -142,7 +141,6 @@ func TestHealth_HandlerWithUserClient(t *testing.T) {
 func TestHealth_HandlerWithGRPCConnDown(t *testing.T) {
 	log := &logger.Logger{Logger: zap.NewNop()}
 
-	// Start a gRPC server that returns NOT_SERVING
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	assert.NoError(t, err)
 	defer func() { _ = lis.Close() }()

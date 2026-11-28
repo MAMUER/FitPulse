@@ -39,13 +39,13 @@ on:
       - "*.py"
       - "web/**"
   schedule:
-    - cron: "0 0 * * 1" # Weekly Monday midnight
-    - cron: "0 9 1 * *" # Monthly dependency update
-    - cron: "0 9 1 1,4,7,10 *" # Quarterly vulncheck
-    - cron: "34 9 * * 3" # CodeQL weekly
-    - cron: "16 11 * * 3" # OSV weekly
-    - cron: "25 13 * * 1" # Semgrep weekly
-    - cron: "0 0 * * 0" # Fuzz tests weekly
+    - cron: "0 0 * * 1" # Еженедельно, понедельник, полночь
+    - cron: "0 9 1 * *" # Ежемесячное обновление зависимостей
+    - cron: "0 9 1 1,4,7,10 *" # Ежеквартальная проверка уязвимостей
+    - cron: "34 9 * * 3" # CodeQL еженедельно
+    - cron: "16 11 * * 3" # OSV еженедельно
+    - cron: "25 13 * * 1" # Semgrep еженедельно
+    - cron: "0 0 * * 0" # Фаззинг-тесты еженедельно
   workflow_dispatch:
     inputs:
       run_mode:
@@ -75,7 +75,7 @@ env:
 
 jobs:
   # ============================================================================
-  # PHASE 1: INITIALIZATION & DETECTION
+  # ЭТАП 1: ИНИЦИАЛИЗАЦИЯ И ОПРЕДЕЛЕНИЕ
   # ============================================================================
   detect-changes:
     name: Detect Changes
@@ -120,9 +120,6 @@ jobs:
               - 'cmd/classifier/**'
               - 'models/**'
               - 'datasets/**'
-              # '*.py' не совпадает с файлами во вложенных каталогах, поэтому скрипты
-              # в scripts/ не считались изменениями ML — правка самого ML E2E-теста
-              # проходила с ml=false.
               - '*.py'
               - '**/*.py'
             docker:
@@ -130,8 +127,7 @@ jobs:
               - '**/Dockerfile*'
               - 'docker/**'
               - '.dockerignore'
-              # Образы собирает этот скрипт: его правка меняет содержимое образов.
-              - 'scripts/ci/build-push.sh'
+              - 'scripts/ci/build/build-push.sh'
               - 'scripts/ci/lib/images.sh'
 
   validate-workflow:
@@ -147,9 +143,8 @@ jobs:
           fetch-depth: 0
       - name: Validate workflow syntax
         env:
-          # Authenticates the GitHub API fallback used for the actionlint asset.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/ci/ci-helpers.sh validate_workflow
+        run: bash scripts/ci/lib/ci-helpers.sh validate_workflow
 
   issue-automation:
     name: Issue Automation
@@ -267,10 +262,10 @@ jobs:
           ISSUE_HTML_URL: "${{ github.event.issue.html_url }}"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: bash scripts/ci/ci-helpers.sh send_telegram
+        run: bash scripts/ci/lib/ci-helpers.sh send_telegram
 
   # ============================================================================
-  # PHASE 2: PARALLEL LINTING & STATIC ANALYSIS
+  # ЭТАП 2: ПАРАЛЛЕЛЬНОЕ ЛИНТИРОВАНИЕ И СТАТИЧЕСКИЙ АНАЛИЗ
   # ============================================================================
   frontend:
     name: Frontend (Test + Build)
@@ -290,10 +285,8 @@ jobs:
           cache: "npm"
           cache-dependency-path: web/package-lock.json
       - name: Install dependencies
-        run: bash "$GITHUB_WORKSPACE/scripts/ci/ci-helpers.sh" install_dependencies
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/lib/ci-helpers.sh" install_dependencies
         working-directory: web
-      # Линт фронтенда (biome) убран как дублирующий: анализ JS/TS выполняет
-      # SonarCloud. Здесь оставлены только тесты (гейт + coverage) и сборка.
       - name: Run frontend tests
         run: npm run test
         working-directory: web
@@ -313,14 +306,14 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Run Hadolint on all Dockerfiles
-        run: bash scripts/ci/ci-helpers.sh run_hadolint
+        run: bash scripts/ci/lib/ci-helpers.sh run_hadolint
 
   go-check:
     name: Go Check (Lint + Vet + Format)
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    needs: [validate-workflow, detect-changes] # УБРАНА зависимость от dockerfile-lint для параллельности
+    needs: [validate-workflow, detect-changes]
     timeout-minutes: 20
     if: needs.detect-changes.outputs.go == 'true' || github.event_name == 'workflow_dispatch'
     steps:
@@ -334,7 +327,7 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
       - name: Install golangci-lint
-        run: bash scripts/ci/ci-helpers.sh install_golangci_lint
+        run: bash scripts/ci/lib/ci-helpers.sh install_golangci_lint
       - name: Tidy Go modules
         run: make tidy
       - name: Format Go code
@@ -402,7 +395,7 @@ jobs:
           fetch-depth: 0
       - name: Check conventional commits on main branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: bash scripts/ci/ci-helpers.sh check_commits
+        run: bash scripts/ci/lib/ci-helpers.sh check_commits
 
   dependency-review:
     name: Dependency Review
@@ -437,11 +430,9 @@ jobs:
       - name: Install Kubescape
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          bash scripts/ci/security.sh install_kubescape
-          kubescape version
+        run: bash scripts/ci/steps/ci-01.sh
       - name: Run Kubescape scan
-        run: bash scripts/ci/security.sh run_kubescape
+        run: bash scripts/ci/security/security.sh run_kubescape
       - name: Upload Kubescape results
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         if: always() && hashFiles('sarif-results/kubescape-results.sarif') != ''
@@ -463,7 +454,7 @@ jobs:
       - name: Install Semgrep
         run: "pip install --prefer-binary --only-binary :all: 'semgrep==1.183.0'"
       - name: Run Semgrep scan
-        run: bash scripts/ci/security.sh run_semgrep
+        run: bash scripts/ci/security/security.sh run_semgrep
       - name: Upload Semgrep SARIF
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
@@ -493,7 +484,7 @@ jobs:
         with:
           scan-args: -r ./ --config .osv-scanner.toml
       - name: Run OSV Scanner (Python requirements)
-        run: bash scripts/ci/security.sh run_osv_python_requirements
+        run: bash scripts/ci/security/security.sh run_osv_python_requirements
 
   checkov:
     name: Checkov IaC Scanner
@@ -507,7 +498,7 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Run Checkov scan
-        run: bash scripts/ci/security.sh run_checkov
+        run: bash scripts/ci/security/security.sh run_checkov
       - name: Upload Checkov SARIF
         if: always() && hashFiles('sarif-results/checkov-results.sarif') != ''
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
@@ -516,7 +507,7 @@ jobs:
           category: checkov
 
   # ============================================================================
-  # PHASE 3: PARALLEL TESTING
+  # ЭТАП 3: ПАРАЛЛЕЛЬНОЕ ТЕСТИРОВАНИЕ
   # ============================================================================
   test:
     name: Tests (Unit + Integration)
@@ -560,7 +551,7 @@ jobs:
       - name: Check coverage threshold
         env:
           COVERAGE_THRESHOLD: "60"
-        run: bash scripts/ci/coverage-check.sh
+        run: bash scripts/ci/test/coverage-check.sh
 
   smoke-test:
     name: Smoke Test (testcontainers-go)
@@ -579,14 +570,14 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
       - name: Run testcontainers smoke test
-        run: bash scripts/ci/test.sh run_smoke_tests
+        run: bash scripts/ci/test/test.sh run_smoke_tests
 
   contract:
     name: Contract Tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    needs: [go-check, detect-changes] # УБРАНА зависимость от test для параллельного запуска
+    needs: [go-check, detect-changes]
     timeout-minutes: 10
     if: needs.detect-changes.outputs.go == 'true' || github.event_name == 'workflow_dispatch'
     steps:
@@ -604,15 +595,7 @@ jobs:
       - name: Start classifier
         run: /tmp/classifier &
       - name: Wait for classifier HTTP service
-        run: |
-          for _ in $(seq 1 30); do
-            if curl -s http://localhost:8001/health >/dev/null 2>&1; then
-              echo "Classifier HTTP service is ready"
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "::warning::Classifier did not become ready - its contract test will skip"
+        run: bash scripts/ci/steps/ci-02.sh
       - name: Run contract tests
         run: go test -tags=contract ./internal/contract/...
       - name: Tear down classifier
@@ -636,10 +619,10 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
       - name: Run fuzz tests
-        run: bash scripts/ci/test.sh run_fuzz_tests
+        run: bash scripts/ci/test/test.sh run_fuzz_tests
 
   # ============================================================================
-  # PHASE 4: PARALLEL SECURITY SCANS (Разделено для максимального ускорения)
+  # ЭТАП 4: ПАРАЛЛЕЛЬНОЕ СКАНИРОВАНИЕ БЕЗОПАСНОСТИ (разделено для ускорения)
   # ============================================================================
   scan-gosec:
     name: Security Scan (Gosec)
@@ -659,9 +642,9 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
       - name: Install gosec
-        run: bash scripts/ci/security.sh install_gosec
+        run: bash scripts/ci/security/security.sh install_gosec
       - name: Run gosec SAST scanner
-        run: bash scripts/ci/security.sh run_gosec
+        run: bash scripts/ci/security/security.sh run_gosec
       - name: Upload gosec results
         if: always() && hashFiles('sarif-results/gosec.sarif') != ''
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
@@ -687,9 +670,9 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
       - name: Install govulncheck
-        run: bash scripts/ci/security.sh install_govulncheck
+        run: bash scripts/ci/security/security.sh install_govulncheck
       - name: Run govulncheck
-        run: bash scripts/ci/security.sh run_govulncheck
+        run: bash scripts/ci/security/security.sh run_govulncheck
 
   scan-trivy-fs:
     name: Security Scan (Trivy FS)
@@ -702,10 +685,6 @@ jobs:
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      # node-canvas is only an *optional* peer dependency of jsdom and is not used
-      # by any source file or test, so no Cairo/Pango system libraries are needed.
-      # Installing them here made the job hang for ~20 min whenever the Ubuntu
-      # mirrors were unreachable (apt has no DNS fallback), so the step was removed.
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -713,11 +692,8 @@ jobs:
           cache: "npm"
           cache-dependency-path: web/package-lock.json
       - name: Install frontend dependencies for Trivy
-        run: bash "$GITHUB_WORKSPACE/scripts/ci/ci-helpers.sh" install_dependencies
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/lib/ci-helpers.sh" install_dependencies
         working-directory: web
-      # No Python install here: Trivy parses cmd/gan-service/requirements.txt
-      # directly (it is fully pinned), and downloading the ~210 MB torch CPU
-      # wheel just to scan the filesystem is slow and fails on flaky mirrors.
       - name: Create SARIF results directory
         run: mkdir -p sarif-results
       - name: Run Trivy filesystem scan
@@ -767,9 +743,9 @@ jobs:
       - name: Install secret scanning tools
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/ci/security.sh install_secret_tools
+        run: bash scripts/ci/security/security.sh install_secret_tools
       - name: Run Gitleaks secret scan
-        run: bash scripts/ci/security.sh run_gitleaks
+        run: bash scripts/ci/security/security.sh run_gitleaks
       - name: Upload Gitleaks results
         if: always() && hashFiles('sarif-results/gitleaks.sarif') != ''
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
@@ -778,7 +754,7 @@ jobs:
           category: gitleaks
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Run TruffleHog secret scan
-        run: bash scripts/ci/security.sh run_trufflehog
+        run: bash scripts/ci/security/security.sh run_trufflehog
 
   scan-sbom:
     name: Security Scan (SBOM)
@@ -793,9 +769,9 @@ jobs:
       - name: Install SBOM tools
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/ci/security.sh install_syft
+        run: bash scripts/ci/security/security.sh install_syft
       - name: Generate SBOM with syft
-        run: bash scripts/ci/security.sh generate_sbom
+        run: bash scripts/ci/security/security.sh generate_sbom
       - name: Upload SBOM artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -816,10 +792,10 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Security Gate — enforce quality thresholds
-        run: bash scripts/ci/security.sh security_gate
+        run: bash scripts/ci/security/security.sh security_gate
 
   # ============================================================================
-  # PHASE 5: ADVANCED ANALYSIS
+  # ЭТАП 5: РАСШИРЕННЫЙ АНАЛИЗ
   # ============================================================================
   codeql:
     name: CodeQL Analysis (${{ matrix.language }})
@@ -861,7 +837,7 @@ jobs:
           upload: failure-only
       - name: Show CodeQL diagnostics
         if: always()
-        run: bash scripts/ci/ci-helpers.sh show_codeql_diagnostics
+        run: bash scripts/ci/lib/ci-helpers.sh show_codeql_diagnostics
       - name: Upload SARIF
         if: always() && hashFiles('sarif-results/**') != ''
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
@@ -874,7 +850,7 @@ jobs:
     name: SonarCloud Analysis
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    needs: [go-check, super-linter, test] # Оптимизированы зависимости: убран security-scan, добавлен test для coverage
+    needs: [go-check, super-linter, test]
     permissions:
       contents: read
       pull-requests: write
@@ -896,16 +872,12 @@ jobs:
           node-version: "26"
           cache: "npm"
           cache-dependency-path: web/package-lock.json
-      # node-canvas is only an *optional* peer dependency of jsdom and is not used
-      # by any source file or test, so no Cairo/Pango system libraries are needed.
-      # Installing them here made the job hang for ~20 min whenever the Ubuntu
-      # mirrors were unreachable (apt has no DNS fallback), so the step was removed.
       - name: Install frontend dependencies
-        run: bash "$GITHUB_WORKSPACE/scripts/ci/ci-helpers.sh" install_dependencies
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/lib/ci-helpers.sh" install_dependencies
         working-directory: web
       - name: Run tests and collect coverage
         continue-on-error: true
-        run: bash "$GITHUB_WORKSPACE/scripts/ci/ci-helpers.sh" run_coverage
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/lib/ci-helpers.sh" run_coverage
       - name: SonarCloud Scan
         uses: sonarsource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4
         env:
@@ -925,7 +897,7 @@ jobs:
             -Dsonar.qualitygate.wait=true
 
   # ============================================================================
-  # PHASE 6: BUILD & PROVISION
+  # ЭТАП 6: СБОРКА И ПРОВИЗИРОВАНИЕ
   # ============================================================================
   binary_build:
     name: Build Binaries
@@ -946,7 +918,7 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
       - name: Build Go services (parallel)
-        run: bash scripts/ci/build-push.sh build_go_binaries
+        run: bash scripts/ci/build/build-push.sh build_go_binaries
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: binaries
@@ -956,16 +928,8 @@ jobs:
   docker:
     name: Build and Push Docker Images
     runs-on: ubuntu-latest
-    # binary_build is intentionally NOT a dependency: its "binaries" artifact is
-    # never downloaded by this job (the Dockerfiles compile Go from source), so
-    # waiting for it only added ~2 min of serial time before the longest job.
     needs: [scan-trivy-fs, detect-changes]
-    # Go/ML/crs/backup/oncall/open-wearables builds are sequential; a cold
-    # BuildKit cache can exceed 60m. Give the job headroom so the Open Wearables
-    # frontend is not cancelled mid-build.
     timeout-minutes: 90
-    # ml — изменения моделей/датасетов/ML-скриптов должны пересобирать ml-generator
-    # и classifier, иначе в кластере остаётся старый образ без правок.
     if: needs.detect-changes.outputs.go == 'true' || needs.detect-changes.outputs.frontend == 'true' || needs.detect-changes.outputs.ml == 'true' || needs.detect-changes.outputs.docker == 'true' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     permissions:
       packages: write
@@ -986,26 +950,24 @@ jobs:
         id: sha
         run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Build and push Go services
-        run: bash scripts/ci/build-push.sh build_go_services
+        run: bash scripts/ci/build/build-push.sh build_go_services
       - name: Build and push ML images (if models exist)
-        run: bash scripts/ci/build-push.sh build_ml_images
+        run: bash scripts/ci/build/build-push.sh build_ml_images
       - name: Build and push CRS updater image
-        run: bash scripts/ci/build-push.sh build_crs_updater
+        run: bash scripts/ci/build/build-push.sh build_crs_updater
       - name: Build and push backup tools image
-        run: bash scripts/ci/build-push.sh build_backup_tools
+        run: bash scripts/ci/build/build-push.sh build_backup_tools
       - name: Build and push on-call bot image
-        run: bash scripts/ci/build-push.sh build_oncall_bot
+        run: bash scripts/ci/build/build-push.sh build_oncall_bot
       - name: Build and push Open Wearables images
-        run: bash scripts/ci/build-push.sh build_open_wearables
-      # The Postgres image is NOT built by any other step, but the StatefulSet
-      # runs :pg18 — without this it silently kept a stale, broken image.
+        run: bash scripts/ci/build/build-push.sh build_open_wearables
       - name: Build and push pgsodium Postgres image
         if: needs.detect-changes.outputs.docker == 'true' || github.event_name == 'workflow_dispatch'
-        run: bash scripts/ci/build-push.sh build_pgsodium_image
+        run: bash scripts/ci/build/build-push.sh build_pgsodium_image
       - name: Install cosign
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/ci/security.sh install_cosign
+        run: bash scripts/ci/security/security.sh install_cosign
       - name: Sign Docker images with cosign
         if: github.event_name != 'pull_request'
         env:
@@ -1014,11 +976,8 @@ jobs:
           REGISTRY: ${{ env.REGISTRY }}
           IMAGE_TAG: ${{ steps.sha.outputs.short_sha }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/ci/security.sh sign_images
+        run: bash scripts/ci/security/security.sh sign_images
 
-  # Список образов берём из scripts/ci/lib/images.sh (deploy_image_refs) — того же
-  # источника, что и pre-pull на деплое, поэтому скан не может отстать от списка
-  # образов, которые реально публикуются и запускаются в кластере.
   prepare-image-scan:
     name: Prepare image list
     runs-on: ubuntu-latest
@@ -1031,24 +990,12 @@ jobs:
       images: ${{ steps.list.outputs.images }}
     steps:
       - run: git config --global init.defaultBranch main
-      # fetch-depth: 0 обязателен: `git rev-parse --short HEAD` масштабирует длину
-      # по числу объектов репозитория. В shallow-клоне он даёт 7 символов, а джоба
-      # docker (fetch-depth: 0) — 8, из-за чего скан искал тег, которого нет
-      # (MANIFEST_UNKNOWN).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
       - name: Resolve image list
         id: list
-        run: |
-          set -euo pipefail
-          images=$(bash scripts/ci/build-push.sh list_deploy_images \
-            | jq -R -s -c 'split("\n")
-                | map(select(length > 0))
-                | map({name: (split(":")[0] | split("/") | last), ref: .})')
-          echo "images=$images" >> "$GITHUB_OUTPUT"
-          echo "$images" | jq '.'
-
+        run: bash scripts/ci/steps/ci-03.sh
   scan-images:
     name: Trivy image (${{ matrix.image.name }})
     runs-on: ubuntu-latest
@@ -1072,19 +1019,9 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GHCR_TOKEN }}
-      # Образ может отсутствовать (например, если docker-джоба не пересобирала его
-      # для этого коммита). Тогда скан не запускаем — иначе trivy падает с
-      # MANIFEST_UNKNOWN и краснит весь пайплайн.
       - name: Check image availability
         id: availability
-        run: |
-          set -euo pipefail
-          if docker manifest inspect "${{ matrix.image.ref }}" >/dev/null 2>&1; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Образ ${{ matrix.image.ref }} не опубликован — Trivy-скан пропущен"
-          fi
+        run: bash scripts/ci/steps/ci-04.sh
       - name: Run Trivy image scan
         if: steps.availability.outputs.available == 'true'
         id: trivy-image
@@ -1098,14 +1035,7 @@ jobs:
           format: sarif
           output: trivy-image.sarif
           severity: CRITICAL,HIGH
-          # Без этого SARIF содержал ВСЕ severity (сотни Low/Medium OS-CVE из
-          # базовых образов open-wearables-backend/ml-generator: glibc, krb5,
-          # openldap, systemd, util-linux, perl…), и code-scanning заваливало
-          # ~892 алертами. Ограничиваем SARIF только CRITICAL/HIGH — как в
-          # scan-trivy-fs (строка с limit-severities-for-sarif выше).
           limit-severities-for-sarif: "true"
-          # Пропускаем CVE без доступного фикса (большинство Low в базовых
-          # образах не имеют апстрим-исправления и не эксплуатируемы в контейнере).
           ignore-unfixed: true
           exit-code: "0"
           scanners: "vuln,secret"
@@ -1116,9 +1046,6 @@ jobs:
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
           sarif_file: trivy-image.sarif
-          # Категория gateway сохранена как trivy-docker: только так уже открытые
-          # алерты (#1773-#1782) будут закрыты новым прогоном, а не останутся
-          # висеть после смены категории.
           category: ${{ matrix.image.name == 'gateway' && 'trivy-docker' || format('trivy-image-{0}', matrix.image.name) }}
 
   provision-k8s-vps:
@@ -1149,7 +1076,7 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/ci-helpers.sh add_vps_to_known_hosts
+        run: bash scripts/ci/lib/ci-helpers.sh add_vps_to_known_hosts
       - name: Make retry script executable
         run: chmod +x scripts/ssh-retry.sh
       - name: Configure swap on VPS
@@ -1157,13 +1084,13 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh configure_swap
+        run: bash scripts/ci/deploy/vps-provision.sh configure_swap
       - name: Configure Elasticsearch vm.max_map_count
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh configure_elasticsearch_sysctl
+        run: bash scripts/ci/deploy/vps-provision.sh configure_elasticsearch_sysctl
       - name: Check disk space on VPS
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -1171,38 +1098,38 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh check_disk_space
+        run: bash scripts/ci/deploy/vps-provision.sh check_disk_space
       - name: Clean up old k3s
         if: github.event_name == 'workflow_dispatch' && inputs.run_mode == 'recreate-cluster'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh cleanup_old_k3s
+        run: bash scripts/ci/deploy/vps-provision.sh cleanup_old_k3s
       - name: Fix DNS resolv.conf permanently
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh fix_dns
+        run: bash scripts/ci/deploy/vps-provision.sh fix_dns
       - name: Ensure local-path provisioner directory exists
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh ensure_local_path_dir
+        run: bash scripts/ci/deploy/vps-provision.sh ensure_local_path_dir
       - name: Prepare k3s config on VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh prepare_k3s_config
+        run: bash scripts/ci/deploy/vps-provision.sh prepare_k3s_config
       - name: Restart k3s if config changed
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh restart_k3s_if_needed
+        run: bash scripts/ci/deploy/vps-provision.sh restart_k3s_if_needed
       - name: Install k3s on VPS
         env:
           SSH_RETRY_TIMEOUT: 600
@@ -1211,102 +1138,100 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh install_k3s
+        run: bash scripts/ci/deploy/vps-provision.sh install_k3s
       - name: Preload k3s airgap images (bypasses all containerd network pulls)
         env:
-          # Used only by the API-asset fallback if the direct release URL
-          # is unavailable; also raises the GitHub API rate limit.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh preload_airgap_images
+        run: bash scripts/ci/deploy/vps-provision.sh preload_airgap_images
       - name: Preload BusyBox helper image for local-path provisioner
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh preload_busybox_image
+        run: bash scripts/ci/deploy/vps-provision.sh preload_busybox_image
       - name: Configure host-level disk encryption for k3s storage (fscrypt/dm-crypt)
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh configure_disk_encryption
+        run: bash scripts/ci/deploy/vps-provision.sh configure_disk_encryption
       - name: Cleanup disk space on VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/deploy-production.sh cleanup_disk
+        run: bash scripts/ci/deploy/deploy-production.sh cleanup_disk
       - name: Clean stale local-path smoke resources
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh cleanup_stale_smoke_resources
+        run: bash scripts/ci/deploy/vps-provision.sh cleanup_stale_smoke_resources
       - name: Start and verify k3s
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh start_k3s
+        run: bash scripts/ci/deploy/vps-provision.sh start_k3s
       - name: Fix local-path-provisioner RBAC and ensure WaitForFirstConsumer binding mode
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/k8s-setup.sh fix_local_path_rbac
+        run: bash scripts/ci/deploy/k8s-setup.sh fix_local_path_rbac
       - name: Wait for critical system pods to be Ready
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/vps-provision.sh wait_for_critical_pods
+        run: bash scripts/ci/deploy/vps-provision.sh wait_for_critical_pods
       - name: Ensure k3s certificates include domain and external IP
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh ensure_k3s_certs
+        run: bash scripts/ci/lib/ci-helpers.sh ensure_k3s_certs
       - name: Generate kubeconfig with external domain
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh generate_kubeconfig
+        run: bash scripts/ci/lib/ci-helpers.sh generate_kubeconfig
       - name: Download kubeconfig artifact
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh download_kubeconfig
+        run: bash scripts/ci/lib/ci-helpers.sh download_kubeconfig
       - name: Install cert-manager and configure Let's Encrypt
         env:
           KUBECONFIG: ./k3s-config.yaml
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/k8s-setup.sh install_cert_manager
+        run: bash scripts/ci/deploy/k8s-setup.sh install_cert_manager
       - name: Setup ML infrastructure directories
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh setup_ml_dirs
+        run: bash scripts/ci/lib/ci-helpers.sh setup_ml_dirs
       - name: Deploy MLflow service
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh deploy_mlflow
+        run: bash scripts/ci/lib/ci-helpers.sh deploy_mlflow
       - name: Setup Postgres automated backups
         env:
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh setup_postgres_backups
+        run: bash scripts/ci/lib/ci-helpers.sh setup_postgres_backups
       - name: Deploy health check script
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -1314,7 +1239,7 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh deploy_health_script
+        run: bash scripts/ci/lib/ci-helpers.sh deploy_health_script
       - name: Upload kubeconfig artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -1323,13 +1248,11 @@ jobs:
           retention-days: 1
 
   # ============================================================================
-  # PHASE 7: DEPLOYMENT
+  # ЭТАП 7: РАЗВЁРТЫВАНИЕ
   # ============================================================================
   deploy-vps:
     name: Deploy Full Stack to VPS
     runs-on: ubuntu-latest
-    # binary_build dropped from the gate: deploy only pulls the "kubeconfig"
-    # artifact, so Build Binaries runs in parallel instead of blocking the deploy.
     needs: [detect-changes, docker, provision-k8s-vps, test, smoke-test]
     timeout-minutes: 60
     environment:
@@ -1360,7 +1283,7 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/ci-helpers.sh add_vps_to_known_hosts
+        run: bash scripts/ci/lib/ci-helpers.sh add_vps_to_known_hosts
       - name: Download kubeconfig artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -1370,32 +1293,32 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/ci-helpers.sh resolve_vps_hostname
+        run: bash scripts/ci/lib/ci-helpers.sh resolve_vps_hostname
       - name: Configure kubectl
-        run: bash scripts/ci/ci-helpers.sh configure_kubectl
+        run: bash scripts/ci/lib/ci-helpers.sh configure_kubectl
       - name: Wait for k3s API to be fully ready
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-        run: bash scripts/ci/ci-helpers.sh wait_for_k3s_api
+        run: bash scripts/ci/lib/ci-helpers.sh wait_for_k3s_api
       - name: Check cluster connectivity
         id: connectivity
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/ci-helpers.sh check_connectivity
+        run: bash scripts/ci/lib/ci-helpers.sh check_connectivity
       - name: Create image pull secret for GHCR
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
-        run: bash scripts/ci/deploy-production.sh create_image_pull_secret
+        run: bash scripts/ci/deploy/deploy-production.sh create_image_pull_secret
       - name: Get short SHA
         if: steps.connectivity.outputs.reachable == 'true'
         id: sha
         run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Ensure service account exists
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/deploy-production.sh ensure_service_account
+        run: bash scripts/ci/deploy/deploy-production.sh ensure_service_account
       - name: Create production secrets
         if: steps.connectivity.outputs.reachable == 'true'
         env:
@@ -1429,44 +1352,17 @@ jobs:
           ELASTICSEARCH_AUDITOR_PASSWORD: ${{ secrets.ELASTICSEARCH_AUDITOR_PASSWORD }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: bash scripts/ci/deploy-production.sh create_secrets
+        run: bash scripts/ci/deploy/deploy-production.sh create_secrets
       - name: Update image tags to SHA
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/deploy-production.sh update_image_tags
+        run: bash scripts/ci/deploy/deploy-production.sh update_image_tags
       - name: Pre-pull infrastructure images (docker.io) on runner and import to VPS
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          set -e
-          IMAGES=(
-            "docker.io/library/rabbitmq:4.3-management-alpine"
-            "docker.io/valkey/valkey:9-alpine"
-            "docker.io/library/postgres:18-alpine"
-            "registry.k8s.io/ingress-nginx/controller:v1.11.3"
-            "docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
-            "docker.io/grafana/grafana:11.2.0"
-          )
-          # Ask the VPS once which images it already has: re-uploading ~500 MB of
-          # tarballs over a slow link is what made this step run for 20+ minutes.
-          present=$(./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images ls -q" || true)
-          for img in "${IMAGES[@]}"; do
-            if grep -qxF "$img" <<<"$present"; then
-              echo "-> $img already present on VPS, skipping"
-              continue
-            fi
-            echo "-> Pulling $img on runner..."
-            docker pull "$img" || { echo "Failed to pull $img, skipping"; continue; }
-            safe_name=$(echo "$img" | tr '/:' '_')
-            docker save "$img" -o "/tmp/${safe_name}.tar" || { echo "Failed to save $img, skipping"; continue; }
-            echo "-> Uploading $img to VPS..."
-            ./scripts/ssh-retry.sh scp "/tmp/${safe_name}.tar" "${VPS_USER}@${VPS_HOST}:/tmp/${safe_name}.tar" || { echo "Failed to upload $img, skipping"; continue; }
-            echo "-> Importing $img into k3s containerd..."
-            ./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images import /tmp/${safe_name}.tar && sudo rm -f /tmp/${safe_name}.tar" || { echo "Failed to import $img, skipping"; continue; }
-            echo "Imported $img"
-          done
+        run: bash scripts/ci/steps/ci-05.sh
       - name: Pre-pull application images on VPS
         if: steps.connectivity.outputs.reachable == 'true'
         env:
@@ -1475,14 +1371,14 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/deploy-production.sh pre_pull_images
+        run: bash scripts/ci/deploy/deploy-production.sh pre_pull_images
       - name: Pre-pull public images on VPS (ELK/monitoring)
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/deploy-production.sh pre_pull_public_images
+        run: bash scripts/ci/deploy/deploy-production.sh pre_pull_public_images
       - name: Import fluent-bit image via runner
         if: steps.connectivity.outputs.reachable == 'true'
         env:
@@ -1491,97 +1387,91 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-        run: bash scripts/ci/deploy-production.sh import_fluent_bit
+        run: bash scripts/ci/deploy/deploy-production.sh import_fluent_bit
       - name: Ensure local-path-provisioner is running and StorageClass is ready
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/k8s-setup.sh setup_local_path_provisioner
+        run: bash scripts/ci/deploy/k8s-setup.sh setup_local_path_provisioner
       - name: Install/upgrade ingress-nginx (replaces Traefik)
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/k8s-setup.sh install_ingress_nginx
+        run: bash scripts/ci/deploy/k8s-setup.sh install_ingress_nginx
       - name: Cleanup Traefik from kube-system (optional)
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/k8s-setup.sh cleanup_traefik
+        run: bash scripts/ci/deploy/k8s-setup.sh cleanup_traefik
       - name: Apply production overlay with Kustomize
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/deploy-production.sh apply_manifests
+        run: bash scripts/ci/deploy/deploy-production.sh apply_manifests
       - name: Restart ELK/monitoring workloads
         if: steps.connectivity.outputs.reachable == 'true'
-        run: |
-          kubectl -n elk rollout restart statefulset/elasticsearch || true
-          kubectl -n elk rollout restart deployment/logstash || true
-          kubectl -n elk rollout restart deployment/kibana || true
-          kubectl -n monitoring rollout restart deployment/oncall-bot || true
-          kubectl -n monitoring rollout restart deployment/opentelemetry-collector || true
-          kubectl -n elk rollout restart daemonset/fluent-bit || true
+        run: bash scripts/ci/steps/ci-06.sh
       - name: Wait for RabbitMQ to be ready
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/deploy-production.sh wait_for_rabbitmq
+        run: bash scripts/ci/deploy/deploy-production.sh wait_for_rabbitmq
       - name: Verify Postgres StatefulSet
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/deploy-production.sh verify_postgres
+        run: bash scripts/ci/deploy/deploy-production.sh verify_postgres
       - name: Wait for Postgres PVC to be created and bound
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/verify.sh wait_for_pvc
+        run: bash scripts/ci/test/verify.sh wait_for_pvc
       - name: Wait for Postgres to be ready
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/verify.sh wait_for_postgres
+        run: bash scripts/ci/test/verify.sh wait_for_postgres
       - name: Run database migrations
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/deploy-production.sh run_migrations
+        run: bash scripts/ci/deploy/deploy-production.sh run_migrations
       - name: Wait for postgres-service to be fully ready
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/verify.sh wait_for_service
+        run: bash scripts/ci/test/verify.sh wait_for_service
       - name: Run seed-admin job
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
-        run: bash scripts/ci/deploy-production.sh run_seed_admin
+        run: bash scripts/ci/deploy/deploy-production.sh run_seed_admin
       - name: Restart application deployments
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/deploy-production.sh restart_app_deployments
+        run: bash scripts/ci/deploy/deploy-production.sh restart_app_deployments
       - name: Deploy Open Wearables
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/deploy-production.sh deploy_open_wearables
+        run: bash scripts/ci/deploy/deploy-production.sh deploy_open_wearables
       - name: Verify production deployment
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/deploy-production.sh verify_deployment
+        run: bash scripts/ci/deploy/deploy-production.sh verify_deployment
       - name: Check service logs and readiness
         if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/deploy-production.sh check_logs
+        run: bash scripts/ci/deploy/deploy-production.sh check_logs
       - name: Collect cluster, DNS, cert-manager, and application diagnostics
         if: always() && steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/deploy-production.sh debug_pod_status
+        run: bash scripts/ci/deploy/deploy-production.sh debug_pod_status
 
   # ============================================================================
-  # PHASE 8: PARALLEL POST-DEPLOYMENT TESTS
+  # ЭТАП 8: ПАРАЛЛЕЛЬНОЕ ТЕСТИРОВАНИЕ ПОСЛЕ РАЗВЁРТЫВАНИЯ
   # ============================================================================
   test-e2e:
     name: Test Deployment (E2E API)
@@ -1606,117 +1496,28 @@ jobs:
       - name: Resolve VPS hostname and add to /etc/hosts
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-        run: bash scripts/ci/ci-helpers.sh resolve_vps_hostname
+        run: bash scripts/ci/lib/ci-helpers.sh resolve_vps_hostname
       - name: Configure kubectl
-        run: bash scripts/ci/ci-helpers.sh configure_kubectl
+        run: bash scripts/ci/lib/ci-helpers.sh configure_kubectl
       - name: Prepare target URL
         id: target
-        run: bash scripts/ci/ci-helpers.sh prepare_target_url
+        run: bash scripts/ci/lib/ci-helpers.sh prepare_target_url
       - name: Wait for production API health
         env:
           BASE_URL: ${{ steps.target.outputs.target }}
-        run: |
-          ready=false
-          for attempt in {1..6}; do
-            response=""
-            if response=$(curl -ksS --connect-timeout 5 --max-time 10 \
-              -w $'\nHTTP_STATUS:%{http_code}' "${BASE_URL%/}/health" 2>&1); then
-              curl_status=0
-            else
-              curl_status=$?
-            fi
-            http_status=$(printf '%s\n' "$response" | sed -n 's/^HTTP_STATUS://p' | tail -1)
-            response_body=$(printf '%s\n' "$response" | sed '/^HTTP_STATUS:/d')
-            if [[ "$curl_status" -eq 0 && "$http_status" == "200" ]]; then
-              echo "Production API health check passed (HTTP 200)"
-              ready=true
-              break
-            fi
-            echo "Health attempt $attempt/6 failed (curl=$curl_status, HTTP=${http_status:-unknown}): ${response_body:0:300}"
-            if [[ "$attempt" -lt 6 ]]; then
-              sleep 10
-            fi
-          done
-          if [[ "$ready" != true ]]; then
-            echo "::error::Production API did not become healthy at ${BASE_URL%/}/health"
-            kubectl get pods -n fitness-platform-production -o wide || true
-            kubectl get ingress,svc,endpoints -n fitness-platform-production -o wide || true
-            kubectl get events -n fitness-platform-production --sort-by=.lastTimestamp | tail -50 || true
-            exit 1
-          fi
+        run: bash scripts/ci/steps/ci-07.sh
       - name: Wait for application deployments to be ready
-        run: |
-          set -euo pipefail
-          # UAT-тесты дёргают не только /health шлюза: генерация плана идёт в
-          # ml-generator, а провайдеры интеграций — в biometric-service. Раньше джоба
-          # ждала только шлюз, поэтому /api/v1/training/generate отдавал 503
-          # («Сервис тренировок временно недоступен»), а /integrations/providers — 502.
-          for deploy in user-service biometric-service training-service gateway \
-                        ml-generator open-wearables open-wearables-frontend; do
-            kubectl -n fitness-platform-production rollout status "deployment/$deploy" --timeout=240s
-          done
+        run: bash scripts/ci/steps/ci-08.sh
       - name: Run UAT tests
         env:
           BASE_URL: ${{ steps.target.outputs.target }}
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
-        run: |
-          python scripts/api-test.py --base-url "$BASE_URL" --insecure --confirm-email
+        run: bash scripts/ci/steps/ci-09.sh
       - name: Collect auth diagnostics after UAT failure
         if: failure()
         shell: bash
-        run: |
-          namespace=fitness-platform-production
-          kubectl get pods -n "$namespace" -l 'app in (gateway,user-service)' -o wide || true
-          kubectl get pods -n "$namespace" -l app=user-service \
-            -o jsonpath='{range .items[*]}{.metadata.name}{" restarts="}{.status.containerStatuses[0].restartCount}{" last_termination="}{.status.containerStatuses[0].lastState.terminated.reason}{" exit="}{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}{end}' || true
-          kubectl get events -n "$namespace" --field-selector type=Warning --sort-by=.lastTimestamp | tail -30 || true
-
-          print_auth_events() {
-            local pod="$1"
-            shift
-            local logs
-            if ! logs=$(kubectl logs -n "$namespace" "$pod" --all-containers=true --since=15m --tail=1000 "$@" 2>/dev/null); then
-              return 0
-            fi
-            printf '%s\n' "$logs" | jq -Rrc '
-              try fromjson catch empty
-              | select(
-                  ((.message // "") | test("^(Register|Login)"))
-                  or (
-                    ((.level // "") | ascii_downcase) == "error"
-                    and ((.message // "") | test("user|email|register|login"; "i"))
-                  )
-                )
-              | {
-                  timestamp,
-                  level,
-                  message,
-                  http_code,
-                  grpc_code: (try (.error | capture("code = (?<code>[^ ]+)").code) catch null),
-                  error: (
-                    if (.level // "") == "error" then
-                      ((.error // "") | tostring
-                        | gsub("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"; "[redacted-email]")
-                        | gsub("(?i)(password|token|secret)[=: ]+[^ ,;]+"; "[redacted]")
-                        | gsub("(?i)bearer [^ ,;]+"; "Bearer [redacted]")
-                        | .[0:300])
-                    else null end
-                  )
-                }
-            '
-          }
-
-          for app in gateway user-service; do
-            while IFS= read -r pod; do
-              [[ -n "$pod" ]] || continue
-              echo "Auth events from $pod (current container):"
-              print_auth_events "$pod"
-              echo "Auth events from $pod (previous container, if any):"
-              print_auth_events "$pod" --previous
-            done < <(kubectl get pods -n "$namespace" -l "app=$app" -o name)
-          done
-
+        run: bash scripts/ci/steps/ci-10.sh
   playwright-e2e:
     name: Playwright E2E Tests
     runs-on: ubuntu-latest
@@ -1742,7 +1543,7 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/ci-helpers.sh resolve_vps_hostname
+        run: bash scripts/ci/lib/ci-helpers.sh resolve_vps_hostname
       - name: Install frontend dependencies
         run: cd web && npm ci --ignore-scripts
       - name: Install Playwright browsers
@@ -1751,12 +1552,6 @@ jobs:
         env:
           BASE_URL: "https://fitpulse.tail6f5dca.ts.net"
           PLAYWRIGHT_IGNORE_HTTPS_ERRORS: "true"
-        # Only chromium is installed in this job, but playwright.config.js declares
-        # chromium/firefox/webkit projects: running all of them triples the workload
-        # (264 tests) and blew the original 20 min limit. Pin the project.
-        # Use the lockfile-pinned local binary instead of npx (no on-demand install).
-        # The config pins CI to 1 worker; 4 workers on the 4-vCPU runner cuts the
-        # wall time ~4x (each test gets its own isolated browser context).
         run: cd web && npm run test:e2e -- --project=chromium --workers=4
       - name: Upload Playwright report
         if: always()
@@ -1790,26 +1585,13 @@ jobs:
       - name: Resolve VPS hostname and add to /etc/hosts
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-        run: bash scripts/ci/ci-helpers.sh resolve_vps_hostname
+        run: bash scripts/ci/lib/ci-helpers.sh resolve_vps_hostname
       - name: Configure kubectl
-        run: bash scripts/ci/ci-helpers.sh configure_kubectl
+        run: bash scripts/ci/lib/ci-helpers.sh configure_kubectl
       - name: Wait for ML services
-        run: |
-          kubectl -n fitness-platform-production rollout status deployment/classifier --timeout=120s
-          kubectl -n fitness-platform-production rollout status deployment/ml-generator --timeout=300s
+        run: bash scripts/ci/steps/ci-11.sh
       - name: Run ML E2E tests
-        run: |
-          kubectl -n fitness-platform-production port-forward svc/classifier 18001:8001 &
-          CLASSIFIER_PID=$!
-          kubectl -n fitness-platform-production port-forward svc/ml-generator 18002:8002 &
-          GAN_PID=$!
-          trap 'kill $CLASSIFIER_PID $GAN_PID 2>/dev/null || true' EXIT
-          for _ in $(seq 1 10); do
-            curl -fsS http://127.0.0.1:18001/health >/dev/null 2>&1 && break
-            sleep 1
-          done
-          python scripts/ml-e2e.py --classifier-url http://127.0.0.1:18001 --gan-url http://127.0.0.1:18002
-
+        run: bash scripts/ci/steps/ci-12.sh
   health-check:
     name: Server Health Check
     runs-on: ubuntu-latest
@@ -1832,13 +1614,13 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/ci-helpers.sh add_vps_to_known_hosts
+        run: bash scripts/ci/lib/ci-helpers.sh add_vps_to_known_hosts
       - name: Deploy health check script
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh deploy_health_script
+        run: bash scripts/ci/lib/ci-helpers.sh deploy_health_script
       - name: Run immediate health check
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -1846,7 +1628,7 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/ci-helpers.sh run_immediate_health_check
+        run: bash scripts/ci/lib/ci-helpers.sh run_immediate_health_check
 
   csp-headers-check:
     name: CSP Headers Check
@@ -1866,14 +1648,14 @@ jobs:
       - name: Resolve VPS hostname and add to /etc/hosts
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-        run: bash scripts/ci/ci-helpers.sh resolve_vps_hostname
+        run: bash scripts/ci/lib/ci-helpers.sh resolve_vps_hostname
       - name: Check CSP and security headers
         env:
           CSP_DOMAIN: "https://${{ env.FITPULSE_DOMAIN }}"
-        run: bash scripts/ci/verify.sh check_csp
+        run: bash scripts/ci/test/verify.sh check_csp
 
   # ============================================================================
-  # PHASE 9: SECURITY POST-DEPLOY & RELEASE
+  # ЭТАП 9: ПРОВЕРКА БЕЗОПАСНОСТИ ПОСЛЕ РАЗВЁРТЫВАНИЯ И РЕЛИЗ
   # ============================================================================
   kube-bench:
     name: Kube-Bench CIS Benchmark
@@ -1902,57 +1684,21 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/ci-helpers.sh add_vps_to_known_hosts
-      # Версия и sha256 — из scripts/ci/security.sh (github_download_verified берёт
-      # checksums.txt релиза), без хардкода в workflow.
+        run: bash scripts/ci/lib/ci-helpers.sh add_vps_to_known_hosts
       - name: Install kube-bench
-        run: bash scripts/ci/security.sh install_kube_bench
+        run: bash scripts/ci/security/security.sh install_kube_bench
       - name: Upload kube-bench binary and config to VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          set -euo pipefail
-          # ssh-retry.sh, а не голые ssh/scp: у него есть ретраи и keepalive.
-          # Голый scp на нестабильном линке падал с "Connection reset by peer"
-          # (kube-bench job), и деплой/скан останавливался без второй попытки.
-          ./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" 'rm -rf /tmp/kube-bench /tmp/kube-bench-cfg'
-          ./scripts/ssh-retry.sh scp /usr/local/bin/kube-bench "${VPS_USER}@${VPS_HOST}:/tmp/kube-bench"
-          # Каталог cfg гоняем одним tar-потоком, а не `scp -r`: на нестабильном
-          # линке scp каталога рвался три раза подряд (Connection reset by peer),
-          # а ретраи не помогали. Одна ssh-сессия с tar надёжнее.
-          tar -C /usr/local/kube-bench -czf - cfg \
-            | ./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" \
-              'rm -rf /tmp/kube-bench-cfg && mkdir -p /tmp/kube-bench-cfg && tar -C /tmp/kube-bench-cfg -xzf -'
+        run: bash scripts/ci/steps/ci-13.sh
       - name: Run kube-bench on k3s node via SSH
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          set -euo pipefail
-          # ssh с heredoc: ssh-retry буферизует stdin и проигрывает его на каждой
-          # попытке, поэтому ретраи не ломают передачу скрипта.
-          ./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" 'bash -s' << 'EOF'
-          set -euo pipefail
-          mkdir -p ~/security-results
-          chmod +x /tmp/kube-bench
-          # tar распаковывает папку cfg, поэтому конфиги лежат в /tmp/kube-bench-cfg/cfg.
-          # Если структура другая — используем корень.
-          CFG_DIR=/tmp/kube-bench-cfg/cfg
-          [ -d "$CFG_DIR" ] || CFG_DIR=/tmp/kube-bench-cfg
-          echo "Running $(/tmp/kube-bench --version 2>&1 | head -1) with cfg from $CFG_DIR"
-          sudo /tmp/kube-bench run --config-dir "$CFG_DIR" --targets node --json \
-            > ~/security-results/kube-bench-results.json
-          EOF
-
-          mkdir -p security-results
-          # Скачиваем результат. Если файл пустой или команда выше упала, этот шаг тоже упадет (что правильно)
-          ./scripts/ssh-retry.sh scp "${VPS_USER}@${VPS_HOST}:~/security-results/kube-bench-results.json" security-results/
-
-      # Раньше файл скачивался в security-results/ и там же терялся: джоба не
-      # публиковала артефакт, поэтому результаты CIS-скана невозможно было посмотреть.
+        run: bash scripts/ci/steps/ci-14.sh
       - name: Upload kube-bench results
         if: always() && hashFiles('security-results/kube-bench-results.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -1989,32 +1735,13 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
-        run: bash scripts/ci/ci-helpers.sh add_vps_to_known_hosts
+        run: bash scripts/ci/lib/ci-helpers.sh add_vps_to_known_hosts
       - name: Run kube-hunter (passive scan)
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: |
-          set -euo pipefail
-          # ssh-retry.sh: ретраи + keepalive (голый ssh падал на "Connection
-          # reset by peer" при нестабильном линке до VPS).
-          ./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" 'bash -s' << 'EOF'
-          set -euo pipefail
-          mkdir -p ~/security-results
-          if ! command -v kube-hunter >/dev/null 2>&1 && ! python3 -m kube_hunter --help >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq python3-pip
-            python3 -m pip install --break-system-packages --only-binary :all: kube-hunter==0.6.8
-          fi
-          if python3 -m kube_hunter --help >/dev/null 2>&1; then
-            python3 -m kube_hunter --remote 127.0.0.1 --report json > ~/security-results/kube-hunter-results.json || true
-          else
-            kube-hunter --remote 127.0.0.1 --report json > ~/security-results/kube-hunter-results.json || true
-          fi
-          EOF
-          mkdir -p security-results
-          ./scripts/ssh-retry.sh scp "${VPS_USER}@${VPS_HOST}:~/security-results/kube-hunter-results.json" security-results/ 2>/dev/null || true
-
+        run: bash scripts/ci/steps/ci-15.sh
   cosign-verify:
     name: Cosign Verify Images
     runs-on: ubuntu-latest
@@ -2030,15 +1757,15 @@ jobs:
       - name: Install cosign
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/ci/security.sh install_cosign
+        run: bash scripts/ci/security/security.sh install_cosign
       - name: Download cosign public key
         env:
           COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
-        run: bash scripts/ci/security.sh download_cosign_public_key
+        run: bash scripts/ci/security/security.sh download_cosign_public_key
       - name: Verify Docker image signatures
         env:
           IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/ci/security.sh verify_cosign
+        run: bash scripts/ci/security/security.sh verify_cosign
       - name: Cleanup
         if: always()
         run: rm -rf /tmp/cosign-keys
@@ -2056,10 +1783,10 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Build artifacts
-        run: bash scripts/ci/build-push.sh build_artifacts
+        run: bash scripts/ci/build/build-push.sh build_artifacts
       - name: Generate subject for provenance
         id: hash
-        run: bash scripts/ci/ci-helpers.sh generate_provenance
+        run: bash scripts/ci/lib/ci-helpers.sh generate_provenance
 
   slsa-publish:
     name: SLSA Publish
@@ -2074,7 +1801,7 @@ jobs:
       upload-assets: true
 
   # ============================================================================
-  # PHASE 10: NOTIFICATION & CLEANUP
+  # ЭТАП 10: УВЕДОМЛЕНИЯ И ОЧИСТКА
   # ============================================================================
   notify:
     name: Send Telegram Notification
@@ -2140,78 +1867,7 @@ jobs:
           REF: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
-        run: |
-          python3 << 'PYEOF'
-          import json, os
-          needs = json.loads(os.environ['JOBS'])
-          repo = os.environ['REPO']
-          ref = os.environ['REF']
-          sha = os.environ['SHA']
-          run_id = os.environ['RUN_ID']
-          def emoji(r):
-              return {'success':'✅','failure':'❌'}.get(r, '⏭️')
-          def section(title, items):
-              lines = [f'<b>{title}</b>']
-              for key, name in items:
-                  r = needs.get(key, {}).get('result', 'skipped')
-                  lines.append(f'{emoji(r)} {name}')
-              return '\n'.join(lines)
-          checks = [
-              ('validate-workflow','Validate Workflow'),
-              ('dockerfile-lint','Dockerfile Lint'),
-              ('super-linter','Super Linter'),
-              ('frontend','Frontend'),
-              ('go-check','Make Check'),
-              ('conventional-commits','Conventional Commits'),
-          ]
-          security = [
-              ('codeql','CodeQL'),
-              ('kubescape','Kubescape'),
-              ('scan-gosec','Gosec'),
-              ('scan-trivy-fs','Trivy FS'),
-              ('scan-secrets','Secrets'),
-              ('security-gate','Security Gate'),
-              ('sonarcloud','SonarCloud'),
-              ('kube-bench','Kube-Bench'),
-              ('kube-hunter','Kube-Hunter'),
-              ('checkov','Checkov'),
-              ('cosign-verify','Cosign Verify'),
-              ('prepare-image-scan','Prepare Image Scan'),
-              ('scan-images','Trivy Images'),
-          ]
-          deploy = [
-              ('binary_build','Build Binaries'),
-              ('docker','Docker Build & Push'),
-              ('provision-k8s-vps','Provision K8s on VPS'),
-              ('deploy-vps','Deploy Full Stack to VPS'),
-              ('test-e2e','Test E2E API'),
-              ('playwright-e2e','Playwright E2E'),
-              ('ml-e2e','ML E2E'),
-              ('health-check','Health Check'),
-              ('csp-headers-check','CSP Headers Check'),
-              ('smoke-test','Smoke Test'),
-          ]
-          any_fail = any(
-              v.get('result') == 'failure'
-              for v in needs.values()
-          )
-          status = '❌ CI/CD ОШИБКА' if any_fail else '✅ CI/CD УСПЕШНО'
-          msg = (
-              f'<b>{status}</b>\n'
-              f'<code>{repo}</code> @ <code>{ref}</code>\n'
-              f'Commit: <a href="https://github.com/{repo}/commit/{sha}">{sha}</a>\n'
-              f'<a href="https://github.com/{repo}/actions/runs/{run_id}">Открыть запуск</a>\n'
-              f'{section("Проверки:", checks)}\n'
-              f'{section("Безопасность:", security)}\n'
-              f'{section("Деплой и тесты:", deploy)}\n'
-              '🌐 Сайт: https://fitpulse.tail6f5dca.ts.net\n'
-          )
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write(f'status={status}\n')
-              f.write('message<<EOF\n')
-              f.write(msg)
-              f.write('EOF\n')
-          PYEOF
+        run: bash scripts/ci/steps/ci-16.sh
       - name: Send to Telegram
         if: always()
         continue-on-error: true
@@ -2223,10 +1879,6 @@ jobs:
           disable_web_page_preview: true
           message: ${{ steps.msg.outputs.message }}
 
-      # Второе сообщение: дайджест ВСЕХ annotations прогона. GitHub превращает
-      # каждый ::warning::/::error::/::notice::/::deprecation:: (а также находки
-      # CodeQL, Trivy, SonarCloud, Super-Linter) в annotation чек-рана, поэтому
-      # здесь они собираются одним списком и приходят в Telegram.
       - name: Send annotations digest (warnings, errors, notes) to Telegram
         if: always()
         continue-on-error: true
@@ -2235,7 +1887,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 scripts/ci/telegram-digest.py
+        run: python3 scripts/ci/notify/telegram-digest.py
 
   dependabot-auto-merge:
     name: Dependabot auto-merge
@@ -2251,9 +1903,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh pr merge --auto --squash "$PR_URL" ||
-            echo "::warning::Auto-merge is not enabled for this repository (enablePullRequestAutoMerge); skipping"
+        run: bash scripts/ci/steps/ci-17.sh
       - name: Auto-approve minor/patch updates
         if: contains(github.event.pull_request.title, 'minor') || contains(github.event.pull_request.title, 'patch')
         env:

@@ -48,7 +48,6 @@ func TestOpenWearablesFrontendProxyKeepsPrefix(t *testing.T) {
 	target, err := url.Parse(backend.URL)
 	assert.NoError(t, err)
 
-	// SvelteKit собран с base=/open-wearables/, поэтому префикс сохраняется.
 	handler := newPrefixProxy(target)
 
 	rec := httptest.NewRecorder()

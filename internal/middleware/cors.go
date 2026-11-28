@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// CORSConfig содержит конфигурацию CORS.
 type CORSConfig struct {
 	AllowedOrigins   []string
 	AllowedMethods   []string
@@ -14,7 +13,6 @@ type CORSConfig struct {
 	MaxAge           int
 }
 
-// DefaultCORSConfig возвращает конфигурацию CORS по умолчанию.
 func DefaultCORSConfig() CORSConfig {
 	return CORSConfig{
 		AllowedOrigins: []string{"*"},
@@ -24,7 +22,6 @@ func DefaultCORSConfig() CORSConfig {
 	}
 }
 
-// CORS возвращает middleware для обработки CORS.
 func CORS(cfg CORSConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

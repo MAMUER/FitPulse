@@ -91,8 +91,6 @@ func TestListVideosHandler_Success(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "videos")
 }
 
-// ========== simpleStore tests ==========
-
 func TestSimpleStore_AddMeal(t *testing.T) {
 	s := newSimpleStore()
 	m := s.addMeal("store-user-1", "Омлет", 300)
@@ -123,9 +121,9 @@ func TestSimpleStore_DeleteMeal(t *testing.T) {
 
 	assert.True(t, s.deleteMeal("store-user-1", m.ID))
 	assert.Empty(t, s.getMeals("store-user-1"))
-	assert.False(t, s.deleteMeal("store-user-1", m.ID)) // already deleted
+	assert.False(t, s.deleteMeal("store-user-1", m.ID))
 	assert.False(t, s.deleteMeal("store-user-1", "nonexistent"))
-	assert.False(t, s.deleteMeal("store-user-2", m.ID)) // different user
+	assert.False(t, s.deleteMeal("store-user-2", m.ID))
 }
 
 func TestSimpleStore_AddEvent(t *testing.T) {
@@ -169,11 +167,9 @@ func TestSimpleStore_DeleteEvent(t *testing.T) {
 
 	assert.True(t, s.deleteEvent("store-user-1", "event-1"))
 	assert.Empty(t, s.getEvents("store-user-1"))
-	assert.False(t, s.deleteEvent("store-user-1", "event-1")) // already deleted
+	assert.False(t, s.deleteEvent("store-user-1", "event-1"))
 	assert.False(t, s.deleteEvent("store-user-1", "nonexistent"))
 }
-
-// ========== Handler tests ==========
 
 func TestListMealsHandler_Unauthorized(t *testing.T) {
 	g := setupSimpleGateway()

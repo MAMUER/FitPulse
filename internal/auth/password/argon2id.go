@@ -1,6 +1,4 @@
-// Package password implements the Argon2id password hashing format used by
-// the user service: a PHC string with m=65536, t=3, p=1, a 16-byte salt and a
-// 32-byte hash, both encoded with unpadded standard base64.
+// Пакет password — хеширование и проверка паролей.
 package password
 
 import (
@@ -22,7 +20,6 @@ const (
 	argon2Threads  = 1
 )
 
-// HashArgon2id returns a PHC-formatted Argon2id hash of plain.
 func HashArgon2id(plain string) (string, error) {
 	salt := make([]byte, saltLength)
 	if _, err := rand.Read(salt); err != nil {
@@ -36,7 +33,6 @@ func HashArgon2id(plain string) (string, error) {
 		base64.RawStdEncoding.EncodeToString(hash), nil
 }
 
-// VerifyArgon2id reports whether plain matches the stored PHC-formatted hash.
 func VerifyArgon2id(stored, plain string) bool {
 	parts := strings.Split(stored, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {

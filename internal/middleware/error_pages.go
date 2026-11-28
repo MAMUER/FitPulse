@@ -12,7 +12,6 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// errorPagesLog используется в путях, где ответ уже начат и логгер недоступен.
 var errorPagesLog = logger.New("middleware")
 
 type errorPageRecorder struct {

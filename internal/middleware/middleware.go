@@ -1,4 +1,4 @@
-// Package middleware provides HTTP middleware for authentication, logging, and security.
+// Пакет middleware — HTTP-middleware (аутентификация, лимиты, CORS).
 package middleware
 
 import (
@@ -25,7 +25,6 @@ import (
 
 const msgNotFound = "Не найдено"
 
-// RequestID добавляет уникальный идентификатор запроса
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requestID := r.Header.Get("X-Request-ID")
@@ -52,7 +51,6 @@ func extractToken(r *http.Request) string {
 	return ""
 }
 
-// AuthMiddleware проверяет JWT ES256 токен и добавляет пользователя в контекст
 func AuthMiddleware(publicKeyPEM string, log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -151,7 +149,6 @@ func LoggingMiddleware(log *zap.Logger, requestDuration *prometheus.HistogramVec
 			cid := GetCorrelationID(r.Context())
 			userID := GetUserID(r.Context())
 
-			// Wrap response writer to capture status code
 			rw := &responseWriter{ResponseWriter: w, statusCode: http.StatusOK}
 
 			next.ServeHTTP(rw, r)
@@ -170,7 +167,6 @@ func LoggingMiddleware(log *zap.Logger, requestDuration *prometheus.HistogramVec
 				errorTotal.WithLabelValues("gateway", statusStr, r.URL.Path).Inc()
 			}
 
-			// Log in structured format
 			log.Info("HTTP_REQUEST",
 				zap.String("correlationId", sanitize.LogString(sanitizeLogValue(cid))),
 				zap.String("userId", sanitize.LogString(userID)),
@@ -186,23 +182,18 @@ func LoggingMiddleware(log *zap.Logger, requestDuration *prometheus.HistogramVec
 	}
 }
 
-// getClientIP extracts the client IP address from the request
 func getClientIP(r *http.Request) string {
-	// Check X-Forwarded-For header first
 	xff := r.Header.Get("X-Forwarded-For")
 	if xff != "" {
-		// Take the first IP if multiple
 		ips := strings.Split(xff, ",")
 		return sanitizeLogValue(strings.TrimSpace(ips[0]))
 	}
 
-	// Check X-Real-IP header
 	xri := r.Header.Get("X-Real-IP")
 	if xri != "" {
 		return sanitizeLogValue(strings.TrimSpace(xri))
 	}
 
-	// Fall back to RemoteAddr
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return sanitizeLogValue(r.RemoteAddr)
@@ -214,7 +205,6 @@ func sanitizeLogValue(value string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(value, "\n", ""), "\r", "")
 }
 
-// RecoveryMiddleware перехватывает паники
 func RecoveryMiddleware(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -227,7 +217,6 @@ func RecoveryMiddleware(log *zap.Logger) func(http.Handler) http.Handler {
 					)
 					w.Header().Set("Content-Type", "text/plain")
 					w.WriteHeader(http.StatusInternalServerError)
-					// SAFETY: Static plain text error message, Content-Type is text/plain.
 					if _, writeErr := w.Write([]byte("Internal Server Error")); writeErr != nil {
 						log.Warn("Failed to write panic response", zap.Error(writeErr))
 					}
@@ -238,7 +227,6 @@ func RecoveryMiddleware(log *zap.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// RecoveryGRPC перехватывает паники в gRPC-хендлерах и возвращает Internal error.
 func RecoveryGRPC(log *zap.Logger) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp interface{}, err error) {
 		defer func() {

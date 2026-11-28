@@ -1,4 +1,4 @@
-// Package logger provides structured logging utilities.
+// Пакет logger — структурированное журналирование.
 package logger
 
 import (
@@ -12,9 +12,6 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-// ContextKey is the type for the keys stored in context.Context. Using a
-// dedicated type instead of the built-in string prevents collisions between
-// keys defined in different packages.
 type ContextKey string
 
 const (
@@ -22,18 +19,15 @@ const (
 	userIDKey        ContextKey = "user_id"
 )
 
-// Logger структура для обёртки над zap.Logger
 type Logger struct {
 	*zap.Logger
 	service string
 }
 
-// New создает новый логгер с именем сервиса
 func New(service string) *Logger {
 	return newLogger(service, false, nil)
 }
 
-// Development создает логгер для локальной разработки с цветным выводом в консоль
 func Development(service string) *Logger {
 	return newLogger(service, true, nil)
 }
@@ -79,7 +73,6 @@ func newLogger(service string, development bool, configOverride *zap.Config) *Lo
 	}
 }
 
-// Service возвращает имя сервиса для логирования
 func (l *Logger) Service() string {
 	return l.service
 }
@@ -91,27 +84,22 @@ func (l *Logger) withFields(fields ...zap.Field) *Logger {
 	}
 }
 
-// WithRequestID добавляет correlationId к контексту логгера
 func (l *Logger) WithRequestID(correlationID string) *Logger {
 	return l.withFields(zap.String("correlationId", sanitize.LogString(correlationID)))
 }
 
-// WithUserID добавляет userId к контексту логгера
 func (l *Logger) WithUserID(userID string) *Logger {
 	return l.withFields(zap.String("userId", sanitize.LogString(userID)))
 }
 
-// WithAction добавляет action к контексту логгера
 func (l *Logger) WithAction(action string) *Logger {
 	return l.withFields(zap.String("action", sanitize.LogString(action)))
 }
 
-// WithDuration добавляет durationMs к контексту логгера
 func (l *Logger) WithDuration(duration time.Duration) *Logger {
 	return l.withFields(zap.Int64("durationMs", duration.Milliseconds()))
 }
 
-// WithMetadata добавляет метаданные к контексту логгера
 func (l *Logger) WithMetadata(metadata map[string]interface{}) *Logger {
 	fields := make([]zap.Field, 0, len(metadata))
 	for k, v := range metadata {
@@ -133,12 +121,10 @@ func (l *Logger) WithMetadata(metadata map[string]interface{}) *Logger {
 	return l.withFields(fields...)
 }
 
-// WithFields добавляет произвольные поля к контексту логгера
 func (l *Logger) WithFields(fields ...zap.Field) *Logger {
 	return l.withFields(fields...)
 }
 
-// WithCallerSkip возвращает логгер с измененным уровнем пропуска caller'ов
 func (l *Logger) WithCallerSkip(skip int) *Logger {
 	return &Logger{
 		Logger:  l.WithOptions(zap.AddCallerSkip(skip)),
@@ -146,7 +132,6 @@ func (l *Logger) WithCallerSkip(skip int) *Logger {
 	}
 }
 
-// FromContext создает логгер с полями из контекста запроса
 func FromContext(ctx context.Context, base *Logger) *Logger {
 	logger := base
 
@@ -160,13 +145,10 @@ func FromContext(ctx context.Context, base *Logger) *Logger {
 	return logger
 }
 
-// WithTraceID injects a trace/correlation ID into the context so downstream
-// handlers can retrieve it via FromContext and attach it to log entries.
 func WithTraceID(ctx context.Context, traceID string) context.Context {
 	return context.WithValue(ctx, CorrelationIDKey, traceID)
 }
 
-// Errorw логирует ошибку с дополнительными полями
 func (l *Logger) Errorw(msg string, err error, fields ...zap.Field) {
 	if err != nil {
 		fields = append(fields, zap.Error(err))
@@ -174,7 +156,6 @@ func (l *Logger) Errorw(msg string, err error, fields ...zap.Field) {
 	l.Error(msg, fields...)
 }
 
-// Sync гарантирует запись всех буферизированных логов
 func (l *Logger) Sync() error {
 	return l.Logger.Sync()
 }

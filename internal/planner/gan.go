@@ -7,9 +7,6 @@ import (
 	"github.com/MAMUER/project/internal/templates"
 )
 
-// GANPlanParams — параметры плана, декодированные из 19-мерного вектора GAN.
-// Дополнительные измерения (3..18) задают подходы, повторения, отдых и выбор
-// упражнений, поэтому GAN-вектор реально формирует план, а не только интенсивность.
 type GANPlanParams struct {
 	Intensity        float64
 	DurationMinutes  int
@@ -41,16 +38,6 @@ func clampIntValue(v, lo, hi int) int {
 	return v
 }
 
-// DecodeGANVector декодирует 19-мерный вектор GAN в параметры плана.
-//
-//	0  — интенсивность (0..1)
-//	1  — длительность (0..1) → 30..90 мин
-//	2  — частота (0..1) → 1..7 занятий/нед
-//	4  — подходы (0..1) → 2..6
-//	5  — повторения (0..1) → 6..21
-//	6  — отдых (0..1) → 30..120 сек
-//	7  — число упражнений (0..1) → 0..6 (0 = все из пула)
-//	8+ — веса выбора упражнений из пула класса
 func DecodeGANVector(vec []float64) GANPlanParams {
 	params := GANPlanParams{
 		Intensity:       0.5,
@@ -96,8 +83,6 @@ func DecodeGANVector(vec []float64) GANPlanParams {
 	return params
 }
 
-// selectExercises выбирает подмножество упражнений из пула по весам GAN.
-// Если весов нет — возвращает весь пул. Число упражнений задаётся params.ExerciseCount.
 func selectExercises(pool []string, params GANPlanParams) []string {
 	if len(pool) == 0 || len(params.SelectionWeights) == 0 {
 		return pool
@@ -129,10 +114,6 @@ func selectExercises(pool []string, params GANPlanParams) []string {
 	return selected
 }
 
-// GeneratePlanFromGAN строит план тренировок, используя все 19 измерений
-// GAN-вектора: интенсивность, длительность, частоту, подходы, повторения, отдых
-// и выбор упражнений из пула класса. Если вектор пуст, используются значения по
-// умолчанию (как в шаблоне).
 func GeneratePlanFromGAN(
 	classification string,
 	ganVector []float64,
@@ -145,8 +126,6 @@ func GeneratePlanFromGAN(
 		tpl, _ = templates.GetTemplate(classification)
 	}
 
-	// Персонализация: возраст, ИМТ, менструальная фаза, ограничения,
-	// аллергии (для плана), стресс, сон и биометрия с устройства.
 	personalizationNotes := []string{}
 	if len(extras) > 0 {
 		ganVector, personalizationNotes = PersonalizeVector(ganVector, extras[0])

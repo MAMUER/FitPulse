@@ -238,7 +238,6 @@ func TestSurveyRepositoryPGX_SaveSurvey_MarshalError(t *testing.T) {
 	mockDB := &mockDBForSurvey{}
 	repo := NewSurveyRepositoryPGX(mockDB)
 
-	// channels cannot be marshaled to JSON
 	err := repo.SaveSurvey(ctx, "user-1", map[string]interface{}{"bad": make(chan int)}, false, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to marshal survey")

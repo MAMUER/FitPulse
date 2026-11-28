@@ -15,23 +15,14 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// _setPgsodiumKeyID is the production setter; replaced in tests via
-// the unexported setPgsodiumKeyIDForTest to capture the last-set value.
 var _setPgsodiumKeyID = db.SetPgsodiumKeyID
 
-// ensurePgsodiumKey идемпотентно импортирует PII-ключ из DB_ENCRYPTION_KEY
-// в keyring pgsodium (таблица pgsodium.key) и фиксирует его идентификатор
-// в пакете db для использования в шифровании/расшифровке.
 func ensurePgsodiumKey(ctx context.Context, database *sql.DB, log *logger.Logger) error {
 	key := db.EncryptionKey()
 	if len(key) == 0 {
 		return errors.New("DB_ENCRYPTION_KEY not set; pgsodium keyring cannot be initialized")
 	}
 
-	// pgsodium 3.x stores a UUID in key.id and the numeric key identifier in
-	// key.key_id. The server root key is provided by the pgsodium_getkey script,
-	// so a named derived key is enough; importing raw key material is neither
-	// required nor supported (there is no pgsodium.import_key in 3.x).
 	var id int64
 	err := database.QueryRowContext(ctx,
 		`SELECT key_id FROM pgsodium.key WHERE name = $1 AND key_type = 'aead-det'`,
@@ -97,9 +88,6 @@ func validatePiiTable(t piiTable) error {
 	return nil
 }
 
-// reencryptPIIFromPgcrypto перекодирует существующие PII-поля,
-// зашифрованные ранее через pgcrypto (pgp_sym_encrypt), в pgsodium (libsodium AEAD).
-// Строки, уже зашифрованные через pgsodium, пропускаются.
 func reencryptPIIFromPgcrypto(ctx context.Context, database *sql.DB, log *logger.Logger) {
 	key := string(db.EncryptionKey())
 	if key == "" {
@@ -156,9 +144,7 @@ func migrateTablePII(ctx context.Context, database *sql.DB, log *logger.Logger, 
 	selectBuilder.WriteString(" WHERE ")
 	selectBuilder.WriteString(t.pairs[0].enc)
 	selectBuilder.WriteString(" IS NOT NULL")
-	// Table/column names are validated by validatePiiTable before this point.
-	// Values are passed as parameterized arguments below.
-	rows, err := database.QueryContext(ctx, selectBuilder.String()) // NOSONAR go:S2077
+	rows, err := database.QueryContext(ctx, selectBuilder.String()) // NOSONAR go:S2077 -- запрос строится из констант, значения параметризованы
 	if err != nil {
 		log.Error("Failed to scan PII rows for migration", zap.Error(err), zap.String("table", sanitize.LogString(t.name)))
 		return
@@ -254,10 +240,6 @@ func buildPIIUpdate(t piiTable, keyID int64, plainValues []string) (string, []in
 }
 
 func migratePIIRow(ctx context.Context, migCtx piiMigrationContext, rowID string, rowVals []interface{}) bool {
-	// Skip rows already encrypted with pgsodium. The seed-admin and the app
-	// use nonce-based crypto_aead_aegis256 ciphertexts, which the old
-	// deterministic-only probe did not recognize; it then fell through to
-	// pgp_sym_decrypt and logged a false warning on every start.
 	if piiRowIsPgsodium(ctx, migCtx.database, migCtx.id, migCtx.t.pairs, rowVals) {
 		return false
 	}
@@ -280,15 +262,13 @@ func migratePIIRow(ctx context.Context, migCtx piiMigrationContext, rowID string
 	queryBuilder.WriteString(" = $")
 	queryBuilder.WriteString(strconv.Itoa(len(args)))
 	query := queryBuilder.String()
-	if _, uErr := migCtx.database.ExecContext(ctx, query, args...); uErr != nil { // NOSONAR go:S2077
+	if _, uErr := migCtx.database.ExecContext(ctx, query, args...); uErr != nil { // NOSONAR go:S2077 -- запрос строится из констант, значения параметризованы
 		migCtx.log.Error("Failed to re-encrypt PII row", zap.Error(uErr), zap.String("table", sanitize.LogString(migCtx.t.name)), zap.String("id", sanitize.LogString(rowID)))
 		return false
 	}
 	return true
 }
 
-// backfillEncryptedPII зашифровывает открытые PII-поля для существующих записей,
-// у которых ещё нет pgsodium-шифротекста.
 func backfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Logger) {
 	key := string(db.EncryptionKey())
 	if key == "" {
@@ -308,7 +288,7 @@ func backfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Log
 		log.Info("Skipping legacy PII backfill for users: required legacy columns are absent")
 	} else {
 		usersQuery := buildUsersBackfillQuery(id)
-		res, execErr := database.ExecContext(ctx, usersQuery) // NOSONAR go:S2077
+		res, execErr := database.ExecContext(ctx, usersQuery) // NOSONAR go:S2077 -- запрос строится из констант, значения параметризованы
 		if execErr != nil {
 			log.Error("Failed to backfill PII in users", zap.Error(execErr))
 		} else {
@@ -327,7 +307,7 @@ func backfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Log
 		log.Info("Skipping legacy PII backfill for email_verifications: required legacy columns are absent")
 	} else {
 		emailVerificationsQuery := buildEmailVerificationsBackfillQuery(id)
-		if _, execErr := database.ExecContext(ctx, emailVerificationsQuery); execErr != nil { // NOSONAR go:S2077
+		if _, execErr := database.ExecContext(ctx, emailVerificationsQuery); execErr != nil { // NOSONAR go:S2077 -- запрос строится из констант, значения параметризованы
 			log.Error("Failed to backfill PII in email_verifications", zap.Error(execErr))
 		}
 	}
@@ -394,17 +374,14 @@ func buildEmailVerificationsBackfillQuery(id int64) string {
 	return q.String()
 }
 
-// EnsurePgsodiumKey — экспортируемая обёртка для cmd/user-service.
 func EnsurePgsodiumKey(ctx context.Context, database *sql.DB, log *logger.Logger) error {
 	return ensurePgsodiumKey(ctx, database, log)
 }
 
-// ReencryptPIIFromPgcrypto — экспортируемая обёртка.
 func ReencryptPIIFromPgcrypto(ctx context.Context, database *sql.DB, log *logger.Logger) {
 	reencryptPIIFromPgcrypto(ctx, database, log)
 }
 
-// BackfillEncryptedPII — экспортируемая обёртка.
 func BackfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Logger) {
 	backfillEncryptedPII(ctx, database, log)
 }

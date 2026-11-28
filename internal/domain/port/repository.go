@@ -1,4 +1,4 @@
-// Package port defines repository and service interfaces.
+// Пакет port определяет интерфейсы репозиториев и сервисов (порты).
 package port
 
 import (
@@ -72,7 +72,6 @@ type ProfileData struct {
 	SleepHours   float32
 }
 
-// TrainingProfile — профиль пользователя для построения плана.
 type TrainingProfile struct {
 	Age      int32
 	Gender   string

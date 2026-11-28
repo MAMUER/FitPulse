@@ -99,7 +99,6 @@ func (m *mockRows) Err() error {
 }
 
 func (m *mockRows) Close() {
-	// no-op
 }
 
 func (m *mockRows) CommandTag() pgconn.CommandTag {

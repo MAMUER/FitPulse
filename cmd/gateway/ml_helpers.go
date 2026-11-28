@@ -62,7 +62,6 @@ func (g *gateway) callClassifier(ctx context.Context, payload []byte) (map[strin
 	return result, nil
 }
 
-// aggregateMLPayload aggregates biometric metrics into a payload for classifier service
 func aggregateMLPayload(metrics map[string]*biometricpb.BiometricRecord) map[string]interface{} {
 	physiologicalData := make(map[string]interface{})
 	for metricType, record := range metrics {

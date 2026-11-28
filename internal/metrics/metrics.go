@@ -1,8 +1,5 @@
+// Пакет metrics — метрики Prometheus.
 package metrics
-
-// Package metrics exposes shared Prometheus metric definitions for the platform.
-// Keep this file minimal and stable; new business metrics belong alongside their
-// integration sites or in feature-specific metric packages.
 
 import (
 	"github.com/prometheus/client_golang/prometheus"

@@ -14,7 +14,6 @@ func TestIntToInt32(t *testing.T) {
 	assert.Equal(t, int32(0), intToInt32(0))
 	assert.Equal(t, int32(math.MaxInt32), intToInt32(math.MaxInt32))
 	assert.Equal(t, int32(math.MinInt32), intToInt32(math.MinInt32))
-	// За пределами диапазона int32 возвращается 0.
 	assert.Equal(t, int32(0), intToInt32(math.MaxInt32+1))
 	assert.Equal(t, int32(0), intToInt32(math.MinInt32-1))
 }
@@ -51,11 +50,8 @@ func TestHashAndVerifyPasswordArgon2id(t *testing.T) {
 }
 
 func TestVerifyPasswordArgon2idInvalidInput(t *testing.T) {
-	// Неправильная структура.
 	assert.False(t, verifyPasswordArgon2id("not-a-hash", "x"))
-	// Не base64.
 	assert.False(t, verifyPasswordArgon2id("$argon2id$v=19$m=65536,t=3,p=1$!!!notbase64!!!$alsobad", "x"))
-	// Битый base64 в соли.
 	assert.False(t, verifyPasswordArgon2id("$argon2id$v=19$m=65536,t=3,p=1$@@@@$AAAA", "x"))
 }
 

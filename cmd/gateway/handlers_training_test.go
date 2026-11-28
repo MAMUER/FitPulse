@@ -71,7 +71,6 @@ func TestTraining_GeneratePlanHandler_EmptyClass(t *testing.T) {
 	g.generatePlanHandler(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	// Класс не подставляется: его определяет training-service через classifier.
 	mock := g.trainingClient.(*mockTrainingClient)
 	if assert.NotNil(t, mock.lastGenerateReq) {
 		assert.Empty(t, mock.lastGenerateReq.Classification)
@@ -375,8 +374,6 @@ func TestTraining_WriteGeneratePlanError_NonServiceUnavailable(t *testing.T) {
 
 	assert.Equal(t, http.StatusNotFound, w.Code)
 }
-
-// --- additional coverage tests ---
 
 type errCloseReader struct {
 	io.Reader

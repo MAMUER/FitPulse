@@ -24,14 +24,11 @@ const (
 	errDatabaseError           = "Ошибка базы данных"
 )
 
-// ========== Helper Functions ==========
-
 func ptrInt32(v int32) *int32       { return &v }
 func ptrString(v string) *string    { return &v }
 func ptrFloat64(v float64) *float64 { return &v }
 func ptrFloat32(v float32) *float32 { return &v }
 
-// safeIntToInt32 safely converts int to int32 with overflow check
 func safeIntToInt32(v int) int32 {
 	if v > 2147483647 {
 		return 2147483647
@@ -42,9 +39,6 @@ func safeIntToInt32(v int) int32 {
 	return int32(v)
 }
 
-// writeJSON отправляет JSON-ответ с указанным статусом.
-// Ошибка кодирования логируется: ответ уже начат, поэтому повторно
-// отправить ошибку клиенту нельзя.
 func (g *gateway) writeJSON(w http.ResponseWriter, status int, payload interface{}) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	w.WriteHeader(status)
@@ -53,7 +47,6 @@ func (g *gateway) writeJSON(w http.ResponseWriter, status int, payload interface
 	}
 }
 
-// parsePagination extracts page and page_size from query parameters
 func parsePagination(r *http.Request) (page, pageSize int) {
 	page = 1
 	pageSize = 20
@@ -77,13 +70,10 @@ func parsePagination(r *http.Request) (page, pageSize int) {
 	return page, pageSize
 }
 
-// isValidServiceURL validates that a URL points to an allowed internal service
 func isValidServiceURL(url string, allowedPrefixes ...string) bool {
-	// Must start with http:// or https://
 	if !strings.HasPrefix(url, "http://") && !strings.HasPrefix(url, "https://") {
 		return false
 	}
-	// Check against allowed prefixes
 	for _, prefix := range allowedPrefixes {
 		if strings.HasPrefix(url, prefix) {
 			return true
@@ -140,7 +130,6 @@ func mapGRPCToHTTP(st *status.Status) (int, string) {
 	return http.StatusInternalServerError, translateError(msg)
 }
 
-// translateError converts technical error messages to user-friendly Russian
 func translateError(msg string) string {
 	translations := map[string]string{ //nolint:gosec // G101: map of error-message translations, not credentials
 		"email is required":                   "Укажите email",

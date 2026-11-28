@@ -35,7 +35,6 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/queue"
 	"github.com/MAMUER/project/internal/repository/pgx"
-	_ "github.com/MAMUER/project/internal/repository/postgres" // registers PostgreSQL driver
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/server"
 	"github.com/MAMUER/project/internal/telemetry"
@@ -469,7 +468,7 @@ func main() {
 	registerBiometricGRPC(grpcServer, database, biometricSvc, rabbitQueue, healthServer, log)
 	startHealthChecks(database, rabbitQueue, healthServer, log)
 
-	lis, err := net.Listen("tcp", ":"+port) // #nosec G102
+	lis, err := net.Listen("tcp", ":"+port) // #nosec G102 -- под слушает 0.0.0.0, как требует Kubernetes
 	if err != nil {
 		log.Fatal("Failed to listen", zap.Error(err))
 	}

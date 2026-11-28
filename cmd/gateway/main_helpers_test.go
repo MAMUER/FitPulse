@@ -27,15 +27,12 @@ func TestExtractPublicHost(t *testing.T) {
 
 func TestMaskRabbitMQURL(t *testing.T) {
 	got := maskRabbitMQURL("amqp://guest:guest@localhost:5672/")
-	// url.UserPassword percent-кодирует маску: *** -> %2A%2A%2A.
 	assert.Contains(t, got, "%2A%2A%2A")
 	assert.NotContains(t, got, "guest:guest")
 	assert.Contains(t, got, "amqp://guest:")
 
-	// URL без креденшелов возвращается как есть.
 	assert.Equal(t, "amqp://localhost:5672/", maskRabbitMQURL("amqp://localhost:5672/"))
 
-	// Битый URL не роняет функцию.
 	assert.Equal(t, "<invalid-url>", maskRabbitMQURL("://bad url"))
 }
 
@@ -68,7 +65,6 @@ func TestBuildHTTPRedirectHandler_Redirect(t *testing.T) {
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, req)
 
-	// Редирект на https того же хоста (нестандартный порт заменяется на 8443).
 	assert.Equal(t, http.StatusMovedPermanently, rr.Code)
 	assert.Equal(t, "https://fitpulse.example.com:8443/api/v1/profile", rr.Header().Get("Location"))
 }
@@ -88,14 +84,12 @@ func TestValidateRequestURI(t *testing.T) {
 	ok := httptest.NewRequestWithContext(context.Background(), "GET", "/normal/path", nil)
 	require.NoError(t, validateRequestURI(ok))
 
-	// Протокол-относительные URI должны отклоняться.
 	bad := httptest.NewRequestWithContext(context.Background(), "GET", "//evil.com/path", nil)
 	require.Error(t, validateRequestURI(bad))
 }
 
 func TestValkeyAddressDefault(t *testing.T) {
 	t.Setenv("VALKEY_HOST", "cache.internal")
-	// Порт фиксирован на 6379 (VALKEY_PORT не учитывается).
 	assert.Equal(t, "cache.internal:6379", valkeyAddress())
 }
 func TestCallClassifierInvalidURL(t *testing.T) {

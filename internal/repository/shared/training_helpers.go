@@ -1,5 +1,3 @@
-// Package shared contains reusable training scanner helpers.
-
 package shared
 
 import (
@@ -12,15 +10,11 @@ import (
 	"github.com/MAMUER/project/internal/domain/entity"
 )
 
-// ScanTrainingPlans scans database/sql rows into training plans with plan data unmarshaling.
-
 func ScanTrainingPlans(rows *sql.Rows) ([]*entity.TrainingPlan, int, error) {
 
 	return scanTrainingPlanRows(rows)
 
 }
-
-// ScanTrainingPlansPGX scans pgx rows into training plans with plan data unmarshaling.
 
 func ScanTrainingPlansPGX(rows pgx.Rows) ([]*entity.TrainingPlan, int, error) {
 
@@ -85,15 +79,11 @@ func scanTrainingPlanRows(rows trainingPlanScanner) ([]*entity.TrainingPlan, int
 
 }
 
-// ScanAchievementsPGX scans pgx rows into achievements.
-
 func ScanAchievementsPGX(rows pgx.Rows) ([]*entity.Achievement, error) {
 
 	return scanAchievementRows(rows)
 
 }
-
-// ScanAchievements scans database/sql rows into achievements.
 
 func ScanAchievements(rows *sql.Rows) ([]*entity.Achievement, error) {
 
@@ -122,8 +112,6 @@ func scanAchievementRows(rows achievementScanner) ([]*entity.Achievement, error)
 	return achievements, nil
 }
 
-// TrainingProgress holds training progress metrics.
-
 type TrainingProgress struct {
 	TotalPlans int `json:"total_plans"`
 
@@ -131,8 +119,6 @@ type TrainingProgress struct {
 
 	CompletionRate float64 `json:"completion_rate"`
 }
-
-// ScanTrainingProgress scans progress query results.
 
 func ScanTrainingProgress(totalPlans, completedWorkouts int) TrainingProgress {
 

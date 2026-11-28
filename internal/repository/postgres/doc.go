@@ -1,2 +1,2 @@
-// Package postgres provides PostgreSQL repository implementations.
+// Пакет postgres содержит реализации репозиториев на database/sql.
 package postgres

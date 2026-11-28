@@ -1,4 +1,4 @@
-// Package resilience provides circuit breaker and retry utilities for external service calls.
+// Пакет resilience — повторные попытки и размыкатель цепи.
 package resilience
 
 import (
@@ -10,7 +10,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// CircuitBreakerState represents the state of a circuit breaker.
 type CircuitBreakerState int
 
 const (
@@ -31,7 +30,6 @@ func (s CircuitBreakerState) String() string {
 	return "unknown"
 }
 
-// CircuitBreaker implements the circuit breaker pattern for external service calls.
 type CircuitBreaker struct {
 	mu sync.RWMutex
 
@@ -44,7 +42,6 @@ type CircuitBreaker struct {
 	config Config
 }
 
-// Config holds circuit breaker configuration.
 type Config struct {
 	FailureThreshold      int
 	SuccessThreshold      int
@@ -52,7 +49,6 @@ type Config struct {
 	MaxRequestsInHalfOpen int
 }
 
-// DefaultConfig returns sensible defaults for circuit breaker.
 func DefaultConfig() Config {
 	return Config{
 		FailureThreshold:      5,
@@ -62,7 +58,6 @@ func DefaultConfig() Config {
 	}
 }
 
-// NewCircuitBreaker creates a new circuit breaker.
 func NewCircuitBreaker(name string, config Config) *CircuitBreaker {
 	return &CircuitBreaker{
 		name:   name,
@@ -71,14 +66,12 @@ func NewCircuitBreaker(name string, config Config) *CircuitBreaker {
 	}
 }
 
-// State returns the current state of the circuit breaker.
 func (cb *CircuitBreaker) State() CircuitBreakerState {
 	cb.mu.RLock()
 	defer cb.mu.RUnlock()
 	return cb.state
 }
 
-// Execute executes the given function if the circuit breaker allows it.
 func (cb *CircuitBreaker) Execute(fn func() error) error {
 	if !cb.allowRequest() {
 		return ErrCircuitOpen
@@ -165,28 +158,23 @@ func (cb *CircuitBreaker) setState(state CircuitBreakerState) {
 	}
 }
 
-// ErrCircuitOpen is returned when the circuit breaker is open.
 var ErrCircuitOpen = errors.New("circuit breaker is open")
 
-// WithCircuitBreaker wraps an external service client with circuit breaker protection.
 func WithCircuitBreaker(name string, config Config, fn func() error) error {
 	cb := NewCircuitBreaker(name, config)
 	return cb.Execute(fn)
 }
 
-// Logger is a minimal logger interface for circuit breaker events.
 type Logger interface {
 	Warn(msg string, fields ...zap.Field)
 	Info(msg string, fields ...zap.Field)
 }
 
-// LoggingCircuitBreaker wraps a CircuitBreaker with logging.
 type LoggingCircuitBreaker struct {
 	cb  *CircuitBreaker
 	log Logger
 }
 
-// NewLoggingCircuitBreaker creates a circuit breaker with logging.
 func NewLoggingCircuitBreaker(name string, config Config, log Logger) *LoggingCircuitBreaker {
 	return &LoggingCircuitBreaker{
 		cb:  NewCircuitBreaker(name, config),
@@ -194,7 +182,6 @@ func NewLoggingCircuitBreaker(name string, config Config, log Logger) *LoggingCi
 	}
 }
 
-// Execute executes the function with circuit breaker protection and logs state changes.
 func (lcb *LoggingCircuitBreaker) Execute(fn func() error) error {
 	state := lcb.cb.State()
 	if state == StateOpen {
@@ -221,7 +208,6 @@ func (lcb *LoggingCircuitBreaker) Execute(fn func() error) error {
 	return err
 }
 
-// State returns the current state.
 func (lcb *LoggingCircuitBreaker) State() CircuitBreakerState {
 	return lcb.cb.State()
 }

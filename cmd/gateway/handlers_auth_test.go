@@ -1939,8 +1939,6 @@ func TestAuth_InvalidateAllUserSessions_NilSessionStore(t *testing.T) {
 
 }
 
-// ========== Helper Mock Clients ==========
-
 type errorUserServiceClient struct {
 	err error
 }
@@ -2769,13 +2767,7 @@ func TestAuth_RefreshHandler_InvalidRefreshToken(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
 }
 
-// ========== Yandex OAuth additional coverage ==========
-
 func TestAuth_YandexCallbackHandler_Success(t *testing.T) {
-	// Yandex callback success path requires fetchYandexUserInfo which calls
-	// login.yandex.ru directly (not mockable without source change).
-	// This path is exercised indirectly via TestAuth_YandexCallbackHandler_*
-	// error-path tests covering invalid state, missing code, and exchange error.
 	t.Skip("fetchYandexUserInfo calls external Yandex API, not mockable")
 }
 
@@ -2835,9 +2827,6 @@ func TestAuth_YandexAccessToken_MissingAccessToken(t *testing.T) {
 }
 
 func TestAuth_FetchYandexUserInfo_HTTPError(t *testing.T) {
-	// fetchYandexUserInfo calls login.yandex.ru directly and is not mockable
-	// without source code changes. Error paths (HTTP error, decode error,
-	// missing fields) remain uncovered unless the source is refactored.
 	t.Skip("fetchYandexUserInfo calls external Yandex API, not mockable")
 }
 
@@ -2881,8 +2870,6 @@ func TestAuth_WriteSessionCookies_JWTFailure(t *testing.T) {
 
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-
-// ========== Additional coverage for uncovered auth lines ==========
 
 type yandexTransportFunc func(*http.Request) (*http.Response, error)
 
@@ -3066,7 +3053,6 @@ func TestAuth_YandexCallbackHandler_SuccessPath(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/auth/yandex/callback?state=abc&code=xyz", nil)
 	req.AddCookie(&http.Cookie{Name: yandexOAuthStateCookie, Value: "abc", Secure: true, HttpOnly: true})
 	g.yandexCallbackHandler(w, req)
-	// После успешного OAuth отдаём 302 на приложение, а не JSON с user_id.
 	assert.Equal(t, http.StatusFound, w.Code)
 	assert.Equal(t, "/", w.Header().Get("Location"))
 }

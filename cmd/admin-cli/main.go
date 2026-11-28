@@ -179,7 +179,6 @@ func (c *jwtCredentials) GetRequestMetadata(ctx context.Context, uri ...string) 
 	}, nil
 }
 
-// parseFlags разбирает аргументы команды, завершая выполнение при ошибке.
 func parseFlags(fs *flag.FlagSet, args []string) {
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprintf(os.Stderr, "Ошибка разбора аргументов: %v\n", err)
@@ -187,8 +186,6 @@ func parseFlags(fs *flag.FlagSet, args []string) {
 	}
 }
 
-// runUserServiceCommand подключается к user-service, выполняет команду с
-// контекстом с таймаутом и закрывает соединение после завершения.
 func runUserServiceCommand(run func(ctx context.Context, client pb.UserServiceClient)) {
 	conn, client, err := connectUserService()
 	if err != nil {
@@ -203,7 +200,6 @@ func runUserServiceCommand(run func(ctx context.Context, client pb.UserServiceCl
 	run(ctx, client)
 }
 
-// resolveRequesterID определяет ID администратора из флага или JWT.
 func resolveRequesterID(requesterID string) string {
 	if requesterID == "" {
 		if claims, err := validateJWT(); err != nil {
@@ -216,7 +212,6 @@ func resolveRequesterID(requesterID string) string {
 	return requesterID
 }
 
-// resolveRequesterAndUserID определяет ID администратора и целевого пользователя.
 func resolveRequesterAndUserID(requesterID, userID string) (string, string) {
 	requesterID = resolveRequesterID(requesterID)
 	if requesterID == "" || userID == "" {

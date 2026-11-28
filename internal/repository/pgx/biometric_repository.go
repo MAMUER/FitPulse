@@ -1,4 +1,4 @@
-// Package pgx provides PostgreSQL repository implementations using pgx.
+// Пакет pgx содержит реализации репозиториев PostgreSQL на pgx.
 package pgx
 
 import (
@@ -13,7 +13,6 @@ import (
 	"github.com/MAMUER/project/internal/repository/shared"
 )
 
-// BiometricRepositoryPGX implements biometric operations using pgxpool.Pool.
 type BiometricRepositoryPGX struct {
 	db DB
 }

@@ -15,9 +15,6 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// goldenSet — эталонные предсказания, сгенерированные Python-моделью
-// (scripts/export_go_model.py). Проверяет, что Go-инференс (нормализация,
-// импутация, обход деревьев) даёт тот же результат, что обучение.
 type goldenSet struct {
 	FeatureKeys []string `json:"feature_keys"`
 	Classes     []string `json:"classes"`
@@ -60,8 +57,6 @@ func loadRepoClassifier(t *testing.T) *ONNXClassifier {
 	return clf
 }
 
-// TestTreeModelMatchesGoldenSet — главный артефактный тест: Go должен
-// воспроизводить Python-модель на эталонной выборке (допуск 2% на float).
 func TestTreeModelMatchesGoldenSet(t *testing.T) {
 	model, err := NewTreeModel(defaultTreeModelPath())
 	require.NoError(t, err, "classifier_trees.json должен загружаться (scripts/export_go_model.py)")
@@ -91,9 +86,6 @@ func TestTreeModelMatchesGoldenSet(t *testing.T) {
 		"модель вырождена: распознано только %d классов", len(seen))
 }
 
-// TestClassifierNormalizationIsApplied проверяет, что сырые значения
-// канонизируются в [0,1] до подачи в веса (без этого модель видела 160 вместо
-// 0.75 и всегда выдавала один класс).
 func TestClassifierNormalizationIsApplied(t *testing.T) {
 	clf := loadRepoClassifier(t)
 	require.NotEmpty(t, clf.featureMin)
@@ -106,8 +98,6 @@ func TestClassifierNormalizationIsApplied(t *testing.T) {
 	assert.InDelta(t, 1.0, high[0], 1e-9)
 }
 
-// TestHealthReportsActualModelState — /health не должен врать: если модель не
-// загружена, model_loaded=false (раньше всегда стояло true).
 func TestHealthReportsActualModelState(t *testing.T) {
 	t.Run("without model", func(t *testing.T) {
 		s := &classifierServer{}
@@ -134,8 +124,6 @@ func TestHealthReportsActualModelState(t *testing.T) {
 	})
 }
 
-// TestClassifyHandlerUsesMLModel — ML подключается только для unknown:
-// правила не могут классифицировать низкий SpO2, и здесь решает модель.
 func TestClassifyHandlerUsesMLModel(t *testing.T) {
 	tree, err := NewTreeModel(defaultTreeModelPath())
 	require.NoError(t, err)
@@ -154,8 +142,6 @@ func TestClassifyHandlerUsesMLModel(t *testing.T) {
 	assert.NotEmpty(t, resp.PredictedClass)
 }
 
-// TestRuleBasedClassifierHandlesKnownStates — правила обязаны корректно
-// классифицировать типовые состояния (ML здесь не участвует).
 func TestRuleBasedClassifierHandlesKnownStates(t *testing.T) {
 	s := &classifierServer{log: logger.New("classifier")}
 

@@ -219,8 +219,6 @@ func TestServeWithContextShutdownTimeout(t *testing.T) {
 	}()
 
 	time.Sleep(200 * time.Millisecond)
-	// Actually /health isn't registered on mainHandler (handler is the blocking one). Use a direct request.
-	// Trigger a request that blocks.
 	go func() {
 		client := &http.Client{Timeout: 5 * time.Second}
 		resp, err := client.Get("http://127.0.0.1:" + mainPort + "/")
@@ -239,7 +237,6 @@ func TestServeWithContextShutdownTimeout(t *testing.T) {
 	}()
 	time.Sleep(50 * time.Millisecond)
 	cancel()
-	// Do not close block yet; keep a connection active so Shutdown times out.
 
 	select {
 	case <-done:

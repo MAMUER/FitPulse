@@ -1,5 +1,3 @@
-// Package postgres provides PostgreSQL repository implementations.
-
 package postgres
 
 import (
@@ -18,8 +16,6 @@ import (
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/domain/entity"
 )
-
-// PgsodiumUserRepository handles user operations with pgsodium encryption.
 
 type PgsodiumUserRepository struct {
 	db *sql.DB
@@ -254,7 +250,7 @@ func (r *PgsodiumUserRepository) decryptUserFields(ctx context.Context, user *en
 
 	emailQuery.WriteString(sqlFromUsersByID)
 
-	if err := r.db.QueryRowContext(ctx, emailQuery.String(), user.ID).Scan(&email); err != nil { // NOSONAR go:S2077
+	if err := r.db.QueryRowContext(ctx, emailQuery.String(), user.ID).Scan(&email); err != nil { // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 		return apperrors.Internal(errFailedToDecryptEmail, err)
 
@@ -268,7 +264,7 @@ func (r *PgsodiumUserRepository) decryptUserFields(ctx context.Context, user *en
 
 	fullNameQuery.WriteString(sqlFromUsersByID)
 
-	if err := r.db.QueryRowContext(ctx, fullNameQuery.String(), user.ID).Scan(&fullName); err != nil { // NOSONAR go:S2077
+	if err := r.db.QueryRowContext(ctx, fullNameQuery.String(), user.ID).Scan(&fullName); err != nil { // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 		return apperrors.Internal(errFailedToDecryptFullName, err)
 
@@ -327,7 +323,7 @@ func (r *PgsodiumUserRepository) GetEmailByID(ctx context.Context, userID string
 
 		query.WriteString(", totp_enabled FROM users WHERE id = $1")
 
-		if err := r.db.QueryRowContext(ctx, query.String(), userID).Scan(&email, &totpEnabled); err != nil { // NOSONAR go:S2077
+		if err := r.db.QueryRowContext(ctx, query.String(), userID).Scan(&email, &totpEnabled); err != nil { // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 			if errors.Is(err, sql.ErrNoRows) {
 
@@ -371,7 +367,7 @@ func (r *PgsodiumUserRepository) GetClaimsByID(ctx context.Context, userID strin
 
 		query.WriteString(", role, totp_enabled, COALESCE(totp_backup_codes_remaining, 0) FROM users WHERE id = $1")
 
-		err = r.db.QueryRowContext(ctx, query.String(), userID).Scan(&email, &role, &totpEnabled, &backupCodesRemaining) // NOSONAR go:S2077
+		err = r.db.QueryRowContext(ctx, query.String(), userID).Scan(&email, &role, &totpEnabled, &backupCodesRemaining) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	} else {
 
@@ -423,7 +419,7 @@ func (r *PgsodiumUserRepository) loadProfile(ctx context.Context, userID string)
 
 	var sleepHours sql.NullFloat64
 
-	err := r.db.QueryRowContext(ctx, r.profileSelectQuery(), userID).Scan( // NOSONAR go:S2077
+	err := r.db.QueryRowContext(ctx, r.profileSelectQuery(), userID).Scan( // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 		&profile.ID, &profile.Email, &profile.FullName, &nickname, &profilePhotoURL, &profile.Role,
 
@@ -458,8 +454,6 @@ func (r *PgsodiumUserRepository) loadProfile(ctx context.Context, userID string)
 		SleepHours:      sleepHours,
 	}.applyTo(&profile)
 
-	// pq.StringArray умеет и NULL, и text[]; голый []string lib/pq сканировать не умеет
-	// ("unsupported Scan, storing driver.Value type []uint8 into type *[]string").
 	profile.Goals = []string(goals)
 
 	return &profile, nil
@@ -574,7 +568,7 @@ func (r *PgsodiumUserRepository) Update(ctx context.Context, user *entity.User) 
 
 	query.WriteString(", full_name_nonce = $2, full_name_hash = $3, updated_at = $4 WHERE id = $5")
 
-	_, execErr := r.db.ExecContext(ctx, query.String(), user.FullName, fullNameNonce, fullNameHash, time.Now(), user.ID) // NOSONAR go:S2077
+	_, execErr := r.db.ExecContext(ctx, query.String(), user.FullName, fullNameNonce, fullNameHash, time.Now(), user.ID) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	if execErr != nil {
 
@@ -610,8 +604,6 @@ func (r *PgsodiumUserRepository) UpdateUserDetails(ctx context.Context, userID, 
 
 	query := strings.Builder{}
 
-	// pgsodium не может расшифровать шифротекст пустой строки ("invalid
-	// message"), поэтому пустые значения пишем как NULL, а не шифруем.
 	query.WriteString("UPDATE users SET\n\t\t\t\tfull_name_encrypted = CASE WHEN $1::text IS NULL OR $1::text = '' THEN full_name_encrypted ELSE ")
 
 	query.WriteString(db.PgsodiumRandomEncryptParam(1, 2))
@@ -622,7 +614,7 @@ func (r *PgsodiumUserRepository) UpdateUserDetails(ctx context.Context, userID, 
 
 	query.WriteString(" END,\n\t\t\t\tnickname_nonce = CASE WHEN $4::text IS NULL OR $4::text = '' THEN NULL ELSE $5 END,\n\t\t\t\tnickname_hash = CASE WHEN $4::text IS NULL OR $4::text = '' THEN NULL ELSE $6 END,\n\t\t\t\tupdated_at = NOW()\n\t\t\tWHERE id = $7")
 
-	_, execErr := r.db.ExecContext(ctx, query.String(), fullName, fullNameNonce, fullNameHash, nickname, nicknameNonce, nicknameHash, userID) // NOSONAR go:S2077
+	_, execErr := r.db.ExecContext(ctx, query.String(), fullName, fullNameNonce, fullNameHash, nickname, nicknameNonce, nicknameHash, userID) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	if execErr != nil {
 
@@ -644,7 +636,7 @@ func (r *PgsodiumUserRepository) UpdateNicknameWithPgsodium(ctx context.Context,
 
 	query.WriteString(", nickname_nonce = $2, nickname_hash = $3, updated_at = NOW() WHERE id = $4")
 
-	_, execErr := r.db.ExecContext(ctx, query.String(), nickname, nicknameNonce, nicknameHash, userID) // NOSONAR go:S2077
+	_, execErr := r.db.ExecContext(ctx, query.String(), nickname, nicknameNonce, nicknameHash, userID) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	if execErr != nil {
 
@@ -724,7 +716,7 @@ func (r *PgsodiumUserRepository) List(ctx context.Context, page, pageSize int) (
 
 	args = append(args, pageSize, offset)
 
-	rows, err := r.db.QueryContext(ctx, listUsersQuery.String(), args...) // NOSONAR go:S2077
+	rows, err := r.db.QueryContext(ctx, listUsersQuery.String(), args...) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	if err != nil {
 
@@ -786,7 +778,7 @@ func (r *PgsodiumUserRepository) ListByRole(ctx context.Context, role string, pa
 
 	args = append(args, pageSize, offset)
 
-	rows, err := r.db.QueryContext(ctx, listUsersQuery.String(), args...) // NOSONAR go:S2077
+	rows, err := r.db.QueryContext(ctx, listUsersQuery.String(), args...) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	if err != nil {
 
@@ -886,7 +878,7 @@ func (r *PgsodiumUserRepository) ConfirmEmailWithPgsodium(ctx context.Context, t
 
 	confirmEmailQuery.WriteString(", used, expires_at FROM email_verifications WHERE token = $1")
 
-	err = r.db.QueryRowContext(ctx, confirmEmailQuery.String(), token).Scan(&userID, &email, &used, &expiresAt) // NOSONAR go:S2077
+	err = r.db.QueryRowContext(ctx, confirmEmailQuery.String(), token).Scan(&userID, &email, &used, &expiresAt) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	if errors.Is(err, sql.ErrNoRows) {
 
@@ -966,7 +958,7 @@ func (r *PgsodiumUserRepository) LoginWithPgsodium(ctx context.Context, email st
 
 	loginQuery.WriteString(", password_hash, role FROM users WHERE email_hash = $1")
 
-	err = r.db.QueryRowContext(ctx, loginQuery.String(), emailHash).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Role) // NOSONAR go:S2077
+	err = r.db.QueryRowContext(ctx, loginQuery.String(), emailHash).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.Role) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	if errors.Is(err, sql.ErrNoRows) {
 
@@ -1099,10 +1091,6 @@ func buildEmailVerificationInsertQuery(userID, email, emailHash, verificationTok
 
 	b.WriteString(sqlComma4Prefix)
 
-	// $6 (token) идёт и в колонку token, и в pgsodium-шифрование. Без явного
-	// приведения к text Postgres выводит для параметра два разных типа
-	// (varchar из колонки и text из crypto_aead_aegis256_encrypt) и падает с
-	// "inconsistent types deduced for parameter $6" (42P08).
 	b.WriteString("$5, $6::text, ")
 
 	b.WriteString(db.PgsodiumRandomEncryptParam(6, 7))
@@ -1191,7 +1179,6 @@ func (r *PgsodiumUserRepository) NicknameExists(ctx context.Context, nickname, e
 
 }
 
-// EmailExists проверяет занятость email по его хешу (сам адрес зашифрован).
 func (r *PgsodiumUserRepository) EmailExists(ctx context.Context, emailHash, excludeUserID string) (bool, error) {
 
 	var exists bool
@@ -1208,7 +1195,6 @@ func (r *PgsodiumUserRepository) EmailExists(ctx context.Context, emailHash, exc
 
 }
 
-// UpdateEmailWithPgsodium меняет зашифрованный email, nonce и хеш.
 func (r *PgsodiumUserRepository) UpdateEmailWithPgsodium(ctx context.Context, userID, email string, emailNonce []byte, emailHash string) error {
 
 	query := strings.Builder{}
@@ -1219,7 +1205,7 @@ func (r *PgsodiumUserRepository) UpdateEmailWithPgsodium(ctx context.Context, us
 
 	query.WriteString(", email_nonce = $2, email_hash = $3, updated_at = NOW() WHERE id = $4")
 
-	_, execErr := r.db.ExecContext(ctx, query.String(), email, emailNonce, emailHash, userID) // NOSONAR go:S2077
+	_, execErr := r.db.ExecContext(ctx, query.String(), email, emailNonce, emailHash, userID) // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 
 	if execErr != nil {
 
@@ -1368,7 +1354,7 @@ func (r *PgsodiumUserRepository) UpdateProfilePhoto(ctx context.Context, userID,
 
 		_, err = r.db.ExecContext(ctx,
 			"UPDATE users SET profile_photo_url_encrypted = "+db.PgsodiumRandomEncryptParam(1, 2)+", profile_photo_url_nonce = $3, updated_at = NOW() WHERE id = $4",
-			photoURL, nonce, userID) // #nosec G202
+			photoURL, nonce, userID) // #nosec G202 -- конкатенация только с константным SQL-фрагментом, значения параметризованы
 
 	} else {
 

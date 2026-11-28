@@ -9,13 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestProtectedRoutesAreMountedAtAPIV1 — регрессионный тест на двойной префикс.
-//
-// registerProtectedRoutes регистрирует защищённые маршруты внутри группы. Если группу
-// задать через r.Route("/api/v1", ...), chi смонтирует subrouter по /api/v1, а
-// пути внутри ("/api/v1/profile") сложатся в /api/v1/api/v1/profile — и все
-// защищённые эндпоинты начнут отдавать 404. Именно это поймал E2E-тест
-// "Test Deployment (E2E API)": 12 из 26 проверок падали с 404.
 func TestProtectedRoutesAreMountedAtAPIV1(t *testing.T) {
 	g := newTestGateway()
 	router := g.registerRoutes()

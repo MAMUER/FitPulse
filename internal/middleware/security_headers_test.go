@@ -57,7 +57,7 @@ func TestSecurityHeadersWithTLS(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/", nil)
-	req.TLS = &tls.ConnectionState{} // simulate HTTPS
+	req.TLS = &tls.ConnectionState{}
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	if rec.Header().Get("Strict-Transport-Security") == "" {
@@ -78,7 +78,7 @@ func TestNonceIsRandomBase64AndAtLeast128Bits(t *testing.T) {
 		if err != nil {
 			t.Fatalf("nonce is not valid standard base64: %q (%v)", n, err)
 		}
-		// 32 bytes decoded = 256 bits >= 128 bits requirement
+
 		if len(decoded) < 16 {
 			t.Fatalf("nonce entropy too low: %d bytes (<16)", len(decoded))
 		}
@@ -107,7 +107,6 @@ func TestCSPPolicyIncludesNonceAndReportURI(t *testing.T) {
 		t.Error("CSP missing report-to directive")
 	}
 	if strings.Contains(csp, "unsafe-inline") {
-		// Извлекаем только значение директивы script-src и проверяем, что в ней нет unsafe-inline.
 		start := strings.Index(csp, "script-src")
 		if start >= 0 {
 			rest := csp[start:]

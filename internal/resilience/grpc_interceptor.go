@@ -1,4 +1,3 @@
-// Package resilience provides gRPC client interceptors for circuit breaker protection.
 package resilience
 
 import (
@@ -12,15 +11,11 @@ import (
 	"google.golang.org/grpc"
 )
 
-// CircuitBreakerLogger is a minimal logger interface for circuit breaker interceptor.
 type CircuitBreakerLogger interface {
 	Warn(msg string, fields ...zap.Field)
 	Info(msg string, fields ...zap.Field)
 }
 
-// UnaryClientInterceptor returns a gRPC unary client interceptor that wraps calls
-// with a per-service circuit breaker. Service name is extracted from the full method
-// (e.g. "/user.UserService/GetUserClaims" -> "user.UserService").
 func UnaryClientInterceptor(log CircuitBreakerLogger) grpc.UnaryClientInterceptor {
 	breakers := &sync.Map{}
 

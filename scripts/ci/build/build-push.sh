@@ -128,7 +128,7 @@ build_oncall_bot() {
 
 build_open_wearables() {
 	# Pinned upstream revision (tracked by Renovate: depName the-momentum/open-wearables).
-	# Override for a one-off build: OPEN_WEARABLES_REF=<tag> bash scripts/ci/build-push.sh
+	# Override for a one-off build: OPEN_WEARABLES_REF=<tag> bash scripts/ci/build/build-push.sh
 	OPEN_WEARABLES_REF="${OPEN_WEARABLES_REF:-0.11.0}"
 
 	echo "Cloning Open Wearables repo at ${OPEN_WEARABLES_REF}..."

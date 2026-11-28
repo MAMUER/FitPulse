@@ -1,4 +1,4 @@
-// Package service defines application service interfaces.
+// Пакет service определяет интерфейсы прикладных сервисов.
 package service
 
 import (

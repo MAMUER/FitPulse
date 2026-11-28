@@ -11,10 +11,10 @@ import (
 func TestBlindIndexFormat(t *testing.T) {
 	got := BlindIndex("Test@Example.COM")
 
-	assert.Len(t, got, 64) // SHA256 hex = 64 chars
+	assert.Len(t, got, 64)
 	assert.Equal(t, strings.ToLower(got), got)
 	assert.NotEmpty(t, got)
-	assert.Equal(t, got, BlindIndex("test@example.com")) // case-insensitive
+	assert.Equal(t, got, BlindIndex("test@example.com"))
 	assert.NotEqual(t, got, BlindIndex("other@example.com"))
 }
 
@@ -28,7 +28,6 @@ func TestSetPgsodiumKeyID(t *testing.T) {
 	SetPgsodiumKeyID(7)
 	assert.Equal(t, int64(7), PgsodiumKeyID())
 
-	// Некорректный id (<= 0) не должен перезаписывать текущий.
 	SetPgsodiumKeyID(0)
 	assert.Equal(t, int64(7), PgsodiumKeyID())
 
@@ -46,7 +45,6 @@ func TestSetPgsodiumKeyIDForTest(t *testing.T) {
 
 	SetPgsodiumKeyIDForTest(-1)
 	assert.Equal(t, int64(42), PgsodiumKeyID(), "некорректный id не должен менять активный ключ")
-	// lastSet запоминает любое переданное значение, включая некорректное.
 	assert.Equal(t, int64(-1), GetLastSetPgsodiumKeyIDForTest())
 
 	ResetLastSetPgsodiumKeyIDForTest()

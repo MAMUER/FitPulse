@@ -559,9 +559,6 @@ func TestBiometricRepository_Update_Error(t *testing.T) {
 
 }
 
-// cancelOnFirstErrCheckContext reports nil until Err is first called, then
-// reports cancellation. It allows tests to simulate cancellation that happens
-// after a transaction has started but before the batch loop checks the context.
 type cancelOnFirstErrCheckContext struct {
 	context.Context
 

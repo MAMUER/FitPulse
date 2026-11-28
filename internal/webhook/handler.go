@@ -1,5 +1,4 @@
-// Package webhook provides Open Wearables webhook handling.
-
+// Пакет webhook — приём веб-хуков OpenWearables.
 package webhook
 
 import (
@@ -25,8 +24,6 @@ var logFatal = log.Fatal
 
 const msgMethodNotAllowed = "method not allowed"
 
-// Server represents the Open Wearables webhook server
-
 type Server struct {
 	port                string
 	db                  DB
@@ -39,8 +36,6 @@ type Server struct {
 	stopOnce            sync.Once
 	done                chan struct{}
 }
-
-// NewServer creates a new webhook server
 
 func NewServer(port string, db DB, log *zap.Logger) *Server {
 
@@ -119,8 +114,6 @@ func NewServer(port string, db DB, log *zap.Logger) *Server {
 
 }
 
-// Start starts the webhook server
-
 func (s *Server) Start() {
 
 	if s.server == nil {
@@ -183,8 +176,6 @@ func (s *Server) purgeExpiredNonces() {
 	}
 
 }
-
-// Stop gracefully shuts down the webhook server
 
 func (s *Server) Stop(ctx context.Context) error {
 
@@ -330,8 +321,6 @@ func (s *Server) handleDisconnect(w http.ResponseWriter, r *http.Request) {
 
 }
 
-// authenticateWebhook проверяет метод и подпись вебхука.
-// Возвращает false, если ответ клиенту уже записан.
 func (s *Server) authenticateWebhook(w http.ResponseWriter, r *http.Request) bool {
 
 	if r.Method != http.MethodPost {
@@ -371,8 +360,6 @@ func (s *Server) authenticateWebhook(w http.ResponseWriter, r *http.Request) boo
 	return true
 }
 
-// decodeWebhookPayload читает тело, декодирует и первично проверяет вебхук.
-// Возвращает false, если ответ клиенту уже записан.
 func (s *Server) decodeWebhookPayload(w http.ResponseWriter, r *http.Request) (*OpenWearablesWebhookPayload, bool) {
 
 	body, err := readBody(r)
@@ -452,8 +439,6 @@ func (s *Server) decodeWebhookPayload(w http.ResponseWriter, r *http.Request) (*
 	return payload, true
 }
 
-// saveWebhookMetrics валидирует и сохраняет метрики вебхука.
-// Возвращает false, если ответ клиенту уже записан.
 func (s *Server) saveWebhookMetrics(w http.ResponseWriter, r *http.Request, payload *OpenWearablesWebhookPayload) bool {
 
 	if err := payload.Validate(); err != nil {

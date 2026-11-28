@@ -1,5 +1,3 @@
-// Package server provides HTTP server lifecycle management.
-
 package server
 
 import (
@@ -18,8 +16,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-// Config holds server configuration.
-
 type Config struct {
 	Port string
 
@@ -33,8 +29,6 @@ type Config struct {
 
 	ShutdownTimeout time.Duration
 }
-
-// DefaultConfig returns default server configuration.
 
 func DefaultConfig(port, metricsPort string) Config {
 
@@ -55,7 +49,6 @@ func DefaultConfig(port, metricsPort string) Config {
 
 }
 
-// CreateMetricsServer creates an HTTP server serving Prometheus metrics on the given port.
 func CreateMetricsServer(metricsPort string) *http.Server {
 	metricsMux := http.NewServeMux()
 	metricsMux.Handle("/metrics", promhttp.Handler())
@@ -66,24 +59,16 @@ func CreateMetricsServer(metricsPort string) *http.Server {
 	}
 }
 
-// Serve starts the main and metrics servers and handles graceful shutdown.
-//
-// It blocks until a termination signal is received.
-
 func Serve(log *logger.Logger, cfg Config, metricsMux, mainMux *http.ServeMux, mainHandler http.Handler) {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	serveWithContext(ctx, log, cfg, metricsMux, mainHandler)
 }
 
-// ServeWithWork starts the main and metrics servers, runs the work function, and handles graceful shutdown.
-//
-// It blocks until a termination signal is received or the work function returns.
 func ServeWithWork(log *logger.Logger, cfg Config, metricsMux, mainMux *http.ServeMux, mainHandler http.Handler, work func(ctx context.Context) error) {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	// Run work in background
 	workDone := make(chan error, 1)
 	go func() {
 		workDone <- work(ctx)
@@ -91,7 +76,6 @@ func ServeWithWork(log *logger.Logger, cfg Config, metricsMux, mainMux *http.Ser
 
 	serveWithContext(ctx, log, cfg, metricsMux, mainHandler)
 
-	// Wait for work to finish (with timeout)
 	select {
 	case <-workDone:
 	case <-time.After(cfg.ShutdownTimeout):

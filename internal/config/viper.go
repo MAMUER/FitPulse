@@ -25,10 +25,6 @@ func LoadViper(appName string) (*viper.Viper, error) {
 	if err := v.ReadInConfig(); err != nil {
 		var notFoundErr viper.ConfigFileNotFoundError
 		if !errors.As(err, &notFoundErr) {
-			// Tolerate control-character parse errors (e.g., from stale/malformed
-			// config files left on the filesystem) by continuing with defaults
-			// instead of crashing. Do not print a warning: this is expected for
-			// legacy deployments and only pollutes the service log.
 			if !strings.Contains(err.Error(), "control characters") {
 				return nil, fmt.Errorf("read config: %w", err)
 			}

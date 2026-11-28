@@ -12,15 +12,12 @@ import (
 	"go.uber.org/zap"
 )
 
-// friendsTableAvailable сообщает, сконфигурирована ли БД для друзей.
 func (g *gateway) friendsTableAvailable() bool {
 	return g.repo != nil
 }
 
-// msgInvalidRequest — user-facing message for malformed friend payloads.
 const msgInvalidRequest = "неверный запрос"
 
-// listFriendsFromDB возвращает друзей пользователя из таблицы friends.
 func (g *gateway) listFriendsFromDB(
 	ctx context.Context,
 	userID string,

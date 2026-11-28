@@ -123,8 +123,6 @@ func (s *userService) Login(ctx context.Context, email, password string) (*entit
 		return nil, "", err
 	}
 
-	// Password verification should be done here
-	// For now, return the user
 	return user, "", nil
 }
 
@@ -152,7 +150,7 @@ func (s *userService) DeleteProfile(ctx context.Context, userID, password string
 }
 
 func (s *userService) ConfirmEmail(ctx context.Context, token string) error {
-	// Email confirmation logic
+
 	return nil
 }
 

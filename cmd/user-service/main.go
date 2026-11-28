@@ -64,8 +64,6 @@ func intToInt32(v int) int32 {
 
 }
 
-// User represents a user for login operations.
-
 type User struct {
 	ID string
 
@@ -111,9 +109,6 @@ type userServer struct {
 
 	emailSender emailpkg.EmailSender
 
-	// emailPublisher publishes email tasks to RabbitMQ (async delivery by
-	// email-worker). nil when RABBITMQ_URL is not configured — then email is
-	// sent directly via SMTP (fallback).
 	emailPublisher queue.Publisher
 
 	baseURL string
@@ -276,7 +271,6 @@ func (s *userServer) Register(ctx context.Context, req *pb.RegisterRequest) (*pb
 
 }
 
-// createRegisteredUser хеширует пароль, создаёт пользователя и пишет аудит-событие.
 func (s *userServer) createRegisteredUser(ctx context.Context, req *pb.RegisterRequest, email, fullName string) (string, error) {
 
 	hashed, err := hashPasswordArgon2id(req.Password)
@@ -326,7 +320,6 @@ func (s *userServer) createRegisteredUser(ctx context.Context, req *pb.RegisterR
 	return userID, nil
 }
 
-// createEmailVerification создаёт запись подтверждения email и возвращает токен верификации.
 func (s *userServer) createEmailVerification(ctx context.Context, userID, email string) (string, error) {
 
 	emailHash := db.EmailHash(email)
@@ -364,7 +357,6 @@ func (s *userServer) createEmailVerification(ctx context.Context, userID, email 
 	return verificationToken, nil
 }
 
-// createInitialProfile создаёт пустой профиль пользователя.
 func (s *userServer) createInitialProfile(ctx context.Context, userID string) {
 
 	if err := s.profileRepo.CreateProfile(ctx, userID); err != nil {
@@ -391,9 +383,6 @@ func sendVerificationEmailIfNeeded(ctx context.Context, s *userServer, email, ve
 		emailCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
 
-		// Prefer async delivery: publish to RabbitMQ so the email-worker sends
-		// it. If the broker is not configured or the publish fails, fall back
-		// to sending directly via SMTP so registration is never blocked.
 		if s.emailPublisher != nil {
 			task := emailpkg.Task{
 				Type:    emailpkg.TypeVerification,
@@ -634,13 +623,6 @@ func (s *userServer) AuthenticateYandex(ctx context.Context, req *pb.Authenticat
 
 }
 
-// Yandex ID OAuth flow requires multiple nonce generations and INSERT logic.
-
-// isNoSuchUser reports whether err means "такого пользователя нет".
-// Репозиторий возвращает типизированную apperrors.NotFound ("user not found"),
-// а не сырой sql.ErrNoRows, поэтому проверять нужно оба варианта. Раньше
-// проверялся только sql.ErrNoRows, и первая авторизация через Яндекс падала в
-// 500 "database error" вместо создания пользователя.
 func isNoSuchUser(err error) bool {
 	return errors.Is(err, sql.ErrNoRows) || apperrors.IsNotFound(err)
 }
@@ -1083,8 +1065,6 @@ func (s *userServer) UpdateProfile(ctx context.Context, req *pb.UpdateProfileReq
 
 }
 
-// ChangePassword changes the user's password after verifying the current one.
-
 func (s *userServer) ChangePassword(ctx context.Context, req *pb.ChangePasswordRequest) (*pb.ChangePasswordResponse, error) {
 
 	if req.UserId == "" {
@@ -1105,23 +1085,17 @@ func (s *userServer) ChangePassword(ctx context.Context, req *pb.ChangePasswordR
 
 	}
 
-	// Validate new password complexity
-
 	if len(req.NewPassword) < 8 {
 
 		return nil, status.Error(codes.InvalidArgument, "new password must be at least 8 characters")
 
 	}
 
-	// Check password strength (uppercase, lowercase, digit)
-
 	if !containsUpperCase(req.NewPassword) || !containsLowerCase(req.NewPassword) || !containsDigit(req.NewPassword) {
 
 		return nil, status.Error(codes.InvalidArgument, "new password must contain uppercase, lowercase, and digit")
 
 	}
-
-	// Fetch current password hash
 
 	currentHash, err := s.userRepo.GetPasswordHash(ctx, req.UserId)
 
@@ -1139,8 +1113,6 @@ func (s *userServer) ChangePassword(ctx context.Context, req *pb.ChangePasswordR
 
 	}
 
-	// Verify current password
-
 	if !verifyPasswordArgon2id(currentHash, req.CurrentPassword) {
 
 		s.log.Warn("Password change failed: incorrect current password", zap.String("user_id", sanitize.LogString(req.UserId)))
@@ -1148,8 +1120,6 @@ func (s *userServer) ChangePassword(ctx context.Context, req *pb.ChangePasswordR
 		return nil, status.Error(codes.Unauthenticated, "current password is incorrect")
 
 	}
-
-	// Hash new password
 
 	newHash, err := hashPasswordArgon2id(req.NewPassword)
 
@@ -1160,8 +1130,6 @@ func (s *userServer) ChangePassword(ctx context.Context, req *pb.ChangePasswordR
 		return nil, status.Error(codes.Internal, "failed to hash new password")
 
 	}
-
-	// Update password
 
 	if err := s.userRepo.UpdatePassword(ctx, req.UserId, string(newHash)); err != nil {
 
@@ -1176,8 +1144,6 @@ func (s *userServer) ChangePassword(ctx context.Context, req *pb.ChangePasswordR
 	return &pb.ChangePasswordResponse{Message: "Password changed successfully"}, nil
 
 }
-
-// ChangeNickname changes the user's nickname.
 
 func (s *userServer) ChangeNickname(ctx context.Context, req *pb.ChangeNicknameRequest) (*pb.ChangeNicknameResponse, error) {
 
@@ -1239,8 +1205,6 @@ func (s *userServer) ChangeNickname(ctx context.Context, req *pb.ChangeNicknameR
 
 }
 
-// ChangeEmail меняет email пользователя после подтверждения текущим паролем.
-// Раньше RPC был объявлен в proto, но не реализован — фронт не мог сменить почту.
 func (s *userServer) ChangeEmail(ctx context.Context, req *pb.ChangeEmailRequest) (*pb.ChangeEmailResponse, error) {
 
 	if req.UserId == "" {
@@ -1263,7 +1227,6 @@ func (s *userServer) ChangeEmail(ctx context.Context, req *pb.ChangeEmailRequest
 
 	}
 
-	// Смена email — чувствительная операция, подтверждаем текущим паролем.
 	currentHash, err := s.userRepo.GetPasswordHash(ctx, req.UserId)
 
 	if err != nil {
@@ -1328,8 +1291,6 @@ func (s *userServer) ChangeEmail(ctx context.Context, req *pb.ChangeEmailRequest
 
 }
 
-// UploadProfilePhoto uploads a new profile photo for the user.
-
 func (s *userServer) UploadProfilePhoto(ctx context.Context, req *pb.UploadProfilePhotoRequest) (*pb.UploadProfilePhotoResponse, error) {
 
 	if req.UserId == "" {
@@ -1344,21 +1305,13 @@ func (s *userServer) UploadProfilePhoto(ctx context.Context, req *pb.UploadProfi
 
 	}
 
-	// Validate content type
-
 	if req.ContentType != "image/jpeg" && req.ContentType != "image/png" && req.ContentType != "image/gif" {
 
 		return nil, status.Error(codes.InvalidArgument, "unsupported content type")
 
 	}
 
-	// Generate filename
-
 	filename := req.UserId + "_profile." + strings.TrimPrefix(req.ContentType, "image/")
-
-	// In production, save to storage like S3
-
-	// For now, simulate by updating DB with URL
 
 	photoURL := s.baseURL + "/uploads/profile_photos/" + filename
 
@@ -1376,8 +1329,6 @@ func (s *userServer) UploadProfilePhoto(ctx context.Context, req *pb.UploadProfi
 
 }
 
-// RemoveProfilePhoto removes the user's profile photo.
-
 func (s *userServer) RemoveProfilePhoto(ctx context.Context, req *pb.RemoveProfilePhotoRequest) (*pb.RemoveProfilePhotoResponse, error) {
 
 	if req.UserId == "" {
@@ -1385,8 +1336,6 @@ func (s *userServer) RemoveProfilePhoto(ctx context.Context, req *pb.RemoveProfi
 		return nil, status.Error(codes.InvalidArgument, errUserIDRequired)
 
 	}
-
-	// Update DB to remove photo URL
 
 	if err := s.userRepo.RemoveProfilePhoto(ctx, req.UserId); err != nil {
 
@@ -1402,7 +1351,6 @@ func (s *userServer) RemoveProfilePhoto(ctx context.Context, req *pb.RemoveProfi
 
 }
 
-// userToProfile converts an entity.User to a pb.UserProfile.
 func userToProfile(user *entity.User) *pb.UserProfile {
 	return &pb.UserProfile{
 		UserId:          user.ID,
@@ -1423,8 +1371,6 @@ func userToProfile(user *entity.User) *pb.UserProfile {
 		UpdatedAt:       user.UpdatedAt.Format(time.RFC3339),
 	}
 }
-
-// ListDevices lists the user's connected devices.
 
 func (s *userServer) ListDevices(ctx context.Context, req *pb.ListDevicesRequest) (*pb.ListDevicesResponse, error) {
 
@@ -1470,8 +1416,6 @@ func (s *userServer) ListDevices(ctx context.Context, req *pb.ListDevicesRequest
 
 	return nil, status.Error(codes.Internal, "user service not available")
 }
-
-// AddDevice adds a new device for the user.
 
 func (s *userServer) AddDevice(ctx context.Context, req *pb.AddDeviceRequest) (*pb.AddDeviceResponse, error) {
 
@@ -1524,8 +1468,6 @@ func (s *userServer) AddDevice(ctx context.Context, req *pb.AddDeviceRequest) (*
 
 }
 
-// RemoveDevice removes a device for the user.
-
 func (s *userServer) RemoveDevice(ctx context.Context, req *pb.RemoveDeviceRequest) (*pb.RemoveDeviceResponse, error) {
 
 	if req.UserId == "" || req.DeviceId == "" {
@@ -1548,8 +1490,6 @@ func (s *userServer) RemoveDevice(ctx context.Context, req *pb.RemoveDeviceReque
 
 }
 
-// SyncDeviceData syncs data from the device.
-
 func (s *userServer) SyncDeviceData(ctx context.Context, req *pb.SyncDeviceDataRequest) (*pb.SyncDeviceDataResponse, error) {
 
 	if req.UserId == "" || req.DeviceId == "" {
@@ -1562,8 +1502,6 @@ func (s *userServer) SyncDeviceData(ctx context.Context, req *pb.SyncDeviceDataR
 
 }
 
-// GetTrainingStats retrieves training statistics for the user.
-
 func (s *userServer) GetTrainingStats(ctx context.Context, req *pb.GetTrainingStatsRequest) (*pb.GetTrainingStatsResponse, error) {
 
 	if req.UserId == "" {
@@ -1575,8 +1513,6 @@ func (s *userServer) GetTrainingStats(ctx context.Context, req *pb.GetTrainingSt
 	return nil, status.Error(codes.Unimplemented, "GetTrainingStats is not yet implemented")
 
 }
-
-// GetAchievements retrieves all achievements with user's earned status from database.
 
 func (s *userServer) GetAchievements(ctx context.Context, req *pb.GetAchievementsRequest) (*pb.GetAchievementsResponse, error) {
 
@@ -1632,8 +1568,6 @@ func (s *userServer) GetAchievements(ctx context.Context, req *pb.GetAchievement
 	return &pb.GetAchievementsResponse{Achievements: pbAchievements}, nil
 
 }
-
-// Helper functions for password validation
 
 func containsUpperCase(s string) bool {
 
@@ -1715,8 +1649,6 @@ func safeInt32(v int) int32 {
 
 }
 
-// generateVerificationToken generates a random 32-byte hex token for email verification.
-
 func generateVerificationToken() string {
 
 	b := make([]byte, 32)
@@ -1735,8 +1667,6 @@ func (s *userServer) RegisterWithInvite(ctx context.Context, req *pb.RegisterWit
 
 	s.log.Info("Register with invite code", zap.String("email", sanitize.LogString(req.GetEmail())))
 
-	// Валидация invite-кода
-
 	isValid, role, _, errMsg, err := s.inviteCodeRepo.ValidateInviteCodeUse(ctx, req.GetInviteCode())
 
 	if err != nil {
@@ -1753,11 +1683,7 @@ func (s *userServer) RegisterWithInvite(ctx context.Context, req *pb.RegisterWit
 
 	}
 
-	// Определяем роль: приоритет у invite_code role
-
 	finalRole := role
-
-	// Хешируем пароль
 
 	hashedPassword, err := hashPasswordArgon2id(req.GetPassword())
 
@@ -1768,8 +1694,6 @@ func (s *userServer) RegisterWithInvite(ctx context.Context, req *pb.RegisterWit
 		return nil, status.Error(codes.Internal, errInternalError)
 
 	}
-
-	// Создаём пользователя
 
 	userID := uuid.New().String()
 
@@ -1794,8 +1718,6 @@ func (s *userServer) RegisterWithInvite(ctx context.Context, req *pb.RegisterWit
 		return nil, status.Error(codes.Internal, errInternalError)
 
 	}
-
-	// Генерируем JWT (токен возвращается при login, не при регистрации)
 
 	_, err = s.tokenProvider.GenerateAccessToken(userID, req.GetEmail(), finalRole, 15*time.Minute)
 
@@ -2860,7 +2782,6 @@ func (s *userServer) ExportUserData(ctx context.Context, req *pb.ExportUserDataR
 
 }
 
-// exportHealthConditions собирает заболевания пользователя для экспорта.
 func (s *userServer) exportHealthConditions(ctx context.Context, userID string) []*pb.HealthCondition {
 
 	conditions, err := s.userHealthRepo.List(ctx, userID)
@@ -2889,7 +2810,6 @@ func (s *userServer) exportHealthConditions(ctx context.Context, userID string) 
 	return pbConditions
 }
 
-// exportBodyComposition собирает записи состава тела для экспорта.
 func (s *userServer) exportBodyComposition(ctx context.Context, userID string) []*pb.BodyCompositionRecord {
 
 	bodyRecords, err := s.userBodyCompRepo.List(ctx, userID, nil, nil, 1000)
@@ -2926,7 +2846,6 @@ func (s *userServer) exportBodyComposition(ctx context.Context, userID string) [
 	return pbBodyRecords
 }
 
-// exportMenstrualCycles собирает менструальные циклы для экспорта.
 func (s *userServer) exportMenstrualCycles(ctx context.Context, userID string) []*pb.MenstrualCycle {
 
 	cycles, err := s.userMenstrualRepo.ListCycles(ctx, userID)
@@ -2975,7 +2894,6 @@ func (s *userServer) exportMenstrualCycles(ctx context.Context, userID string) [
 	return pbCycles
 }
 
-// exportDevices собирает подключённые устройства для экспорта.
 func (s *userServer) exportDevices(ctx context.Context, userID string) []*pb.Device {
 
 	devices, err := s.deviceRepo.List(ctx, userID)
@@ -3002,7 +2920,6 @@ func (s *userServer) exportDevices(ctx context.Context, userID string) []*pb.Dev
 	return pbDevices
 }
 
-// logPIIExport фиксирует экспорт персональных данных в аудите (152-ФЗ).
 func (s *userServer) logPIIExport(userID string) {
 	if s.auditLogger == nil {
 		return
@@ -3261,7 +3178,6 @@ func (s *userServer) AdminCreateInvite(ctx context.Context, req *pb.AdminCreateI
 
 }
 
-// validateInviteRequest проверяет и нормализует роль и число использований приглашения.
 func validateInviteRequest(role string, maxUses int32) (string, int32, error) {
 
 	if role == "" {
@@ -3291,7 +3207,6 @@ func validateInviteRequest(role string, maxUses int32) (string, int32, error) {
 	return role, maxUses, nil
 }
 
-// optionalString возвращает указатель на строку, если она не пустая.
 func optionalString(value string) *string {
 	if value == "" {
 		return nil
@@ -3299,7 +3214,6 @@ func optionalString(value string) *string {
 	return &value
 }
 
-// inviteBaseURL возвращает базовый URL для ссылок-приглашений.
 func (s *userServer) inviteBaseURL() string {
 	if s.baseURL == "" {
 		return "https://fitpulse.tail6f5dca.ts.net"
@@ -3558,7 +3472,6 @@ func setupGRPCServer(log *logger.Logger, svc *userServer) *grpc.Server {
 
 }
 
-// userServiceSecrets содержит обязательные параметры конфигурации из окружения.
 type userServiceSecrets struct {
 	jwtPrivateKeyPEM   string
 	jwtPublicKeyPEM    string
@@ -3568,7 +3481,6 @@ type userServiceSecrets struct {
 	yandexClientSecret string
 }
 
-// loadUserServiceSecrets загружает обязательные переменные окружения user-service.
 func loadUserServiceSecrets(log *logger.Logger) userServiceSecrets {
 
 	secrets := userServiceSecrets{
@@ -3595,7 +3507,6 @@ func loadUserServiceSecrets(log *logger.Logger) userServiceSecrets {
 	return secrets
 }
 
-// requireEnv возвращает значение обязательной переменной окружения.
 func requireEnv(log *logger.Logger, key, message string) string {
 
 	value := config.GetEnv(key)
@@ -3609,7 +3520,6 @@ func requireEnv(log *logger.Logger, key, message string) string {
 	return value
 }
 
-// userServiceRepos объединяет все репозитории, используемые user-service.
 type userServiceRepos struct {
 	deviceRepo          port.DeviceRepository
 	userRepo            *postgres.PgsodiumUserRepository
@@ -3629,7 +3539,6 @@ type userServiceRepos struct {
 	externalSecretsRepo port.ExternalSecretRepository
 }
 
-// newUserServiceRepos создаёт все репозитории user-service поверх одной БД.
 func newUserServiceRepos(database *sql.DB) userServiceRepos {
 
 	return userServiceRepos{
@@ -3652,7 +3561,6 @@ func newUserServiceRepos(database *sql.DB) userServiceRepos {
 	}
 }
 
-// buildDomainUserService собирает доменный сервис пользователей из репозиториев.
 func buildDomainUserService(repos userServiceRepos) service.UserService {
 
 	return service.NewUserService(service.UserServiceConfig{
@@ -3675,9 +3583,6 @@ func buildDomainUserService(repos userServiceRepos) service.UserService {
 	})
 }
 
-// newEmailPublisher creates a RabbitMQ publisher for the email queue. Returns
-// nil when RABBITMQ_URL is not configured or the broker is unreachable — in
-// that case the register handler sends email directly via SMTP (fallback).
 func newEmailPublisher(log *logger.Logger) queue.Publisher {
 	rabbitURL := config.GetEnv("RABBITMQ_URL", "")
 	if rabbitURL == "" {
@@ -3760,7 +3665,6 @@ func initializeUserService(ctx context.Context, log *logger.Logger, database *sq
 
 }
 
-// buildDBConfig собирает конфигурацию подключения к БД из окружения.
 func buildDBConfig() db.Config {
 
 	return db.Config{
@@ -3779,7 +3683,6 @@ func buildDBConfig() db.Config {
 	}
 }
 
-// listenUserService открывает TCP-порт user-service.
 func listenUserService(port string, log *logger.Logger) net.Listener {
 
 	lc := net.ListenConfig{}
@@ -3795,7 +3698,6 @@ func listenUserService(port string, log *logger.Logger) net.Listener {
 	return lis
 }
 
-// serveMetricsServer запускает сервер Prometheus метрик.
 func serveMetricsServer(log *logger.Logger, metricsSrv *http.Server, metricsPort string) {
 
 	log.Info("Starting metrics server", zap.String("port", sanitize.LogString(metricsPort)))
@@ -3808,7 +3710,6 @@ func serveMetricsServer(log *logger.Logger, metricsSrv *http.Server, metricsPort
 
 }
 
-// serveUserService запускает gRPC сервер.
 func serveUserService(log *logger.Logger, s *grpc.Server, lis net.Listener, port string) {
 
 	log.Info("User service starting", zap.String("port", sanitize.LogString(port)))
@@ -3821,7 +3722,6 @@ func serveUserService(log *logger.Logger, s *grpc.Server, lis net.Listener, port
 
 }
 
-// gracefulStopUserService останавливает gRPC и metrics серверы.
 func gracefulStopUserService(log *logger.Logger, s *grpc.Server, metricsSrv *http.Server) {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -3915,7 +3815,6 @@ func main() {
 
 }
 
-// generateInviteCode создаёт криптографически случайный код приглашения.
 func generateInviteCode() (string, error) {
 
 	b := make([]byte, 6)

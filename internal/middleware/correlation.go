@@ -14,7 +14,6 @@ const (
 	correlationIDHeader  = "x-correlation-id"
 )
 
-// CorrelationIDHTTP добавляет/проксирует X-Correlation-ID в HTTP-запросах
 func CorrelationIDHTTP(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cid := r.Header.Get("X-Correlation-ID")
@@ -27,7 +26,6 @@ func CorrelationIDHTTP(next http.Handler) http.Handler {
 	})
 }
 
-// CorrelationIDGRPC проксирует correlation ID между gRPC-сервисами
 func CorrelationIDGRPC() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 		cid := ""
@@ -40,16 +38,13 @@ func CorrelationIDGRPC() grpc.UnaryServerInterceptor {
 			cid = uuid.New().String()
 		}
 
-		// Сохраняем в контекст для логов
 		ctx = context.WithValue(ctx, CorrelationIDKey, cid)
-		// Передаём дальше по цепочке вызовов
 		ctx = metadata.AppendToOutgoingContext(ctx, correlationIDHeader, cid)
 
 		return handler(ctx, req)
 	}
 }
 
-// CorrelationIDGRPCClient injects correlation ID from context into outgoing gRPC metadata
 func CorrelationIDGRPCClient() grpc.UnaryClientInterceptor {
 	return func(ctx context.Context, method string, req, reply interface{}, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 		cid := GetCorrelationID(ctx)
@@ -60,7 +55,6 @@ func CorrelationIDGRPCClient() grpc.UnaryClientInterceptor {
 	}
 }
 
-// GetCorrelationID безопасно извлекает ID из контекста (для логов)
 func GetCorrelationID(ctx context.Context) string {
 	if ctx == nil {
 		return correlationIDUnknown
@@ -71,7 +65,6 @@ func GetCorrelationID(ctx context.Context) string {
 	return correlationIDUnknown
 }
 
-// GetUserID безопасно извлекает ID пользователя из контекста
 func GetUserID(ctx context.Context) string {
 	if uid, ok := ctx.Value(UserIDKey).(string); ok {
 		return uid

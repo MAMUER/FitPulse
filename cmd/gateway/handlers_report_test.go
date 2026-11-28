@@ -12,12 +12,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// roundTripFunc lets tests intercept http.DefaultClient without a real network.
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-// stubDefaultTransport replaces http.DefaultClient for the duration of the test.
 func stubDefaultTransport(t *testing.T, fn roundTripFunc) {
 	t.Helper()
 	original := http.DefaultClient
@@ -33,8 +31,6 @@ func telegramResponse(status int) *http.Response {
 	}
 }
 
-// TestNotifyOncall_SendsMessage — при заданных TELEGRAM_* уходит POST на
-// api.telegram.org с chat_id и текстом жалобы.
 func TestNotifyOncall_SendsMessage(t *testing.T) {
 	t.Setenv("TELEGRAM_BOT_TOKEN", "test-token")
 	t.Setenv("TELEGRAM_CHAT_ID", "4242")
@@ -62,7 +58,6 @@ func TestNotifyOncall_SendsMessage(t *testing.T) {
 	assert.Contains(t, decoded, "reason=spam")
 }
 
-// TestNotifyOncall_TransportError — сетевая ошибка не должна ронять обработчик.
 func TestNotifyOncall_TransportError(t *testing.T) {
 	t.Setenv("TELEGRAM_BOT_TOKEN", "test-token")
 	t.Setenv("TELEGRAM_CHAT_ID", "4242")
@@ -77,7 +72,6 @@ func TestNotifyOncall_TransportError(t *testing.T) {
 	assert.NotPanics(t, func() { g.notifyOncall("u1", "u2", "spam") })
 }
 
-// TestNotifyOncall_NoCredentials — без кредов сетевой вызов не выполняется.
 func TestNotifyOncall_NoCredentials(t *testing.T) {
 	t.Setenv("TELEGRAM_BOT_TOKEN", "")
 	t.Setenv("TELEGRAM_CHAT_ID", "")

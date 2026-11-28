@@ -1,4 +1,3 @@
-// Package webhook provides Open Wearables webhook handling.
 package webhook
 
 import (
@@ -55,7 +54,6 @@ type Storage struct {
 	log *zap.Logger
 }
 
-// DB is an interface for database operations
 type DB interface {
 	BeginTx(ctx context.Context, opts *sql.TxOptions) (Tx, error)
 	ExecContext(ctx context.Context, query string, args ...interface{}) (Rower, error)
@@ -63,12 +61,10 @@ type DB interface {
 	DeleteBySource(ctx context.Context, userID, source string) (int64, error)
 }
 
-// Scanner abstracts sql.Row Scan
 type Scanner interface {
 	Scan(dest ...interface{}) error
 }
 
-// Tx is an interface for database transactions
 type Tx interface {
 	ExecContext(ctx context.Context, query string, args ...interface{}) (Rower, error)
 	QueryRowContext(ctx context.Context, query string, args ...interface{}) Scanner
@@ -76,12 +72,10 @@ type Tx interface {
 	Rollback() error
 }
 
-// Rower represents the result of a database operation
 type Rower interface {
 	RowsAffected() (int64, error)
 }
 
-// NewStorage creates a new webhook storage
 func NewStorage(db DB, log *zap.Logger) *Storage {
 	return &Storage{
 		db:  db,
@@ -89,7 +83,6 @@ func NewStorage(db DB, log *zap.Logger) *Storage {
 	}
 }
 
-// SaveMetrics saves multiple metrics in a single transaction
 func (s *Storage) SaveMetrics(ctx context.Context, payload *OpenWearablesWebhookPayload) error {
 	if len(payload.Metrics) == 0 {
 		return nil
@@ -146,24 +139,20 @@ func (s *Storage) saveMetric(ctx context.Context, tx Tx, payload *OpenWearablesW
 	return nil
 }
 
-// SourceInfo represents a connected source
 type SourceInfo struct {
 	Source      string    `json:"source"`
 	SourceName  string    `json:"source_name"`
 	ConnectedAt time.Time `json:"connected_at"`
 }
 
-// GetSources returns distinct Open Wearables sources for a user
 func (s *Storage) GetSources(ctx context.Context, userID string) ([]SourceInfo, error) {
 	return s.db.GetSources(ctx, userID)
 }
 
-// DeleteBySource removes biometric data for a user and source
 func (s *Storage) DeleteBySource(ctx context.Context, userID, source string) (int64, error) {
 	return s.db.DeleteBySource(ctx, userID, source)
 }
 
-// CheckAndSaveNonce checks if a nonce has already been used and saves it
 func (s *Storage) CheckAndSaveNonce(ctx context.Context, userID, nonce string, timestamp time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -196,7 +185,6 @@ func (s *Storage) CheckAndSaveNonce(ctx context.Context, userID, nonce string, t
 	return nil
 }
 
-// PurgeExpiredNonces removes webhook nonces older than the TTL.
 func (s *Storage) PurgeExpiredNonces(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, deleteExpiredWebhookNoncesQuery)
 	if err != nil {
@@ -205,7 +193,6 @@ func (s *Storage) PurgeExpiredNonces(ctx context.Context) error {
 	return nil
 }
 
-// SQLDBAdapter adapts *sql.DB to webhook.DB
 type SQLDBAdapter struct {
 	db *sql.DB
 }
@@ -215,7 +202,7 @@ func NewSQLDBAdapter(db *sql.DB) *SQLDBAdapter {
 }
 
 func (a *SQLDBAdapter) BeginTx(ctx context.Context, opts *sql.TxOptions) (Tx, error) {
-	tx, err := a.db.BeginTx(ctx, opts) // NOSONAR godre:S8168 - transaction returned to caller; lifecycle managed externally with defer tx.Rollback()
+	tx, err := a.db.BeginTx(ctx, opts) // NOSONAR godre:S8168 - транзакция возвращается вызывающему; жизненный цикл управляется через defer tx.Rollback()
 	if err != nil {
 		return nil, err
 	}
@@ -274,13 +261,11 @@ func (a *SQLDBAdapter) DeleteBySource(ctx context.Context, userID, source string
 	return count, nil
 }
 
-// SQLTxAdapter adapts *sql.Tx to webhook.Tx
 type SQLTxAdapter struct {
 	tx *sql.Tx
 }
 
 func (a *SQLTxAdapter) ExecContext(ctx context.Context, query string, args ...interface{}) (Rower, error) {
-	// #nosec G701 // query is a constant SQL literal passed by callers; all data goes through $N parameters
 	return a.tx.ExecContext(ctx, query, args...)
 }
 
@@ -296,7 +281,6 @@ func (a *SQLTxAdapter) Rollback() error {
 	return a.tx.Rollback()
 }
 
-// SQLResultAdapter adapts sql.Result to webhook.Rower
 type SQLResultAdapter struct {
 	result sql.Result
 }

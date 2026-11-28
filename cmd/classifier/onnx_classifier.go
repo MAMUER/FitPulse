@@ -10,8 +10,6 @@ import (
 	"strings"
 )
 
-// defaultFeatureKeys — базовый набор признаков (4 метрики), используемый,
-// если в файле весов нет списка feature_keys (обратная совместимость).
 var defaultFeatureKeys = []string{"heart_rate", "hrv", "spo2", "temperature"}
 
 type ONNXClassifier struct {
@@ -39,7 +37,7 @@ func NewONNXClassifier(weightsPath string) (*ONNXClassifier, error) {
 	if strings.Contains(clean, "..") {
 		return nil, errors.New("read onnx weights: invalid path")
 	}
-	data, err := os.ReadFile(clean)
+	data, err := os.ReadFile(clean) // #nosec G304 -- путь задаётся конфигом
 	if err != nil {
 		return nil, fmt.Errorf("read onnx weights: %w", err)
 	}
@@ -65,7 +63,6 @@ func NewONNXClassifier(weightsPath string) (*ONNXClassifier, error) {
 	}, nil
 }
 
-// validFeatureKeys отбрасывает пустые/повторяющиеся ключи.
 func validFeatureKeys(keys []string) []string {
 	if len(keys) == 0 {
 		return nil
@@ -106,9 +103,6 @@ func (c *ONNXClassifier) Predict(features map[string]float64) (int, float64, err
 	return c.Labels[best], confidence, nil
 }
 
-// extractFeatures применяет min-max нормализацию, если она сохранена в весах.
-// Без этого модель, обученная на [0,1], получает сырые ЧСС/SpO2 и всегда
-// выдаёт один и тот же класс.
 func (c *ONNXClassifier) extractFeatures(features map[string]float64) []float64 {
 	x := make([]float64, len(c.featureKeys))
 	for i, key := range c.featureKeys {
@@ -154,9 +148,6 @@ func (c *ONNXClassifier) findBestClass(scores []float64) int {
 	return best
 }
 
-// confidence возвращает вероятность выбранного класса. Для мультиклассовой
-// модели (multi_class=1) используется softmax — это вероятностная оценка,
-// согласованная с логистической регрессией. Иначе — сигмоида.
 func (c *ONNXClassifier) confidence(scores []float64) float64 {
 	if len(scores) == 0 {
 		return 0
@@ -195,8 +186,6 @@ func (c *ONNXClassifier) FeatureKeys() []string {
 	return keys
 }
 
-// Методы интерфейса scoreModel (линейная модель).
-
 func (c *ONNXClassifier) NumClasses() int   { return len(c.Labels) }
 func (c *ONNXClassifier) NumFeatures() int  { return len(c.featureKeys) }
 func (c *ONNXClassifier) LabelsList() []int { return c.Labels }
@@ -220,7 +209,6 @@ func (c *ONNXClassifier) Confidence(scores []float64) float64 {
 
 var getwd = os.Getwd
 
-// defaultTreeModelPath возвращает путь к древовидной модели HistGradientBoosting.
 func defaultTreeModelPath() string {
 	cwd, err := getwd()
 	if err != nil {
@@ -238,9 +226,6 @@ func defaultTreeModelPath() string {
 }
 
 func DefaultONNXWeightsPath() string {
-	// Относительный путь от корня репозитория; возвращаем абсолютный, чтобы
-	// проверка на path traversal в NewONNXClassifier не отклоняла легитимный
-	// путь (../.. из cmd/classifier).
 	cwd, err := getwd()
 	if err != nil {
 		cwd = "."

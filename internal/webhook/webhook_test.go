@@ -1,5 +1,3 @@
-// Package webhook provides Open Wearables webhook handling.
-
 package webhook
 
 import (
@@ -232,7 +230,6 @@ func TestValidateSignature(t *testing.T) {
 
 		mac := hmac.New(sha256.New, secret)
 
-		// hash.Hash.Write документирован как никогда не возвращающий ошибку.
 		if _, err := mac.Write(body); err != nil {
 			t.Fatalf("write response: %v", err)
 		}
@@ -326,7 +323,6 @@ func signTestBody(t *testing.T, secret, body []byte) string {
 
 	mac := hmac.New(sha256.New, secret)
 
-	// hash.Hash.Write документирован как никогда не возвращающий ошибку.
 	if _, err := mac.Write(body); err != nil {
 		t.Fatalf("write response: %v", err)
 	}

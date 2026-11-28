@@ -13,11 +13,8 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 )
 
-// errorHandlerLog используется функциями без достарёпного логгера: к моменту
-// записи ответа заголовки уже отправлены, поэтому остаётся только залогировать.
 var errorHandlerLog = logger.New("middleware")
 
-// ErrorHandler — единая точка обработки ошибок для всех ответов
 func ErrorHandler(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -36,7 +33,6 @@ func ErrorHandler(log *zap.Logger) func(http.Handler) http.Handler {
 	}
 }
 
-// responseWriter — обёртка для перехвата статусного кода
 type responseWriter struct {
 	http.ResponseWriter
 	statusCode int
@@ -62,7 +58,6 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 	return n, nil
 }
 
-// JSONError отправляет стандартизированный JSON ответ с ошибкой
 func JSONError(w http.ResponseWriter, r *http.Request, code int, message string) {
 	if code == http.StatusForbidden {
 		code = http.StatusNotFound
@@ -87,7 +82,6 @@ func JSONError(w http.ResponseWriter, r *http.Request, code int, message string)
 	}
 }
 
-// GetRequestID extracts correlation ID from context.
 func GetRequestID(ctx context.Context) string {
 	return GetCorrelationID(ctx)
 }

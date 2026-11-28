@@ -9,9 +9,6 @@ import (
 	"strings"
 )
 
-// scoreModel — общий контракт для линейной (JSON-веса) и древовидной
-// (HistGradientBoosting) моделей. Позволяет PERSONAL-дельтам работать
-// одинаково: дельта — линейная поправка к итоговым оценкам классов.
 type scoreModel interface {
 	NumClasses() int
 	NumFeatures() int
@@ -22,7 +19,6 @@ type scoreModel interface {
 	LabelsList() []int
 }
 
-// Tree — один узел дерева HistGradientBoosting.
 type Tree struct {
 	Feature     []int
 	Threshold   []float64
@@ -33,7 +29,6 @@ type Tree struct {
 	Leaf        []bool
 }
 
-// Eval обходит дерево и возвращает значение листа.
 func (t *Tree) Eval(x []float64) float64 {
 	index := 0
 	for index >= 0 && index < len(t.Leaf) && !t.Leaf[index] {
@@ -58,7 +53,6 @@ func (t *Tree) Eval(x []float64) float64 {
 	return t.Value[index]
 }
 
-// TreeModel — HistGradientBoosting, экспортированный в JSON (histgb-v1).
 type TreeModel struct {
 	numClasses   int
 	learningRate float64
@@ -91,12 +85,12 @@ type treeFile struct {
 	} `json:"trees"`
 }
 
-// NewTreeModel загружает древовидную модель.
 func NewTreeModel(path string) (*TreeModel, error) {
 	clean := strings.TrimSpace(path)
 	if clean == "" {
 		return nil, errors.New("empty tree model path")
 	}
+
 	// #nosec G304 -- путь задаётся конфигом, не пользователем
 	data, err := os.ReadFile(clean)
 	if err != nil {
@@ -153,7 +147,6 @@ func (m *TreeModel) FeatureKeys() []string {
 	return keys
 }
 
-// Predict возвращает класс и вероятность (softmax по сырым оценкам).
 func (m *TreeModel) Predict(features map[string]float64) (int, float64, error) {
 	x := m.ExtractFeatures(features)
 	scores := m.RawScores(x)
@@ -169,8 +162,6 @@ func (m *TreeModel) Predict(features map[string]float64) (int, float64, error) {
 	return m.labels[best], m.Confidence(scores), nil
 }
 
-// ExtractFeatures нормализует сырые значения; отсутствующий признак → NaN
-// (деревья HistGradientBoosting умеют работать с пропусками).
 func (m *TreeModel) ExtractFeatures(features map[string]float64) []float64 {
 	x := make([]float64, len(m.featureKeys))
 	for i, key := range m.featureKeys {
@@ -190,10 +181,6 @@ func (m *TreeModel) ExtractFeatures(features map[string]float64) []float64 {
 	return x
 }
 
-// RawScores: baseline + сумма значений деревьев класса.
-// ВАЖНО: значения листьев sklearn УЖЕ содержат learning_rate (он применяется
-// при обучении), поэтому повторно умножать нельзя — иначе argmax ломается на
-// пограничных примерах.
 func (m *TreeModel) RawScores(x []float64) []float64 {
 	scores := make([]float64, m.numClasses)
 	copy(scores, m.baseline)
@@ -204,7 +191,6 @@ func (m *TreeModel) RawScores(x []float64) []float64 {
 	return scores
 }
 
-// Confidence — softmax по «сырым» оценкам (как predict_proba у sklearn).
 func (m *TreeModel) Confidence(scores []float64) float64 {
 	if len(scores) == 0 {
 		return 0

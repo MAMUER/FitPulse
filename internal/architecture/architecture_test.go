@@ -9,8 +9,6 @@ import (
 	"testing"
 )
 
-// TestNoSQLInCmd проверяет инверсию зависимостей: HTTP/GRPC-слой (cmd/**)
-// не должен импортировать database/sql — доступ к данным только через порты.
 func TestNoSQLInCmd(t *testing.T) {
 	violations := scanImports("cmd", func(path string) bool {
 		return path == "database/sql"
@@ -20,8 +18,6 @@ func TestNoSQLInCmd(t *testing.T) {
 	}
 }
 
-// TestNoCrossCmdImports проверяет изоляцию микросервисов: сервисы не
-// импортируют друг друга.
 func TestNoCrossCmdImports(t *testing.T) {
 	violations := scanImports("cmd", func(path string) bool {
 		return strings.HasPrefix(path, "github.com/MAMUER/project/cmd/") &&
@@ -32,8 +28,6 @@ func TestNoCrossCmdImports(t *testing.T) {
 	}
 }
 
-// TestDomainDoesNotDependOnAdapters проверяет направление зависимостей:
-// доменный слой не импортирует адаптеры инфраструктуры.
 func TestDomainDoesNotDependOnAdapters(t *testing.T) {
 	violations := scanImports("internal/domain", func(path string) bool {
 		return strings.HasPrefix(path, "github.com/MAMUER/project/internal/repository/") ||

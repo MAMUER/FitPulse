@@ -13,8 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDeleteAccount_Unauthorized — без userID в контексте handler отдаёт 401
-// и не трогает БД.
 func TestDeleteAccount_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
@@ -25,9 +23,8 @@ func TestDeleteAccount_Unauthorized(t *testing.T) {
 	assert.Contains(t, w.Body.String(), msgUnauthorized)
 }
 
-// TestDeleteAccount_NilDB — если БД не подключена, отвечаем 503.
 func TestDeleteAccount_NilDB(t *testing.T) {
-	g := newTestGateway() // db == nil
+	g := newTestGateway()
 	w := httptest.NewRecorder()
 
 	g.deleteAccountHandler(w, catalogReq(catalogCtx(), "DELETE", "/api/v1/account", ""))
@@ -35,8 +32,6 @@ func TestDeleteAccount_NilDB(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
 }
 
-// TestDeleteAccount_Success — все 7 явных DELETE + удаление users выполняются,
-// ответ 200. Явные DELETE не имеют ON DELETE CASCADE, поэтому проверяем именно их.
 func TestDeleteAccount_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
@@ -64,8 +59,6 @@ func TestDeleteAccount_Success(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
-// TestDeleteAccount_IgnoresExplicitDeleteErrors — ошибки явных DELETE (например,
-// таблицы нет) не фатальны: чистим что есть и продолжаем.
 func TestDeleteAccount_IgnoresExplicitDeleteErrors(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
@@ -91,7 +84,6 @@ func TestDeleteAccount_IgnoresExplicitDeleteErrors(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
-// TestDeleteAccount_UserDeleteError — если падает удаление users, отвечаем 500.
 func TestDeleteAccount_UserDeleteError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()

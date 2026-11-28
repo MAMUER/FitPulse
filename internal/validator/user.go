@@ -1,4 +1,3 @@
-// Package validator provides input validation utilities for API requests.
 package validator
 
 import (
@@ -26,10 +25,8 @@ var (
 	ErrInvalidGender    = errors.New("gender must be male, female, or other")
 )
 
-// emailRegex проверяет формат email
 var emailRegex = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
 
-// ValidateRegisterRequest проверяет данные регистрации
 func ValidateRegisterRequest(req *pb.RegisterRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -59,7 +56,6 @@ func ValidateRegisterRequest(req *pb.RegisterRequest) error {
 	return nil
 }
 
-// ValidateLoginRequest проверяет данные для входа
 func ValidateLoginRequest(req *pb.LoginRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -73,7 +69,6 @@ func ValidateLoginRequest(req *pb.LoginRequest) error {
 	return nil
 }
 
-// ValidateProfileUpdate проверяет данные обновления профиля
 func ValidateProfileUpdate(req *pb.UpdateProfileRequest) error {
 	if req == nil {
 		return NilRequestError()

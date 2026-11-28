@@ -1,4 +1,4 @@
-// Package templates provides training templates for plan generation.
+// Пакет templates — шаблоны тренировок.
 package templates
 
 type TrainingTemplate struct {

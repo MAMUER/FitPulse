@@ -3,7 +3,7 @@ set -euo pipefail
 
 # === НАСТРОЙКА SSH known_hosts ===
 if [[ -n "${VPS_HOST:-}" ]]; then
-	bash scripts/ci/ci-helpers.sh add_vps_to_known_hosts
+	bash scripts/ci/lib/ci-helpers.sh add_vps_to_known_hosts
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

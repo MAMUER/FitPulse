@@ -1,4 +1,4 @@
-// Package totp provides TOTP secret generation, validation, and backup-code helpers.
+// Пакет totp — двухфакторная аутентификация TOTP.
 package totp
 
 import (
@@ -22,26 +22,20 @@ const (
 	BackupCodeLength = 8
 )
 
-// TOTPSetup contains the data needed to complete TOTP enrollment.
 type TOTPSetup struct {
 	Secret      string
 	QRCodeURL   string
 	BackupCodes []string
 }
 
-// Service manages TOTP lifecycle: secret generation, passcode validation,
-// backup-code verification, and secret encryption/decryption.
 type Service struct {
 	encryptor *crypto.AESGCMEncryptor
 }
 
-// NewService creates a TOTP service backed by the provided encryptor.
-// If encryptor is nil, encryption/decryption methods will return errors.
 func NewService(encryptor *crypto.AESGCMEncryptor) *Service {
 	return &Service{encryptor: encryptor}
 }
 
-// GenerateTOTPSecret creates a new TOTP key and backup codes for the given user.
 func (s *Service) GenerateTOTPSecret(userEmail string) (*TOTPSetup, error) {
 	key, err := totp.Generate(totp.GenerateOpts{
 		Issuer:      Issuer,
@@ -66,8 +60,6 @@ func (s *Service) GenerateTOTPSecret(userEmail string) (*TOTPSetup, error) {
 	}, nil
 }
 
-// ValidateTOTPCode checks a 6-digit passcode against the TOTP secret.
-// It allows a skew of 1 period (30 seconds) to account for clock drift.
 func (s *Service) ValidateTOTPCode(passcode, secret string) (bool, error) {
 	if len(passcode) != 6 {
 		return false, nil
@@ -85,8 +77,6 @@ func (s *Service) ValidateTOTPCode(passcode, secret string) (bool, error) {
 	return valid, nil
 }
 
-// ValidateBackupCode checks a backup code against a list of hashed backup codes.
-// It returns the index of the matched code, or -1 with ErrInvalidBackupCode if not found.
 func ValidateBackupCode(code string, hashedCodes []string) (int, error) {
 	normalizedCode := normalizeBackupCode(code)
 	codeHash := hashBackupCode(normalizedCode)
@@ -98,10 +88,8 @@ func ValidateBackupCode(code string, hashedCodes []string) (int, error) {
 	return -1, ErrInvalidBackupCode
 }
 
-// ErrInvalidBackupCode is returned when a backup code does not match any stored hash.
 var ErrInvalidBackupCode = errors.New("invalid backup code")
 
-// HashBackupCodes hashes backup codes before storing them in the database.
 func HashBackupCodes(codes []string) []string {
 	hashed := make([]string, len(codes))
 	for i, code := range codes {
@@ -110,7 +98,6 @@ func HashBackupCodes(codes []string) []string {
 	return hashed
 }
 
-// EncryptSecret encrypts a TOTP secret using the service encryptor.
 func (s *Service) EncryptSecret(secret string) ([]byte, error) {
 	if s == nil || s.encryptor == nil {
 		return nil, errors.New("TOTP encryption service not initialized")
@@ -122,7 +109,6 @@ func (s *Service) EncryptSecret(secret string) ([]byte, error) {
 	return ciphertext, nil
 }
 
-// DecryptSecret decrypts a TOTP secret using the service encryptor.
 func (s *Service) DecryptSecret(ciphertext []byte) (string, error) {
 	if s == nil || s.encryptor == nil {
 		return "", errors.New("TOTP encryption service not initialized")

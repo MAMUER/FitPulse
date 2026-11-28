@@ -20,7 +20,6 @@ func TestDetectGoal(t *testing.T) {
 	assert.Equal(t, "muscle_gain", DetectGoal("набор мышечной массы"))
 	assert.Equal(t, "light_dinner", DetectGoal("замени ужин на лёгкий"))
 	assert.Equal(t, "balance", DetectGoal("просто меню на сегодня"))
-	// Unknown goal falls back to balance.
 	assert.Equal(t, "balance", DetectGoal("что-то непонятное"))
 }
 
@@ -33,14 +32,12 @@ func TestBuildDayMenuDeterministic(t *testing.T) {
 	assert.NotEmpty(t, m1.Meals)
 	assert.Equal(t, 4, len(m1.Meals))
 
-	// Totals must equal the sum of meals.
 	var kcal, p, c, f int
 	for _, meal := range m1.Meals {
 		kcal += meal.Kcal
 		p += meal.ProteinG
 		c += meal.CarbsG
 		f += meal.FatG
-		// Each meal's kcal must be consistent with its macros.
 		assert.Equal(t, meal.ProteinG*4+meal.CarbsG*4+meal.FatG*9, meal.Kcal)
 	}
 	assert.Equal(t, kcal, m1.TotalKcal)
@@ -59,7 +56,6 @@ func TestBuildDayMenuUnknownGoalFallsBack(t *testing.T) {
 func TestBuildDayMenuLightDinner(t *testing.T) {
 	m := BuildDayMenu("light_dinner")
 	assert.Equal(t, "light_dinner", m.Goal)
-	// The dinner meal must be marked light.
 	assert.Contains(t, m.Meals[3].Name, "Ужин")
 	assert.Contains(t, m.Meals[3].Description, "тунц")
 }

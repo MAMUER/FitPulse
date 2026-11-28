@@ -33,7 +33,6 @@ func scanSlice[T any](rows pgx.Rows, scanFunc func(*T) error) ([]*T, error) {
 	return items, nil
 }
 
-// DeviceRepositoryPGX implements device operations using pgxpool.Pool.
 type DeviceRepositoryPGX struct {
 	db DB
 }

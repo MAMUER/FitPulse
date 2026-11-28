@@ -34,7 +34,6 @@ func TestNewONNXClassifier_ParseError(t *testing.T) {
 func TestNewONNXClassifier_Success(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "weights.json")
-	// 2 classes, 4 features -> 8 weights
 	require.NoError(t, os.WriteFile(p, []byte(`{"labels":[0,1],"weights":[0.1,0.2,0.3,0.4,-0.1,-0.2,-0.3,-0.4],"multi_class":1}`), 0o644))
 	c, err := NewONNXClassifier(p)
 	require.NoError(t, err)
