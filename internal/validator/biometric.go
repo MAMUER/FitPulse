@@ -23,9 +23,9 @@ type MetricRules struct {
 
 func GetMetricRules(metricType string) (MetricRules, bool) {
 	rules := map[string]MetricRules{
-		"heart_rate":         {30, 220, "heart_rate"},
-		"resting_heart_rate": {20, 220, "resting_heart_rate"},
-		"spo2":               {70, 100, "spo2"},
+		"heart_rate":               {30, 220, "heart_rate"},
+		"resting_heart_rate":       {20, 220, "resting_heart_rate"},
+		"spo2":                     {70, 100, "spo2"},
 		"temperature":              {30.0, 38.5, "temperature"},
 		"body_temperature":         {30.0, 38.5, "body_temperature"},
 		"blood_pressure_systolic":  {80, 200, "blood_pressure_systolic"},

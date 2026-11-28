@@ -2,16 +2,6 @@
   "extends": [
     "config:recommended"
   ],
-  "enabledManagers": [
-    "regex",
-    "pip_requirements",
-    "dockerfile",
-    "kubernetes",
-    "github-actions",
-    "gomod",
-    "npm",
-    "nodenv"
-  ],
   "customManagers": [
     {
       "customType": "regex",
@@ -53,7 +43,7 @@
         "\\.github/workflows/ci\\.yml$"
       ],
       "matchStrings": [
-        "version:\\s*v(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
+        "version:\\s*[\"']v?(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)[\"']"
       ],
       "depName": "trivy",
       "datasource": "github-releases",
@@ -118,7 +108,7 @@
     },
     {
       "fileMatch": [
-        "^scripts/ci/security\\.sh$"
+        "^scripts/ci/security/security\\.sh$"
       ],
       "matchStrings": [
         "checkov==(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
@@ -129,7 +119,7 @@
     },
     {
       "fileMatch": [
-        "^scripts/ci/(ci-helpers|lint|security)\\.sh$"
+        "^scripts/ci/(lib/ci-helpers|test/lint|security/security)\\.sh$"
       ],
       "matchStrings": [
         "golangci-lint@v(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
@@ -140,7 +130,7 @@
     },
     {
       "fileMatch": [
-        "^scripts/ci/security\\.sh$"
+        "^scripts/ci/security/security\\.sh$"
       ],
       "matchStrings": [
         "sigstore/cosign v(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
@@ -151,7 +141,7 @@
     },
     {
       "fileMatch": [
-        "^scripts/ci/security\\.sh$"
+        "^scripts/ci/security/security\\.sh$"
       ],
       "matchStrings": [
         "KUBESCAPE_VERSION:-v?(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
@@ -162,7 +152,7 @@
     },
     {
       "fileMatch": [
-        "^scripts/ci/security\\.sh$"
+        "^scripts/ci/security/security\\.sh$"
       ],
       "matchStrings": [
         "KUBE_BENCH_VERSION:-v?(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
@@ -173,7 +163,7 @@
     },
     {
       "fileMatch": [
-        "^scripts/ci/security\\.sh$"
+        "^scripts/ci/security/security\\.sh$"
       ],
       "matchStrings": [
         "TRUFFLEHOG_VERSION:-[\"']?v?(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
@@ -184,7 +174,7 @@
     },
     {
       "fileMatch": [
-        "^scripts/ci/ci-helpers\\.sh$"
+        "^scripts/ci/lib/ci-helpers\\.sh$"
       ],
       "matchStrings": [
         "hadolint/hadolint:v(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
@@ -196,7 +186,7 @@
     {
       "customType": "regex",
       "fileMatch": [
-        "^scripts/ci/build-push\\.sh$"
+        "^scripts/ci/build/build-push\\.sh$"
       ],
       "matchStrings": [
         "OPEN_WEARABLES_REF:-[\"']?(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)[\"']?\\}"

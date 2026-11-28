@@ -18,14 +18,14 @@ import (
 )
 
 type mlFeedbackRequest struct {
-	PredictionID string `json:"prediction_id"`
-	Feedback     string `json:"feedback"`
-	UserID       string `json:"user_id,omitempty"`
-	ClassIndex *int `json:"class_index,omitempty"`
-	ClassifierState string `json:"classifier_state,omitempty"`
-	Features map[string]float64 `json:"features,omitempty"`
-	TargetValue *float64               `json:"target_value,omitempty"`
-	Metadata    map[string]interface{} `json:"metadata,omitempty"`
+	PredictionID    string                 `json:"prediction_id"`
+	Feedback        string                 `json:"feedback"`
+	UserID          string                 `json:"user_id,omitempty"`
+	ClassIndex      *int                   `json:"class_index,omitempty"`
+	ClassifierState string                 `json:"classifier_state,omitempty"`
+	Features        map[string]float64     `json:"features,omitempty"`
+	TargetValue     *float64               `json:"target_value,omitempty"`
+	Metadata        map[string]interface{} `json:"metadata,omitempty"`
 }
 
 type mlFeedbackResponse struct {

@@ -1,4 +1,4 @@
-.PHONY: proto tidy fmt vet lint test check imports frontend-install frontend-lint frontend-test frontend-build coverage build clean swag
+.PHONY: proto tidy fmt vet lint test check imports frontend-install frontend-lint frontend-test frontend-build coverage coverage-check build clean swag help pip-compile js-check
 BIN_DIR := bin
 GO_VERSION := 1.27.4
 
@@ -47,27 +47,36 @@ coverage-check: coverage
 build:
 	@echo "Building Go binaries into $(BIN_DIR)/..."
 	@mkdir -p $(BIN_DIR)
-	@go build -o $(BIN_DIR)/gateway.exe ./cmd/gateway
-	@go build -o $(BIN_DIR)/user-service.exe ./cmd/user-service
-	@go build -o $(BIN_DIR)/training-service.exe ./cmd/training-service
-	@go build -o $(BIN_DIR)/biometric-service.exe ./cmd/biometric-service
-	@go build -o $(BIN_DIR)/classifier.exe ./cmd/classifier
-	@go build -o $(BIN_DIR)/device-aggregator.exe ./cmd/device-aggregator
-	@go build -o $(BIN_DIR)/data-processor.exe ./cmd/data-processor
-	@go build -o $(BIN_DIR)/admin-cli.exe ./cmd/admin-cli
+	@go build -o $(BIN_DIR)/gateway ./cmd/gateway
+	@go build -o $(BIN_DIR)/user-service ./cmd/user-service
+	@go build -o $(BIN_DIR)/training-service ./cmd/training-service
+	@go build -o $(BIN_DIR)/biometric-service ./cmd/biometric-service
+	@go build -o $(BIN_DIR)/classifier ./cmd/classifier
+	@go build -o $(BIN_DIR)/device-aggregator ./cmd/device-aggregator
+	@go build -o $(BIN_DIR)/data-processor ./cmd/data-processor
+	@go build -o $(BIN_DIR)/admin-cli ./cmd/admin-cli
 	@echo "Build complete. Binaries are in $(BIN_DIR)/"
 
 clean:
 	@echo "Cleaning build artifacts..."
 	@rm -rf $(BIN_DIR)
-	@find . -maxdepth 1 -type f -name '*.exe' -delete
 	@find . -maxdepth 1 -type f -name '*.test' -delete
 	@echo "Clean complete."
 
-check: tidy fmt vet lint frontend-install frontend-build
+check: tidy fmt vet lint test frontend-install frontend-build
 	@echo "========================================"
 	@echo "  ALL CHECKS PASSED!"
 	@echo "========================================"
+
+pip-compile:
+	@echo "Compiling Python requirements..."
+	@pip-compile cmd/gan-service/requirements.in --output-file cmd/gan-service/requirements.txt
+	@echo "pip-compile complete."
+
+js-check:
+	@echo "Checking JavaScript syntax..."
+	@node --check web/src/services/api.js
+	@echo "JS syntax OK."
 
 proto:
 	@echo "Generating proto files..."

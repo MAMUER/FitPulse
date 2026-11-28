@@ -15,7 +15,7 @@ type CSPReportBody struct {
 	URL       string           `json:"url"`
 	UserAgent string           `json:"user_agent"`
 	Body      CSPViolationBody `json:"body"`
-	Report CSPViolationBody `json:"csp-report"`
+	Report    CSPViolationBody `json:"csp-report"`
 }
 
 type CSPViolationBody struct {

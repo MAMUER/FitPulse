@@ -16,7 +16,7 @@ import (
 
 const (
 	msgDBUnavailable = "database unavailable"
-	msgDefaultName = "Участник"
+	msgDefaultName   = "Участник"
 )
 
 // @Summary      Leaderboard

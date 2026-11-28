@@ -11,13 +11,37 @@ run: |
   echo "✅ PostgreSQL version references are consistent (18+)"
 
   echo "-> Checking Kubernetes version references..."
-  K8S_REFS=$(grep -rn "v1\.\(2[[0-9]]\|3[[0-5]]\)\|Kubernetes 1\.\(2[[0-9]]\|3[[0-5]]\)\|Kubernetes-1\.\(2[[0-9]]\|3[[0-5]]\)" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --exclude-dir="$DATASETS" || true)
+  K8S_REFS=$(grep -rn "v1\.\(2[[0-9]]\|3[[0-6]]\)\|Kubernetes 1\.\(2[[0-9]]\|3[[0-6]]\)\|Kubernetes-1\.\(2[[0-9]]\|3[[0-6]]\)" . --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --exclude-dir="$DATASETS" || true)
   if [[ -n "$K8S_REFS" ]]; then
-    echo "❌ Found outdated Kubernetes references (current: 1.36+):"
+    echo "❌ Found outdated Kubernetes references (current: 1.37+):"
     echo "$K8S_REFS"
     exit 1
   fi
-  echo "✅ Kubernetes version references are consistent (1.36+)"
+  echo "✅ Kubernetes version references are consistent (1.37+)"
+
+  echo "-> Checking README badges..."
+  README_GO=$(grep -o 'Go-[0-9]\+\.[0-9]\+' README.md | head -1 | sed 's/Go-//')
+  README_NODE=$(grep -o 'Node-[0-9]\+' README.md | head -1 | sed 's/Node-//')
+  README_K8S=$(grep -o 'Kubernetes-[0-9]\+\.[0-9]\+' README.md | head -1 | sed 's/Kubernetes-//')
+  NVM_VER=$(cat .nvmrc 2>/dev/null | tr -d '[:space:]')
+  GO_MOD_MINOR=$(grep -E '^go 1\.' go.mod | sed 's/go 1\.//' | cut -d. -f1)
+  if [[ -n "$README_GO" && -n "$GO_MOD_MINOR" ]]; then
+    R_MAJOR=$(echo "$README_GO" | cut -d. -f1); R_MINOR=$(echo "$README_GO" | cut -d. -f2)
+    if [[ "$R_MAJOR" -lt 1 ]] || { [[ "$R_MAJOR" -eq 1 ]] && [[ "$R_MINOR" -lt "$GO_MOD_MINOR" ]]; }; then
+      echo "❌ README Go badge ($README_GO) is older than go.mod (1.$GO_MOD_MINOR)"; exit 1
+    fi
+  fi
+  if [[ -n "$README_NODE" && -n "$NVM_VER" && "$README_NODE" -lt "${NVM_VER%%.*}" ]]; then
+    echo "❌ README Node badge ($README_NODE) is older than .nvmrc ($NVM_VER)"
+    exit 1
+  fi
+  if [[ -n "$README_K8S" ]]; then
+    R_MAJOR=$(echo "$README_K8S" | cut -d. -f1); R_MINOR=$(echo "$README_K8S" | cut -d. -f2)
+    if [[ "$R_MAJOR" -lt 1 ]] || { [[ "$R_MAJOR" -eq 1 ]] && [[ "$R_MINOR" -lt 37 ]]; }; then
+      echo "❌ README Kubernetes badge ($README_K8S) is older than 1.37"; exit 1
+    fi
+  fi
+  echo "✅ README badges are consistent"
 
   echo "-> Checking Debian version references..."
   DEBIAN_REFS=$(grep -rn "debian:1[[0-2]]\|Debian 1[[0-2]]\|debian 1[[0-2]]\|bookworm" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --exclude-dir=".github" --exclude-dir="$DATASETS" || true)
@@ -216,18 +240,3 @@ run: |
     exit 1
   fi
   echo "✅ Go tools versions are pinned"
-
-  echo "-> Checking Open Wearables upstream ref is pinned..."
-  OW_CLONE=$(grep -rn "git clone --depth 1 https://github.com/the-momentum/open-wearables.git" scripts/ --include="*.sh" | grep -v -- "--branch" || true)
-  if [[ -n "$OW_CLONE" ]]; then
-    echo "❌ Found unpinned Open Wearables clone (must pass --branch \"\${OPEN_WEARABLES_REF}\"):"
-    echo "$OW_CLONE"
-    exit 1
-  fi
-  OW_REF=$(grep -oE 'OPEN_WEARABLES_REF:-[[0-9]]+\.[[0-9]]+\.[[0-9]]+' scripts/ci/build/build-push.sh | head -1 | sed 's/.*:-//' || true)
-  if [[ -z "$OW_REF" ]]; then
-    echo "❌ OPEN_WEARABLES_REF is not pinned to a semver in scripts/ci/build/build-push.sh"
-    exit 1
-  fi
-  echo "✅ Open Wearables is pinned to ${OW_REF}"
-

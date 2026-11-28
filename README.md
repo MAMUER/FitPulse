@@ -1,10 +1,10 @@
 # FitPulse — Интеллектуальная платформа персонализированных тренировок
 
 [![Build Status](https://github.com/MAMUER/fitpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/MAMUER/fitpulse/actions)
-[![Kubernetes](https://img.shields.io/badge/Kubernetes-1.36+-326CE5.svg)](https://kubernetes.io/)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-1.37+-326CE5.svg)](https://kubernetes.io/)
 [![Security](https://img.shields.io/badge/Security-Hardened-green.svg)](SECURITY.md)
 [![Go Version](https://img.shields.io/badge/Go-1.27+-00ADD8.svg)](https://go.dev/)
-[![Node Version](https://img.shields.io/badge/Node-24+-339933.svg)](https://nodejs.org/)
+[![Node Version](https://img.shields.io/badge/Node-26+-339933.svg)](https://nodejs.org/)
 [![React Version](https://img.shields.io/badge/React-19.2+-61DAFB.svg)](https://react.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -37,10 +37,11 @@
 
 **Для пользователей:**
 
-- Персонализированные тренировочные планы (template-based engine)
+- Персонализированные тренировочные планы (условная ГАН + резервные шаблоны)
 - Интеграция с носимыми устройствами
 - ML-классификация состояния (7 классов)
 - Мониторинг биометрии в реальном времени
+- Открытый исходный код и развёртывание на своём сервере (self-hosted)
 
 **Для администраторов:**
 
@@ -123,6 +124,9 @@ FitPulse реализует комплексные меры безопаснос
 | GET | `/api/v1/devices` | Список устройств |
 | GET | `/api/v1/devices/providers` | Список провайдеров устройств |
 | GET | `/metrics` | Prometheus метрики |
+| POST | `/api/v1/ml/feedback` | Обратная связь ML (дельта пользователя) |
+| GET | `/api/v1/integrations/providers` | Провайдеры устройств |
+| POST | `/api/v1/integrations/open-wearables/webhook` | Веб-хук OpenWearables (HMAC) |
 
 ### Админ (JWT + role=admin)
 
@@ -152,7 +156,7 @@ FitPulse реализует комплексные меры безопаснос
 | Параметр | Значение |
 | --- | --- |
 | CPU | 2 vCPU |
-| RAM | 4 ГБ |
+| RAM | 9 ГБ |
 | Storage | 60 ГБ SSD |
 | Виртуализация | KVM |
 | ОС | Ubuntu 26.04 LTS |
@@ -180,7 +184,7 @@ docker compose up --build
 - **RabbitMQ**: localhost:5672 (AMQPS), Management UI: <http://localhost:15672>
 - **Prometheus**: <http://localhost:9090>
 - **Grafana**: <http://localhost:3000>
-- **Jaeger**: <http://localhost:16686>
+- **OpenTelemetry Collector**: OTLP `localhost:4317` (Jaeger/Tempo — опционально)
 
 Production домен: <https://fitpulse.tail6f5dca.ts.net>
 

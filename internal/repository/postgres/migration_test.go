@@ -87,7 +87,7 @@ func (r *_seqRows) Close() error { return nil }
 
 type _seqResult struct {
 	qcRows driver.Rows
-	qcErr error
+	qcErr  error
 }
 
 type _seqDrv struct{}

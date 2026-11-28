@@ -38,6 +38,7 @@ const TOTAL_SECONDS = parseDuration(__ENV.K6_DURATION || '2m');
 
 export const options = {
     insecureSkipTLSVerify: __ENV.INSECURE_SKIP_TLS_VERIFY === 'true',
+    discardResponseBodies: true,
     stages: buildStages(VUS, TOTAL_SECONDS),
     thresholds: {
         http_req_duration: [
@@ -45,7 +46,9 @@ export const options = {
             'p(99)<5000',
             'p(99.9)<10000',
         ],
-        'api_errors_total': ['count<6000'],
+        // Допустимо не более 1 % ошибок (5xx/4xx) на всём прогоне.
+        'api_errors_total': ['count<100'],
+        'errors': ['rate<0.01'],
     },
 };
 
