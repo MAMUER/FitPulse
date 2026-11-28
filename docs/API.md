@@ -257,7 +257,3 @@ CLI-инструмент для администрирования. Исполь
 |`admin-cli --list-users`|Список пользователей|
 |`admin-cli --create-invite --role admin`|Создать invite-код|
 |`admin-cli --revoke-invite --code XYZ`|Отозвать invite-код|
-
----
-
-**Последнее обновление**: 2026-09-30

@@ -9,13 +9,13 @@ FitPulse — open-source fitness platform.
 ## Статус
 
 - **Текущий статус**: не подразумевает денежное вознаграждение
-- **Причина**: проект без бюджета, free open-source
-- **Форма признания**: honourable mention в Security Advisories + публичное спасибо в `SECURITY.md`
+- **Причина**: проект без бюджета, свободное открытое ПО
+- **Форма признания**: публичное упоминание (honourable mention) в Security Advisories + публичное спасибо в `SECURITY.md`
 - **Вознаграждение**: нет денежного вознаграждения на текущем этапе
 
 ---
 
-## In Scope
+## Область действия
 
 | Target | Notes |
 | -------- | ------- |
@@ -26,14 +26,14 @@ FitPulse — open-source fitness platform.
 | Инфраструктура: K8s deployment manifests, Ingress NGINX ModSecurity configs (`configs/k8s/base/ingress-nginx/`), scripts (`scripts/`, `configs/k8s/scripts/`) | без доступа к живому кластеру |
 | CI/CD workflows и secrets handling | без доступа к GitHub Secrets |
 
-### Исключения из in-scope
+### Исключения
 
 - GitHub Secrets и другие реальные секреты инфраструктуры недоступны для тестирования
 - Живой кластер, PostgreSQL, Valkey, RabbitMQ — не предоставляются для тестирования; уязвимости в них принимаются только как доказательства через публичный интерфейс
 
 ---
 
-## Out of Scope
+## Вне области действия
 
 - Документация (`docs/`, `*.md`) без sensitive data
 - Dev-окружение без production данных
@@ -77,7 +77,7 @@ KB2kZNQaaRr4/jwD
 
 3. Отправьте зашифрованный файл на `mihnikolaenko12@yandex.ru`.
 
-## Reporting
+## Сообщение об уязвимости
 
 Используйте **GitHub Security Advisory** (репозиторий → Security → "Report a vulnerability") или email: `mihnikolaenko12@yandex.ru`
 
@@ -89,7 +89,7 @@ KB2kZNQaaRr4/jwD
 - 7 рабочих дней — assessment и triage
 - 30 рабочих дней — план исправления для критических уязвимостей
 
-## Severity & Response
+## Серьёзность и реакция
 
 Оценка серьезности соответствует секции "Типы уязвимостей" в [`SECURITY.md`](SECURITY.md). Ниже — ориентировочные временные рамки (best effort, без юридических гарантий):
 
@@ -104,7 +104,7 @@ KB2kZNQaaRr4/jwD
 
 ---
 
-## Responsible Disclosure
+## Ответственное раскрытие
 
 - **Disclosure deadline**: 90 дней с момента первого контакта
 - **No exploitation beyond PoC**
@@ -118,7 +118,3 @@ KB2kZNQaaRr4/jwD
 
 - **GitHub Security Advisory**: [Create a security advisory](https://github.com/MAMUER/fitpulse/security/advisories)
 - **Email**: [mihnikolaenko12@yandex.ru](mailto:mihnikolaenko12@yandex.ru)
-
----
-
-### Последнее обновление: 2026-09-23

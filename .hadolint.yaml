@@ -1,8 +1,8 @@
 failure-threshold: warning
 
 ignored:
-  - DL3008 # apt-get install: allow unpinned versions
-  - DL3018 # apk upgrade intentionally upgrades all packages
+  - DL3008 # apt-get install: разрешены нефинксированные версии
+  - DL3018 # apk upgrade намеренно обновляет все пакеты
 
 trustedRegistries:
   - docker.io

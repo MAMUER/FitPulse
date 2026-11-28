@@ -1,19 +1,19 @@
-title = "FitPulse Gitleaks Configuration"
+title = "Конфигурация Gitleaks для FitPulse"
 
 [allowlist]
 paths = [
   '''\.test\.(js|jsx)$''',
   '''_test\.go$''',
   '''^/docs/''',
-  # Example/test/config files with documented placeholder values
+  # Примеры/тесты/конфиги с документированными заглушками
   '''(^|/)\.env\.example$''',
   '''(^|/)docker-compose\.test\.yml$''',
-  # Deleted directories kept only in git history, contained dev defaults
+  # Удалённые каталоги, оставшиеся только в истории git, содержали dev-значения
   '''(^|/)deployments/''',
   '''(^|/)stats-service/''',
 ]
-# Passwords that are environment variable references, not literal secrets:
-# $(VAR) in Kubernetes manifests and ${VAR}/${VAR:-default} in Compose files.
+# Пароли, являющиеся ссылками на переменные окружения, а не литералами:
+# $(VAR) в манифестах Kubernetes и ${VAR}/${VAR:-default} в Compose.
 regexTarget = "match"
 regexes = [
   '''\$\{[^}]+\}''',
@@ -22,30 +22,30 @@ regexes = [
 
 [[rules]]
 id = "custom-jwt-secret"
-description = "Detect JWT secret keys in config files"
+description = "Обнаружение JWT-секретов в конфигах"
 regex = '''(?i)jwt[_-]?secret\s*[:=]\s*['"]([a-zA-Z0-9+/]{32,}={0,2})['"]'''
 tags = ["jwt", "secret"]
 
 [[rules]]
 id = "custom-yandex-id-secret"
-description = "Detect Yandex ID client secret"
+description = "Обнаружение client secret Yandex ID"
 regex = '''(?i)yandex[_-]?client[_-]?secret\s*[:=]\s*['"]([a-zA-Z0-9+/]{20,}={0,2})['"]'''
 tags = ["oauth", "yandex", "secret"]
 
 [[rules]]
 id = "custom-smtp-password"
-description = "Detect SMTP password in config files"
+description = "Обнаружение SMTP-пароля в конфигах"
 regex = '''(?i)smtp[_-]?password\s*[:=]\s*['"]([a-zA-Z0-9+/]{8,}={0,2})['"]'''
 tags = ["smtp", "email", "secret"]
 
 [[rules]]
 id = "custom-database-password"
-description = "Detect database password in connection strings"
+description = "Обнаружение пароля БД в строках подключения"
 regex = '''(?i)(postgres|mysql|mongodb):\/\/[^:]+:([^@]+)@'''
 tags = ["database", "connection-string"]
 
 [[rules]]
 id = "custom-api-key"
-description = "Detect generic API keys in Go and JS files"
+description = "Обнаружение API-ключей в Go и JS"
 regex = '''(?i)api[_-]?key\s*[:=]\s*['"]([a-zA-Z0-9]{32,})['"]'''
 tags = ["api", "key"]

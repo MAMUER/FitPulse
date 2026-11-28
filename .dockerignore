@@ -9,7 +9,7 @@
 *.swp
 *.swo
 
-# OS
+# ОС
 .DS_Store
 Thumbs.db
 
@@ -19,22 +19,22 @@ Thumbs.db
 *.out
 bin/
 
-# Logs
+# Журналы
 logs/
 *.log
 
-# ML models и датасеты — большие файлы
+# ML-модели и датасеты — большие файлы
 datasets/
 
-# Documentation
+# Документация
 docs/
 *.md
 !README.md
 
-# Security files — не должны попадать в образ
+# Файлы безопасности — не должны попадать в образ
 SECURITY.md
 
-# Temporary files
+# Временные файлы
 tmp/
 temp/
 *.tmp
@@ -53,5 +53,5 @@ configs/k8s/
 # CI/CD
 .github/
 
-# Tests
+# Тесты
 *_test.go

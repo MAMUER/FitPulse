@@ -165,11 +165,16 @@ run: |
    echo "-> Checking .nvmrc version..."
    if [[ -f ".nvmrc" ]]; then
       NODE_NVM_VERSION=$(tr -d ' ' < .nvmrc)
-      if [[ "$NODE_NVM_VERSION" -lt 24 ]]; then
-        echo "❌ Found outdated .nvmrc version: $NODE_NVM_VERSION (current: 24+)"
-       exit 1
-     fi
-     echo "✅ .nvmrc version is consistent ($NODE_NVM_VERSION)"
+      if [[ "$NODE_NVM_VERSION" -lt 26 ]]; then
+        echo "❌ Found outdated .nvmrc version: $NODE_NVM_VERSION (current: 26+)"
+        exit 1
+      fi
+      echo "✅ .nvmrc version is consistent ($NODE_NVM_VERSION)"
+      CONTRIB_NODE=$(grep -oE 'Node\.js\*\*: версия [0-9]+' CONTRIBUTING.md | grep -oE '[0-9]+' | head -1)
+      if [[ -n "$CONTRIB_NODE" && "$CONTRIB_NODE" -lt "$NODE_NVM_VERSION" ]]; then
+        echo "❌ CONTRIBUTING.md Node version ($CONTRIB_NODE) is older than .nvmrc ($NODE_NVM_VERSION)"
+        exit 1
+      fi
    else
      echo "⚠️  .nvmrc not found"
     fi

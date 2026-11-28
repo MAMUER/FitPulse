@@ -379,8 +379,3 @@ pg_ctl -D /tmp/clone_pgdata promote
 - Grafana/Alertmanager/Prometheus
 - Valkey (ключи, TTL)
 - RabbitMQ (пользователи, очереди)
-
----
-
-**Последнее обновление**: 2026-07-15  
-**Ведёт**: Platform Team

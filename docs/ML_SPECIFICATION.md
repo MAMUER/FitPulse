@@ -1,6 +1,5 @@
 # FitPulse — ML/Classifier Спецификация
 
-> **Статус:** документ описывает **реализованную** ML-архитектуру FitPulse (обновлено 2026-11-22).
 > **Продакшн:** гибридный классификатор — rule-based (Go, первичный) + ML-деревья HistGradientBoosting (Go, для `unknown`).
 
 ---
@@ -497,10 +496,7 @@ internal/chat/
 
 ---
 
-*Последнее обновление: 2026-11-22*
-*Отражает реализованный пайплайн на момент коммита*
-
-## 16. Дополнение: реальные данные (2026-11-26)
+## 16. Дополнение: реальные данные
 
 - **Open Food Facts**: `nutriments` — массив `{name, 100g}`; парсер `prepare_food_datasets.py` извлекает 50 000 продуктов. Вместе с USDA (16 301) — `food_nutrients.csv` (66 301).
 - **Sleep-EDF**: PSG читается (`mne`), `Temp rectal` — core temperature → `datasets/processed/sleep_edf_dataset.csv` (18 записей). Гипнограммы в скачанной копии битые (S3 `NoSuchKey`), их нужно перекачать по `https://physionet-open.s3.amazonaws.com/sleep-edfx/1.0.0/sleep-cassette/SC4001EC-Hypnogram.edf`.

@@ -85,9 +85,3 @@ Contributor Covenant находится под управлением Organizati
 Переводы доступны [по адресу](https://www.contributor-covenant.org/translations).
 Дополнительные ресурсы по обеспечению соблюдения и руководства сообщества доступны [по адресу](https://www.contributor-covenant.org/resources).
 Система мер воздействия была вдохновлена работой [команды Кодекса поведения Mozilla](https://github.com/mozilla/inclusion).
-
----
-
-### Последнее обновление: 2026-09-23
-
-Репозиторий проекта: <https://github.com/MAMUER/fitpulse>

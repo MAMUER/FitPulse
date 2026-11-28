@@ -18,7 +18,7 @@
 
 - **Go**: версия 1.27+
 - **Python**: версия 3.14+ (для ML-сервисов)
-- **Node.js**: версия 24+ (для frontend)
+- **Node.js**: версия 26+ (для frontend)
 - **Docker**: Docker Desktop / Docker Engine с поддержкой BuildKit (современные версии)
 - **Git**: для управления версиями
 
@@ -132,7 +132,7 @@ docs(readme): обновить документацию
    - Domain модели в `internal/domain/`
    - Repository слой в `internal/repository/`
    - Domain/Service логика в `internal/*/`, entrypoints в `cmd/*/`
-   - Adapters в `internal/*/adapters/`
+   - Adapters в `internal/repository/`
 
 4. **Обработка ошибок**:
 
@@ -213,17 +213,17 @@ make proto
 make test
 
 # С покрытием (проверка порога 75% для business-logic пакетов)
-make test-cover
+make coverage
 
 # Интеграционные тесты (требуют Docker и тег `-tags=integration`)
 # Зависимости (PostgreSQL, Valkey, RabbitMQ) поднимаются автоматически через testcontainers-go
 go test -v -tags=integration ./...
 
 # API тесты
-make api-test
+python3 scripts/api-test.py --base-url "$BASE_URL"
 
 # Нагрузочное тестирование (требует k6)
-make load-test
+k6 run load-test.k6
 
 # Frontend тесты
 cd web && npm run test
@@ -245,7 +245,7 @@ make check
 Проверка покрытия:
 
 ```bash
-make test-cover
+make coverage
 ```
 
 Или вручную:
@@ -306,7 +306,7 @@ func TestMedicalService_ClassifyState(t *testing.T) {
 3. **Проверьте покрытие тестами**:
 
     ```bash
-    make test-cover
+    make coverage
     ```
 
     Минимальное требование: **75%** для пакетов бизнес-логики.
@@ -347,7 +347,7 @@ Fixes #123
 ## Чеклист
   - [ ] Код отформатирован (`go fmt ./...`)
   - [ ] Линтер пройден (`make lint`)
-  - [ ] Покрытие тестами >= 75% для бизнес-логики (проверяется через `make test-cover`)
+  - [ ] Покрытие тестами >= 75% для бизнес-логики (проверяется через `make coverage`)
   - [ ] Frontend линтер пройден (`cd web && npm run lint`)
   - [ ] Frontend тесты пройдены (`cd web && npm run test`)
   - [ ] Frontend сборка успешна (`cd web && npm run build`)

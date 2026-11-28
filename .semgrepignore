@@ -1,25 +1,25 @@
-# Generated code — exlude from SAST
+# Сгенерированный код — исключить из SAST
 
 api/gen/
 
-## Vendor / lock files
+## Зависимости и lock-файлы
 
 vendor/
 go.sum
 package-lock.json
 
-## CI scripts (bash, powershell) — linted separately by super-linter
+## CI-скрипты (bash, powershell) — проверяются отдельно super-linter
 
 scripts/
 
-## Security scan false positives already handled in the deployment manifests
+## Ложные срабатывания сканера безопасности, уже обработанные в манифестах
 
 configs/k8s/base/local-path-provisioner.yaml
 
-## Integration test file triggering a bind-all warning that is expected in test scaffolding
+## Интеграционный тест: bind-all ожидаем в тестовом каркасе
 
 cmd/classifier/classifier_integration_test.go
 
-## Test files — use insecure connections and hardcoded secrets by design
+## Тестовые файлы — по замыслу используют небезопасные соединения и фиксированные секреты
 
 **/*_test.go

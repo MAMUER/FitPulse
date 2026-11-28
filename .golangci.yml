@@ -29,10 +29,10 @@ linters:
       locale: US
 
   exclusions:
-    # Tests legitimately violate length/duplication/security heuristics:
-    # table-driven tests are long and repetitive by design, and they use
-    # throwaway fixtures (hardcoded secrets, servers bound to :0) that would
-    # be findings in production code but are irrelevant here.
+    # Тесты законно нарушают эвристики длины/дублирования/безопасности:
+    # табличные тесты длинные и повторяющиеся по замыслу, а также используют
+    # одноразовые фикстуры (фиксированные секреты, серверы на :0), которые
+    # в production-коде были бы замечаниями, но здесь нерелевантны.
     rules:
       - path: _test\.go
         linters:
