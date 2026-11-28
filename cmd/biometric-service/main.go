@@ -46,6 +46,7 @@ import (
 const (
 	errRecordNotFound        = "record not found"
 	errMsgDeleteRecordFailed = "failed to delete record"
+	errBiometricUnavailable  = "biometric service unavailable"
 	serviceName              = "biometric-service"
 )
 
@@ -121,7 +122,7 @@ func (s *biometricServer) AddRecord(ctx context.Context, req *pb.AddRecordReques
 
 		return &pb.AddRecordResponse{Id: stored.ID}, nil
 	}
-	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
+	return nil, status.Error(codes.Unavailable, errBiometricUnavailable)
 }
 
 func (s *biometricServer) BatchAddRecords(ctx context.Context, req *pb.BatchAddRecordsRequest) (*pb.BatchAddRecordsResponse, error) {
@@ -153,7 +154,7 @@ func (s *biometricServer) BatchAddRecords(ctx context.Context, req *pb.BatchAddR
 		}
 		return &pb.BatchAddRecordsResponse{Count: safeIntToInt32(inserted)}, nil
 	}
-	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
+	return nil, status.Error(codes.Unavailable, errBiometricUnavailable)
 }
 
 func validateBatchRequest(req *pb.BatchAddRecordsRequest) error {
@@ -284,7 +285,7 @@ func (s *biometricServer) GetRecords(ctx context.Context, req *pb.GetRecordsRequ
 		s.log.Debug("GetRecords fetched", zap.Int("count", len(pbRecords)))
 		return &pb.GetRecordsResponse{Records: pbRecords}, nil
 	}
-	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
+	return nil, status.Error(codes.Unavailable, errBiometricUnavailable)
 }
 
 func (s *biometricServer) GetLatest(ctx context.Context, req *pb.GetLatestRequest) (*pb.BiometricRecord, error) {
@@ -313,7 +314,7 @@ func (s *biometricServer) GetLatest(ctx context.Context, req *pb.GetLatestReques
 			CreatedAt:  timestamppb.New(record.CreatedAt),
 		}, nil
 	}
-	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
+	return nil, status.Error(codes.Unavailable, errBiometricUnavailable)
 }
 
 func (s *biometricServer) UpdateRecord(ctx context.Context, req *pb.UpdateRecordRequest) (*pb.BiometricRecord, error) {
@@ -357,7 +358,7 @@ func (s *biometricServer) UpdateRecord(ctx context.Context, req *pb.UpdateRecord
 			CreatedAt:  timestamppb.New(stored.CreatedAt),
 		}, nil
 	}
-	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
+	return nil, status.Error(codes.Unavailable, errBiometricUnavailable)
 }
 
 func (s *biometricServer) DeleteRecord(ctx context.Context, req *pb.DeleteRecordRequest) (*pb.DeleteRecordResponse, error) {
@@ -385,7 +386,7 @@ func (s *biometricServer) DeleteRecord(ctx context.Context, req *pb.DeleteRecord
 
 		return &pb.DeleteRecordResponse{Deleted: true}, nil
 	}
-	return nil, status.Error(codes.Unavailable, "biometric service unavailable")
+	return nil, status.Error(codes.Unavailable, errBiometricUnavailable)
 }
 
 func createGRPCServer(log *logger.Logger, jwtPublicKeyPEM string) (*grpc.Server, *health.Server) {

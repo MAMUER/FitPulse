@@ -1,4 +1,4 @@
-package main
+package postgres
 
 import (
 	"context"
@@ -392,4 +392,19 @@ func buildEmailVerificationsBackfillQuery(id int64) string {
 	q.WriteString(strconv.FormatInt(id, 10))
 	q.WriteString(") WHERE email_encrypted IS NULL")
 	return q.String()
+}
+
+// EnsurePgsodiumKey — экспортируемая обёртка для cmd/user-service.
+func EnsurePgsodiumKey(ctx context.Context, database *sql.DB, log *logger.Logger) error {
+	return ensurePgsodiumKey(ctx, database, log)
+}
+
+// ReencryptPIIFromPgcrypto — экспортируемая обёртка.
+func ReencryptPIIFromPgcrypto(ctx context.Context, database *sql.DB, log *logger.Logger) {
+	reencryptPIIFromPgcrypto(ctx, database, log)
+}
+
+// BackfillEncryptedPII — экспортируемая обёртка.
+func BackfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Logger) {
+	backfillEncryptedPII(ctx, database, log)
 }

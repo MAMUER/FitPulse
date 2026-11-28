@@ -3747,15 +3747,15 @@ func initializeUserService(ctx context.Context, log *logger.Logger, database *sq
 		externalSecretsRepo: repos.externalSecretsRepo,
 	})
 
-	if err := ensurePgsodiumKey(ctx, database, log); err != nil {
+	if err := postgres.EnsurePgsodiumKey(ctx, database, log); err != nil {
 
 		log.Fatal("Failed to initialize pgsodium keyring", zap.Error(err))
 
 	}
 
-	reencryptPIIFromPgcrypto(ctx, database, log)
+	postgres.ReencryptPIIFromPgcrypto(ctx, database, log)
 
-	backfillEncryptedPII(ctx, database, log)
+	postgres.BackfillEncryptedPII(ctx, database, log)
 
 	return svc
 
