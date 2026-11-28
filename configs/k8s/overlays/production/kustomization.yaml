@@ -2,13 +2,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-  # Namespace-scoped Role/RoleBinding: даёт ingress-nginx доступ только к
-  # TLS-секретам этого namespace (KSV-0041). Файл был случайно удалён при
-  # чистке DuckDNS-ссылок — восстановлен.
   - ingress-nginx-tls-role.yaml
 
 patches:
-  # Scale monitoring and ELK to 0 in production to free VPS resources
   - target:
       kind: Deployment
       name: prometheus
@@ -81,12 +77,6 @@ patches:
       - op: replace
         path: /spec/replicas
         value: 0
-  # Note: fluent-bit is a DaemonSet and cannot be scaled to 0 via replicas.
-  # To disable it, you would need to either delete the resource or set a nodeSelector that matches no nodes.
-  # For now, we leave it as is - it has minimal resource footprint.
-  # elasticsearch-init ждёт Elasticsearch, который в production масштабирован в 0.
-  # Job всё равно создавался на каждом деплое и падал через 5 минут ("Elasticsearch
-  # did not become ready"), оставляя Error-поды и предупреждение о unhealthy в elk.
   - target:
       kind: Job
       name: elasticsearch-init

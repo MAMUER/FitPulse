@@ -26,8 +26,6 @@ pull_image_with_mirror_fallback() {
 	local img="$1"
 	local mirror="${img/docker.io\//docker.m.daocloud.io/}"
 
-	# Prefer the canonical Docker Hub reference, but fall back to the Daocloud
-	# mirror when Docker Hub is rate-limited or the anonymous token fetch fails.
 	if docker pull "$img" >/dev/null 2>&1; then
 		return 0
 	fi
@@ -70,8 +68,6 @@ import_fluent_bit() {
 
 import_problem_images() {
 	log_info "=== Importing problem images manually via runner ==="
-	# Authenticate to Docker Hub to avoid anonymous pull rate limits.
-	# DOCKER_USERNAME/DOCKER_PASSWORD are optional; if unset, fall back to anon.
 	if [[ -n "${DOCKER_USERNAME:-}" && -n "${DOCKER_PASSWORD:-}" ]]; then
 		echo "${DOCKER_PASSWORD}" | docker login docker.io -u "${DOCKER_USERNAME}" --password-stdin >/dev/null 2>&1 ||
 			log_warn "Docker Hub login failed, continuing anonymously"
@@ -136,8 +132,6 @@ REMOTE
 }
 
 pre_pull_public_images() {
-	# These images are not in the k3s airgap bundle and are not GHCR images, so
-	# pull them directly on the VPS (it has working DNS/egress after fix_dns).
 	local images=(
 		"docker.elastic.co/elasticsearch/elasticsearch:8.12.0"
 		"docker.elastic.co/kibana/kibana:8.12.0"
@@ -155,9 +149,6 @@ pre_pull_public_images() {
 		if pull_remote_ctr_image "$img"; then
 			continue
 		fi
-		# Direct Docker Hub auth is reset on this VPS. The daocloud mirror is
-		# reachable and serves the same images; pull from it and tag the
-		# canonical name so the kubelet finds it by the manifest's image.
 		local mirror="${img/docker.io\//docker.m.daocloud.io/}"
 		if [[ "$mirror" != "$img" ]]; then
 			log_warn "Direct pull failed; trying mirror $mirror"
@@ -170,9 +161,6 @@ pre_pull_public_images() {
 	log_info "Public images pre-pull completed"
 }
 
-# Канонический список образов, которые публикует build-push.sh и запускает кластер.
-# Один источник правды для pre_pull_images() (деплой) и скана образов в CI —
-# иначе список разъедется и часть образов перестанет проверяться.
 deploy_image_refs() {
 	local image_tag="${1:-$(git rev-parse --short HEAD)}"
 	printf '%s\n' \
@@ -203,8 +191,6 @@ pre_pull_images() {
 	remote_script=$(
 		printf 'GITHUB_ACTOR=%q\nGHCR_TOKEN=%q\n' \
 			"$GITHUB_ACTOR" "$GHCR_TOKEN"
-		# Список образов подставляем на этапе сборки скрипта: так он берётся из
-		# deploy_image_refs() и не дублируется внутри heredoc.
 		printf 'set -euo pipefail\n\nimages=(\n%s\n)\n' "$(deploy_image_refs "$image_tag")"
 		cat <<'REMOTE'
 
@@ -212,9 +198,6 @@ for img in "${images[@]}"; do
 	echo "-> Pulling $img (download progress hidden)..."
 	ctr_output=""
 	pulled=0
-	# k3s ctr не ретраит запросы к registry, а ghcr.io периодически отвечает
-	# транзиентным 401/таймаутом на первой попытке. Один повтор убирает
-	# большую часть fallback'ов на CRI.
 	for attempt in 1 2; do
 		if ctr_output=$(sudo k3s ctr -n k8s.io images pull --user "${GITHUB_ACTOR}:${GHCR_TOKEN}" "$img" 2>&1); then
 			pulled=1
@@ -228,12 +211,8 @@ for img in "${images[@]}"; do
 		continue
 	fi
 
-	# Причину сбоя ctr печатаем в лог (токен вырезаем). Раньше она была видна
-	# только если падали ОБА метода, поэтому диагностировать было нечем.
 	printf '%s\n' "${ctr_output//"$GHCR_TOKEN"/[REDACTED]}" | tail -n 5 | sed 's/^/    ctr: /' >&2
 
-	# Fallback на CRI штатный и успешный, поэтому это не warning (который
-	# улетает в Telegram-дайджест как проблема), а информационная строка в логе.
 	if cri_output=$(sudo k3s crictl pull --creds "${GITHUB_ACTOR}:${GHCR_TOKEN}" "$img" 2>&1); then
 		echo "Pulled $img through CRI (ctr failed, CRI fallback succeeded)"
 		continue

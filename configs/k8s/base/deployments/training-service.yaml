@@ -76,7 +76,7 @@ spec:
             secretName: training-service-db-credentials
       containers:
         - name: training-service
-          # checkov:skip=CKV_K8S_43: CI-built image; digest resolved in deployment pipeline
+          # checkov:skip=CKV_K8S_43: CI-образ; digest определяется в пайплайне деплоя
           image: ghcr.io/mamuer/project/training-service:0.0.0-dev
           imagePullPolicy: IfNotPresent
           securityContext:
@@ -134,8 +134,6 @@ spec:
               value: "/etc/secrets/VALKEY_PASSWORD"
             - name: RABBITMQ_URL_FILE
               value: "/etc/secrets/RABBITMQ_URL"
-            # training-service валидирует bearer-токен через GRPCAuthInterceptor,
-            # поэтому без публичного ключа каждый вызов отвечает Unauthenticated.
             - name: JWT_PUBLIC_KEY_PEM_FILE
               value: "/etc/secrets/JWT_PUBLIC_KEY_PEM"
             - name: ML_GENERATOR_HOST
@@ -150,7 +148,6 @@ spec:
                   key: ML_GENERATOR_PORT
             - name: GAN_SERVICE_URL
               value: "http://ml-generator:8002"
-            # Классификатор определяет класс состояния, если клиент его не передал.
             - name: CLASSIFIER_URL
               value: "http://classifier:8001"
             - name: GRPC_SERVER_ADDRESS

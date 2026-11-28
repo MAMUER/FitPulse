@@ -128,7 +128,7 @@ def export_golden_set(
         for col in feature_columns:
             norm = row[col]
             if pd.isna(norm):
-                continue  # отсутствующее значение — Go должен импутировать
+                continue
             raw[col] = (
                 float(norm) * (scaler[col]["max"] - scaler[col]["min"])
                 + scaler[col]["min"]
@@ -171,7 +171,6 @@ def main() -> None:
     if hasattr(model, "feature_names_in_"):
         feature_columns = list(model.feature_names_in_)
     else:
-        # Тот же порядок, что в train_classifier.py: только непустые признаки.
         required = [
             "heart_rate",
             "hrv",

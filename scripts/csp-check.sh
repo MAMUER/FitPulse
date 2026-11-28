@@ -20,10 +20,6 @@ echo "============================================"
 
 HTTP_CODE=""
 for attempt in {1..6}; do
-	# -k: CI reaches the cluster through Tailscale and the ingress currently
-	# serves the default self-signed certificate until cert-manager completes
-	# its public HTTP-01 challenge. This check verifies security headers, not
-	# PKI trust; the certificate itself is covered by check_ssl.
 	if CURL_OUTPUT=$(curl -ksS -o /dev/null -w "HTTP %{http_code}" \
 		--connect-timeout 5 --max-time 10 "$DOMAIN" 2>&1); then
 		HTTP_CODE="${CURL_OUTPUT#HTTP }"

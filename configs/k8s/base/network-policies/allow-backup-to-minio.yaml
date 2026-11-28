@@ -1,7 +1,3 @@
-# Backup/WAL-archive jobs run in fitness-platform-production and upload dumps
-# to Silo (MinIO) in the `minio` namespace. They carry component=backup /
-# component=wal-archive, which no other policy selects, so default-deny-all
-# would block both DNS and S3.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

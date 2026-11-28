@@ -7,7 +7,6 @@ metadata:
     app: valkey
 data:
   valkey.conf: |
-    # Optimized for 2GB RAM server
     maxmemory 48mb
     maxmemory-policy allkeys-lru
     save ""

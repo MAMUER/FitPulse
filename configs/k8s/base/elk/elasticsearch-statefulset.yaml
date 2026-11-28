@@ -34,10 +34,6 @@ spec:
             - -c
             - |
               set -euo pipefail
-              # The ES entrypoint creates elasticsearch.keystore in
-              # /usr/share/elasticsearch/config. With readOnlyRootFilesystem
-              # the image's config dir is read-only, so copy it into a
-              # writable emptyDir and mount that over the config dir.
               cp -r --no-preserve=all /usr/share/elasticsearch/config/. /config/
           securityContext:
             allowPrivilegeEscalation: false

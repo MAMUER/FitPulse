@@ -10,8 +10,6 @@ spec:
   policyTypes:
     - Egress
   egress:
-    # Агрегатор пересылает вебхуки в biometric-service, который сохраняет
-    # метрики в biometric_data.
     - to:
         - podSelector:
             matchLabels:

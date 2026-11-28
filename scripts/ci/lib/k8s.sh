@@ -3,14 +3,6 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/utils.sh"
 
-# Remove resources that accumulated on the long-lived VPS:
-#   * ReplicaSets older than 1h scaled to 0 (revisionHistoryLimit only prunes
-#     new revisions; the 5-day-old controller history had dozens per service)
-#   * completed/failed Jobs and CronJob Jobs stuck active for >30m
-#   * orphan cert-manager HTTP-01 solver pods/services
-#   * HPAs (min=max=1 was a no-op that only produced "cpu: <unknown>" errors)
-#   * the pre-fix `postgres-wal-archive` PVC (the StatefulSet creates
-#     `postgres-wal-archive-postgres-0`; CronJobs now reference that name)
 cleanup_cluster_resources() {
 	echo "=== Cleaning up stale cluster resources ==="
 	local ns="fitness-platform-production"
@@ -44,8 +36,6 @@ cleanup_cluster_resources() {
 		printf '%s\n' "$stale" | xargs -r -n 20 kubectl delete job -n "$ns" --wait=false >/dev/null 2>&1 || true
 	fi
 
-	# cert-manager HTTP-01 solver pods/services are left behind when the
-	# ingress controller was crash-looping (the previous RBAC bug).
 	kubectl get pods -n "$ns" -o name 2>/dev/null | grep 'cm-acme-http-solver' |
 		xargs -r -n 20 kubectl delete -n "$ns" --wait=false >/dev/null 2>&1 || true
 	kubectl get svc -n "$ns" -o name 2>/dev/null | grep 'cm-acme-http-solver' |
@@ -53,14 +43,9 @@ cleanup_cluster_resources() {
 
 	kubectl delete hpa --all -n "$ns" --ignore-not-found=true >/dev/null 2>&1 || true
 
-	# Ingresses removed from the production overlay. kubectl apply does not
-	# prune resources deleted from kustomize, so remove the stale objects (and
-	# their duplicate host routes) explicitly.
 	kubectl delete ingress jaeger-ingress open-wearables-ingress -n "$ns" \
 		--ignore-not-found=true >/dev/null 2>&1 || true
 
-	# Orphan PVC from the pre-fix WAL CronJob name. Only delete it when no pod
-	# references it; the live StatefulSet volume is postgres-wal-archive-postgres-0.
 	if kubectl get pvc postgres-wal-archive -n "$ns" >/dev/null 2>&1 &&
 		! { kubectl get pods -n "$ns" -o json 2>/dev/null |
 			jq -e '.items[] | select(.spec.volumes[]? | .persistentVolumeClaim?.claimName == "postgres-wal-archive")' >/dev/null 2>&1; }; then
@@ -112,16 +97,8 @@ apply_manifests() {
 	cd - >/dev/null
 }
 
-# Kept separate from apply_manifests on purpose: app pods must not be restarted
-# before the database schema exists, otherwise user-service crash-loops on
-# "relation pgsodium.key does not exist" and burns its restart budget while
-# migrate-db is still running.
 restart_app_deployments() {
 	echo "Rolling restart of application deployments..."
-	# open-wearables is intentionally excluded: its database is created later by
-	# deploy_open_wearables, and restarting it before that only produces a
-	# crash-loop plus an extra ReplicaSet. Its image is already rolled out by
-	# apply_manifests.
 	for deploy in user-service biometric-service training-service gateway classifier ml-generator device-aggregator data-processor; do
 		kubectl rollout restart deployment/"$deploy" -n fitness-platform-production 2>/dev/null || true
 	done
@@ -317,7 +294,6 @@ run_seed_admin() {
 		echo "::error::seed-admin job did not complete; collecting diagnostics before cleanup" >&2
 		diagnose_job fitness-platform-production seed-admin
 		echo "-> Checking whether admin exists using the encrypted-email hash..."
-		# shellcheck disable=SC2016
 		DB_CHECK=$(
 			kubectl exec -i -n fitness-platform-production postgres-0 -- sh -c '
 			export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"
@@ -351,8 +327,6 @@ k8s_api_ready() {
 	kubectl get --raw=/healthz --request-timeout=10s &>/dev/null
 }
 
-# A single-node k3s running on WSL2 can briefly drop its API server (OOM or
-# k3s restart) in the middle of a deploy. Poll instead of trusting one shot.
 wait_for_k8s_api() {
 	local timeout="${1:-300}" waited=0
 	while ((waited < timeout)); do
@@ -377,16 +351,10 @@ restart_k3s_if_unreachable() {
 	sleep 30
 }
 
-# kubectl reports API outages (k3s restarting) through the same non-zero exit
-# code as a genuine rollout failure. Treating the former as a failed rollout
-# produced false "Deployment open-wearables did not become ready" errors while
-# the pod was actually Ready, so distinguish them explicitly.
 is_transient_k8s_api_error() {
 	grep -Eqi 'ServiceUnavailable|apiserver not ready|unable to handle the request|the server is currently unable|connection refused|connect: connection refused|TLS handshake timeout|i/o timeout|unexpected EOF|client connection lost|etcdserver: request timed out|too many requests' <<<"${1:-}"
 }
 
-# Returns 0 when the workload is rolled out, 2 when the API server hiccupped
-# (retryable) and 1 for a real rollout failure.
 check_rollout() {
 	local kind="$1" name="$2" namespace="$3" timeout="$4" output
 	if output=$(kubectl rollout status "$kind/$name" -n "$namespace" --timeout="$timeout" 2>&1); then
@@ -523,9 +491,6 @@ open_wearables_has_revision_drift() {
 }
 
 reset_open_wearables_database() {
-	# The drop itself retries inside the pod, but only start once postgres is
-	# actually Ready to avoid spending most of the job budget on a crash-looping
-	# or not-yet-scheduled database pod.
 	kubectl wait --for=condition=Ready pod -l app=postgres -n fitness-platform-production --timeout=120s 2>/dev/null || true
 	kubectl delete job reset-open-wearables-db -n fitness-platform-production --ignore-not-found=true --wait=true
 	kubectl apply -f configs/k8s/base/jobs/reset-open-wearables-db.yaml -n fitness-platform-production
@@ -549,21 +514,9 @@ heal_open_wearables_drift() {
 deploy_open_wearables() {
 	echo "=== Deploying Open Wearables ==="
 	run_open_wearables_db_job || return 1
-	# Do NOT re-apply the whole production overlay here: apply_manifests has
-	# already done it. Re-applying reset the `kubectl.kubernetes.io/restartedAt`
-	# annotation added by restart_app_deployments, which triggered a second
-	# rollout of gateway/open-wearables and another pile of ReplicaSets.
 	echo "Waiting for Open Wearables deployments to be ready..."
-	# The pinned upstream image may not ship every alembic revision recorded in
-	# the existing database (e.g. after pinning to an older tag). In that case
-	# alembic aborts with "Can't locate revision identified by <id>" and the
-	# backend crash-loops. Detect it early instead of waiting out the full
-	# 10-minute rollout timeout, then recreate the database and retry once.
 	local healed=1 ready
 	for _ in {1..12}; do
-		# Check readiness first: an old terminating pod may still log the drift
-		# error after the database was already healed, and a false positive
-		# would drop the database again on every deploy.
 		ready=$(kubectl get deployment open-wearables -n fitness-platform-production -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
 		if [[ "${ready:-0}" -ge 1 ]]; then
 			break
@@ -578,12 +531,7 @@ deploy_open_wearables() {
 		fi
 		sleep 10
 	done
-	# Use rollout status, not a pod-label wait: during a rollout the old pod is
-	# terminating and may never become Ready, which made `kubectl wait` time out
-	# even though the new pod became Ready moments later. The backend also runs
-	# migrations on start, so allow 10 minutes.
 	if ! kubectl rollout status deployment/open-wearables -n fitness-platform-production --timeout=600s; then
-		# A slow first start may hide the drift from the fast path above.
 		if [[ "$healed" -ne 0 ]] && open_wearables_has_revision_drift && heal_open_wearables_drift; then
 			if ! kubectl rollout status deployment/open-wearables -n fitness-platform-production --timeout=600s; then
 				echo "::error::Open Wearables backend not ready after database reset; collecting pod diagnostics" >&2
@@ -769,11 +717,7 @@ check_logs() {
 	else
 		echo "✅ No critical errors found, all services are healthy" >&2
 	fi
-	# ELK/monitoring are not critical for the API, but a CrashLoop/Init:Error
-	# here means the deploy left the observability stack broken. Surface it.
 	for ns in elk monitoring; do
-		# Pod'ы Job'ов (elasticsearch-init и прочие одноразовые задачи) сюда не
-		# относятся: их Error/Succeeded — это результат задачи, а не сбой сервиса.
 		BAD_PODS=$(kubectl get pods -n "$ns" -o jsonpath='{range .items[*]}{.metadata.name}{" phase="}{.status.phase}{" ready="}{.status.containerStatuses[0].ready}{" job="}{.metadata.ownerReferences[0].kind}{"\n"}{end}' 2>/dev/null | grep -Ev 'phase=Running ready=true|phase=Succeeded|job=Job' || true)
 		if [[ -n "$BAD_PODS" ]]; then
 			echo "::warning::Unhealthy pods in $ns:" >&2

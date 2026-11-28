@@ -37,11 +37,6 @@ echo '✅ Certificate configuration complete'
 EOF
 }
 install_ingress_nginx() {
-	# Apply the same overlay the production kustomization uses: base controller
-	# + namespace-scoped TLS Role + --watch-namespace patch. Applying the bare
-	# base used to start the controller with cluster-wide secret watches, which
-	# RBAC denies (secrets are intentionally not granted cluster-wide), so it
-	# crash-looped on /healthz 500 until the later overlay apply.
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "mkdir -p /tmp/ingress-nginx/base/ingress-nginx" || return 0
 	./scripts/ssh-retry.sh scp -r configs/k8s/base/ingress-nginx/* "${VPS_USER}@${VPS_HOST}:/tmp/ingress-nginx/base/ingress-nginx/" || return 0
 	./scripts/ssh-retry.sh scp \

@@ -46,9 +46,7 @@ BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 DRY_RUN = os.environ.get("TELEGRAM_DRY_RUN", "").lower() not in ("", "0", "false", "no")
 
-# Telegram hard limit is 4096 chars; stay well below it.
 MAX_MESSAGE_CHARS = 3500
-# Keep the digest readable: cap items per level and clip long messages.
 MAX_ITEMS_PER_LEVEL = 150
 MAX_ITEM_CHARS = 300
 MAX_TITLE_CHARS = 60
@@ -94,7 +92,7 @@ def api_get(path: str, collection_key: str | None = None) -> list[dict]:
             with urllib.request.urlopen(request, timeout=30) as response:
                 payload = json.load(response)
                 link_header = response.headers.get("Link", "")
-        except urllib.error.HTTPError as error:  # noqa: PERF203 - report and stop
+        except urllib.error.HTTPError as error:
             log(f"GitHub API {error.code} for {url}: {error.reason}")
             break
         except (urllib.error.URLError, TimeoutError) as error:
@@ -161,7 +159,6 @@ def group_by_level(annotations: list[dict]) -> dict[str, list[dict]]:
     for annotation in annotations:
         level = annotation["level"]
         if level not in grouped:
-            # Unknown levels are surfaced as warnings rather than dropped.
             level = "notice"
         grouped[level].append(annotation)
     return grouped
@@ -262,7 +259,6 @@ def send_telegram(text: str) -> None:
         try:
             print(text)
         except UnicodeEncodeError:
-            # Windows consoles default to cp1251/cp866 and cannot render emoji.
             print(text.encode("ascii", "replace").decode("ascii"))
         return
     if not BOT_TOKEN or not CHAT_ID:

@@ -67,7 +67,7 @@ spec:
             secretName: classifier-db-credentials
       containers:
         - name: classifier
-          # checkov:skip=CKV_K8S_43: CI-built image; digest resolved in deployment pipeline
+          # checkov:skip=CKV_K8S_43: CI-образ; digest определяется в пайплайне деплоя
           image: ghcr.io/mamuer/project/classifier:0.0.0-dev
           imagePullPolicy: IfNotPresent
           securityContext:
@@ -100,7 +100,6 @@ spec:
                 configMapKeyRef:
                   name: app-config
                   key: CLASSIFIER_PORT
-            # Персистентное хранение персональных дельт Δ_u.
             - name: DB_HOST
               valueFrom:
                 configMapKeyRef:

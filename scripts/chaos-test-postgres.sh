@@ -1,16 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Chaos Test: PostgreSQL primary failure
-# This script simulates a PostgreSQL primary failure and tests failover/recovery
-#
-# Usage: chaos-test-postgres.sh [namespace]]
-#   namespace - Kubernetes namespace (default: fitness-platform-production)
-
 NAMESPACE="${1:-fitness-platform-production}"
 SERVICE_NAME="postgres-service"
-TEST_DURATION="${TEST_DURATION:-300}"      # 5 minutes
-RECOVERY_TIMEOUT="${RECOVERY_TIMEOUT:-60}" # 60 seconds
+TEST_DURATION="${TEST_DURATION:-300}"
+RECOVERY_TIMEOUT="${RECOVERY_TIMEOUT:-60}"
 
 echo "=== Chaos Test: PostgreSQL Primary Failure ===" >&2
 echo "Namespace: $NAMESPACE"
@@ -19,21 +13,17 @@ echo "Test duration: ${TEST_DURATION}s"
 echo "Recovery timeout: ${RECOVERY_TIMEOUT}s"
 echo ""
 
-# Check if service exists
 if ! kubectl get service "$SERVICE_NAME" -n "$NAMESPACE" >/dev/null 2>&1; then
 	echo "ERROR: Service $SERVICE_NAME not found in namespace $NAMESPACE" >&2
 	exit 1
 fi
 
-# Get initial pod count
 INITIAL_PODS=$(kubectl get pods -n "$NAMESPACE" -l app=postgres --no-headers 2>/dev/null | wc -l)
 echo "Initial PostgreSQL pods: $INITIAL_PODS"
 
-# Get service endpoint before failure
 SERVICE_EP=$(kubectl get service "$SERVICE_NAME" -n "$NAMESPACE" -o jsonpath='{.spec.clusterIP}' 2>/dev/null)
 echo "Service ClusterIP: $SERVICE_EP"
 
-# Record start time
 START_TIME=$(date +%s)
 
 echo ""
@@ -55,7 +45,6 @@ for i in $(seq 1 "$RECOVERY_TIMEOUT"); do
 	sleep 1
 done
 
-# Record end time
 END_TIME=$(date +%s)
 RECOVERY_TIME=$((END_TIME - START_TIME))
 

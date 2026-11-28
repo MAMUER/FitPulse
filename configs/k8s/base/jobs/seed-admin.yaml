@@ -44,7 +44,7 @@ spec:
             secretName: app-secrets
       containers:
         - name: seed-admin
-          # checkov:skip=CKV_K8S_43: Known public image; digest pinned for reproducibility
+          # checkov:skip=CKV_K8S_43: Известный публичный образ; digest закреплён для воспроизводимости
           image: docker.io/library/postgres:18-alpine
           imagePullPolicy: IfNotPresent
           resources:
@@ -99,9 +99,6 @@ spec:
                 exit 1
               fi
               echo "-> Migrating legacy email hash if needed..."
-              # Before 32417e2e the app used hex(email) as the lookup hash. The
-              # current code uses SHA256(lower(trim(email))); rewrite the seeded
-              # admin row so login keeps working after the upgrade.
               PGPASSWORD="${POSTGRES_PASSWORD}" psql -h "${DB_HOST:-postgres-service}" \
                 -p "${DB_PORT:-5432}" -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -v ON_ERROR_STOP=1 \
                 -v email="${SEED_ADMIN_EMAIL}" <<'SQL'
@@ -114,8 +111,6 @@ spec:
                 );
               SQL
               echo "-> Checking if admin exists..."
-              # psql -c does not expand :'var' placeholders (they are psql-specific
-              # features, which -c rejects), so feed the query on stdin instead.
               EXISTING=$(PGPASSWORD="${POSTGRES_PASSWORD}" psql -h "${DB_HOST:-postgres-service}" \
                 -p "${DB_PORT:-5432}" -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -v ON_ERROR_STOP=1 \
                 -v email="${SEED_ADMIN_EMAIL}" -tA <<'SQL'
@@ -138,8 +133,6 @@ spec:
                 echo "❌ Failed to find or create the pgsodium PII key"
                 exit 1
               fi
-              # pgcrypto's gen_salt() has no Argon2id support, so the hash is
-              # generated in CI by cmd/hash-password and stored in app-secrets.
               if [ -z "${SEED_ADMIN_HASH}" ]; then
                 echo "❌ SEED_ADMIN_HASH is empty (app-secrets lacks the Argon2id hash)"
                 exit 1

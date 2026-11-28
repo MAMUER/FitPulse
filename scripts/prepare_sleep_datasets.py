@@ -39,7 +39,6 @@ FEATURE_COLUMNS = [
     "sleep_hours",
 ]
 
-# Стадии сна: 0 = wake, 1..4 = N1/N2/N3/REM, 5 = movement, 6 = unscored.
 SLEEP_STAGES = {1, 2, 3, 4}
 
 
@@ -62,9 +61,6 @@ def _median_in_range(values, low: float, high: float) -> float | None:
     return float(np.median(arr)) if arr.size else None
 
 
-# ----------------------------------------------------------------------
-# Разметка (та же таблица, что в prepare_raw_datasets.py)
-# ----------------------------------------------------------------------
 def _is_illness(m) -> bool:
     return m[3] >= 38.0 or m[2] <= 93.0
 
@@ -113,9 +109,6 @@ def rule_based_label(row) -> str:
     return "unknown"
 
 
-# ----------------------------------------------------------------------
-# SHHS
-# ----------------------------------------------------------------------
 def _shhs_row(sig, fields, ann) -> dict:
     row = empty_row()
     names = [f.lower() for f in fields["sig_name"]]
@@ -164,9 +157,6 @@ def process_shhs() -> list[dict]:
     return records
 
 
-# ----------------------------------------------------------------------
-# SleepAccel (Apple Watch)
-# ----------------------------------------------------------------------
 def _sleepaccel_row(label_file: Path, hr_file: Path) -> dict:
     row = empty_row()
 
@@ -210,9 +200,6 @@ def process_sleepaccel() -> list[dict]:
     return records
 
 
-# ----------------------------------------------------------------------
-# Apnea-ECG (только записи с SpO2)
-# ----------------------------------------------------------------------
 def process_apnea_ecg() -> list[dict]:
     import wfdb
 
@@ -243,9 +230,6 @@ def process_apnea_ecg() -> list[dict]:
     return records
 
 
-# ----------------------------------------------------------------------
-# PMData (Fitbit)
-# ----------------------------------------------------------------------
 def _pmdata_sleep_hours(sleep_file: Path) -> float | None:
     try:
         sessions = json.loads(sleep_file.read_text(encoding="utf-8"))
@@ -295,9 +279,6 @@ def process_pmdata() -> list[dict]:
     return records
 
 
-# ----------------------------------------------------------------------
-# UCDDB (EDF .rec + _stage.txt)
-# ----------------------------------------------------------------------
 def _ucddb_row(rec_path: Path, stage_path: Path) -> dict | None:
     import shutil
     import tempfile
@@ -360,9 +341,6 @@ def process_ucddb() -> list[dict]:
     return records
 
 
-# ----------------------------------------------------------------------
-# Sleep-EDF PSG (core temperature; гипнограммы в скачанной копии битые)
-# ----------------------------------------------------------------------
 def _sleep_stage_seconds(annotations) -> float:
     """Считает секунды сна по EDF+ аннотациям Sleep-EDF."""
     total = 0.0
@@ -438,8 +416,6 @@ def main() -> None:
     ):
         records.extend(processor())
 
-    # Sleep-EDF PSG содержит core temperature (~37 °C), а E4 — кожу (~33 °C).
-    # Смешивать их в одном признаке нельзя, поэтому пишем отдельный файл.
     edf_rows = process_sleep_edf()
     if edf_rows:
         edf_path = OUTPUT.parent / "sleep_edf_dataset.csv"

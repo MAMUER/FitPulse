@@ -103,10 +103,8 @@ spec:
             secretName: grpc-server-tls
       containers:
         - name: gateway
-          # checkov:skip=CKV_K8S_43: CI-built image; digest resolved in deployment pipeline
+          # checkov:skip=CKV_K8S_43: CI-образ; digest определяется в пайплайне деплоя
           image: ghcr.io/mamuer/project/gateway:0.0.0-dev
-          # Mutable dev tag: always re-pull so a redeploy actually ships the new
-          # build (with IfNotPresent the node kept serving the stale cached image).
           imagePullPolicy: Always
           securityContext:
             runAsNonRoot: true
@@ -143,8 +141,6 @@ spec:
               value: "/etc/secrets/VALKEY_PASSWORD"
             - name: ML_ASYNC
               value: "false"
-            # OpenWearables публикуется через gateway (reverse proxy), т.к.
-            # ingress-nginx не входит в контур запроса.
             - name: OPEN_WEARABLES_FRONTEND_URL
               value: "http://open-wearables-frontend:3000"
             - name: OPEN_WEARABLES_API_URL
@@ -171,9 +167,6 @@ spec:
               value: "/etc/secrets/YANDEX_CLIENT_SECRET"
             - name: YANDEX_REDIRECT_URL_FILE
               value: "/etc/secrets/YANDEX_REDIRECT_URL"
-            # Публичный база-URL: если YANDEX_REDIRECT_URL не задан в секрете,
-            # gateway собирает его как ${APP_BASE_URL}/api/v1/auth/yandex/callback.
-            # Без APP_BASE_URL redirect_uri пустой и OAuth-вход невозможен.
             - name: APP_BASE_URL
               valueFrom:
                 configMapKeyRef:

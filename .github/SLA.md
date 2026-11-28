@@ -1,4 +1,4 @@
-# Service Level Agreement (SLA)
+# Соглашение об уровне обслуживания (SLA)
 
 ## Scope
 

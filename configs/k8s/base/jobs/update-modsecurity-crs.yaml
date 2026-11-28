@@ -4,7 +4,7 @@ metadata:
   name: update-modsecurity-crs
   namespace: ingress-nginx
 spec:
-  schedule: "0 3 * * 0" # Weekly on Sunday at 3 AM
+  schedule: "0 3 * * 0"
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
   jobTemplate:
@@ -26,7 +26,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: update-crs
-              image: ghcr.io/mamuer/project/crs-updater:v1 # checkov:skip=CKV_K8S_43: CI-built image; digest resolved in deployment pipeline
+              image: ghcr.io/mamuer/project/crs-updater:v1 # checkov:skip=CKV_K8S_43: CI-образ; digest определяется в пайплайне деплоя
               imagePullPolicy: IfNotPresent
               securityContext:
                 allowPrivilegeEscalation: false
@@ -57,7 +57,6 @@ spec:
                   set -euo pipefail
                   echo "-> Updating ModSecurity CRS rules..."
 
-                  # Download CRS
                   echo "-> Downloading CRS ${CRS_VERSION}..."
                   curl -sL "https://github.com/coreruleset/coreruleset/archive/refs/tags/${CRS_VERSION}.zip" -o /tmp/crs.zip
                   unzip -q /tmp/crs.zip -d /tmp/crs
@@ -70,7 +69,6 @@ spec:
 
                   echo "-> CRS downloaded to: $CRS_DIR"
 
-                  # Create new ConfigMap
                   echo "-> Generating new ConfigMap..."
                   kubectl create configmap modsecurity-crs \
                     --from-file=crs-setup.conf="$CRS_DIR/crs-setup.conf" \
@@ -78,7 +76,6 @@ spec:
                     --namespace=$CRS_NAMESPACE \
                     --dry-run=client -o yaml | kubectl apply -f -
 
-                  # Roll the ingress-nginx deployment to pick up new rules
                   echo "-> Rolling ingress-nginx deployment..."
                   kubectl rollout restart deployment/ingress-nginx-controller -n ingress-nginx
                   kubectl rollout status deployment/ingress-nginx-controller -n ingress-nginx --timeout=300s

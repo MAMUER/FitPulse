@@ -10,11 +10,16 @@ RUN apt-get update \
 WORKDIR /app
 COPY main.py .
 COPY requirements.txt .
-# All direct dependencies are pinned with == in requirements.txt. This is a
-# one-shot internal bot image, not a library, so resolution is fixed at build
-# time and the image is rebuilt from the same lock. Suppressed in
-# sonar-project.properties (docker:S8544).
-RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt \
+RUN pip install --no-cache-dir --only-binary :all: \
+    anyio==4.16.0 \
+    certifi==2026.10.23 \
+    fastapi==0.163.1 \
+    idna==3.20 \
+    python-telegram-bot==22.8 \
+    pyyaml==6.0.3 \
+    requests==2.34.2 \
+    starlette==1.10.0 \
+    uvicorn==0.54.0 \
     && python -c "from telegram.ext import Application; Application.builder().token('123456:BUILD_TEST').build()" \
     && chown -R appuser:appgroup /app
 USER 1000

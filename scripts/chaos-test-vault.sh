@@ -1,16 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Chaos Test: Vault failure
-# This script simulates a Vault failure and tests recovery
-#
-# Usage: chaos-test-vault.sh [namespace]]
-#   namespace - Kubernetes namespace (default: vault)
-
 NAMESPACE="${1:-vault}"
 SERVICE_NAME="vault-service"
-TEST_DURATION="${TEST_DURATION:-300}"      # 5 minutes
-RECOVERY_TIMEOUT="${RECOVERY_TIMEOUT:-60}" # 60 seconds
+TEST_DURATION="${TEST_DURATION:-300}"
+RECOVERY_TIMEOUT="${RECOVERY_TIMEOUT:-60}"
 
 echo "=== Chaos Test: Vault Failure ===" >&2
 echo "Namespace: $NAMESPACE"
@@ -19,23 +13,19 @@ echo "Test duration: ${TEST_DURATION}s"
 echo "Recovery timeout: ${RECOVERY_TIMEOUT}s"
 echo ""
 
-# Check if namespace exists
 if ! kubectl get namespace "$NAMESPACE" >/dev/null 2>&1; then
 	echo "ERROR: Namespace $NAMESPACE not found" >&2
 	exit 1
 fi
 
-# Check if service exists
 if ! kubectl get service "$SERVICE_NAME" -n "$NAMESPACE" >/dev/null 2>&1; then
 	echo "WARNING: Service $SERVICE_NAME not found in namespace $NAMESPACE, skipping test"
 	exit 0
 fi
 
-# Get initial pod count
 INITIAL_PODS=$(kubectl get pods -n "$NAMESPACE" -l app=vault --no-headers 2>/dev/null | wc -l)
 echo "Initial Vault pods: $INITIAL_PODS"
 
-# Record start time
 START_TIME=$(date +%s)
 
 echo ""
@@ -57,7 +47,6 @@ for i in $(seq 1 "$RECOVERY_TIMEOUT"); do
 	sleep 1
 done
 
-# Record end time
 END_TIME=$(date +%s)
 RECOVERY_TIME=$((END_TIME - START_TIME))
 

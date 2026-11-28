@@ -5,17 +5,11 @@ metadata:
   namespace: ingress-nginx
 data:
   crs-setup.conf: |
-    # OWASP ModSecurity CRS v4 Setup
-    # Default configuration file for the OWASP ModSecurity Core Rule Set (CRS)
-    # https://github.com/coreruleset/coreruleset
-
     SecRuleEngine On
     SecRequestBodyAccess On
     SecResponseBodyAccess Off
     SecRequestBodyLimit 13107200
     SecRequestBodyNoFilesLimit 131072
-
-    # Logging
     SecAuditEngine RelevantOnly
     SecAuditLogRelevantStatus "^(?:5|4(?!04))"
     SecAuditLogParts ABIJDEFHZ
@@ -23,12 +17,6 @@ data:
     SecAuditLog /var/log/nginx/modsecurity_audit.log
     SecDebugLog /var/log/nginx/modsecurity_debug.log
     SecDebugLogLevel 0
-
-    # NOTE: rule id 1000001 (health-check exemption) is defined once in the
-    # ingress-nginx-controller ConfigMap's modsecurity-snippet. Defining it here
-    # as well makes `nginx -t` fail with "Rule id: 1000001 is duplicated".
-
-    # Include request body in ARGS
     SecRuleUpdateTargetById 100001 ARGS
     SecRuleUpdateTargetById 100002 ARGS
     SecRuleUpdateTargetById 100003 ARGS
@@ -79,6 +67,3 @@ data:
     SecRuleUpdateTargetById 100048 ARGS
     SecRuleUpdateTargetById 100049 ARGS
     SecRuleUpdateTargetById 100050 ARGS
-  # Key CRS v4 rules - subset for initial deployment
-  # Full rules will be populated by the CRS update CronJob
-  # These are placeholder rules that will be replaced

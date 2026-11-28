@@ -1,19 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-# Automated first-deploy of the FitPulse application tier to the production VPS.
-# Invoked from .github/workflows/ci.yml (job: deploy-vps); every value comes from
-# GitHub secrets via the job env — nothing is prompted for.
-#
-# Safety rules:
-#   1. Swap on the VPS is ensured by the provision job (configure_swap).
-
 NAMESPACE="fitness-platform-production"
 OVERLAY="configs/k8s/overlays/production"
 SECRETS_DIR="/etc/fitpulse/secrets"
 IMAGE_TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD)}"
 CLASSIFIER_TAG="${CLASSIFIER_TAG:-0.0.0-dev}"
-# DB identity comes from repository variables (POSTGRES_USER/POSTGRES_DB)
 POSTGRES_USER="${POSTGRES_USER:-fitness_admin}"
 POSTGRES_DB="${POSTGRES_DB:-fitness}"
 NODE_PORT="${NODE_PORT:-30081}"
@@ -33,8 +25,6 @@ require_env() {
 }
 
 ensure_remote_secrets() {
-	# Generates long-lived secrets once on the VPS and reuses them on redeploys
-	# (JWT keys, TOTP key, self-signed TLS for gRPC/RabbitMQ).
 	log "ensuring long-lived secrets on VPS (${SECRETS_DIR})"
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo mkdir -p ${SECRETS_DIR} && sudo chmod 700 ${SECRETS_DIR}"
 
@@ -78,7 +68,6 @@ create_secrets() {
 	log "creating/updating Kubernetes secrets in ${NAMESPACE}"
 	kubectl get namespace "$NAMESPACE" >/dev/null 2>&1 || kubectl create namespace "$NAMESPACE"
 
-	# Fetch long-lived material from the VPS secret store
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo cat ${SECRETS_DIR}/JWT_PRIVATE_KEY_PEM" >/tmp/jwt_private.pem
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo cat ${SECRETS_DIR}/JWT_PUBLIC_KEY_PEM" >/tmp/jwt_public.pem
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo cat ${SECRETS_DIR}/TOTP_ENCRYPTION_KEY" >/tmp/totp.key
@@ -176,7 +165,6 @@ verify() {
 	ip=$(./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "hostname -I | awk '{print \$1}'" | tr -d '\r')
 	log "gateway health: ${ip}:${NODE_PORT}/health"
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "curl -fsS --max-time 10 http://localhost:${NODE_PORT}/health" ||
-		# NOSONAR S5332
 		log "::warning::gateway health check failed"
 }
 

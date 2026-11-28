@@ -100,7 +100,7 @@ spec:
             secretName: user-service-db-credentials
       containers:
         - name: user-service
-          # checkov:skip=CKV_K8S_43: CI-built image; digest resolved in deployment pipeline
+          # checkov:skip=CKV_K8S_43: CI-образ; digest определяется в пайплайне деплоя
           image: ghcr.io/mamuer/project/user-service:0.0.0-dev
           imagePullPolicy: IfNotPresent
           securityContext:
@@ -131,9 +131,6 @@ spec:
               mountPath: /etc/db-credentials
               readOnly: true
           env:
-            # Without GOMEMLIMIT the Go runtime does not know the cgroup limit
-            # and grows the heap past 128Mi, which ends in OOMKilled (exit 137)
-            # and 500 "database error" responses during login/register bursts.
             - name: GOMEMLIMIT
               value: "220MiB"
             - name: DB_HOST

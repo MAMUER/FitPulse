@@ -3,12 +3,6 @@ set -euo pipefail
 
 PASS_STATUS="✅ PASS"
 
-# Master Chaos Test Script
-# Runs all chaos tests and generates a report
-#
-# Usage: ./chaos-test-all.sh [namespace]
-#   namespace - Kubernetes namespace (default: fitness-platform-production)
-
 NAMESPACE="${1:-fitness-platform-production}"
 REPORT_DIR="${REPORT_DIR:-./chaos-test-reports}"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
@@ -21,7 +15,6 @@ echo "Namespace: $NAMESPACE"
 echo "Report: $REPORT_FILE"
 echo ""
 
-# Initialize report
 cat >"$REPORT_FILE" <<EOF
 # Chaos Test Report
 
@@ -41,7 +34,6 @@ cat >"$REPORT_FILE" <<EOF
 
 EOF
 
-# Run PostgreSQL chaos test
 echo "Running PostgreSQL chaos test..."
 if bash "$(dirname "$0")/chaos-test-postgres.sh" "$NAMESPACE"; then
 	PG_STATUS="$PASS_STATUS"
@@ -52,7 +44,6 @@ else
 fi
 echo "PostgreSQL: $PG_STATUS (${PG_TIME})"
 
-# Run Valkey chaos test
 echo "Running Valkey chaos test..."
 if bash "$(dirname "$0")/chaos-test-valkey.sh" "$NAMESPACE"; then
 	VALKEY_STATUS="$PASS_STATUS"
@@ -63,7 +54,6 @@ else
 fi
 echo "Valkey: $VALKEY_STATUS (${VALKEY_TIME})"
 
-# Run Vault chaos test
 echo "Running Vault chaos test..."
 if bash "$(dirname "$0")/chaos-test-vault.sh" "$NAMESPACE"; then
 	VAULT_STATUS="$PASS_STATUS"
@@ -74,7 +64,6 @@ else
 fi
 echo "Vault: $VAULT_STATUS (${VAULT_TIME})"
 
-# Update report
 cat >>"$REPORT_FILE" <<EOF
 
 ### PostgreSQL Failure
@@ -113,7 +102,6 @@ cat >>"$REPORT_FILE" <<EOF
 
 EOF
 
-# Overall result
 if [[ "$PG_STATUS" == "$PASS_STATUS" && "$VALKEY_STATUS" == "$PASS_STATUS" && "$VAULT_STATUS" == "$PASS_STATUS" ]]; then
 	echo "✅ ALL TESTS PASSED" >>"$REPORT_FILE"
 	echo ""

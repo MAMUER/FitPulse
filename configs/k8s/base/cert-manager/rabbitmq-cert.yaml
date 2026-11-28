@@ -5,8 +5,8 @@ metadata:
   namespace: fitness-platform-production
 spec:
   secretName: rabbitmq-tls
-  duration: 2160h # 90 days
-  renewBefore: 720h # 30 days before expiry
+  duration: 2160h
+  renewBefore: 720h
   issuerRef:
     name: grpc-selfsigned-ca
     kind: ClusterIssuer

@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Защита от повторного sourcing и бесконечной рекурсии (исправляет Segmentation fault)
 if [[ -n "${__UTILS_SH_LOADED:-}" ]]; then
 	return 0
 fi
 __UTILS_SH_LOADED=1
 
-# === Логирование с таймстампами ===
 log_info() { echo "[$(date +%H:%M:%S)] ℹ️  $*"; }
 log_warn() { echo "[$(date +%H:%M:%S)] ⚠️  $*" >&2; }
 log_error() { echo "[$(date +%H:%M:%S)] ❌ $*" >&2; }
 
-# === Хелперы ===
 resource_exists() {
 	local resource="$1" ns="${2:-default}"
 	kubectl get "$resource" -n "$ns" >/dev/null 2>&1

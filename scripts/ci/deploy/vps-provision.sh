@@ -2,9 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib/utils.sh
 source "$SCRIPT_DIR/lib/utils.sh"
-# shellcheck source=lib/github.sh
 source "$SCRIPT_DIR/lib/github.sh"
 
 configure_swap() {
@@ -256,16 +254,6 @@ install_k3s() {
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "
 set -euo pipefail
 
-# === 1. PMTU policy ===
-# net.ipv4.ip_no_pmtu_disc=1 выставляется в restart_k3s_if_needed и start_k3s
-# (строка в /etc/sysctl.conf + sysctl -p) и является намеренной: без неё пакеты
-# большого размера уходят в чёрную дыру через NAT WSL2, когда ICMP
-# fragmentation-needed не доходит. Раньше здесь стоял вызов
-# sed -i '/ip_no_pmtu_disc/d', который удалял эту строку, а следующий шаг
-# возвращал её обратно — состояние кластера не менялось, но конфиг «мигал»
-# и в логах появлялось противоречие. Оставлено только описание политики.
-
-# === 2. MSS Clamping instead of fixed MTU (safe for WSL2) ===
 sudo iptables -t mangle -F FORWARD 2>/dev/null || true
 sudo iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
 
@@ -276,17 +264,14 @@ if ! grep -q 'TCPMSS' /etc/rc.local 2>/dev/null; then
 	sudo chmod +x /etc/network/if-pre-up.d/mss-clamp
 fi
 
-# === 3. Skip install if k3s already present and working ===
 K3S_EXISTING_VERSION=\$(/usr/local/bin/k3s --version 2>/dev/null | head -1 || true)
 if [[ -x /usr/local/bin/k3s ]] && [[ -n \"\$K3S_EXISTING_VERSION\" ]]; then
 	echo \"-> k3s already installed: \$K3S_EXISTING_VERSION\"
 	echo '-> Skipping re-download/install'
 	exit 0
 fi
-# Remove any broken/leftover binary so the installer can replace it cleanly
 rm -f /usr/local/bin/k3s 2>/dev/null || true
 
-# === 4. Install k3s ===
 echo '-> Installing k3s from scratch...'
 curl -sfL --retry 3 --retry-delay 5 https://get.k3s.io | sudo INSTALL_K3S_BIN_DIR=/usr/local/bin sh -s - server --write-kubeconfig-mode 644
 echo 'k3s installed successfully'
@@ -303,20 +288,14 @@ preload_airgap_images() {
 		tr -d '\r' | head -1) || true
 	k3s_ver="${k3s_ver//[[:space:]]/}"
 
-	# The tag must look like a real k3s version (e.g. v1.37.2+k3s1). Refuse
-	# anything else so a corrupted capture can never build a bogus URL.
 	if [[ ! "$k3s_ver" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*$ ]]; then
 		log_error "Could not detect a valid k3s version on VPS (got: '${k3s_ver:-<empty>}')"
 		exit 1
 	fi
 	log_info "-> Detected k3s version: $k3s_ver"
 
-	# URL-encode the '+' so the release URL stays valid.
 	local encoded_tag="${k3s_ver//+/%2B}"
 
-	# Build a small helper script locally and ship *that* to the VPS (scp of a
-	# few KB is reliable, unlike pushing the 189 MB bundle). The VPS downloads
-	# the bundle itself with resume support, verifies the checksum, imports it.
 	cat >"$script_file" <<'REMOTE_SCRIPT'
 #!/bin/bash
 set -euo pipefail
@@ -364,8 +343,6 @@ sudo systemctl restart k3s
 echo '-> Verifying:'
 sudo k3s crictl images | grep -E 'local-path-provisioner|pause' || true
 
-# Clean up the helper script only on full success (leave it on failure so
-# ssh-retry can re-run it without re-uploading).
 rm -f /tmp/k3s-preload-remote.sh
 REMOTE_SCRIPT
 
@@ -576,7 +553,6 @@ if sudo /usr/local/bin/k3s crictl images 2>/dev/null | grep -E 'rancher/mirrored
 	echo "BusyBox helper image ready: ${TARGET}"
 	exit 0
 fi
-# Fallback: reuse any locally available busybox image by retagging it.
 src=$(sudo /usr/local/bin/k3s ctr -n k8s.io images ls -q 2>/dev/null | grep -i busybox | head -1 || true)
 if [[ -n "${src}" ]]; then
 	echo "-> Retagging ${src} to ${TARGET}"

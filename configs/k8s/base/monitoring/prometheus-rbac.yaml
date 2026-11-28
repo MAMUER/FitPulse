@@ -14,7 +14,6 @@ metadata:
   labels:
     app: prometheus
 rules:
-  # Required by kubernetes_sd_configs (role: pod) to discover scrape targets.
   - apiGroups: [""]
     resources:
       - pods

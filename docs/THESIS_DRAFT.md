@@ -563,7 +563,7 @@ Docker multi-stage, GitHub Actions (линтеры, тесты, сборка, с
 5. Chen T., Guestrin C. XGBoost // KDD 2016. — P. 785–794. — DOI: 10.1145/2939672.2939785. — URL: <https://doi.org/10.1145/2939672.2939785>.
 6. Piwek L. et al. The Rise of Consumer Health Wearables // PLoS Medicine. — 2016. — Vol. 13, No. 2. — e1001953. — DOI: 10.1371/journal.pmed.1001953. — URL: <https://doi.org/10.1371/journal.pmed.1001953>.
 7. Domin A. et al. Smartphone-Based Interventions for Physical Activity Promotion // JMIR mHealth and uHealth. — 2021. — Vol. 9, Issue 7. — e24308. — DOI: 10.2196/24308. — URL: <https://doi.org/10.2196/24308>.
-8. Halson S. L. Recovery in Endurance Sports. — London: Routledge, 2020. — URL: <https://www.routledge.com/Recovery-in-Endurance-Sports/Halson/p/book/9780367356893>.
+8. Halson S. L. Recovery in Endurance Sports: Methods and Monitoring. — London: Routledge, 2020. — URL: <https://www.routledge.com/Recovery-and-Well-being-in-Sport-and-Exercise/Kellmann-Beckmann/p/book/9781032191553>.
 9. Dunn J. et al. Wearables and the Medical Revolution // Personalized Medicine. — 2018. — Vol. 15, No. 5. — P. 429–448. — DOI: 10.2217/pme-2018-0044. — URL: <https://doi.org/10.2217/pme-2018-0044>.
 10. WHO. WHO Guidelines on Physical Activity and Sedentary Behaviour. — Geneva: WHO, 2020. — URL: <https://www.who.int/publications/i/item/9789240015128>.
 11. Schmidt A. et al. Introducing WESAD // UbiComp 2018. — P. 400–409. — DOI: 10.1145/3173574.3173823. — URL: <https://doi.org/10.1145/3173574.3173823>.
@@ -591,7 +591,7 @@ Docker multi-stage, GitHub Actions (линтеры, тесты, сборка, с
 33. Oura. Readiness. — URL: <https://support.ouraring.com>.
 34. Garmin. Training Readiness. — URL: <https://support.garmin.com>.
 35. Ganong W. F. Review of Medical Physiology. — 26th ed. — McGraw-Hill, 2016. — P. 1–40. — URL: <https://accessmedicine.mhmedical.com/book.aspx?ID=1793>.
-36. Bishop C. M. Pattern Recognition and Machine Learning. — Springer, 2006. — P. 205–210. — URL: <https://www.microsoft.com/en-us/research/publication/pattern-recognition-and-machine-learning/>.
+36. Bishop C. M. Pattern Recognition and Machine Learning. — Springer, 2006. — P. 205–210. — URL: <https://www.microsoft.com/en-us/research/people/cmbishop/prml-book/>.
 37. W3C. WCAG 2.1. — URL: <https://www.w3.org/TR/WCAG21/>.
 
 ---

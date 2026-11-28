@@ -78,7 +78,7 @@ spec:
             secretName: biometric-service-db-credentials
       containers:
         - name: biometric-service
-          # checkov:skip=CKV_K8S_43: CI-built image; digest resolved in deployment pipeline
+          # checkov:skip=CKV_K8S_43: CI-образ; digest определяется в пайплайне деплоя
           image: ghcr.io/mamuer/project/biometric-service:0.0.0-dev
           imagePullPolicy: IfNotPresent
           securityContext:
@@ -153,9 +153,6 @@ spec:
               value: "/etc/secrets/RABBITMQ_URL"
             - name: GRPC_SERVER_ADDRESS
               value: "0.0.0.0:50052"
-            # Direct reference rather than the _FILE form: older biometric
-            # images in the cluster read the variable directly with os.Getenv
-            # and exited with "OPEN_WEARABLES_WEBHOOK_SECRET is required".
             - name: OPEN_WEARABLES_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef:

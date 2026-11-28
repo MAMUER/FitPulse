@@ -1,5 +1,3 @@
-# PostgreSQL's data-zone policy only admits app-zone/dmz/internal clients.
-# The backup job is labelled component=backup, so admit it explicitly.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

@@ -5,8 +5,8 @@ metadata:
   namespace: fitness-platform-production
 spec:
   secretName: grpc-server-tls
-  duration: 8760h # 1 год
-  renewBefore: 720h # 30 дней
+  duration: 8760h
+  renewBefore: 720h
   issuerRef:
     name: grpc-selfsigned-ca
     kind: ClusterIssuer

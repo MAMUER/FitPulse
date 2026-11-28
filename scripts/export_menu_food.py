@@ -28,7 +28,6 @@ def main() -> None:
     df["kcal"] = pd.to_numeric(df["kcal"], errors="coerce").fillna(0)
     df = df[(df["kcal"] > 50) & (df["kcal"] < 900)]
 
-    # Стратифицируем по калориям, чтобы были и лёгкие, и сытные блюда.
     df["bucket"] = pd.cut(df["kcal"], bins=[0, 150, 300, 500, 900], labels=False)
     per_bucket = max(1, TARGET_ITEMS // 4)
     parts = []

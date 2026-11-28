@@ -31,15 +31,10 @@ spec:
         - name: minio-storage
           persistentVolumeClaim:
             claimName: minio-storage
-        # Silo may probe HOME (defaults to /tmp) during initialization, and the
-        # root filesystem is read-only.
         - name: tmp
           emptyDir: {}
       containers:
         - name: minio
-          # MinIO stopped publishing community images in October 2025. Silo is
-          # the maintained drop-in fork: same S3 API, MINIO_* variables,
-          # /minio/health/* endpoints and on-disk format.
           image: docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z
           imagePullPolicy: IfNotPresent
           ports:

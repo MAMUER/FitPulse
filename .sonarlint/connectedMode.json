@@ -1,6 +1,0 @@
-{
-    "sonarCloudOrganization": "mamuer",
-    "projectKey": "fitness-platform",
-    "region": "EU",
-    "sonar.host.url": "https://sonarcloud.io"
-}

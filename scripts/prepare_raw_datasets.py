@@ -41,9 +41,6 @@ TEMP_CSV = "TEMP.csv"
 IBI_CSV = "IBI.csv"
 
 
-# ------------------------------------------------------------------
-# Helpers
-# ------------------------------------------------------------------
 def md5(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -56,8 +53,6 @@ def safe_read_csv(path: Path, **kwargs) -> pd.DataFrame | None:
     try:
         if not path.exists() or path.stat().st_size == 0:
             return None
-        # low_memory=False убирает DtypeWarning на E4-файлах: первая колонка
-        # timestamp смешивает числа и строки, pandas читает чанками и ругается.
         kwargs.setdefault("low_memory", False)
         return pd.read_csv(path, **kwargs)
     except Exception:
@@ -138,10 +133,6 @@ def read_ibi_series(path: Path, max_rows: int | None = None) -> pd.Series | None
             return vals
     return None
 
-
-# ------------------------------------------------------------------
-# Labeling
-# ------------------------------------------------------------------
 class Metrics(NamedTuple):
     """Физиологические признаки одной записи."""
 
@@ -176,7 +167,6 @@ def _is_endurance_basic(m: Metrics) -> bool:
     return m.hr >= 110
 
 
-# Порядок важен: первое сработавшее правило определяет класс.
 LABEL_RULES = (
     ("illness", _is_illness),
     ("recovery", _is_recovery),
@@ -218,9 +208,6 @@ def label_wesad_stress(unique_labels: np.ndarray) -> str:
     return label_map.get(dominant_label, "unknown")
 
 
-# ------------------------------------------------------------------
-# BIDMC
-# ------------------------------------------------------------------
 def _bidmc_record(
     row: pd.Series, hr_col: str | None, spo2_col: str | None
 ) -> dict[str, float | None]:
@@ -266,9 +253,6 @@ def process_bidmc() -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
-# ------------------------------------------------------------------
-# Generic E4-style session processor — returns per-row DataFrame
-# ------------------------------------------------------------------
 def _find_e4_files(session_dir: Path) -> tuple[Path | None, Path | None, Path | None]:
     hr_path = temp_path = ibi_path = None
     for p in session_dir.iterdir():
@@ -391,9 +375,6 @@ def process_e4_like_dir(
     return pd.DataFrame()
 
 
-# ------------------------------------------------------------------
-# WESAD
-# ------------------------------------------------------------------
 def _extract_hr_from_bvp(bvp, fs: float = 32.0) -> tuple[float | None, float | None]:
     if bvp is None or not hasattr(bvp, "mean"):
         return None, None
@@ -511,9 +492,6 @@ def process_wesad() -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
-# ------------------------------------------------------------------
-# WESAD labels
-# ------------------------------------------------------------------
 def _wesad_label_record(data: dict) -> dict[str, float | None | str] | None:
     wrist = data.get("signal", {}).get("wrist", {})
     labels = data.get("label")
@@ -567,9 +545,6 @@ def process_wesad_labels(max_subjects: int = 15) -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
-# ------------------------------------------------------------------
-# WESD zipped exam stress
-# ------------------------------------------------------------------
 def _extract_wesd_zip(dataset_dir: Path) -> Path | None:
     data_zip = dataset_dir / "Data.zip"
     if not data_zip.exists():
@@ -658,9 +633,6 @@ def process_wesd(
     return pd.DataFrame()
 
 
-# ------------------------------------------------------------------
-# Stress nurses hospital zipped E4
-# ------------------------------------------------------------------
 def _find_stress_nurse_sessions(participant_dir: Path) -> list[Path]:
     session_dirs: list[Path] = []
     extracted = participant_dir / "extracted"
@@ -745,9 +717,6 @@ def process_stress_nurses(
     return pd.DataFrame()
 
 
-# ------------------------------------------------------------------
-# in-gauge_en-gage
-# ------------------------------------------------------------------
 def _iter_in_gauge_sessions(
     participant_dir: Path, max_rows_per_file: int | None = None
 ) -> list[pd.DataFrame]:
@@ -787,9 +756,6 @@ def process_in_gauge_en_gage(
     return pd.DataFrame()
 
 
-# ------------------------------------------------------------------
-# PPG_DaLiA
-# ------------------------------------------------------------------
 def _process_ppg_dalia_pkl(data: dict) -> dict[str, float | None] | None:
     base_row: dict[str, float | None] = {
         "heart_rate": None,
@@ -986,9 +952,6 @@ def process_ppg_dalia(max_subjects: int = 15) -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
-# ------------------------------------------------------------------
-# WEEE (E4 + VO2 + EARBUDS + Fitbit/Apple watch extras)
-# ------------------------------------------------------------------
 def _process_weee_e4(
     participant_dir: Path, max_rows_per_file: int | None = None
 ) -> pd.DataFrame | None:
@@ -1285,9 +1248,6 @@ def process_weee(
     return pd.DataFrame()
 
 
-# ------------------------------------------------------------------
-# Normalize + label
-# ------------------------------------------------------------------
 def _normalize_column(df: pd.DataFrame, col: str) -> pd.DataFrame:
     if col not in df.columns:
         df[col] = np.nan
@@ -1343,7 +1303,6 @@ def vectorized_labels(df: pd.DataFrame) -> pd.Series:
     sleep = col("sleep_hours")
 
     labels = pd.Series("unknown", index=df.index, dtype=object)
-    # Присваиваем в обратном порядке: последнее совпадение = высший приоритет.
     labels[hr >= 110] = "endurance_basic"
     labels[(hr >= 140) & (hrv >= 35)] = "endurance_threshold"
     labels[(hr >= 160) & (hrv >= 45)] = "power_hiit"
@@ -1366,18 +1325,11 @@ def apply_label_overrides(df: pd.DataFrame) -> pd.DataFrame:
     )
     return df.drop(columns=["_label_override"])
 
-
-# ------------------------------------------------------------------
-# Main
-# ------------------------------------------------------------------
 def main() -> None:
     PROCESSED_ROOT.mkdir(parents=True, exist_ok=True)
 
     summary = []
 
-    # Ленивые процессоры: каждый запускается по очереди, чтобы в консоли был
-    # виден прогресс (раньше все 13 датасетов считались до первого вывода,
-    # и скрипт выглядел «зависшим»).
     processors: list[tuple[str, Callable[[], pd.DataFrame]]] = [
         ("bidmc", process_bidmc),
         (
@@ -1412,7 +1364,7 @@ def main() -> None:
         t0 = time.time()
         try:
             df = processor()
-        except Exception as exc:  # один сбойный датасет не должен ронять всё
+        except Exception as exc:
             print(f"[{index}/{total}] {name}: ОШИБКА {exc}", flush=True)
             continue
         elapsed = time.time() - t0
@@ -1433,9 +1385,6 @@ def main() -> None:
     df = df.dropna(subset=FEATURE_COLUMNS, how="all").reset_index(drop=True)
     print(f"Rows after dropna: {len(df)}", flush=True)
 
-    # Полный drop_duplicates на 30+ млн строк занимает минуты и требует много
-    # памяти, а дубликаты между датасетами — это легитимные повторные измерения.
-    # Балансировка и очистка всё равно делаются в prepare_classifier_dataset.py.
     if os.environ.get("DEDUP", "0") == "1":
         print("Removing duplicate feature rows (DEDUP=1) ...", flush=True)
         df = df.drop_duplicates(subset=FEATURE_COLUMNS, keep="first").reset_index(
@@ -1446,13 +1395,8 @@ def main() -> None:
     if "_label_override" in df.columns:
         df = apply_label_overrides(df)
     else:
-        # Векторизованная разметка: df.apply(axis=1) на 12+ млн строк работает
-        # часами, а numpy-условия — секунды.
         df["label"] = vectorized_labels(df)
 
-    # Нормализация выполняется в scripts/prepare_classifier_dataset.py
-    # (единственный владелец min-max), здесь сохраняем сырые значения.
-    # Иначе повторная нормализация сжимала бы признаки второй раз.
     df = df.reset_index(drop=True)
 
     PROCESSED_ROOT.mkdir(parents=True, exist_ok=True)

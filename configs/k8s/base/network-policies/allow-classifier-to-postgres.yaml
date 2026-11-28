@@ -10,7 +10,6 @@ spec:
   policyTypes:
     - Egress
   egress:
-    # Персональные дельты Delta_u хранятся в PostgreSQL и переживают рестарт.
     - to:
         - podSelector:
             matchLabels:

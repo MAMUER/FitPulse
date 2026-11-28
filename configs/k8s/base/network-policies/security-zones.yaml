@@ -1,4 +1,3 @@
-# DMZ zone - ingress traffic (Gateway)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -57,11 +56,6 @@ spec:
           port: 5672
         - protocol: TCP
           port: 15672
-    # Исходящие вызовы во внешние API (HTTPS). Без этого правила dmz-зона
-    # (gateway, email-worker) не имеет egress во внешний мир вообще, и обмен
-    # кода авторизации падал: "Post https://oauth.yandex.ru/token: dial tcp
-    # 87.250.251.227:443: connect: connection refused". 443 нужен для OAuth
-    # (Yandex, Withings) и Turnstile siteverify.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
@@ -73,7 +67,6 @@ spec:
         - protocol: TCP
           port: 443
 ---
-# App zone - microservices
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -150,7 +143,6 @@ spec:
         - protocol: TCP
           port: 8002
 ---
-# Data zone - databases, cache, queues
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -171,8 +163,6 @@ spec:
         - podSelector:
             matchLabels:
               zone: dmz
-        # open-wearables runs in the internal zone but needs PostgreSQL and
-        # Valkey. Without this it gets ECONNREFUSED from postgres-service.
         - podSelector:
             matchLabels:
               zone: internal
@@ -192,7 +182,6 @@ spec:
         - protocol: TCP
           port: 53
 ---
-# Monitoring zone - Prometheus, Alertmanager, Grafana, Logstash
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -264,7 +253,6 @@ spec:
         - protocol: TCP
           port: 443
 ---
-# Ingress NGINX namespace
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -291,10 +279,6 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    # Kubernetes API server: the controller must list/watch Ingress resources.
-    # NetworkPolicy is evaluated after service DNAT for ClusterIP traffic, so
-    # allow both the service CIDR (10.43.0.0/16) and the node/host network used
-    # by the API endpoint (172.16.0.0/12).
     - to:
         - ipBlock:
             cidr: 10.43.0.0/16
@@ -307,9 +291,6 @@ spec:
       ports:
         - protocol: TCP
           port: 6443
-    # Backends live in fitness-platform-production. A bare podSelector would
-    # only match pods in the ingress-nginx namespace, so the namespaceSelector
-    # is required for these rules to have any effect.
     - to:
         - namespaceSelector:
             matchLabels:
@@ -354,7 +335,6 @@ spec:
           port: 8002
         - protocol: TCP
           port: 8082
-    # cert-manager HTTP-01 solver pods (no zone label) on port 8089.
     - to:
         - namespaceSelector:
             matchLabels:
@@ -366,7 +346,6 @@ spec:
         - protocol: TCP
           port: 8089
 ---
-# Open Wearables app policy
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

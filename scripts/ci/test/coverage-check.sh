@@ -1,20 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Unified Go coverage accounting — the single source of truth for both
-# ci-helpers.sh:run_coverage (SonarCloud job, report-only) and the Tests job
-# (threshold enforcement), plus `make coverage-check`.
-#
-# Usage: coverage-check.sh [coverage_file]] [min_coverage]]
-#   min_coverage=0 or empty  -> report only, always exits 0
-#   default                  -> COVERAGE_THRESHOLD or 80
-
 coverage_file="${1:-coverage.out}"
 min_coverage="${2:-${COVERAGE_THRESHOLD:-80}}"
 
-# Only generated protobuf stubs are excluded from the total: they are pure
-# boilerplate with 0% coverage and they hide the real coverage of everything
-# else. Business logic is NOT excluded, so newly added tests always move the number.
 EXCLUDE='(^|/)api/gen/'
 
 if [[ ! -f "$coverage_file" ]]; then

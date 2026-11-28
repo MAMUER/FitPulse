@@ -7,11 +7,6 @@ metadata:
     app: alertmanager
     component: config
 data:
-  # Alertmanager does not expand environment variables inside its config file,
-  # so credentials must not be written as ${VAR} placeholders here: a literal
-  # ${TELEGRAM_CHAT_ID} fails config validation and crash-loops the container.
-  # Routing goes to oncall-bot, which owns the Telegram credentials and exposes
-  # /webhook/alertmanager.
   alertmanager.yml: |
     global:
       resolve_timeout: 5m

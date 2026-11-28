@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# === НАСТРОЙКА SSH known_hosts ===
 if [[ -n "${VPS_HOST:-}" ]]; then
 	bash scripts/ci/lib/ci-helpers.sh add_vps_to_known_hosts
 fi

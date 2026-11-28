@@ -34,9 +34,6 @@ def request(method, url, payload=None, timeout=30):
             body = {"_raw": body}
         return exc.code, body
     except OSError as exc:
-        # Connection refused / DNS failure / TLS error / timeout (urllib's
-        # URLError subclasses OSError): report it the same way as any other
-        # failed check instead of dumping a traceback.
         return None, {"error": str(exc)}
 
 
@@ -77,7 +74,6 @@ def main():
     parser.add_argument("--gan-url", default="http://127.0.0.1:18002")
     args = parser.parse_args()
 
-    # 1. Classifier health + model loaded.
     status, body = request("GET", f"{args.classifier_url}/health", timeout=15)
     if status != 200:
         fail("classifier /health", status, body)
@@ -85,7 +81,6 @@ def main():
         fail("classifier /health", status, body)
     print(f"OK classifier /health: model_loaded={body.get('model_loaded')}")
 
-    # 2. Classifier inference.
     payload = {
         "physiological_data": {
             "heart_rate": 72,
@@ -117,13 +112,11 @@ def main():
         f"predicted_class={body.get('predicted_class')}"
     )
 
-    # 3. GAN service health.
     status, body = request_with_retry("GET", f"{args.gan_url}/health", timeout=15)
     if status != 200 or body.get("status") != "healthy":
         fail("gan /health", status, body)
     print(f"OK gan /health: {body}")
 
-    # 4. GAN plan generation (loads the local model; can take a while).
     gan_payload = {
         "class_index": 1,
         "age": 30,

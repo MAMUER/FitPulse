@@ -2,7 +2,6 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib/github.sh
 source "$SCRIPT_DIR/lib/github.sh"
 
 install_gosec() {
@@ -12,7 +11,7 @@ install_gosec() {
 
 install_govulncheck() {
 	echo "-> Installing govulncheck..."
-	go install golang.org/x/vuln/cmd/govulncheck@19b0bb6a272792b9afa8a6983c3e9b9a1816947f # NOSONAR
+	go install golang.org/x/vuln/cmd/govulncheck@19b0bb6a272792b9afa8a6983c3e9b9a1816947f
 }
 
 install_golangci_lint() {
@@ -38,16 +37,12 @@ install_syft() {
 }
 
 install_trufflehog() {
-	# Версия отслеживается Renovate (см. renovate.json, depName trufflesecurity/trufflehog).
 	local version="${TRUFFLEHOG_VERSION:-v3.82.0}"
 	local bin=/usr/local/bin/trufflehog
 	local bare="${version#v}"
 	if [[ -x "$bin" ]] && "$bin" --version 2>&1 | grep -qF "$bare"; then
 		return 0
 	fi
-	# Ставим всегда, а не только когда бинаря нет: в runner-образе уже есть свой
-	# trufflehog (3.99.9), из-за чего `command -v || install` делал пин
-	# декоративным — сканировал не тот бинарь, что указан в репозитории.
 	echo "-> Installing trufflehog ${version}..."
 	local asset="trufflehog_${bare}_linux_amd64.tar.gz"
 	github_download_verified trufflesecurity/trufflehog "${version}" \
@@ -67,14 +62,12 @@ install_gitleaks() {
 	rm -f "/tmp/${asset}" /tmp/gitleaks_8.21.2_checksums.txt
 }
 
-# Both secret scanners are installed by the scan-secrets job.
 install_secret_tools() {
 	install_gitleaks
 	install_trufflehog
 }
 
 install_kubescape() {
-	# Версия отслеживается Renovate (см. renovate.json, depName kubescape).
 	local version="${KUBESCAPE_VERSION:-v4.0.21}"
 	local asset="kubescape_${version#v}_linux_amd64"
 	echo "-> Installing kubescape ${version}..."
@@ -84,18 +77,14 @@ install_kubescape() {
 }
 
 install_kube_bench() {
-	# Версия отслеживается Renovate (см. renovate.json, depName aquasecurity/kube-bench).
 	local version="${KUBE_BENCH_VERSION:-v0.13.0}"
 	local bare="${version#v}"
 	local bin=/usr/local/bin/kube-bench
-	# Проверяем версию, а не наличие: `command -v` позволял уже установленному
-	# бинарю (в runner-образе свой kube-bench) сделать пин декоративным.
 	if [[ -x "$bin" ]] && "$bin" --version 2>&1 | grep -qF "$bare"; then
 		return 0
 	fi
 	echo "-> Installing kube-bench ${version}..."
 	local asset="kube-bench_${bare}_linux_amd64.tar.gz"
-	# sha256 берётся из checksums.txt релиза, а не хардкодится в скрипте/workflow.
 	github_download_verified aquasecurity/kube-bench "${version}" \
 		"$asset" "kube-bench_${bare}_checksums.txt" /tmp
 	sudo mkdir -p /usr/local/kube-bench
@@ -105,8 +94,6 @@ install_kube_bench() {
 	rm -f "/tmp/${asset}" "/tmp/kube-bench_${bare}_checksums.txt"
 }
 
-# install_tools ставит всё разом — вызывать один раз на job (см. ci.yml).
-# Точечная установка: install_<tool>.
 install_tools() {
 	install_gosec
 	install_govulncheck
@@ -119,7 +106,6 @@ install_tools() {
 
 run_gosec() {
 	mkdir -p sarif-results
-	# gosec может падать при пакетах с type errors — не рвём пайплайн, но сохраняем SARIF если есть
 	gosec -exclude=G101,G102,G201,G505 -exclude-generated -fmt=sarif -out=sarif-results/gosec.sarif ./... 2>&1 || true
 	if [[ ! -s sarif-results/gosec.sarif ]]; then
 		echo "{\"\$schema\":\"https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json\",\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":\"gosec\"}},\"results\":[]]}]]}" >sarif-results/gosec.sarif
@@ -128,8 +114,6 @@ run_gosec() {
 
 run_govulncheck() {
 	mkdir -p sarif-results
-	# tee, а не только redirect в файл: иначе шаг занимает 0s и в логе нет
-	# ни одной строки о найденных уязвимостях. Остаётся информационным (|| true).
 	govulncheck ./... 2>&1 | tee sarif-results/govulncheck.txt || true
 }
 
@@ -141,8 +125,6 @@ run_gitleaks() {
 
 run_trufflehog() {
 	mkdir -p sarif-results
-	# Явный путь к пиновому бинарю: `command -v` подхватывал бы trufflehog из
-	# runner-образа (3.99.9) вместо пиновой версии.
 	install_trufflehog
 	/usr/local/bin/trufflehog filesystem . --json --only-verified >sarif-results/trufflehog.jsonl
 }
@@ -170,8 +152,6 @@ generate_sbom() {
 run_kubescape() {
 	echo "-> Running Kubescape..."
 	mkdir -p sarif-results
-	# Guard against a silent no-op: without kubescape on PATH the scan below
-	# would fail into `|| true` and an empty SARIF would be uploaded.
 	command -v kubescape >/dev/null 2>&1 || {
 		echo "❌ kubescape not found in PATH — install it (ci.yml) before running" >&2
 		exit 1
@@ -222,21 +202,13 @@ run_checkov() {
 	mkdir -p sarif-results
 	pip install --only-binary :all: 'checkov==3.4.6'
 	local status=0
-	# checkov 3.3.9 only has --output-file-path (a folder); the SARIF lands as
-	# results_sarif.sarif inside it and is renamed for the upload step.
-	# Skip the kustomize framework: its 3.3.9 parser crashes on multi-document
-	# kustomize output ("expected a single document in the stream"). The
-	# kubernetes framework scans the same YAML manifests directly.
 	checkov --directory configs/k8s --directory scripts \
 		--framework kubernetes,dockerfile,secrets \
 		--output sarif \
 		--output-file-path sarif-results --compact --quiet || status=$?
 
-	# checkov writes results_sarif.sarif inside the output folder; the upload
-	# step expects the fixed name.
 	mv -f sarif-results/results_sarif.sarif sarif-results/checkov-results.sarif 2>/dev/null
 
-	# checkov exit codes: 0 = no findings, 1 = findings, >=2 = scanner error
 	if [[ "$status" -ge 2 ]]; then
 		echo "::error::Checkov failed to run (exit $status) - IaC scan did not complete, results are NOT green" >&2
 		exit "$status"
@@ -405,11 +377,6 @@ sign_images() {
 	SIGN_FAILURES=0
 	for svc in $services; do
 		echo "Signing $svc..."
-		# Sign by tag: cosign resolves the digest itself using the registry
-		# credentials from docker/login-action (~/.docker/config.json).
-		# Manual digest resolution via `docker buildx imagetools inspect` or
-		# the GHCR API is fragile (buildx plugin, token exchange for private
-		# packages) and was removed - cosign handles both.
 		sign_ok=false
 		for attempt in 1 2 3; do
 			echo "🔑 Attempt $attempt: signing $svc:$IMAGE_TAG"
@@ -443,7 +410,6 @@ security_gate() {
 	echo "============================================"
 	FAIL=0
 
-	# gosec: only HIGH/CRITICAL findings (SARIF level=error) block the build.
 	if [[ -f sarif-results/gosec.sarif ]]; then
 		GOSEC_CRITICAL=$(jq '[.runs[].results[] | select(.level == "error")] | length' sarif-results/gosec.sarif 2>/dev/null | head -1 || echo 0)
 		GOSEC_CRITICAL=$(printf '%s' "$GOSEC_CRITICAL")
@@ -456,16 +422,7 @@ security_gate() {
 		fi
 	fi
 
-	# Trivy / Gitleaks / TruffleHog are enforced by the scanners themselves:
-	#   trivy-action runs with exit-code: 1 (fails on CRITICAL/HIGH),
-	#   gitleaks exits 1 when leaks are found,
-	#   trufflehog exits 194 on verified findings.
-	# Their reports are still uploaded to Code Scanning.
-
-	# govulncheck is informational only (Trivy covers CVE scanning).
 	if [[ -f sarif-results/govulncheck.txt ]]; then
-		# grep -c exits 1 when there are no matches; under `set -e` that would
-		# abort the gate even though zero findings is a success.
 		GOVULNCHECK=$(grep -cE "^\(#[0-9]+\)" sarif-results/govulncheck.txt 2>/dev/null || true)
 		GOVULNCHECK=${GOVULNCHECK:-0}
 		echo "govulncheck: $GOVULNCHECK vulnerabilities found (informational)"

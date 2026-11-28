@@ -16,7 +16,6 @@ from pathlib import Path
 
 PLAN_DIM = 19
 
-# Тип тренировки -> индекс упражнения (p6..p12).
 WORKOUT_TYPE_INDEX = {
     "Strength": 0,
     "HIIT": 1,
@@ -25,7 +24,6 @@ WORKOUT_TYPE_INDEX = {
 }
 OTHER_TYPE_INDEX = 4
 
-# Базовые параметры по типу: (подходы, повторы, отдых в секундах).
 TYPE_PARAMS = {
     "Strength": (4, 10, 75.0),
     "HIIT": (4, 18, 35.0),

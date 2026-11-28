@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Upload WAL file to MinIO/S3-compatible storage
-# Usage: upload-wal-to-minio.sh <wal_file> <wal_filename>
-
 WAL_FILE="${1:-}"
 WAL_FILENAME="${2:-}"
 

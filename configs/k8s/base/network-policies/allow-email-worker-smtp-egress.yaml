@@ -1,6 +1,3 @@
-# Исходящий SMTP для email-worker (отправка писем: подтверждение email,
-# сброс пароля). dmz-zone даёт только 443, поэтому SMTP-порты разрешены
-# отдельной политикой и только для email-worker — gateway SMTP не использует.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

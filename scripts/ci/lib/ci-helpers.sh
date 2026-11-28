@@ -3,7 +3,6 @@ readonly FAILURE="failure"
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib/github.sh
 source "$SCRIPT_DIR/lib/github.sh"
 
 validate_workflow() {
@@ -20,8 +19,6 @@ validate_workflow() {
 	rm -f "/tmp/${asset}" /tmp/actionlint_1.7.12_checksums.txt
 	chmod +x /tmp/actionlint
 
-	# Do not mask lint errors: this job exists specifically to validate the
-	# workflows, so a broken workflow must fail it.
 	/tmp/actionlint -color
 }
 
@@ -48,16 +45,13 @@ run_hadolint() {
 
 install_dependencies() {
 	npm config set registry https://registry.npmjs.org
-	# --prefer-offline reuses the restored actions/npm cache instead of refetching
-	# metadata for every package; --no-audit/--no-fund skip two extra registry
-	# round-trips. Together they cut this step from ~2.5 min to a few seconds.
 	NPM_CONFIG_MIN_RELEASE_AGE=0 npm ci --ignore-scripts --legacy-peer-deps \
 		--prefer-offline --no-audit --no-fund
 }
 
 install_golangci_lint() {
 	for i in 1 2 3; do
-		if go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0; then # NOSONAR
+		if go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0; then
 			break
 		fi
 		echo "golangci-lint install attempt $i failed; retrying..." >&2
@@ -67,8 +61,6 @@ install_golangci_lint() {
 
 install_python_deps() {
 	python -m pip install --only-binary :all: --upgrade pip==25.0
-	# The CPU wheel index keeps torch from pulling the full CUDA stack
-	# (nvidia-cudnn/cublas/cusparse/nccl/triton, ~2.5 GB of downloads per run).
 	python -m pip install --only-binary :all: \
 		--extra-index-url https://download.pytorch.org/whl/cpu \
 		-r cmd/gan-service/requirements.txt
@@ -96,10 +88,7 @@ run_coverage() {
 	cd cmd/ml_generator
 	python -m coverage run --source=. -m unittest gan_train_test 2>&1
 	PY_TEST_EXIT=$?
-	# Write the report straight into bin/: leaving it next to the sources makes
-	# SonarCloud try to blame an untracked file ("Missing blame information").
 	python -m coverage xml -o ../../bin/coverage.xml 2>&1
-	# Fix paths so SonarCloud can match sources (project-root relative).
 	sed -i 's|<source>.*</source>|<source>.</source>|' ../../bin/coverage.xml
 	sed -i 's|filename="gan_model.py"|filename="cmd/ml_generator/gan_model.py"|g' ../../bin/coverage.xml
 	sed -i 's|filename="gan_train.py"|filename="cmd/ml_generator/gan_train.py"|g' ../../bin/coverage.xml
@@ -123,9 +112,6 @@ run_coverage() {
 		echo "lcov.info not found in web/coverage"
 	fi
 	if [[ -f bin/coverage.out ]]; then
-		# Unified coverage accounting (scripts/ci/test/coverage-check.sh), computed
-		# BEFORE the path rewrites below (go tool cover needs the module paths).
-		# Threshold 0 = report-only: SonarCloud is the authority on coverage.
 		echo "--- Go coverage (report-only) ---"
 		bash scripts/ci/test/coverage-check.sh bin/coverage.out 0
 		echo "--- fixing Go coverage paths for Sonar ---"
@@ -148,7 +134,6 @@ configure_kubectl() {
 	chmod 600 "$HOME/.kube/config"
 }
 
-# shellcheck disable=SC2153
 generate_kubeconfig() {
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" <<EOF
 set -euo pipefail
@@ -253,9 +238,6 @@ add_vps_to_known_hosts() {
 	local port="${VPS_PORT:-22}"
 	local scanned_keys=""
 	local attempt
-	# Tailscale can report the node as up before the SSH daemon is reachable
-	# through the tunnel, and a single ssh-keyscan attempt then fails the whole
-	# job. Retry with a bounded timeout instead of trusting one shot.
 	for attempt in {1..10}; do
 		if scanned_keys=$(ssh-keyscan -T 5 -H -p "$port" "$VPS_HOST" 2>/dev/null) && [[ -n "$scanned_keys" ]]; then
 			break
@@ -274,11 +256,9 @@ add_vps_to_known_hosts() {
 }
 
 resolve_vps_hostname() {
-	# 1. Если VPS_HOST уже является IP-адресом (например, Tailscale IP 100.x.y.z), используем его напрямую
 	if [[ "${VPS_HOST}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 		VPS_IP="${VPS_HOST}"
 	else
-		# 2. Иначе пытаемся разрешить через DNS (например, MagicDNS Tailscale вида xxx.tailnet.ts.net)
 		VPS_IP=$(dig +short "${VPS_HOST}" +timeout=5 +tries=2 | head -1 || true)
 		if [[ -z "$VPS_IP" ]]; then
 			VPS_IP=$(nslookup "${VPS_HOST}" 2>/dev/null | grep -A1 "Name:" | tail -1 | awk '{print $2}' || true)
@@ -291,9 +271,7 @@ resolve_vps_hostname() {
 	fi
 	echo "Resolved VPS_IP: $VPS_IP"
 
-	# 3. Принудительно прописываем FITPULSE_DOMAIN в /etc/hosts, указывающий на Tailscale IP
 	if [[ "$VPS_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-		# Удаляем старую запись, если она есть, чтобы избежать дубликатов при повторных запусках
 		sudo sed -i "/${FITPULSE_DOMAIN}/d" /etc/hosts 2>/dev/null || true
 		echo "$VPS_IP ${FITPULSE_DOMAIN}" | sudo tee -a /etc/hosts
 		echo "✅ Added $VPS_IP ${FITPULSE_DOMAIN} to /etc/hosts"
@@ -308,18 +286,15 @@ prepare_target_url() {
 }
 
 run_immediate_health_check() {
-	# 1. Создаем директорию с правами root
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" \
 		"sudo mkdir -p /etc/fitpulse && sudo chmod 700 /etc/fitpulse"
 
-	# 2. Записываем токены через sudo tee (это надежнее, чем перенаправление > с sudo)
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" \
 		"printf '%s\n' '${TELEGRAM_BOT_TOKEN}' | sudo tee /etc/fitpulse/telegram-bot-token > /dev/null && sudo chmod 600 /etc/fitpulse/telegram-bot-token"
 
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" \
 		"printf '%s\n' '${TELEGRAM_CHAT_ID}' | sudo tee /etc/fitpulse/telegram-chat-id > /dev/null && sudo chmod 600 /etc/fitpulse/telegram-chat-id"
 
-	# 3. Запускаем скрипт проверки здоровья с правами root
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "
 	export TELEGRAM_BOT_TOKEN=\$(sudo cat /etc/fitpulse/telegram-bot-token)
 	export TELEGRAM_CHAT_ID=\$(sudo cat /etc/fitpulse/telegram-chat-id)
@@ -393,10 +368,8 @@ show_codeql_diagnostics() {
 deploy_health_script() {
 	echo "-> Uploading health check script to VPS..."
 
-	# 1. Copy to temp directory (writable)
 	./scripts/ssh-retry.sh scp configs/k8s/scripts/check-server-health.sh "${VPS_USER}@${VPS_HOST}:/tmp/check-server-health.sh"
 
-	# 2. Move to system directory with root privileges and make executable
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "
 sudo mv /tmp/check-server-health.sh /usr/local/bin/check-server-health.sh
 sudo chmod +x /usr/local/bin/check-server-health.sh

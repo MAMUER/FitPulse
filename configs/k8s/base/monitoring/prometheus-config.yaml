@@ -27,9 +27,6 @@ data:
         static_configs:
           - targets: ["localhost:9090"]
 
-      # Services opt in with the prometheus.io/scrape annotation on their pods
-      # (see configs/k8s/base/deployments/*.yaml). No ServiceMonitor CRDs are
-      # required, so this works without the Prometheus Operator.
       - job_name: kubernetes-pods
         kubernetes_sd_configs:
           - role: pod

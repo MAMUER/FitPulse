@@ -11,17 +11,10 @@ if [[ -z "$MODE" || ("$MODE" != "ssh" && "$MODE" != "scp") ]]; then
 	exit 1
 fi
 
-# All diagnostics go to stderr: stdout is reserved for remote command output,
-# which callers capture with $(...). Writing logs to stdout corrupted values
-# such as the detected k3s version and long-lived secrets.
 log() {
 	printf '%s\n' "$*" >&2
 }
 
-# Uploads (scp) are the fragile case: a degraded link makes them stall instead of
-# failing, so they get a much shorter per-attempt budget and fewer attempts.
-# A 600 s scp timeout x 5 attempts meant a single image could burn ~51 minutes
-# before the job finally failed. Env vars still win when explicitly set.
 if [[ "$MODE" == "scp" ]]; then
 	MAX_ATTEMPTS="${SSH_RETRY_SCP_MAX_ATTEMPTS:-${SSH_RETRY_MAX_ATTEMPTS:-3}}"
 	TIMEOUT="${SSH_RETRY_SCP_TIMEOUT:-${SSH_RETRY_TIMEOUT:-180}}"
@@ -59,16 +52,12 @@ if [[ -n "${SSH_OPTS:-}" ]]; then
 	COMMON_OPTS+=("${EXTRA_SSH_OPTS[@]}")
 fi
 
-# Extract target before loop (so retries work)
 if [[ "$MODE" == "ssh" ]]; then
 	TARGET="${1:-}"
 	shift || true
 	COMMAND="${*:-}"
 fi
 
-# When a command is supplied, run it directly instead of feeding it to
-# `bash -s`: this keeps the caller's stdin (e.g. a piped secret) available to
-# the remote command. Buffer that stdin so it can be replayed on retries.
 STDIN_FILE=""
 if [[ "$MODE" == "ssh" && -n "${COMMAND:-}" && ! -t 0 ]]; then
 	STDIN_FILE=$(mktemp)
@@ -103,7 +92,6 @@ while true; do
 			fi
 		fi
 	else
-		# Для scp последний аргумент — это назначение, все предыдущие — источники
 		DEST="${!#}"
 		NUM_ARGS=$#
 		SOURCES=("${@:1:$((NUM_ARGS - 1))}")

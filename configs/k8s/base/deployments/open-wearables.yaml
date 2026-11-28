@@ -48,11 +48,9 @@ spec:
           emptyDir: {}
       containers:
         - name: backend
-          # checkov:skip=CKV_K8S_43: CI-built image; digest resolved in deployment pipeline
+          # checkov:skip=CKV_K8S_43: CI-образ; digest определяется в пайплайне деплоя
           image: ghcr.io/mamuer/project/open-wearables-backend:0.0.0-dev
           imagePullPolicy: IfNotPresent
-          # The upstream image has no CMD/ENTRYPOINT. Without this the
-          # container exits immediately with code 0.
           command: ["/bin/bash", "scripts/start/app.sh"]
           securityContext:
             runAsNonRoot: true
@@ -71,9 +69,6 @@ spec:
             - name: tmp
               mountPath: /tmp
           env:
-            # Upstream settings are plain pydantic fields (case-insensitive), so
-            # the generic POSTGRES_*_FILE names used elsewhere in this repo do
-            # not work here. DB_* must be provided directly.
             - name: ENVIRONMENT
               value: "production"
             - name: API_PORT
@@ -119,17 +114,12 @@ spec:
               value: "https://fitpulse.tail6f5dca.ts.net"
             - name: CORS_ORIGINS
               value: '["https://fitpulse.tail6f5dca.ts.net"]'
-            # The root filesystem is read-only. Keep uv's cache and Python
-            # bytecode out of /root_project.
             - name: PYTHONPYCACHEPREFIX
               value: "/tmp/pycache"
             - name: UV_CACHE_DIR
               value: "/tmp/uv-cache"
             - name: UV_NO_SYNC
               value: "1"
-          # The upstream image has no /health route (it returns 404); "/"
-          # returns 200. The start script runs migrations and seed scripts
-          # before uvicorn listens, so allow several minutes on first boot.
           startupProbe:
             httpGet:
               path: /

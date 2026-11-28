@@ -26,10 +26,10 @@ from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
-try:  # ONNX-экспорт не нужен Go-инференсу (он читает JSON-веса)
+try:
     from skl2onnx import convert_sklearn
     from skl2onnx.common.data_types import FloatTensorType
-except ImportError:  # pragma: no cover - зависит от окружения
+except ImportError:
     convert_sklearn = None
     FloatTensorType = None
 
@@ -122,9 +122,6 @@ def export_go_weights(model, output_path: Path, feature_columns: list[str]) -> N
         "classes": CLASSES,
     }
 
-    # Параметры min-max сохраняются в models/classifier_scaler.json при
-    # подготовке датасета. Go применяет их перед инференсом; без них модель
-    # получает сырые значения и выдаёт один класс.
     scaler_path = output_path.parent / "classifier_scaler.json"
     if scaler_path.exists():
         with open(scaler_path) as f:

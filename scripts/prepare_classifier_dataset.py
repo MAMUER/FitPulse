@@ -55,7 +55,6 @@ def validate_raw_dataset(df: pd.DataFrame, normalized: bool = False) -> pd.DataF
 
     df = df.dropna(subset=required, how="all")
 
-    # У нормализованного датасета heart_rate уже в [0,1] — колонку трогать нельзя.
     if not normalized and "heart_rate" in df.columns:
         hr = df["heart_rate"].dropna()
         if not hr.empty and hr.max() < 1.0:
@@ -118,8 +117,6 @@ def _is_endurance_threshold(m: Metrics) -> bool:
 def _is_endurance_basic(m: Metrics) -> bool:
     return m.hr >= 110
 
-
-# Порядок важен: первое сработавшее правило определяет класс.
 LABEL_RULES = (
     ("illness", _is_illness),
     ("recovery", _is_recovery),
@@ -184,10 +181,6 @@ def balance_dataset(
     )
     return balanced
 
-
-# Физиологически возможные диапазоны. Публичные датасеты (WESAD, ADARP и др.)
-# содержат пропуски в виде 0 и выбросы (в ЧСС попадают метки времени), из-за
-# которых min-max ломается: max heart_rate ~1.6e12. Такие строки отбрасываем.
 VALID_RANGES = {
     "heart_rate": (25.0, 230.0),
     "hrv": (1.0, 400.0),
@@ -202,8 +195,6 @@ VALID_RANGES = {
 def clean_dataset(df: pd.DataFrame, normalized: bool = False) -> pd.DataFrame:
     subset = [c for c in FEATURE_COLUMNS if c in df.columns] + ["label"]
 
-    # Полный drop_duplicates на десятках миллионов строк занимает минуты.
-    # По умолчанию пропускаем: дубликаты легитимны (повторные измерения).
     if os.environ.get("DEDUP", "0") == "1":
         print("  удаление дубликатов ...", flush=True)
         df = df.drop_duplicates(subset=subset, keep="first")
@@ -211,8 +202,6 @@ def clean_dataset(df: pd.DataFrame, normalized: bool = False) -> pd.DataFrame:
     print("  удаление all-NaN строк ...", flush=True)
     df = df.dropna(subset=subset, how="all")
 
-    # Фильтр выбросов применяем только к сырым значениям: у нормализованного
-    # датасета признаки уже в [0,1], и сырые пороги отбросили бы всё.
     if not normalized:
         for col, (low, high) in VALID_RANGES.items():
             if col in df.columns:

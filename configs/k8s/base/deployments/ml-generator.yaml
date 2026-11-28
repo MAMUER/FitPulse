@@ -55,7 +55,7 @@ spec:
             sizeLimit: 100Mi
       containers:
         - name: ml-generator
-          # checkov:skip=CKV_K8S_43: CI-built image; digest resolved in deployment pipeline
+          # checkov:skip=CKV_K8S_43: CI-образ; digest определяется в пайплайне деплоя
           image: ghcr.io/mamuer/project/ml-generator:0.0.0-dev
           imagePullPolicy: IfNotPresent
           securityContext:
@@ -110,8 +110,6 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
           resources:
-            # /gan/generate запускает python + torch: на 150m CPU импорт torch
-            # занимает минуты, а на 512Mi процесс получает OOMKill (exit 137).
             requests:
               cpu: "100m"
               memory: "256Mi"

@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Restore PostgreSQL backup to a clone environment
-# Usage: restore-to-clone.sh <backup_file> [recovery_target_time]
-#
-# Example:
-#   restore-to-clone.sh s3://postgres-backups/backup-fitness-20260101_020000.dump.enc
-#   restore-to-clone.sh s3://postgres-backups/backup-fitness-20260101_020000.dump.enc "2026-01-01T03:00:00Z"
-
 BACKUP_S3="${1:-}"
 RECOVERY_TARGET="${2:-}"
 
@@ -43,14 +36,11 @@ trap 'rm -rf "$TEMP_DIR"' EXIT
 
 echo "Creating temporary directory: $TEMP_DIR"
 
-# Parse backup filename from S3 path
 BACKUP_FILENAME="$(basename "$BACKUP_S3")"
 if [[ "$BACKUP_S3" == s3://* ]]; then
-	# Download from S3
 	echo "Downloading backup from S3: $BACKUP_S3"
 	aws --endpoint-url "$S3_ENDPOINT" s3 cp "$BACKUP_S3" "${TEMP_DIR}/${BACKUP_FILENAME}"
 else
-	# Local file
 	if [[ ! -f "$BACKUP_S3" ]]; then
 		echo "ERROR: Backup file not found: $BACKUP_S3" >&2
 		exit 1
@@ -58,7 +48,6 @@ else
 	cp "$BACKUP_S3" "${TEMP_DIR}/${BACKUP_FILENAME}"
 fi
 
-# Decrypt backup
 echo "Decrypting backup..."
 DECRYPTED_FILE="${TEMP_DIR}/backup.dump"
 openssl enc -d -aes-256-cbc -salt -pbkdf2 -pass pass:"$BACKUP_KEY" -in "${TEMP_DIR}/${BACKUP_FILENAME}" -out "$DECRYPTED_FILE"
@@ -70,7 +59,6 @@ fi
 
 echo "Backup decrypted successfully"
 
-# Download WAL files for recovery
 WAL_RECOVERY_DIR="${TEMP_DIR}/wal_recovery"
 mkdir -p "$WAL_RECOVERY_DIR"
 
@@ -80,7 +68,6 @@ if [[ -n "$RECOVERY_TARGET" ]]; then
 	aws --endpoint-url "$S3_ENDPOINT" s3 sync "s3://${S3_BUCKET}/${S3_WAL_PATH}/" "$WAL_RECOVERY_DIR" --exclude "*" --include "*.wal.gz" --include "*.wal" || true
 fi
 
-# Create recovery configuration
 RECOVERY_CONF="${TEMP_DIR}/postgresql.conf"
 cat >"$RECOVERY_CONF" <<EOF
 restore_command = 'cp ${WAL_RECOVERY_DIR}/%f %p'

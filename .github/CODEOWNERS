@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD041 -->
 * @MAMUER
 
-# Security-sensitive paths require approval from @MAMUER
+# Пути, связанные с безопасностью, требуют подтверждения от @MAMUER
 
 /.github/ @MAMUER
 /configs/k8s/ @MAMUER
@@ -11,7 +11,7 @@
 /Dockerfile @MAMUER
 /cmd/*/Dockerfile @MAMUER
 
-# Backend services
+# Backend-сервисы
 
 /cmd/gateway/ @MAMUER
 /internal/gateway/ @MAMUER
@@ -30,11 +30,11 @@
 /models/ @MAMUER
 /datasets/ @MAMUER
 
-# Database
+# База данных
 
 /db/migrations/ @MAMUER
 
-# Security documentation
+# Документация по безопасности
 
 /SECURITY.md @MAMUER
 /BUG_BOUNTY_SCOPE.md @MAMUER

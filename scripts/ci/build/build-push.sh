@@ -1,17 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
-# Печатает канонический список образов (name:tag), которые публикует этот скрипт
-# и запускает кластер. Источник — scripts/ci/lib/images.sh::deploy_image_refs,
-# так что pre-pull и скан образов в CI не могут разъехаться.
 list_deploy_images() {
 	source "$(dirname "${BASH_SOURCE[0]}")/lib/images.sh"
 	deploy_image_refs "${1:-$(git rev-parse --short HEAD)}"
 }
 
 build_go_services() {
-	# gateway and device-aggregator keep their own Dockerfiles (web-builder stage
-	# and Debian base respectively); the rest share Dockerfile.service.
 	SHA=$(git rev-parse --short HEAD)
 	services=(user-service biometric-service training-service gateway device-aggregator data-processor)
 	pids=()
@@ -127,30 +122,14 @@ build_oncall_bot() {
 }
 
 build_open_wearables() {
-	# Pinned upstream revision (tracked by Renovate: depName the-momentum/open-wearables).
-	# Override for a one-off build: OPEN_WEARABLES_REF=<tag> bash scripts/ci/build/build-push.sh
 	OPEN_WEARABLES_REF="${OPEN_WEARABLES_REF:-0.11.0}"
 
 	echo "Cloning Open Wearables repo at ${OPEN_WEARABLES_REF}..."
 	git clone --depth 1 --branch "${OPEN_WEARABLES_REF}" https://github.com/the-momentum/open-wearables.git /tmp/open-wearables
 
-	# Record what upstream commit was built: the image tag below is our repo's
-	# SHA, which says nothing about the vendored code.
 	OW_UPSTREAM_SHA=$(git -C /tmp/open-wearables rev-parse HEAD)
 	echo "Open Wearables upstream: ${OPEN_WEARABLES_REF} (${OW_UPSTREAM_SHA})"
 
-	# Harden the upstream backend image before building: patch OS packages and
-	# upgrade the Python libraries that Trivy flags with an available fix
-	# (urllib3>=2.8.0, msgpack>=1.2.3, pyasn1>=0.6.5, dnspython>=2.9.2,
-	# setuptools>=78.1.1, tornado, opentelemetry-api). The packages live in
-	# the app venv (/opt/venv) and/or the system python. We upgrade through
-	# every python we can find (venv + system), using --break-system-packages
-	# for PEP-668 externally-managed system pythons, plus a uv fallback. The
-	# block is appended to the FINAL stage of the upstream Dockerfile; k8s
-	# forces runAsUser:10001 at runtime regardless of the image default. Every
-	# step is best-effort (|| true) so a flaky mirror never breaks the build.
-	# python-jose and python-ecdsa have no fixed release (deprecated) — left
-	# as-is; the image scan excludes unfixed CVEs via `ignore-unfixed: true`.
 	cat >>/tmp/open-wearables/backend/Dockerfile <<'HARDEN'
 
 USER root
@@ -169,10 +148,6 @@ RUN set -eu; \
     fi
 HARDEN
 
-	# SvelteKit читает base только из svelte.config.js, а апстрим-репозиторий
-	# конфига не содержит. Создаём минимальный конфиг (поведение апстрима
-	# сохраняется при пустом SVELTEKIT_BASE) и запекаем base=/open-wearables/
-	# на этапе сборки: фронтенд публикуется через gateway reverse proxy.
 	if [[ ! -f /tmp/open-wearables/frontend/svelte.config.js ]]; then
 		cat >/tmp/open-wearables/frontend/svelte.config.js <<'SVELTE'
 import adapter from '@sveltejs/adapter-node';
@@ -236,8 +211,6 @@ build_go_binaries() {
 	echo "-> Building Go services in parallel..."
 	GOMAXPROCS=$(nproc)
 	export GOMAXPROCS
-	# Discover every Go main package under cmd/ so new services are picked up
-	# automatically (e.g. admin-cli, classifier, data-processor).
 	services=()
 	while IFS= read -r svc; do
 		[[ -n "$svc" ]] && services+=("$svc")
@@ -263,9 +236,6 @@ build_go_binaries() {
 build_pgsodium_image() {
 	SHA=$(git rev-parse --short HEAD)
 	echo "Building pgsodium image..."
-	# :pg18 is the tag the StatefulSet actually runs (postgres.yaml), so it has to
-	# be published here — otherwise the cluster keeps whatever stale build was
-	# pushed by hand and silently misses runtime-library fixes.
 	docker buildx build \
 		--cache-from=type=gha,scope=pgsodium \
 		--cache-to=type=gha,scope=pgsodium,mode=max \

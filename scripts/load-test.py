@@ -7,7 +7,7 @@ Requires: k6 installed (https://k6.io/docs/getting-started/installation/)
 Usage:
     python scripts/load-test.py
     python scripts/load-test.py --duration 2m --vus 50 --base-url http://localhost:8080
-    python scripts/load-test.py --insecure  # Ignore SSL errors
+    python scripts/load-test.py --insecure
 """
 
 import argparse
@@ -262,8 +262,6 @@ Examples:
     print(f"{YELLOW}Running load test...{RESET}\n")
 
     exit_code = run_load_test(cmd)
-    # Print the measured summary whenever k6 produced one — including threshold
-    # failures (k6 exits 99), where the metrics matter most.
     if Path(args.output).exists():
         print_results(args.output)
     sys.exit(exit_code)

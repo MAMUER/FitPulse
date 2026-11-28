@@ -25,9 +25,9 @@ runs:
         node-version: ${{ inputs.node-version }}
         cache: "npm"
         cache-dependency-path: web/package-lock.json
-    # node-canvas is only an optional peer dependency of jsdom and is unused here,
-    # so the Cairo/Pango apt install was dropped: it hung the job whenever the
-    # Ubuntu mirrors were unreachable.
+      # node-canvas — лишь необязательная зависимость jsdom, здесь не используется,
+      # поэтому установка Cairo/Pango через apt убрана: она подвешивала задачу,
+      # когда зеркала Ubuntu были недоступны.
     - run: |
         npm config set registry https://registry.npmjs.org
         NPM_CONFIG_MIN_RELEASE_AGE=0 npm ci --ignore-scripts

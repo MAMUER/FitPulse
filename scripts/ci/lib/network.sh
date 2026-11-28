@@ -30,8 +30,6 @@ create_image_pull_secret() {
 		--docker-password="${GHCR_TOKEN}" \
 		-n fitness-platform-production \
 		--dry-run=client -o yaml | kubectl apply --validate=false -f -
-	# The on-call bot image is also a private GHCR image but lives in the
-	# monitoring namespace, so mirror the pull secret there.
 	kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply --validate=false -f -
 	kubectl create secret docker-registry ghcr-pull-secret \
 		--docker-server=ghcr.io \
@@ -67,7 +65,6 @@ cleanup_disk() {
 		sudo apt-get autoremove -y || true
 		
 		echo '-> Pruning unused Docker/Containerd resources (SAFE: only dangling, not active)...'
-		# Не используем --prune для образов, только чистим висячие (dangling) слои
 		
 		echo ''
 		echo '=== Disk usage after cleanup ==='

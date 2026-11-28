@@ -21,7 +21,6 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-# === Configuration ===
 DEFAULT_BASE_URL = "https://localhost:8443"
 TEST_PASSWORD = os.getenv("TEST_PASSWORD", "TestPass123!")
 REGISTER_PATH = "/api/v1/register"
@@ -100,10 +99,6 @@ class TestRunner:
                 try:
                     return resp.status, json.loads(body)
                 except json.JSONDecodeError:
-                    # Some gateways/proxies return plain text (e.g. "OK",
-                    # "404 page not found", ModSecurity block pages). Keep the
-                    # raw body so the test reports a normal FAIL instead of
-                    # crashing with a JSONDecodeError.
                     return resp.status, {"_raw": body}
             finally:
                 conn.close()
@@ -116,7 +111,6 @@ class TestRunner:
         parsed = urlsplit(url)
         if self.invalid_base_url:
             return None, {"error": "unsupported or invalid API URL"}
-        # Blocks unsafe URL schemes (e.g. file://) from reaching the HTTP client below.
 
         headers = {"Content-Type": "application/json"}
         if token:
@@ -135,19 +129,12 @@ class TestRunner:
         print(f"  [{num}] {name} ", end="", flush=True)
 
         status, resp_body = self.request(method, path, body, token=token)
-        # Auth endpoints are rate-limited per IP (5/min). A CI runner can hit
-        # the limit after a few runs, and a 429 is not a product failure:
-        # wait for the window to reset and retry instead of crashing.
         for _ in range(2):
             if status != 429:
                 break
             print("rate-limited (429), waiting 65s...", end="", flush=True)
             time.sleep(65)
             status, resp_body = self.request(method, path, body, token=token)
-        # Transient network errors (SSL UNEXPECTED_EOF, connection reset) happen
-        # when k3s/ingress is briefly unavailable under load (e.g. right after a
-        # deploy while pods restart). They are infrastructure flakiness, not a
-        # product failure: retry a few times with backoff before giving up.
         conn_attempts = 0
         while status is None and conn_attempts < 3:
             conn_attempts += 1
@@ -160,12 +147,7 @@ class TestRunner:
             time.sleep(pause)
             status, resp_body = self.request(method, path, body, token=token)
         self.last_status = status
-        # The gateway stores the access token in an HttpOnly cookie, not in the
-        # JSON body. Capture it from Set-Cookie so authenticated tests work.
         if status == 200 and self.last_set_cookie:
-            # The gateway names the cookie "fitpulse-access-token"
-            # (cmd/gateway/handlers_auth.go: accessTokenCookieName), so accept
-            # both the prefixed and the legacy unprefixed spelling.
             m = re.search(
                 r"(?:^|;\s*)(?:fitpulse-)?access[-_]token=([^;]+)",
                 self.last_set_cookie,
@@ -175,10 +157,6 @@ class TestRunner:
 
         if status is None:
             error = resp_body.get("error", "unknown connection error")
-            # All retries exhausted: this is sustained infrastructure
-            # unavailability (cluster under load / OOM / apiserver timeout),
-            # not a product defect. Count as SKIP so a flaky cluster does not
-            # fail the whole suite, but still surface it in the summary.
             print(f"{YELLOW}SKIP (connection: {error}){RESET}")
             self.skipped += 1
             self.results.append(f"SKIP | {method} {path} | CONNECTION ERROR: {error}")
@@ -266,7 +244,7 @@ def confirm_test_user_email(email: str) -> None:
             timeout=30,
         )
         print("  Confirmed test user email via kubectl")
-    except Exception as exc:  # best-effort: the login test will surface the failure
+    except Exception as exc:
         print(f"  Warning: could not confirm test user email: {exc}")
 
 
@@ -315,9 +293,6 @@ def test_auth(t, test_email):
         body={"email": test_email, "password": TEST_PASSWORD},
         expected=200,
     )
-    # test() captures the access_token from the Set-Cookie header. If the test
-    # user is still unconfirmed, fall back to the seeded admin so the remaining
-    # authenticated tests can run (the Login FAIL above is still reported).
     if (
         not t.token
         and os.getenv("SEED_ADMIN_EMAIL")
@@ -430,7 +405,6 @@ def test_post_logout(t):
         body={"email": t.test_email, "password": TEST_PASSWORD},
         expected=200,
     )
-    # test() captures the new access token from the cookie.
 
 
 def test_training(t):
@@ -440,9 +414,6 @@ def test_training(t):
         "Get Progress", "GET", "/api/v1/training/progress", token=t.token, expected=200
     )
 
-    # Генерация плана — главный сценарий приложения (GAN внутри ml-generator).
-    # Раньше его не проверял никто: /training/plans отвечал 200, но содержимое
-    # сгенерированного плана (plan_data) не смотрел ни один тест.
     generated = t.test(
         "Generate Plan (GAN)",
         "POST",
@@ -499,8 +470,6 @@ def test_training(t):
 
 def test_integrations(t):
     section("9. OPEN WEARABLES")
-    # OpenWearables — агрегатор фитнес-данных с устройств. Проверяем, что
-    # каталог провайдеров реально проксируется через gateway к biometric-service.
     providers = t.test(
         "List providers",
         "GET",

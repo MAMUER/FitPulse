@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Enhanced backup script with MinIO/S3 upload
-# Usage: backup-db-with-minio.sh [full|wal]
-#   full - Full database backup
-#   wal  - WAL archive upload
-
 BACKUP_TYPE="${1:-full}"
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 BACKUP_KEY="${BACKUP_KEY:-}"
@@ -133,7 +128,6 @@ else
 	exit 1
 fi
 
-# Update Prometheus metrics
 if [[ -n "$PROMETHEUS_TEXTFILE_DIR" ]]; then
 	mkdir -p "$PROMETHEUS_TEXTFILE_DIR"
 	TEXTFILE="$PROMETHEUS_TEXTFILE_DIR/backup_success.prom.$$"

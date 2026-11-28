@@ -74,7 +74,7 @@ spec:
                 path: rabbitmq.conf
       containers:
         - name: rabbitmq
-          # checkov:skip=CKV_K8S_43: Known public image; digest pinned for reproducibility
+          # checkov:skip=CKV_K8S_43: Известный публичный образ; digest закреплён для воспроизводимости
           image: docker.io/library/rabbitmq:4.3-management-alpine
           imagePullPolicy: IfNotPresent
           resources:
@@ -84,9 +84,6 @@ spec:
               ephemeral-storage: "512Mi"
             limits:
               cpu: "500m"
-              # 256Mi was below the Erlang VM idle footprint: vm_memory_high_watermark
-              # (0.4 of the limit) sat under the baseline RSS, so the broker spent its
-              # life in flow control / OOM-kill territory.
               memory: "1Gi"
               ephemeral-storage: "1Gi"
           ports:
@@ -138,8 +135,6 @@ spec:
               mountPath: /etc/rabbitmq/rabbitmq.conf
               subPath: rabbitmq.conf
               readOnly: true
-          # RabbitMQ 4.x can take a while to open the AMQP listener; a startupProbe
-          # keeps the liveness probe from restarting a merely-slow broker.
           startupProbe:
             tcpSocket:
               port: 5672

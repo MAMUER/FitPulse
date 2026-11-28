@@ -49,7 +49,7 @@ spec:
             name: db-migrations
       containers:
         - name: migrate
-          # checkov:skip=CKV_K8S_43: Known public image; tag-based reference acceptable
+          # checkov:skip=CKV_K8S_43: Известный публичный образ; допустима ссылка по тегу
           image: docker.io/library/postgres:18-alpine
           imagePullPolicy: IfNotPresent
           securityContext:
@@ -75,11 +75,6 @@ spec:
               export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"
               DB_USER="$(cat /etc/secrets/POSTGRES_USER)"
               DB_NAME="$(cat /etc/secrets/POSTGRES_DB)"
-              # Fail fast with an actionable message instead of letting
-              # CREATE EXTENSION pgsodium abort V1 mid-file (ON_ERROR_STOP=1),
-              # which used to leave the schema empty and only surface later as
-              # "timed out waiting for the condition" plus a user-service crash
-              # on "relation pgsodium.key does not exist".
               AVAILABLE="$(psql -h postgres-service -U "$DB_USER" -d "$DB_NAME" -tAc \
                 "SELECT count(*) FROM pg_available_extensions WHERE name = 'pgsodium'")"
               if [ "${AVAILABLE:-0}" != "1" ]; then

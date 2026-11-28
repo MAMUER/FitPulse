@@ -47,8 +47,6 @@ spec:
             capabilities:
               drop: ["ALL"]
           resources:
-            # Minimal resources for VPS (2 vCPU / 4 GiB). Monitoring is non-critical;
-            # reduce further if elasticsearch-0 is Pending.
             requests:
               cpu: 10m
               memory: 32Mi

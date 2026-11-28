@@ -33,10 +33,6 @@ import random
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Фиксированные физиологические диапазоны. Совпадают с константами в
-# scripts/prepare_classifier_dataset.py (HR_MIN..TEMP_MAX), поэтому модель,
-# обученная на реальных данных, и модель, обученная на дистиллированном
-# датасете, масштабируются одинаково.
 FEATURE_KEYS = ["heart_rate", "hrv", "spo2", "temperature"]
 FEATURE_MIN = [40.0, 10.0, 88.0, 35.0]
 FEATURE_MAX = [200.0, 100.0, 100.0, 40.0]

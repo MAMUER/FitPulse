@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# PGP Key Setup Script for FitPulse
-# Generates an Ed25519 signing key + Curve25519 encryption subkey
-# Publishes to WKD and keys.openpgp.org
-
 KEY_NAME="${1:-FitPulse Security}"
 KEY_EMAIL="${2:-mihnikolaenko12@yandex.ru}"
 KEY_EXPIRE="${3:-1y}"
@@ -18,7 +14,6 @@ echo "Email: $KEY_EMAIL"
 echo "Expire: $KEY_EXPIRE"
 echo ""
 
-# Generate key
 gpg --batch --gen-key <<EOF
 %no-protection
 Key-Type: ECC
@@ -40,11 +35,9 @@ echo "Key ID:       $KEY_ID"
 echo "Fingerprint:  $FINGERPRINT"
 echo ""
 
-# Export public key
 gpg --armor --export "$KEY_ID" >"$KEY_DIR/public-key.asc"
 gpg --armor --export-secret-keys "$KEY_ID" >"$KEY_DIR/private-key.asc"
 
-# Export for WKD
 gpg --export "$KEY_ID" >"$KEY_DIR/openpgpkey_${KEY_ID:0:40}.asc"
 
 echo "=== Keys exported to $KEY_DIR ==="
