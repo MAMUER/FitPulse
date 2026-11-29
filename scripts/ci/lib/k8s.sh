@@ -295,6 +295,7 @@ run_seed_admin() {
 		diagnose_job fitness-platform-production seed-admin
 		echo "-> Checking whether admin exists using the encrypted-email hash..."
 		DB_CHECK=$(
+			# shellcheck disable=SC2016
 			kubectl exec -i -n fitness-platform-production postgres-0 -- sh -c '
 			export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"
 			exec psql -U "$(cat /etc/secrets/POSTGRES_USER)" \
@@ -593,7 +594,7 @@ collect_cluster_diagnostics() {
 		logs=$(kubectl -n "$namespace" logs "deployment/$workload" \
 			--all-containers=true --prefix --timestamps --since=30m --tail=500 2>&1 || true)
 		dns_errors=$(printf '%s\n' "$logs" |
-			grep -Ei '(^|[^[:alpha:]])(dns|lookup|no such host|connection refused|i/o timeout|temporary failure in name resolution)([^[:alpha:]]|$)|:53' ||
+			grep -Ei '(^|[^[[:alpha:]]])(dns|lookup|no such host|connection refused|i/o timeout|temporary failure in name resolution)([^[[:alpha:]]]|$)|:53' ||
 			true)
 		if [[ -n "$dns_errors" ]]; then
 			printf '%s\n' "$dns_errors"
@@ -605,7 +606,7 @@ collect_cluster_diagnostics() {
 		logs=$(kubectl -n "$namespace" logs "deployment/$workload" \
 			--all-containers=true --prefix --timestamps --previous --tail=500 2>&1 || true)
 		dns_errors=$(printf '%s\n' "$logs" |
-			grep -Ei '(^|[^[:alpha:]])(dns|lookup|no such host|connection refused|i/o timeout|temporary failure in name resolution)([^[:alpha:]]|$)|:53' ||
+			grep -Ei '(^|[^[[:alpha:]]])(dns|lookup|no such host|connection refused|i/o timeout|temporary failure in name resolution)([^[[:alpha:]]]|$)|:53' ||
 			true)
 		if [[ -n "$dns_errors" ]]; then
 			printf '%s\n' "$dns_errors"

@@ -7,7 +7,9 @@ import (
 
 type stableRNG struct{ state uint64 }
 
-func newStableRNG(seed int64) *stableRNG { return &stableRNG{state: uint64(seed)} }
+func newStableRNG(seed int64) *stableRNG {
+	return &stableRNG{state: uint64(seed)} // #nosec G115 -- seed is a 64-bit hash, wraparound is intended
+}
 
 func (r *stableRNG) Intn(n int) int {
 	if n <= 0 {
@@ -18,7 +20,7 @@ func (r *stableRNG) Intn(n int) int {
 	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
 	z = (z ^ (z >> 27)) * 0x94D049BB133111EB
 	z ^= z >> 31
-	return int(z % uint64(n))
+	return int(z % uint64(n)) // #nosec G115 -- remainder is strictly less than n (n > 0), so it fits in int
 }
 
 type DietProfile struct {

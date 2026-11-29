@@ -1,6 +1,6 @@
 FROM alpine:3.24
 
-ARG KUBECTL_VERSION=v1.36.0
+ARG KUBECTL_VERSION=v1.37.0
 
 # hadolint ignore=DL3018
 RUN apk upgrade --no-cache && \

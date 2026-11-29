@@ -1,5 +1,4 @@
 #!/bin/bash
-readonly YAML_GLOB="*.yaml" JSON_GLOB="*.json" DOCKERFILE="Dockerfile" DATASETS="datasets"
 echo "-> Checking PostgreSQL version consistency across docs and code..."
 DOC_PG=$(grep -oP 'postgres:\K[[0-9]]+' docs/ARCHITECTURE.md configs/k8s/base/deployments/postgres.yaml cmd/data-processor/data_processor_integration_test.go internal/testcontainers/containers.go 2>/dev/null | sort -u | head -1)
 CODE_PG=$(grep -oP 'postgres:\K[[0-9]]+' configs/k8s/base/deployments/postgres.yaml cmd/data-processor/data_processor_integration_test.go internal/testcontainers/containers.go 2>/dev/null | sort -u | head -1)

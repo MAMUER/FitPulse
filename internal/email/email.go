@@ -179,7 +179,8 @@ func (s *SMTPClient) SendVerificationEmail(ctx context.Context, toEmail, verifyT
 }
 
 var smtpSendMailFn = func(addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
-	return smtp.SendMail(addr, auth, from, sanitizeRecipients(to), []byte(stripCRLF(string(msg))))
+	body := strings.ReplaceAll(strings.ReplaceAll(string(msg), "\r", ""), "\n", "")
+	return smtp.SendMail(addr, auth, from, sanitizeRecipients(to), []byte(body))
 }
 
 func sanitizeRecipients(to []string) []string {
@@ -295,7 +296,8 @@ func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) er
 
 	}
 
-	_, err = w.Write([]byte(stripCRLF(msg)))
+	msg = strings.ReplaceAll(strings.ReplaceAll(msg, "\r", ""), "\n", "")
+	_, err = w.Write([]byte(msg))
 
 	if err != nil {
 
