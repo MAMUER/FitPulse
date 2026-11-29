@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" 'bash -s' << 'EOF'
+./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" 'bash -s' <<'EOF'
 set -euo pipefail
 mkdir -p ~/security-results
 chmod +x /tmp/kube-bench

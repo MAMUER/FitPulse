@@ -2,8 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/lib/utils.sh"
-source "$SCRIPT_DIR/lib/github.sh"
+source "$SCRIPT_DIR/../lib/utils.sh"
+source "$SCRIPT_DIR/../lib/github.sh"
 
 configure_swap() {
 	echo "🔄 Проверка доступности VPS по SSH (попыток: 3)..."
@@ -286,7 +286,7 @@ preload_airgap_images() {
 	k3s_ver=$(bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" \
 		"/usr/local/bin/k3s --version 2>/dev/null | head -1 | awk '{print \$3}'" |
 		tr -d '\r' | head -1) || true
-	k3s_ver="${k3s_ver//[[:space:]]/}"
+	k3s_ver="${k3s_ver//[:space:]/}"
 
 	if [[ ! "$k3s_ver" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*$ ]]; then
 		log_error "Could not detect a valid k3s version on VPS (got: '${k3s_ver:-<empty>}')"
@@ -549,7 +549,7 @@ preload_busybox_image() {
 set -euo pipefail
 TARGET="docker.io/rancher/mirrored-library-busybox:1.37.0"
 echo '-> Ensuring BusyBox helper image is available locally...'
-if sudo /usr/local/bin/k3s crictl images 2>/dev/null | grep -E 'rancher/mirrored-library-busybox[[:space:]]+1\.37\.0' >/dev/null; then
+if sudo /usr/local/bin/k3s crictl images 2>/dev/null | grep -E 'rancher/mirrored-library-busybox[:space:]+1\.37\.0' >/dev/null; then
 	echo "BusyBox helper image ready: ${TARGET}"
 	exit 0
 fi

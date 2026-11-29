@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" 'bash -s' << 'EOF'
+./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" 'bash -s' <<'EOF'
 set -euo pipefail
 mkdir -p ~/security-results
 if ! command -v kube-hunter >/dev/null 2>&1 && ! python3 -m kube_hunter --help >/dev/null 2>&1; then

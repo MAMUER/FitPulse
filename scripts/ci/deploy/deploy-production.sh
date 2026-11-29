@@ -6,11 +6,11 @@ if [[ -n "${VPS_HOST:-}" ]]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/lib/utils.sh"
-source "$SCRIPT_DIR/lib/secrets.sh"
-source "$SCRIPT_DIR/lib/images.sh"
-source "$SCRIPT_DIR/lib/k8s.sh"
-source "$SCRIPT_DIR/lib/network.sh"
+source "$SCRIPT_DIR/../lib/utils.sh"
+source "$SCRIPT_DIR/../lib/secrets.sh"
+source "$SCRIPT_DIR/../lib/images.sh"
+source "$SCRIPT_DIR/../lib/k8s.sh"
+source "$SCRIPT_DIR/../lib/network.sh"
 deploy_all() {
 	log_info "Starting production deployment"
 	ensure_service_account

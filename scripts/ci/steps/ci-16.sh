@@ -1,5 +1,5 @@
 #!/bin/bash
-python3 << 'PYEOF'
+python3 <<'PYEOF'
 import json, os
 
 needs = json.loads(os.environ['JOBS'])

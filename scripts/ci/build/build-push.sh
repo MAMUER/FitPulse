@@ -2,7 +2,7 @@
 set -euo pipefail
 
 list_deploy_images() {
-	source "$(dirname "${BASH_SOURCE[0]}")/lib/images.sh"
+	source "$(dirname "${BASH_SOURCE[0]}")/../lib/images.sh"
 	deploy_image_refs "${1:-$(git rev-parse --short HEAD)}"
 }
 
