@@ -23,7 +23,7 @@ echo "-> Checking README badges..."
 README_GO=$(grep -o 'Go-[0-9]\+\.[0-9]\+' README.md | head -1 | sed 's/Go-//')
 README_NODE=$(grep -o 'Node-[0-9]\+' README.md | head -1 | sed 's/Node-//')
 README_K8S=$(grep -o 'Kubernetes-[0-9]\+\.[0-9]\+' README.md | head -1 | sed 's/Kubernetes-//')
-NVM_VER=$(cat .nvmrc 2>/dev/null | tr -d '[[:space:]]')
+NVM_VER=$(cat .nvmrc 2>/dev/null | tr -d '[:space:]')
 GO_MOD_MINOR=$(grep -E '^go 1\.' go.mod | sed 's/go 1\.//' | cut -d. -f1)
 if [[ -n "$README_GO" && -n "$GO_MOD_MINOR" ]]; then
 	R_MAJOR=$(echo "$README_GO" | cut -d. -f1)
@@ -75,7 +75,7 @@ fi
 echo "✅ Go version references are consistent (1.27+)"
 
 echo "-> Checking GO_VERSION in Makefile..."
-MAKE_GO_VERSION=$(awk -F'[:=]' '/^GO_VERSION[[:space:]]*:=/{print $3}' Makefile | tr -d '[[:space:]]' | head -1)
+MAKE_GO_VERSION=$(awk -F'[:=]' '/^GO_VERSION[[:space:]]*:=/{print $3}' Makefile | tr -d '[:space:]' | head -1)
 if [[ -n "$MAKE_GO_VERSION" ]]; then
 	MAJOR=$(echo "$MAKE_GO_VERSION" | cut -d. -f1)
 	MINOR=$(echo "$MAKE_GO_VERSION" | cut -d. -f2)
