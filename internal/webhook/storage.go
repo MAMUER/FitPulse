@@ -266,6 +266,7 @@ type SQLTxAdapter struct {
 }
 
 func (a *SQLTxAdapter) ExecContext(ctx context.Context, query string, args ...interface{}) (Rower, error) {
+	// #nosec G701 -- query is assembled from constant SQL fragments by callers; user input is passed only via args.
 	return a.tx.ExecContext(ctx, query, args...)
 }
 

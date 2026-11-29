@@ -2,9 +2,24 @@ package chat
 
 import (
 	"fmt"
-	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 	"strings"
 )
+
+type stableRNG struct{ state uint64 }
+
+func newStableRNG(seed int64) *stableRNG { return &stableRNG{state: uint64(seed)} }
+
+func (r *stableRNG) Intn(n int) int {
+	if n <= 0 {
+		return 0
+	}
+	r.state += 0x9E3779B97F4A7C15
+	z := r.state
+	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+	z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+	z ^= z >> 31
+	return int(z % uint64(n))
+}
 
 type DietProfile struct {
 	Goal           string
@@ -146,8 +161,7 @@ func isFemaleProfile(gender string) bool {
 }
 
 func buildFoodMenu(goal string, p DietProfile) (DayMenu, bool) {
-	// #nosec G404 -- детерминированная генерация меню по профилю, не безопасность
-	rng := rand.New(rand.NewSource(hashString(goal + "|" + p.Goal + "|" + p.Diet)))
+	rng := newStableRNG(hashString(goal + "|" + p.Goal + "|" + p.Diet))
 	menu, ok := buildMenuFromFoodDB(goal, p, rng)
 	if !ok {
 		return DayMenu{}, false

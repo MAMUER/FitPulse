@@ -133,6 +133,7 @@ def read_ibi_series(path: Path, max_rows: int | None = None) -> pd.Series | None
             return vals
     return None
 
+
 class Metrics(NamedTuple):
     """Физиологические признаки одной записи."""
 
@@ -1324,6 +1325,7 @@ def apply_label_overrides(df: pd.DataFrame) -> pd.DataFrame:
         axis=1,
     )
     return df.drop(columns=["_label_override"])
+
 
 def main() -> None:
     PROCESSED_ROOT.mkdir(parents=True, exist_ok=True)

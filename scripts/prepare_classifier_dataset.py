@@ -117,6 +117,7 @@ def _is_endurance_threshold(m: Metrics) -> bool:
 def _is_endurance_basic(m: Metrics) -> bool:
     return m.hr >= 110
 
+
 LABEL_RULES = (
     ("illness", _is_illness),
     ("recovery", _is_recovery),
@@ -180,6 +181,7 @@ def balance_dataset(
         % (per_class, balanced["label"].value_counts().to_dict())
     )
     return balanced
+
 
 VALID_RANGES = {
     "heart_rate": (25.0, 230.0),

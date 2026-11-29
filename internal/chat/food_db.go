@@ -4,8 +4,11 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 )
+
+type intnSource interface {
+	Intn(int) int
+}
 
 //go:embed food_data.json
 var foodData []byte
@@ -35,7 +38,7 @@ func foodAllergenConflict(item FoodItem, allergies []string) bool {
 	return conflictsWithAllergens(item.Name+" "+item.Allergens, allergies) != ""
 }
 
-func pickFoodItem(rng *rand.Rand, allergies []string, minKcal, maxKcal int) (FoodItem, bool) {
+func pickFoodItem(rng intnSource, allergies []string, minKcal, maxKcal int) (FoodItem, bool) {
 	if len(foodDB) == 0 {
 		return FoodItem{}, false
 	}
@@ -65,7 +68,7 @@ func foodToMeal(item FoodItem, slot, time string) Meal {
 	}
 }
 
-func buildMenuFromFoodDB(goal string, p DietProfile, rng *rand.Rand) (DayMenu, bool) {
+func buildMenuFromFoodDB(goal string, p DietProfile, rng intnSource) (DayMenu, bool) {
 	if len(foodDB) == 0 {
 		return DayMenu{}, false
 	}

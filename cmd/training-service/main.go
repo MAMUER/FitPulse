@@ -227,8 +227,8 @@ func buildPlanData(plan *entity.TrainingPlan, req *pb.GeneratePlanRequest, train
 		TrainingGoal:       trainingGoal,
 		GenerationMethod:   ganParams.GenerationMethod,
 		GanIntensity:       ganParams.Intensity,
-		GanDurationMinutes: int32(ganParams.DurationMinutes),
-		GanSessions:        int32(ganParams.SessionsPerWeek),
+		GanDurationMinutes: clampInt32(int64(ganParams.DurationMinutes)),
+		GanSessions:        clampInt32(int64(ganParams.SessionsPerWeek)),
 		GanVector:          ganParams.RawVector,
 		Weeks:              make([]*pb.PlanWeekData, 0, len(weeks)),
 	}
@@ -798,7 +798,7 @@ func (s *trainingServer) GetPlan(ctx context.Context, req *pb.GetPlanRequest) (*
 		Name:          mapString(plan.PlanData["name"]),
 		Class:         plan.Classification,
 		TrainingGoal:  mapString(plan.PlanData["training_goal"]),
-		DurationWeeks: int32(plan.DurationWeeks),
+		DurationWeeks: clampInt32(int64(plan.DurationWeeks)),
 		Weeks:         planWeeksFromAny(plan.PlanData["weeks"]),
 	}
 	if planDataOut.Name == "" {
@@ -834,7 +834,7 @@ func (s *trainingServer) ListPlans(ctx context.Context, req *pb.ListPlansRequest
 		return nil, status.Error(codes.Internal, errDatabaseError)
 	}
 
-	return &pb.ListPlansResponse{Plans: buildPlanSummaries(plans), Total: int32(total)}, nil
+	return &pb.ListPlansResponse{Plans: buildPlanSummaries(plans), Total: clampInt32(int64(total))}, nil
 }
 
 func (s *trainingServer) CompleteWorkout(ctx context.Context, req *pb.CompleteWorkoutRequest) (*pb.CompleteWorkoutResponse, error) {
@@ -1016,16 +1016,26 @@ func planExerciseFromMap(ex map[string]interface{}) *pb.PlanExerciseData {
 	return data
 }
 
+func clampInt32(v int64) int32 {
+	if v > math.MaxInt32 {
+		return math.MaxInt32
+	}
+	if v < math.MinInt32 {
+		return math.MinInt32
+	}
+	return int32(v)
+}
+
 func mapInt32(value interface{}) int32 {
 	switch typed := value.(type) {
 	case int32:
 		return typed
 	case int:
-		return int32(typed)
+		return clampInt32(int64(typed))
 	case int64:
-		return int32(typed)
+		return clampInt32(typed)
 	case float64:
-		return int32(typed)
+		return clampInt32(int64(typed))
 	default:
 		return 0
 	}

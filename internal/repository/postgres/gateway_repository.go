@@ -33,7 +33,7 @@ func (r *GatewayRepository) ListMeals(ctx context.Context, userID string) ([]Mea
 	if err != nil {
 		return nil, apperrors.Internal("failed to list meals", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]MealRow, 0)
 	for rows.Next() {
@@ -90,7 +90,7 @@ func (r *GatewayRepository) ListDishes(ctx context.Context, userID, slot, query 
 	if err != nil {
 		return nil, apperrors.Internal("failed to list dishes", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
@@ -145,7 +145,7 @@ func (r *GatewayRepository) ListFriends(ctx context.Context, userID string) ([]m
 	if err != nil {
 		return nil, apperrors.Internal("failed to list friends", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
@@ -284,7 +284,7 @@ func (r *GatewayRepository) ListLeaderboard(ctx context.Context) ([]map[string]i
 	if err != nil {
 		return nil, apperrors.Internal("failed to load leaderboard", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
@@ -328,7 +328,7 @@ func (r *GatewayRepository) SearchUsers(ctx context.Context, q, userID string) (
 	if err != nil {
 		return nil, apperrors.Internal("failed to search users", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
@@ -363,7 +363,7 @@ func (r *GatewayRepository) ListFriendRequests(ctx context.Context, userID strin
 	if err != nil {
 		return nil, apperrors.Internal("failed to list friend requests", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {

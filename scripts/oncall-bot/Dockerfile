@@ -9,7 +9,6 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY main.py .
-COPY requirements.txt .
 RUN pip install --no-cache-dir --only-binary :all: \
     anyio==4.16.0 \
     certifi==2026.10.23 \

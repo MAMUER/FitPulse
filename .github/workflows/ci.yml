@@ -1021,6 +1021,8 @@ jobs:
           password: ${{ secrets.GHCR_TOKEN }}
       - name: Check image availability
         id: availability
+        env:
+          MATRIX_IMAGE_REF: ${{ matrix.image.ref }}
         run: bash scripts/ci/steps/ci-04.sh
       - name: Run Trivy image scan
         if: steps.availability.outputs.available == 'true'
