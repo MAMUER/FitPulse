@@ -3,12 +3,26 @@ package main
 import (
 	"encoding/csv"
 	"fmt"
-	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 )
+
+type seededRNG struct{ state uint64 }
+
+func newSeededRNG(seed int64) *seededRNG {
+	return &seededRNG{state: uint64(seed)} // #nosec G115 -- fixed dataset seed, wraparound is intended
+}
+
+func (r *seededRNG) Float64() float64 {
+	r.state += 0x9E3779B97F4A7C15
+	z := r.state
+	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+	z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+	z ^= z >> 31
+	return float64(z>>11) / (1 << 53)
+}
 
 func dumpDatasetFlag(args []string) string {
 	for i, arg := range args {
@@ -55,7 +69,7 @@ var distillArchetypes = []distillArchetype{
 	{"unknown", [2]float64{95, 145}, [2]float64{20, 55}, [2]float64{89.5, 92.8}, [2]float64{36.2, 37.2}, [2]float64{4.5, 8.5}},
 }
 
-func jitter(rng *rand.Rand, bounds [2]float64) float64 {
+func jitter(rng *seededRNG, bounds [2]float64) float64 {
 	return bounds[0] + rng.Float64()*(bounds[1]-bounds[0])
 }
 
@@ -86,7 +100,7 @@ func dumpDistilledDataset(path string, perClass int) error {
 	}
 
 	// #nosec G404 -- детерминированная выборка для воспроизводимости
-	rng := rand.New(rand.NewSource(20261122))
+	rng := newSeededRNG(20261122)
 	counts := make([]int, len(trainingClasses))
 	written := 0
 

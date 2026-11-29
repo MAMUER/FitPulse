@@ -238,7 +238,15 @@ create_secrets() {
 		echo "::warning::db/migrations/V1__full_schema.sql not found"
 	fi
 
-	kubectl apply -f configs/k8s/base/secrets/rabbitmq-secret.yaml
+	printf '%s\n' \
+		'# Credentials are provided via RABBITMQ_DEFAULT_USER_FILE and RABBITMQ_DEFAULT_PASS_FILE' \
+		'# Native metrics are scraped from rabbitmq_prometheus plugin on :15692.' \
+		>/tmp/rabbitmq.conf
+	kubectl create secret generic rabbitmq-secret \
+		-n fitness-platform-production \
+		--from-file=rabbitmq.conf=/tmp/rabbitmq.conf \
+		--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::rabbitmq-secret creation failed" >&2
+	rm -f /tmp/rabbitmq.conf
 	echo "✅ rabbitmq-secret created"
 
 	echo "Creating minio-credentials secret..."

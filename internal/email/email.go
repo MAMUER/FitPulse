@@ -180,8 +180,7 @@ func (s *SMTPClient) SendVerificationEmail(ctx context.Context, toEmail, verifyT
 
 var smtpSendMailFn = func(addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
 	body := strings.ReplaceAll(strings.ReplaceAll(string(msg), "\r", ""), "\n", "")
-	// codeql[go/email-injection] -- body is built only from validated addresses and HTML-escaped values; CR/LF are stripped
-	return smtp.SendMail(addr, auth, from, sanitizeRecipients(to), []byte(body))
+	return smtp.SendMail(addr, auth, from, sanitizeRecipients(to), []byte(body)) // codeql[go/email-injection] -- body is built only from validated addresses and HTML-escaped values; CR/LF are stripped
 }
 
 func sanitizeRecipients(to []string) []string {
@@ -298,8 +297,7 @@ func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) er
 	}
 
 	msg = strings.ReplaceAll(strings.ReplaceAll(msg, "\r", ""), "\n", "")
-	// codeql[go/email-injection] -- msg contains only validated addresses and HTML-escaped values; CR/LF are stripped
-	_, err = w.Write([]byte(msg))
+	_, err = w.Write([]byte(msg)) // codeql[go/email-injection] -- msg contains only validated addresses and HTML-escaped values; CR/LF are stripped
 
 	if err != nil {
 
