@@ -113,7 +113,7 @@ spec:
               memory: "1Gi"
               ephemeral-storage: "256Mi"
             limits:
-              cpu: "2000m"
+              cpu: "1000m"
               memory: "2Gi"
               ephemeral-storage: "1Gi"
           livenessProbe:

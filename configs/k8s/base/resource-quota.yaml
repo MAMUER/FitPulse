@@ -5,9 +5,9 @@ metadata:
   namespace: fitness-platform-production
 spec:
   hard:
-    requests.cpu: "4000m"
+    requests.cpu: "3000m"
     requests.memory: "6Gi"
-    limits.cpu: "12000m"
+    limits.cpu: "5000m"
     limits.memory: "12Gi"
     pods: "100"
     services: "40"
