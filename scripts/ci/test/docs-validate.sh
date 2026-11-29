@@ -1,5 +1,5 @@
 #!/bin/bash
-run: |
+set -o pipefail
   readonly YAML_GLOB="*.yaml" JSON_GLOB="*.json" DOCKERFILE="Dockerfile" DATASETS="datasets"
   echo "-> Checking PostgreSQL version references..."
   PG_REFS=$(grep -rn "postgres:1[[0-7]]\|pg1[[0-7]]\|PostgreSQL 1[[0-7]]\|version: \"1[[0-7]]\"\|version: '1[[0-7]]'" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --include="*.jsx" --include="*.js" --include="$JSON_GLOB" --exclude-dir="$DATASETS" || true)
@@ -71,7 +71,7 @@ run: |
    echo "✅ Go version references are consistent (1.27+)"
 
   echo "-> Checking GO_VERSION in Makefile..."
-  MAKE_GO_VERSION=$(grep -E '^GO_VERSION[[[:space:]]]*:=' Makefile | head -1 | sed -E 's/.*([[0-9]]+\.[[0-9]]+\.[[0-9]]+).*/\1/' || true)
+  MAKE_GO_VERSION=$(awk -F'[:=]' '/^GO_VERSION[[:space:]]*:=/{print $3}' Makefile | tr -d '[:space:]' | head -1)
   if [[ -n "$MAKE_GO_VERSION" ]]; then
     MAJOR=$(echo "$MAKE_GO_VERSION" | cut -d. -f1)
     MINOR=$(echo "$MAKE_GO_VERSION" | cut -d. -f2)
@@ -85,7 +85,7 @@ run: |
    fi
 
    echo "-> Checking GO_VERSION in .github/workflows/ci.yml..."
-   CI_GO_VERSION=$(grep -E '^[[[:space:]]]*GO_VERSION:' .github/workflows/ci.yml | head -1 | sed -E 's/.*GO_VERSION:[[[:space:]]]*"?([[0-9.]]+)"?.*/\1/' || true)
+   CI_GO_VERSION=$(grep -m1 'GO_VERSION:' .github/workflows/ci.yml | tr -dc '0-9.')
    if [[ -n "$CI_GO_VERSION" ]]; then
      MAJOR=$(echo "$CI_GO_VERSION" | cut -d. -f1)
      MINOR=$(echo "$CI_GO_VERSION" | cut -d. -f2)
@@ -180,7 +180,7 @@ run: |
     fi
 
    echo "-> Checking node-version in .github/workflows/ci.yml..."
-    CI_NODE_VERSION=$(grep -E 'node-version:' .github/workflows/ci.yml | head -1 | sed -E "s/.*node-version:[[[:space:]]]*[['\"]]?([[0-9]]+)[['\"]]?.*/\1/" || true)
+    CI_NODE_VERSION=$(grep -m1 'node-version:' .github/workflows/ci.yml | tr -dc '0-9')
     if [[ -n "$CI_NODE_VERSION" ]]; then
        if [[ "$CI_NODE_VERSION" -lt 26 ]]; then
          echo "❌ Found outdated node-version in .github/workflows/ci.yml: $CI_NODE_VERSION (current: 26+)"
@@ -237,7 +237,7 @@ run: |
    echo "✅ Biome version references are consistent (2.5+)"
 
   echo "-> Checking Go tools versions..."
-  GO_TOOLS_REFS=$(grep -rn "go install.*@latest" . --include="*.md" --include="*.sh" --include="Makefile" --include="*.ps1" --include="*.bash" --exclude-dir=".github" --exclude-dir="node_modules" --exclude-dir="web/node_modules" --exclude-dir="$DATASETS" || true)
+  GO_TOOLS_REFS=$(grep -rn "go install.*@latest" . --include="*.md" --include="*.sh" --include="Makefile" --include="*.ps1" --include="*.bash" --exclude-dir=".github" --exclude-dir="node_modules" --exclude-dir="web/node_modules" --exclude-dir="$DATASETS" --exclude="docs-validate.sh" || true)
   if [[ -n "$GO_TOOLS_REFS" ]]; then
     echo "❌ Found unpinned Go tool versions (@latest) in local development files:"
     echo "$GO_TOOLS_REFS"
