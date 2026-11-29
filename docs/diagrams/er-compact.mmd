@@ -1,0 +1,180 @@
+erDiagram
+  users {
+    uuid id PK
+    bytes email_encrypted
+  }
+  email_verifications {
+    uuid id PK
+    uuid user_id FK
+    bytes email_encrypted
+  }
+  refresh_tokens {
+    uuid id PK
+    uuid user_id FK
+    text token_hash
+  }
+  invite_codes {
+    uuid id PK
+    uuid created_by FK
+    text code
+  }
+  invite_code_uses {
+    uuid id PK
+    uuid invite_code_id FK
+    uuid user_id FK
+    timestamp used_at
+  }
+  user_profiles {
+    uuid user_id PK
+    int age
+  }
+  user_goals {
+    uuid user_id FK
+    text goal
+  }
+  user_contraindications {
+    uuid user_id FK
+    text contraindication
+  }
+  devices {
+    uuid id PK
+    uuid user_id FK
+    text device_type
+  }
+  biometric_data {
+    uuid id PK
+    uuid user_id FK
+    text metric_type
+  }
+  device_ingest_log {
+    uuid id PK
+    uuid device_id FK
+    text metric_type
+  }
+  training_plans {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  training_plan_weeks {
+    uuid id PK
+    uuid training_plan_id FK
+    int week_number
+  }
+  training_plan_days {
+    uuid id PK
+    uuid week_id FK
+    int day_of_week
+  }
+  training_exercises {
+    uuid id PK
+    uuid day_id FK
+    text exercise_name
+  }
+  workout_completions {
+    uuid id PK
+    uuid user_id FK
+    uuid training_plan_id FK
+    text workout_id
+  }
+  achievements {
+    uuid id PK
+    text name
+  }
+  user_achievements {
+    uuid user_id FK
+    uuid achievement_id FK
+    timestamp earned_at
+  }
+  user_health_conditions {
+    uuid id PK
+    uuid user_id FK
+    text condition_type
+  }
+  user_body_composition {
+    uuid id PK
+    uuid user_id FK
+    timestamp recorded_at
+  }
+  user_menstrual_cycles {
+    uuid id PK
+    uuid user_id FK
+    date cycle_start_date
+  }
+  user_menstrual_symptoms {
+    uuid id PK
+    uuid cycle_id FK
+    text symptom
+  }
+  user_menstrual_moods {
+    uuid id PK
+    uuid cycle_id FK
+    text mood
+  }
+  classifier_logs {
+    uuid id PK
+    uuid user_id FK
+    json input_features
+  }
+  webhook_nonces {
+    uuid user_id FK
+    uuid nonce
+  }
+  external_secrets {
+    bigserial id PK
+    text name
+  }
+  friends {
+    serial id PK
+    text user_id
+  }
+  dishes {
+    serial id PK
+    text owner_user_id
+  }
+  nutrition_meals {
+    serial id PK
+    text user_id
+  }
+  leaderboard {
+    text user_id PK
+    text display_name
+  }
+  friend_requests {
+    serial id PK
+    text from_user_id
+  }
+  reports {
+    serial id PK
+    text reporter_id
+  }
+  classifier_deltas {
+    text user_id PK
+    json delta
+  }
+  users ||--o{ email_verifications : "содержит"
+  users ||--o{ refresh_tokens : "содержит"
+  users ||--o{ invite_codes : "содержит"
+  invite_codes ||--o{ invite_code_uses : "содержит"
+  users ||--o{ invite_code_uses : "содержит"
+  users ||--o{ user_profiles : "содержит"
+  users ||--o{ user_goals : "содержит"
+  users ||--o{ user_contraindications : "содержит"
+  users ||--o{ devices : "содержит"
+  users ||--o{ biometric_data : "содержит"
+  devices ||--o{ device_ingest_log : "содержит"
+  users ||--o{ training_plans : "содержит"
+  training_plans ||--o{ training_plan_weeks : "содержит"
+  training_plan_weeks ||--o{ training_plan_days : "содержит"
+  training_plan_days ||--o{ training_exercises : "содержит"
+  users ||--o{ workout_completions : "содержит"
+  training_plans ||--o{ workout_completions : "содержит"
+  users ||--o{ user_achievements : "содержит"
+  achievements ||--o{ user_achievements : "содержит"
+  users ||--o{ user_health_conditions : "содержит"
+  users ||--o{ user_body_composition : "содержит"
+  users ||--o{ user_menstrual_cycles : "содержит"
+  user_menstrual_cycles ||--o{ user_menstrual_symptoms : "содержит"
+  user_menstrual_cycles ||--o{ user_menstrual_moods : "содержит"
+  users ||--o{ classifier_logs : "содержит"
+  users ||--o{ webhook_nonces : "содержит"

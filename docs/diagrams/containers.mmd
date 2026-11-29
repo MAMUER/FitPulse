@@ -1,0 +1,43 @@
+flowchart TB
+  U([Пользователь])
+
+  subgraph Клиент
+    SPA["Веб-клиент<br/>React + Vite"]
+  end
+
+  subgraph Платформа
+    GW["Шлюз<br/>Go: HTTP + gRPC"]
+    US["Сервис пользователей<br/>Go + gRPC"]
+    BS["Сервис биометрии<br/>Go + gRPC"]
+    TS["Сервис тренировок<br/>Go + gRPC"]
+    CL["Классификатор<br/>Go: правила + ансамбль деревьев"]
+    MG["Генератор планов<br/>Python: условная ГАН"]
+    DA["Агрегатор устройств<br/>Go: приём вебхуков"]
+    DP["Обработчик данных<br/>Python"]
+  end
+
+  subgraph Данные
+    PG[(PostgreSQL)]
+    VK[(Valkey)]
+    MQ[(RabbitMQ)]
+  end
+
+  OW[[OpenWearables]]
+
+  U -->|"HTTPS"| SPA
+  SPA -->|"REST"| GW
+  GW -->|"gRPC"| US
+  GW -->|"gRPC"| BS
+  GW -->|"gRPC"| TS
+  TS -->|"gRPC"| MG
+  BS -->|"классификация"| CL
+  OW -->|"вебхук"| DA
+  DA -->|"публикация"| MQ
+  MQ -->|"потребление"| DP
+  DP -->|"запись"| PG
+  US --> PG
+  BS --> PG
+  TS --> PG
+  CL --> PG
+  GW --> VK
+  US --> VK

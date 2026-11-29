@@ -1,0 +1,349 @@
+erDiagram
+  users {
+    uuid id PK
+    bytes email_encrypted
+    bytes email_nonce
+    text email_hash
+    text password_hash
+    bytes full_name_encrypted
+    bytes full_name_nonce
+    text full_name_hash
+    bytes nickname_encrypted
+    bytes nickname_nonce
+    text nickname_hash
+    text profile_photo_url
+    bytes profile_photo_url_encrypted
+    bytes profile_photo_url_nonce
+    text role
+    bool email_confirmed
+    text provider
+    text external_id
+    bytes totp_secret_encrypted
+    bool totp_enabled
+    text totp_backup_codes_hash
+    int totp_backup_codes_remaining
+    bool is_active
+    timestamp created_at
+    timestamp updated_at
+  }
+  email_verifications {
+    uuid id PK
+    uuid user_id FK
+    bytes email_encrypted
+    bytes email_nonce
+    text email_hash
+    text token
+    bytes token_encrypted
+    bytes token_nonce
+    timestamp expires_at
+    bool used
+    timestamp created_at
+  }
+  refresh_tokens {
+    uuid id PK
+    uuid user_id FK
+    text token_hash
+    bytes token_encrypted
+    bytes token_nonce
+    timestamp expires_at
+    bool revoked
+    timestamp created_at
+  }
+  invite_codes {
+    uuid id PK
+    uuid created_by FK
+    text code
+    text role
+    text specialty
+    int max_uses
+    timestamp expires_at
+    bool is_active
+    timestamp created_at
+  }
+  invite_code_uses {
+    uuid id PK
+    uuid invite_code_id FK
+    uuid user_id FK
+    timestamp used_at
+  }
+  user_profiles {
+    uuid user_id PK
+    int age
+    text gender
+    int height_cm
+    decimal weight_kg
+    text fitness_level
+    text nutrition
+    float sleep_hours
+    json survey_data
+    bool survey_completed
+    timestamp survey_completed_at
+    bool ai_assistant_enabled
+    timestamp created_at
+    timestamp updated_at
+  }
+  user_goals {
+    uuid user_id FK
+    text goal
+    timestamp created_at
+  }
+  user_contraindications {
+    uuid user_id FK
+    text contraindication
+    timestamp created_at
+  }
+  devices {
+    uuid id PK
+    uuid user_id FK
+    text device_type
+    text device_name
+    text token
+    bool is_connected
+    timestamp last_sync
+    timestamp created_at
+  }
+  biometric_data {
+    uuid id PK
+    uuid user_id FK
+    text metric_type
+    float value
+    timestamp timestamp
+    text device_type
+    text source
+    timestamp created_at
+  }
+  device_ingest_log {
+    uuid id PK
+    uuid device_id FK
+    text metric_type
+    timestamp timestamp
+    text quality
+    timestamp created_at
+  }
+  training_plans {
+    uuid id PK
+    uuid user_id FK
+    text name
+    text classification
+    text training_goal
+    text training_location
+    text available_time
+    int duration_weeks
+    text template_version
+    timestamp generated_at
+    date start_date
+    date end_date
+    text status
+    timestamp created_at
+  }
+  training_plan_weeks {
+    uuid id PK
+    uuid training_plan_id FK
+    int week_number
+    int total_training_days
+    int total_duration_minutes
+    decimal average_intensity
+  }
+  training_plan_days {
+    uuid id PK
+    uuid week_id FK
+    int day_of_week
+    date training_date
+    text training_type
+    bool is_rest_day
+    int total_duration_minutes
+    decimal intensity_level
+    text notes
+  }
+  training_exercises {
+    uuid id PK
+    uuid day_id FK
+    text exercise_name
+    int duration_minutes
+    decimal intensity
+    int sets
+    int reps
+    int rest_seconds
+    text description
+    text video_url
+    int sort_order
+  }
+  workout_completions {
+    uuid id PK
+    uuid user_id FK
+    uuid training_plan_id FK
+    text workout_id
+    date scheduled_date
+    bool completed
+    timestamp completed_at
+    text feedback
+    int rating
+    timestamp created_at
+  }
+  achievements {
+    uuid id PK
+    text name
+    text description
+    json criteria
+    text icon_url
+    timestamp created_at
+  }
+  user_achievements {
+    uuid user_id FK
+    uuid achievement_id FK
+    timestamp earned_at
+  }
+  user_health_conditions {
+    uuid id PK
+    uuid user_id FK
+    text condition_type
+    text condition_name
+    text severity
+    date diagnosed_at
+    bool is_active
+    text notes
+    timestamp created_at
+    timestamp updated_at
+  }
+  user_body_composition {
+    uuid id PK
+    uuid user_id FK
+    timestamp recorded_at
+    decimal weight_kg
+    int height_cm
+    decimal bmi
+    decimal body_fat_percentage
+    decimal muscle_mass_percentage
+    decimal bone_mass_percentage
+    decimal water_percentage
+    int visceral_fat_rating
+    int metabolic_age
+    text source
+    timestamp created_at
+  }
+  user_menstrual_cycles {
+    uuid id PK
+    uuid user_id FK
+    date cycle_start_date
+    date cycle_end_date
+    text flow_intensity
+    text notes
+    timestamp created_at
+    timestamp updated_at
+  }
+  user_menstrual_symptoms {
+    uuid id PK
+    uuid cycle_id FK
+    text symptom
+    text severity
+    timestamp created_at
+  }
+  user_menstrual_moods {
+    uuid id PK
+    uuid cycle_id FK
+    text mood
+    timestamp created_at
+  }
+  classifier_logs {
+    uuid id PK
+    uuid user_id FK
+    json input_features
+    text predicted_class
+    float confidence
+    text actual_class
+    int feedback_rating
+    text source
+    timestamp created_at
+  }
+  webhook_nonces {
+    uuid user_id FK
+    uuid nonce
+    timestamp created_at
+  }
+  external_secrets {
+    bigserial id PK
+    text name
+    text value
+    timestamp created_at
+    timestamp updated_at
+  }
+  friends {
+    serial id PK
+    text user_id
+    text friend_name
+    text friend_user_id
+    text status
+    timestamp added_at
+  }
+  dishes {
+    serial id PK
+    text owner_user_id
+    text name
+    text meal_slot
+    int kcal
+    int protein_g
+    int fat_g
+    int carbs_g
+    timestamp created_at
+  }
+  nutrition_meals {
+    serial id PK
+    text user_id
+    text name
+    int calories
+    text meal_time
+    timestamp created_at
+  }
+  leaderboard {
+    text user_id PK
+    text display_name
+    int points
+    int xp
+    int workouts
+    timestamp updated_at
+  }
+  friend_requests {
+    serial id PK
+    text from_user_id
+    text to_user_id
+    text status
+    timestamp created_at
+  }
+  reports {
+    serial id PK
+    text reporter_id
+    text reported_user_id
+    text reason
+    timestamp created_at
+  }
+  classifier_deltas {
+    text user_id PK
+    json delta
+    timestamp updated_at
+  }
+  users ||--o{ email_verifications : "содержит"
+  users ||--o{ refresh_tokens : "содержит"
+  users ||--o{ invite_codes : "содержит"
+  invite_codes ||--o{ invite_code_uses : "содержит"
+  users ||--o{ invite_code_uses : "содержит"
+  users ||--o{ user_profiles : "содержит"
+  users ||--o{ user_goals : "содержит"
+  users ||--o{ user_contraindications : "содержит"
+  users ||--o{ devices : "содержит"
+  users ||--o{ biometric_data : "содержит"
+  devices ||--o{ device_ingest_log : "содержит"
+  users ||--o{ training_plans : "содержит"
+  training_plans ||--o{ training_plan_weeks : "содержит"
+  training_plan_weeks ||--o{ training_plan_days : "содержит"
+  training_plan_days ||--o{ training_exercises : "содержит"
+  users ||--o{ workout_completions : "содержит"
+  training_plans ||--o{ workout_completions : "содержит"
+  users ||--o{ user_achievements : "содержит"
+  achievements ||--o{ user_achievements : "содержит"
+  users ||--o{ user_health_conditions : "содержит"
+  users ||--o{ user_body_composition : "содержит"
+  users ||--o{ user_menstrual_cycles : "содержит"
+  user_menstrual_cycles ||--o{ user_menstrual_symptoms : "содержит"
+  user_menstrual_cycles ||--o{ user_menstrual_moods : "содержит"
+  users ||--o{ classifier_logs : "содержит"
+  users ||--o{ webhook_nonces : "содержит"
