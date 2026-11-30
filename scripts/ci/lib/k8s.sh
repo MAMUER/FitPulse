@@ -85,7 +85,22 @@ apply_manifests() {
 
 	echo "Applying manifests idempotently..."
 	cd configs/k8s/overlays/production
-	if ! kustomize build --load-restrictor=LoadRestrictionsNone . | kubectl apply --validate=false --timeout=60s -f -; then
+	applied=false
+	for attempt in 1 2 3; do
+		if kustomize build --load-restrictor=LoadRestrictionsNone . | kubectl apply --validate=false --timeout=120s -f -; then
+			applied=true
+			break
+		fi
+		echo "Apply attempt $attempt/3 failed; waiting for the API server to recover..." >&2
+		for i in {1..30}; do
+			if kubectl get --raw /healthz >/dev/null 2>&1; then
+				break
+			fi
+			sleep 5
+		done
+		sleep 10
+	done
+	if [[ "$applied" != true ]]; then
 		echo "Failed to apply manifests" >&2
 		kubectl get pods -A -o wide || true
 		exit 1
