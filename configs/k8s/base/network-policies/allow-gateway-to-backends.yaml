@@ -27,6 +27,8 @@ spec:
           port: 8001
         - protocol: TCP
           port: 8002
+        - protocol: TCP
+          port: 8085
     - to:
         - podSelector:
             matchLabels:
