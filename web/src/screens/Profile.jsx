@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Modal from '../components/Modal';
+import FriendRequestRow from '../components/FriendRequestRow';
 import { useApp } from '../contexts/AppContext';
 
 function friendCardClass(friend) {
@@ -766,27 +767,12 @@ export default function Profile() {
                   <h3>{t('Заявки в друзья', 'Friend requests')}</h3>
                 </div>
                 {state.friendRequests.map((req) => (
-                  <div className='body-row' key={req.id}>
-                    <span>
-                      <b>{req.display_name || t('Участник', 'Member')}</b>
-                    </span>
-                    <div className='row-buttons'>
-                      <button
-                        type='button'
-                        className='secondary'
-                        onClick={() => respondFriendRequest(req.id, 'accept')}
-                      >
-                        {t('Принять', 'Accept')}
-                      </button>
-                      <button
-                        type='button'
-                        className='danger'
-                        onClick={() => respondFriendRequest(req.id, 'decline')}
-                      >
-                        {t('Отклонить', 'Decline')}
-                      </button>
-                    </div>
-                  </div>
+                  <FriendRequestRow
+                    key={req.id}
+                    req={req}
+                    t={t}
+                    onRespond={respondFriendRequest}
+                  />
                 ))}
               </>
             )}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Modal from '../components/Modal';
+import DishCard from '../components/DishCard';
 import WaterTracker from '../components/WaterTracker';
 import { useApp } from '../contexts/AppContext';
 
@@ -363,35 +364,20 @@ export default function Nutrition() {
           </p>
         ) : (
           filteredDishes.map((dish) => (
-            <article className='ai-suggestion' key={dish.id}>
-              {dish.image_url ? (
-                <img src={dish.image_url} alt={dish.name} />
-              ) : (
-                <div className='ai-suggestion-info'>
-                  <i className='fas fa-utensils' />
-                </div>
-              )}
-              <div className='ai-suggestion-info'>
-                <strong>{dish.name}</strong>
-                <small>
-                  {dish.kcal} {t('ккал', 'kcal')} · {macrosLine(dish)}
-                </small>
-              </div>
-              <button
-                type='button'
-                className='choose'
-                onClick={() =>
-                  chooseDish(
-                    dish.meal_slot && dish.meal_slot !== 'any'
-                      ? dish.meal_slot
-                      : 'breakfast',
-                    dish
-                  )
-                }
-              >
-                {t('Выбрать', 'Choose')}
-              </button>
-            </article>
+            <DishCard
+              key={dish.id}
+              dish={dish}
+              t={t}
+              macrosLine={macrosLine}
+              onChoose={(d) =>
+                chooseDish(
+                  dish.meal_slot && dish.meal_slot !== 'any'
+                    ? dish.meal_slot
+                    : 'breakfast',
+                  d
+                )
+              }
+            />
           ))
         )}
       </div>
@@ -627,28 +613,13 @@ export default function Nutrition() {
               </p>
             ) : (
               slotDishes.map((dish) => (
-                <article className='ai-suggestion' key={dish.id}>
-                  {dish.image_url ? (
-                    <img src={dish.image_url} alt={dish.name} />
-                  ) : (
-                    <div className='ai-suggestion-info'>
-                      <i className='fas fa-utensils' />
-                    </div>
-                  )}
-                  <div className='ai-suggestion-info'>
-                    <strong>{dish.name}</strong>
-                    <small>
-                      {dish.kcal} {t('ккал', 'kcal')} · {macrosLine(dish)}
-                    </small>
-                  </div>
-                  <button
-                    type='button'
-                    className='choose'
-                    onClick={() => chooseDish(selectedMealSlot, dish)}
-                  >
-                    {t('Выбрать', 'Choose')}
-                  </button>
-                </article>
+                <DishCard
+                  key={dish.id}
+                  dish={dish}
+                  t={t}
+                  macrosLine={macrosLine}
+                  onChoose={(d) => chooseDish(selectedMealSlot, d)}
+                />
               ))
             )}
           </section>

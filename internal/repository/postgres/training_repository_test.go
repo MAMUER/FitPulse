@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"math"
 	"testing"
 	"time"
@@ -27,6 +28,131 @@ func setupTrainingRepo(t *testing.T) (*TrainingRepository, sqlmock.Sqlmock) {
 
 	return &TrainingRepository{db: db}, mock
 
+}
+
+func TestTrainingRepository_DeletePlan(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectExec(`(?s)DELETE FROM training_plans`).
+		WithArgs("p1", "u1").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+
+	require.NoError(t, repo.DeletePlan(context.Background(), "u1", "p1"))
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_DeletePlan_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectExec(`(?s)DELETE FROM training_plans`).
+		WithArgs("p1", "u1").
+		WillReturnError(errors.New("db"))
+
+	require.Error(t, repo.DeletePlan(context.Background(), "u1", "p1"))
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_GetProfile(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectQuery(`(?s)SELECT age, gender, height_cm, weight_kg FROM user_profiles`).
+		WithArgs("u1").
+		WillReturnRows(sqlmock.NewRows([]string{"age", "gender", "height_cm", "weight_kg"}).
+			AddRow(30, "m", 180, 80.0))
+	mock.ExpectQuery(`(?s)SELECT goal FROM user_goals`).
+		WithArgs("u1").
+		WillReturnRows(sqlmock.NewRows([]string{"goal"}).AddRow("muscle_gain"))
+
+	p, err := repo.GetProfile(context.Background(), "u1")
+	require.NoError(t, err)
+	assert.Equal(t, int32(30), p.Age)
+	assert.Equal(t, "muscle_gain", p.Goal)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_GetProfile_NotFound(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectQuery(`(?s)SELECT age, gender, height_cm, weight_kg FROM user_profiles`).
+		WithArgs("u1").
+		WillReturnError(sql.ErrNoRows)
+
+	_, err := repo.GetProfile(context.Background(), "u1")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_AvgTemperature(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectQuery(`(?s)SELECT COALESCE\(AVG\(value\), 0\) FROM biometric_data`).
+		WithArgs("u1").
+		WillReturnRows(sqlmock.NewRows([]string{"avg"}).AddRow(36.6))
+
+	v, err := repo.AvgTemperature(context.Background(), "u1")
+	require.NoError(t, err)
+	assert.Equal(t, 36.6, v)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_AvgTemperature_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectQuery(`(?s)SELECT COALESCE\(AVG\(value\), 0\) FROM biometric_data`).
+		WithArgs("u1").
+		WillReturnError(errors.New("db"))
+
+	_, err := repo.AvgTemperature(context.Background(), "u1")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_WorkoutExists(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectQuery(`(?s)SELECT EXISTS\(SELECT 1 FROM workout_completions`).
+		WithArgs("u1", "p1", "w1").
+		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
+
+	ok, err := repo.WorkoutExists(context.Background(), "u1", "p1", "w1")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_AddWorkoutCompletion(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectExec(`(?s)INSERT INTO workout_completions`).
+		WithArgs("u1", "p1", "w1", "good").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+
+	require.NoError(t, repo.AddWorkoutCompletion(context.Background(), "u1", "p1", "w1", "good"))
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_CountCompletedWorkouts(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectQuery(`(?s)SELECT COUNT\(\*\) FROM workout_completions`).
+		WithArgs("u1").
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(5))
+
+	n, err := repo.CountCompletedWorkouts(context.Background(), "u1")
+	require.NoError(t, err)
+	assert.Equal(t, 5, n)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_AddAchievement(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+
+	mock.ExpectExec(`(?s)INSERT INTO user_achievements`).
+		WithArgs("u1", "a1").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+
+	require.NoError(t, repo.AddAchievement(context.Background(), "u1", "a1"))
+	require.NoError(t, mock.ExpectationsWereMet())
 }
 
 func setupTrainingRepoDays(t *testing.T) (*TrainingRepository, sqlmock.Sqlmock) {

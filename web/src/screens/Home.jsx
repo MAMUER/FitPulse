@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Modal from '../components/Modal';
+import FriendRequestRow from '../components/FriendRequestRow';
 import MonthSwitcher from '../components/MonthSwitcher';
 import WaterTracker from '../components/WaterTracker';
 import { useApp } from '../contexts/AppContext';
@@ -490,27 +491,12 @@ export default function Home() {
               </p>
             ) : (
               friendRequests.map((req) => (
-                <div className='body-row' key={req.id}>
-                  <span>
-                    <b>{req.display_name || t('Участник', 'Member')}</b>
-                  </span>
-                  <div className='row-buttons'>
-                    <button
-                      type='button'
-                      className='secondary'
-                      onClick={() => respondFriendRequest(req.id, 'accept')}
-                    >
-                      {t('Принять', 'Accept')}
-                    </button>
-                    <button
-                      type='button'
-                      className='danger'
-                      onClick={() => respondFriendRequest(req.id, 'decline')}
-                    >
-                      {t('Отклонить', 'Decline')}
-                    </button>
-                  </div>
-                </div>
+                <FriendRequestRow
+                  key={req.id}
+                  req={req}
+                  t={t}
+                  onRespond={respondFriendRequest}
+                />
               ))
             )}
           </section>

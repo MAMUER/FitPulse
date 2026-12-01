@@ -1,5 +1,6 @@
 flowchart TB
   U([Пользователь])
+  A([Администратор])
 
   subgraph Клиент
     SPA["Веб-клиент<br/>React + Vite"]
@@ -25,6 +26,7 @@ flowchart TB
   OW[[OpenWearables]]
 
   U -->|"HTTPS"| SPA
+  A -->|"HTTPS: администрирование"| SPA
   SPA -->|"REST"| GW
   GW -->|"gRPC"| US
   GW -->|"gRPC"| BS
@@ -32,12 +34,14 @@ flowchart TB
   TS -->|"gRPC"| MG
   BS -->|"классификация"| CL
   OW -->|"вебхук"| DA
-  DA -->|"публикация"| MQ
+  DA -->|"gRPC: запись биометрии"| BS
+  DA -->|"публикация событий"| MQ
+  TS -->|"публикация training_events"| MQ
   MQ -->|"потребление"| DP
-  DP -->|"запись"| PG
-  US --> PG
-  BS --> PG
-  TS --> PG
-  CL --> PG
-  GW --> VK
-  US --> VK
+  DP -->|"запись данных"| PG
+  US -->|"запросы и запись"| PG
+  BS -->|"запросы и запись"| PG
+  TS -->|"запросы и запись"| PG
+  CL -->|"запросы и запись"| PG
+  GW -->|"кэш и rate limit"| VK
+  US -->|"сессии и кэш"| VK

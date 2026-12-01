@@ -163,4 +163,64 @@ describe('AI', () => {
 
     expect(sendAI).not.toHaveBeenCalled();
   });
+
+  it('renders diet plan with meals and note', () => {
+    useApp.mockReturnValue({
+      state: {
+        messages: [],
+        aiClassification: { x: 1 },
+        aiPlan: null,
+        aiDiet: {
+          goal_label: 'Снижение веса',
+          total_kcal: 1800,
+          water_ml: 2000,
+          meals: [
+            {
+              name: 'Завтрак',
+              time: '08:00',
+              description: 'Овсянка с ягодами',
+              kcal: 400,
+              protein_g: 20,
+              fat_g: 8,
+              carbs_g: 60,
+            },
+            { name: 'Обед' },
+          ],
+          note: 'Пейте больше воды',
+        },
+      },
+      t: (ru, _en) => ru,
+      sendAI: vi.fn(),
+      quickAI: vi.fn(),
+      go: vi.fn(),
+    });
+
+    render(<Ai />);
+    expect(screen.getByText('Завтрак')).toBeInTheDocument();
+    expect(screen.getByText('Овсянка с ягодами')).toBeInTheDocument();
+    expect(screen.getByText('Обед')).toBeInTheDocument();
+    expect(screen.getByText('Пейте больше воды')).toBeInTheDocument();
+    expect(screen.getByText(/1800/)).toBeInTheDocument();
+  });
+
+  it('renders generic key-value data with arrays, objects and null', () => {
+    useApp.mockReturnValue({
+      state: {
+        messages: [],
+        aiClassification: { x: 1 },
+        aiPlan: { list: [1, 2], nested: { a: 1 }, empty: null },
+        aiDiet: null,
+      },
+      t: (ru, _en) => ru,
+      sendAI: vi.fn(),
+      quickAI: vi.fn(),
+      go: vi.fn(),
+    });
+
+    render(<Ai />);
+    expect(screen.getByText('list')).toBeInTheDocument();
+    expect(screen.getByText('1, 2')).toBeInTheDocument();
+    expect(screen.getByText('nested')).toBeInTheDocument();
+    expect(screen.getByText('empty')).toBeInTheDocument();
+  });
 });
