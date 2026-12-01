@@ -902,7 +902,9 @@ func newPrefixProxy(target *url.URL) *httputil.ReverseProxy {
 
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 
-			zap.L().Error("proxy error", zap.Error(err), zap.String("target", target.String()), zap.String("path", r.URL.Path))
+			safePath := strings.ReplaceAll(strings.ReplaceAll(r.URL.Path, "\r", ""), "\n", "")
+
+			zap.L().Error("proxy error", zap.Error(err), zap.String("target", target.String()), zap.String("path", safePath))
 
 			w.WriteHeader(http.StatusBadGateway)
 
