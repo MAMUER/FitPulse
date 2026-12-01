@@ -4,10 +4,9 @@ package resilience
 import (
 	"errors"
 	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 	"sync"
 	"time"
-
-	"go.uber.org/zap"
 )
 
 type CircuitBreakerState int
@@ -31,17 +30,14 @@ func (s CircuitBreakerState) String() string {
 }
 
 type CircuitBreaker struct {
-	mu sync.RWMutex
-
+	mu              sync.RWMutex
 	name            string
 	state           CircuitBreakerState
 	failureCount    int
 	successCount    int
 	lastFailureTime time.Time
-
-	config Config
+	config          Config
 }
-
 type Config struct {
 	FailureThreshold      int
 	SuccessThreshold      int
@@ -57,7 +53,6 @@ func DefaultConfig() Config {
 		MaxRequestsInHalfOpen: 1,
 	}
 }
-
 func NewCircuitBreaker(name string, config Config) *CircuitBreaker {
 	return &CircuitBreaker{
 		name:   name,
@@ -65,29 +60,23 @@ func NewCircuitBreaker(name string, config Config) *CircuitBreaker {
 		config: config,
 	}
 }
-
 func (cb *CircuitBreaker) State() CircuitBreakerState {
 	cb.mu.RLock()
 	defer cb.mu.RUnlock()
 	return cb.state
 }
-
 func (cb *CircuitBreaker) Execute(fn func() error) error {
 	if !cb.allowRequest() {
 		return ErrCircuitOpen
 	}
-
 	err := fn()
 	cb.recordResult(err)
 	return err
 }
-
 func (cb *CircuitBreaker) allowRequest() bool {
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
-
 	state := cb.state
-
 	switch state {
 	case StateClosed:
 		return true
@@ -102,11 +91,9 @@ func (cb *CircuitBreaker) allowRequest() bool {
 	}
 	return false
 }
-
 func (cb *CircuitBreaker) isTimeoutExpiredUnlocked() bool {
 	return time.Since(cb.lastFailureTime) >= cb.config.Timeout
 }
-
 func (cb *CircuitBreaker) recordResult(err error) {
 	if err != nil {
 		cb.recordFailure()
@@ -114,28 +101,22 @@ func (cb *CircuitBreaker) recordResult(err error) {
 		cb.recordSuccess()
 	}
 }
-
 func (cb *CircuitBreaker) recordFailure() {
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
-
 	cb.failureCount++
 	cb.lastFailureTime = time.Now()
-
 	if cb.state == StateHalfOpen {
 		cb.setState(StateOpen)
 		return
 	}
-
 	if cb.failureCount >= cb.config.FailureThreshold {
 		cb.setState(StateOpen)
 	}
 }
-
 func (cb *CircuitBreaker) recordSuccess() {
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
-
 	if cb.state == StateHalfOpen {
 		cb.successCount++
 		if cb.successCount >= cb.config.SuccessThreshold {
@@ -143,10 +124,8 @@ func (cb *CircuitBreaker) recordSuccess() {
 		}
 		return
 	}
-
 	cb.failureCount = 0
 }
-
 func (cb *CircuitBreaker) setState(state CircuitBreakerState) {
 	cb.state = state
 	switch state {
@@ -169,7 +148,6 @@ type Logger interface {
 	Warn(msg string, fields ...zap.Field)
 	Info(msg string, fields ...zap.Field)
 }
-
 type LoggingCircuitBreaker struct {
 	cb  *CircuitBreaker
 	log Logger
@@ -181,7 +159,6 @@ func NewLoggingCircuitBreaker(name string, config Config, log Logger) *LoggingCi
 		log: log,
 	}
 }
-
 func (lcb *LoggingCircuitBreaker) Execute(fn func() error) error {
 	state := lcb.cb.State()
 	if state == StateOpen {
@@ -191,7 +168,6 @@ func (lcb *LoggingCircuitBreaker) Execute(fn func() error) error {
 		)
 		return ErrCircuitOpen
 	}
-
 	err := lcb.cb.Execute(fn)
 	if err != nil {
 		lcb.log.Warn("circuit breaker recorded failure",
@@ -204,10 +180,8 @@ func (lcb *LoggingCircuitBreaker) Execute(fn func() error) error {
 			zap.String("name", sanitize.LogString(lcb.cb.name)),
 		)
 	}
-
 	return err
 }
-
 func (lcb *LoggingCircuitBreaker) State() CircuitBreakerState {
 	return lcb.cb.State()
 }

@@ -1,11 +1,7 @@
 ﻿syntax = "proto3";
-
 package training.v1;
-
 option go_package = "github.com/MAMUER/project/api/gen/training";
-
 import "google/protobuf/timestamp.proto";
-
 message PlanExerciseData {
     string name = 1;
     int32 duration_minutes = 2;
@@ -15,7 +11,6 @@ message PlanExerciseData {
     int32 rest_seconds = 6;
     string description = 7;
 }
-
 message PlanDayData {
     int32 day_of_week = 1;
     string training_date = 2;
@@ -25,16 +20,12 @@ message PlanDayData {
     string notes = 6;
     repeated PlanExerciseData exercises = 7;
 }
-
 message PlanWeekData {
     int32 week = 1;
     int32 total_training_days = 2;
     int32 total_duration_minutes = 3;
     repeated PlanDayData days = 4;
 }
-
-// Типизированный план тренировок. Заменяет google.protobuf.Struct:
-// контракт фиксирован, поэтому structpb-конвертеры не нужны.
 message PlanData {
     string name = 1;
     string class = 2;
@@ -47,21 +38,13 @@ message PlanData {
     int32 gan_sessions = 9;
     repeated double gan_vector = 10;
 }
-
-// Сервис тренировок.
 service TrainingService {
-    // Генерация плана тренировок.
     rpc GeneratePlan(GeneratePlanRequest) returns (GeneratePlanResponse);
-    // Получение плана по идентификатору.
     rpc GetPlan(GetPlanRequest) returns (TrainingPlan);
-    // Список планов пользователя.
     rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
-    // Отметка тренировки как выполненной.
     rpc CompleteWorkout(CompleteWorkoutRequest) returns (CompleteWorkoutResponse);
-    // Получение прогресса пользователя.
     rpc GetProgress(GetProgressRequest) returns (GetProgressResponse);
 }
-
 message GeneratePlanRequest {
     string user_id = 1;
     string classification = 2;
@@ -70,12 +53,10 @@ message GeneratePlanRequest {
     repeated int32 available_days = 5;
     PlanData plan_data = 6;
 }
-
 message GeneratePlanResponse {
     string plan_id = 1;
     PlanData plan_data = 2;
 }
-
 message TrainingPlan {
     string id = 1;
     string user_id = 2;
@@ -85,22 +66,18 @@ message TrainingPlan {
     google.protobuf.Timestamp end_date = 6;
     string status = 7;
 }
-
 message GetPlanRequest {
     string plan_id = 1;
 }
-
 message ListPlansRequest {
     string user_id = 1;
     int32 page = 2;
     int32 page_size = 3;
 }
-
 message ListPlansResponse {
     repeated TrainingPlan plans = 1;
     int32 total = 2;
 }
-
 message CompleteWorkoutRequest {
     string user_id = 1;
     string plan_id = 2;
@@ -108,25 +85,21 @@ message CompleteWorkoutRequest {
     int32 rating = 4;
     string feedback = 5;
 }
-
 message CompleteWorkoutResponse {
     bool success = 1;
     string achievement_id = 2;
 }
-
 message GetProgressRequest {
     string user_id = 1;
     google.protobuf.Timestamp from = 2;
     google.protobuf.Timestamp to = 3;
 }
-
 message GetProgressResponse {
     int32 total_workouts = 1;
     int32 completed_workouts = 2;
     double completion_rate = 3;
     repeated WorkoutCompletion history = 4;
 }
-
 message WorkoutCompletion {
     string workout_id = 1;
     google.protobuf.Timestamp scheduled_date = 2;

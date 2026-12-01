@@ -3,14 +3,13 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"github.com/MAMUER/project/internal/middleware"
+	"go.uber.org/zap"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"time"
-
-	"github.com/MAMUER/project/internal/middleware"
-	"go.uber.org/zap"
 )
 
 // @Summary      Report a user
@@ -27,7 +26,6 @@ func (g *gateway) reportHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	var req struct {
 		ReportedUserID string `json:"reported_user_id"`
 		Reason         string `json:"reason"`
@@ -41,17 +39,14 @@ func (g *gateway) reportHandler(w http.ResponseWriter, r *http.Request) {
 		reason = "Жалоба на фото"
 	}
 	reportedID := strings.TrimSpace(req.ReportedUserID)
-
 	if g.repo != nil {
 		if err := g.repo.CreateReport(r.Context(), userID, reportedID, reason); err != nil {
 			g.log.Error("Failed to store report", zap.Error(err))
 		}
 	}
-
 	g.notifyOncall(userID, reportedID, reason)
 	writeJSON(w, map[string]interface{}{"status": "ok"})
 }
-
 func getEnvOrFile(name string) string {
 	if v := os.Getenv(name); v != "" {
 		return v
@@ -63,20 +58,16 @@ func getEnvOrFile(name string) string {
 	}
 	return ""
 }
-
 func (g *gateway) notifyOncall(reporterID, reportedID, reason string) {
 	token := getEnvOrFile("TELEGRAM_BOT_TOKEN")
 	chatID := getEnvOrFile("TELEGRAM_CHAT_ID")
 	if token == "" || chatID == "" {
 		return
 	}
-
 	text := "🚨 Жалоба: reporter=" + reporterID + " reported=" + reportedID + " reason=" + reason
 	form := url.Values{"chat_id": {chatID}, "text": {text}}
-
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-
 	//nolint:gosec // G704: хост фиксирован (api.telegram.org), токен берётся из env.
 	req, err := http.NewRequestWithContext(
 		ctx, http.MethodPost,
@@ -88,7 +79,6 @@ func (g *gateway) notifyOncall(reporterID, reportedID, reason string) {
 		return
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
 	//nolint:gosec // G704: фиксированный хост, адрес из доверенного env.
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

@@ -23,9 +23,6 @@ export default function Training() {
   const [exerciseName, setExerciseName] = useState('');
   const [exerciseSets, setExerciseSets] = useState('');
   const [activeWorkout, setActiveWorkout] = useState(null);
-
-  // Без возраста, веса и роста план строить нельзя: нет демографии
-  // для GAN и ИМТ для персонализации.
   const profileComplete = Boolean(
     state.profile?.age && state.profile?.weight_kg && state.profile?.height_cm
   );
@@ -42,8 +39,7 @@ export default function Training() {
     minutes: 0,
     workouts: [],
   };
-  // Значения берём из trainingData (счётчик приложения, обновляется при
-  // завершении тренировок через startWorkout).
+  
   const completedCount = data.completed || 0;
   const goalCount = data.goal || 0;
   const realCalories = data.calories || 0;
@@ -56,9 +52,6 @@ export default function Training() {
   const exercises = customExercises || [];
   const plans = state.trainingPlans || [];
   const instructions = state.instructions || {};
-  // «Мой план» показывает карточки только для планов, которые реально несут
-  // Карточки «Мой план»: планы с явными полями (title/level массивами) ИЛИ
-  // GAN-планы, у которых в plan_data есть дни/тренировки (days/workouts).
   const cardPlans = plans.flatMap((plan) => {
     if (Array.isArray(plan.title) || Array.isArray(plan.level)) {
       return [plan];

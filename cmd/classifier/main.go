@@ -3,16 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"math"
-	"net/http"
-	"os"
-	"strconv"
-	"strings"
-	"time"
-
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"go.uber.org/zap"
-
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/metrics"
@@ -20,6 +10,14 @@ import (
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/MAMUER/project/internal/server"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.uber.org/zap"
+	"math"
+	"net/http"
+	"os"
+	"strconv"
+	"strings"
+	"time"
 )
 
 type classifierServer struct {
@@ -88,8 +86,7 @@ var trainingClasses = map[int]struct {
 		},
 	},
 	2: {
-		Name: "endurance_threshold",
-
+		Name:        "endurance_threshold",
 		Description: "Нагрузка вблизи анаэробного порога, баланс лактата",
 		HrRange:     "80-90% HRmax",
 		Hrv:         "Сниженный",
@@ -102,8 +99,7 @@ var trainingClasses = map[int]struct {
 		},
 	},
 	3: {
-		Name: "power_hiit",
-
+		Name:        "power_hiit",
 		Description: "Высокая вариабельность пульса + постнагрузочная гипертензия + стресс-реакция",
 		HrRange:     "90-100% HRmax",
 		Hrv:         "Резкое падение",
@@ -116,8 +112,7 @@ var trainingClasses = map[int]struct {
 		},
 	},
 	4: {
-		Name: "overtraining",
-
+		Name:        "overtraining",
 		Description: "Повышенный пульс в покое + низкий HRV + усталость + ухудшение сна",
 		HrRange:     "Повышение в покое на 5-10% от нормы",
 		Hrv:         "Значительно снижен",
@@ -130,8 +125,7 @@ var trainingClasses = map[int]struct {
 		},
 	},
 	5: {
-		Name: "illness",
-
+		Name:        "illness",
 		Description: "Повышение температуры + общая слабость + отклонения в детоксикации",
 		HrRange:     "Повышение на 10-20% от нормы",
 		Hrv:         "Сниженный",
@@ -144,8 +138,7 @@ var trainingClasses = map[int]struct {
 		},
 	},
 	6: {
-		Name: "unknown",
-
+		Name:        "unknown",
 		Description: "Данные противоречивы, требуется повторное измерение или консультация специалиста",
 		HrRange:     "—",
 		Hrv:         "—",
@@ -180,7 +173,6 @@ func (d physiologicalData) temperatureThresholds() (subfebrile, feverSign, high 
 	}
 	return 35.8, 36.0, 36.5
 }
-
 func resolveTemperatureSource(data physiologicalData) string {
 	source := strings.ToLower(strings.TrimSpace(data.TemperatureSource))
 	if source == "core" || source == "wrist" {
@@ -198,13 +190,11 @@ type userProfile struct {
 	HealthConditions []string `json:"health_conditions,omitempty"`
 	Goals            []string `json:"goals,omitempty"`
 }
-
 type classifyRequest struct {
 	PhysiologicalData physiologicalData `json:"physiological_data"`
 	UserProfile       *userProfile      `json:"user_profile,omitempty"`
 	UserID            string            `json:"user_id,omitempty"`
 }
-
 type classifyResponse struct {
 	Status            string             `json:"status"`
 	State             string             `json:"state"`
@@ -222,7 +212,6 @@ type classifyResponse struct {
 	MissingMetrics    []string           `json:"missing_metrics,omitempty"`
 	DataQuality       string             `json:"data_quality"`
 }
-
 type healthResponse struct {
 	Status       string `json:"status"`
 	ModelLoaded  bool   `json:"model_loaded"`
@@ -239,10 +228,8 @@ func (s *classifierServer) modelHasScaler() bool {
 	}
 	return false
 }
-
 func (s *classifierServer) healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(headerContentType, contentTypeJSON)
-
 	modelLoaded := s.activeModel() != nil
 	scalerLoaded := modelLoaded && s.modelHasScaler()
 	if err := json.NewEncoder(w).Encode(healthResponse{
@@ -254,21 +241,18 @@ func (s *classifierServer) healthHandler(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusInternalServerError)
 	}
 }
-
 func (s *classifierServer) classesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(trainingClasses); err != nil {
 		s.log.Error("Failed to encode classes response", zap.Error(err))
 	}
 }
-
 func (s *classifierServer) metricsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(headerContentType, "text/plain; version=0.0.4")
 	if _, err := w.Write([]byte("# Classifier metrics\n")); err != nil {
 		s.log.Warn("Failed to write metrics response", zap.Error(err))
 	}
 }
-
 func (s *classifierServer) modelInfoHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	modelName := "rule-based-classifier"
@@ -299,7 +283,6 @@ func (s *classifierServer) modelInfoHandler(w http.ResponseWriter, r *http.Reque
 		s.log.Error("Failed to encode model info response", zap.Error(err))
 	}
 }
-
 func (s *classifierServer) autoDelta(req classifyRequest, ruleClass, mlClass int, data physiologicalData) {
 	if s.personalClassifier == nil || req.UserID == "" {
 		return
@@ -321,7 +304,6 @@ func (s *classifierServer) autoDelta(req classifyRequest, ruleClass, mlClass int
 		s.log.Warn("Авто-дельта не обновлена", zap.Error(err))
 	}
 }
-
 func buildClassifyResponse(
 	predictedClass int,
 	confidence float64,
@@ -351,7 +333,6 @@ func buildClassifyResponse(
 		DataQuality:       quality,
 	}
 }
-
 func applyPhysiologicalDefaults(data physiologicalData) physiologicalData {
 	data.HeartRateVariability = defaultIfZero(data.HeartRateVariability, 50.0)
 	data.SpO2 = defaultIfZero(data.SpO2, 98.0)
@@ -361,21 +342,18 @@ func applyPhysiologicalDefaults(data physiologicalData) physiologicalData {
 	data.SleepHours = defaultIfZero(data.SleepHours, 7.0)
 	return data
 }
-
 func defaultTemperature(source string) float64 {
 	if strings.EqualFold(source, "core") {
 		return 37.0
 	}
 	return 33.5
 }
-
 func resolveAge(profile *userProfile) int {
 	if profile != nil && profile.Age > 0 {
 		return profile.Age
 	}
 	return 30
 }
-
 func (s *classifierServer) buildClassifierFeatures(data physiologicalData) map[string]float64 {
 	features := make(map[string]float64, 7)
 	if data.HeartRate > 0 {
@@ -401,7 +379,6 @@ func (s *classifierServer) buildClassifierFeatures(data physiologicalData) map[s
 	}
 	return features
 }
-
 func (s *classifierServer) initPersonalClassifier(deltaSize int) {
 	log := s.log
 	if database := connectClassifierDB(); database != nil {
@@ -414,14 +391,12 @@ func (s *classifierServer) initPersonalClassifier(deltaSize int) {
 	log.Warn("POSTGRES не настроен: персональные дельты хранятся в RAM и теряются при рестарде",
 		zap.Int("delta_size", deltaSize))
 }
-
 func (s *classifierServer) classifyHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		s.log.Error(errMethodNotSupported, zap.String("method", sanitize.LogString(r.Method)), zap.String("path", sanitize.LogString(r.URL.Path)))
 		http.Error(w, errMethodNotSupported, http.StatusMethodNotAllowed)
 		return
 	}
-
 	var req classifyRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		s.log.Warn("Некорректный запрос классификации", zap.Error(err))
@@ -429,25 +404,21 @@ func (s *classifierServer) classifyHandler(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "Некорректный запрос", http.StatusBadRequest)
 		return
 	}
-
 	if err := validateClassifyRequest(req); err != nil {
 		s.log.Warn("Некорректные данные запроса", zap.Error(err))
 		metrics.ErrorTotal.WithLabelValues("classifier", "validation_error").Inc()
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-
 	data := req.PhysiologicalData
 	data.TemperatureSource = resolveTemperatureSource(data)
 	missing := missingMetrics(req.PhysiologicalData)
 	quality := dataQuality(missing)
 	data = applyPhysiologicalDefaults(data)
 	age := resolveAge(req.UserProfile)
-
 	ruleClass, ruleConfidence, ruleProbs := classifyState(data, age)
 	predictedClass, confidence, probs := ruleClass, ruleConfidence, ruleProbs
 	modelUsed := modelRuleBased
-
 	if predictedClass == unknownClass && s.activeModel() != nil {
 		features := s.buildClassifierFeatures(req.PhysiologicalData)
 		mlClass, mlConfidence, err := s.classifyWithDelta(features, req.UserID)
@@ -462,16 +433,12 @@ func (s *classifierServer) classifyHandler(w http.ResponseWriter, r *http.Reques
 		predictedClass = unknownClass
 	}
 	confidence = applyQualityPenalty(confidence, quality)
-
 	classInfo := trainingClasses[predictedClass]
 	personalizedNotes := generatePersonalizedNotes(data, req.UserProfile, predictedClass)
-
 	resp := buildClassifyResponse(
 		predictedClass, confidence, probs, modelUsed, missing, quality, personalizedNotes,
 	)
-
 	metrics.ClassificationConfidence.WithLabelValues(modelUsed, classInfo.Name).Set(confidence)
-
 	s.log.Info("Классификация завершена",
 		zap.String("user_id", sanitize.LogString(req.UserID)),
 		zap.String("predicted_class", sanitize.LogString(classInfo.Name)),
@@ -479,21 +446,17 @@ func (s *classifierServer) classifyHandler(w http.ResponseWriter, r *http.Reques
 		zap.String("state", sanitize.LogString(classInfo.Name)),
 		zap.String("model", sanitize.LogString(modelUsed)),
 	)
-
 	s.autoDelta(req, ruleClass, predictedClass, data)
-
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		s.log.Error("Failed to encode classification response", zap.Error(err))
 	}
 }
-
 func (s *classifierServer) updateDeltaHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, errMethodNotSupported, http.StatusMethodNotAllowed)
 		return
 	}
-
 	var req DeltaUpdateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		s.log.Warn("Некорректный запрос обновления дельты", zap.Error(err))
@@ -501,17 +464,14 @@ func (s *classifierServer) updateDeltaHandler(w http.ResponseWriter, r *http.Req
 		http.Error(w, "Некорректный запрос", http.StatusBadRequest)
 		return
 	}
-
 	if req.UserID == "" {
 		http.Error(w, "user_id обязателен", http.StatusBadRequest)
 		return
 	}
-
 	if s.personalClassifier == nil {
 		http.Error(w, "Персональная классификация не доступна", http.StatusServiceUnavailable)
 		return
 	}
-
 	delta, err := s.personalClassifier.UpdateDelta(
 		req.UserID,
 		req.ClassIndex,
@@ -524,7 +484,6 @@ func (s *classifierServer) updateDeltaHandler(w http.ResponseWriter, r *http.Req
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-
 	resp := DeltaUpdateResponse{
 		Status:     "success",
 		UserID:     req.UserID,
@@ -532,28 +491,23 @@ func (s *classifierServer) updateDeltaHandler(w http.ResponseWriter, r *http.Req
 		DeltaNorm:  deltaNorm(delta),
 		Applied:    true,
 	}
-
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		s.log.Error("Failed to encode delta update response", zap.Error(err))
 	}
 }
-
 func (s *classifierServer) deltaInfoHandler(w http.ResponseWriter, r *http.Request) {
 	userID := r.URL.Query().Get("user_id")
 	if userID == "" {
 		http.Error(w, "user_id параметр обязателен", http.StatusBadRequest)
 		return
 	}
-
 	if s.personalClassifier == nil {
 		http.Error(w, "Персональная классификация не доступна", http.StatusServiceUnavailable)
 		return
 	}
-
 	norm := s.personalClassifier.DeltaNorm(userID)
 	_, exists := s.personalClassifier.store.GetDelta(userID)
-
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{
 		"user_id":    userID,
@@ -564,7 +518,6 @@ func (s *classifierServer) deltaInfoHandler(w http.ResponseWriter, r *http.Reque
 		s.log.Error("Failed to encode response", zap.Error(err))
 	}
 }
-
 func deltaNorm(delta []float64) float64 {
 	var norm float64
 	for _, v := range delta {
@@ -572,7 +525,6 @@ func deltaNorm(delta []float64) float64 {
 	}
 	return math.Sqrt(norm)
 }
-
 func validateClassifyRequest(req classifyRequest) error {
 	data := req.PhysiologicalData
 	if err := validateNonZeroRange("heart_rate", data.HeartRate, 20, 250); err != nil {
@@ -598,7 +550,6 @@ func validateClassifyRequest(req classifyRequest) error {
 	}
 	return nil
 }
-
 func validateNonZeroRange(name string, val, lowerBound, upperBound float64) error {
 	if val == 0 {
 		return nil
@@ -608,7 +559,6 @@ func validateNonZeroRange(name string, val, lowerBound, upperBound float64) erro
 	}
 	return nil
 }
-
 func deriveScores(predictedClass int) (fatigueLevel, motivationScore, recoveryQuality float64) {
 	switch predictedClass {
 	case 0:
@@ -629,14 +579,12 @@ func deriveScores(predictedClass int) (fatigueLevel, motivationScore, recoveryQu
 		return 0.5, 0.5, 0.5
 	}
 }
-
 func defaultIfZero(val, def float64) float64 {
 	if val == 0 {
 		return def
 	}
 	return val
 }
-
 func missingMetrics(d physiologicalData) []string {
 	missing := make([]string, 0, 6)
 	if d.HeartRateVariability <= 0 {
@@ -659,7 +607,6 @@ func missingMetrics(d physiologicalData) []string {
 	}
 	return missing
 }
-
 func dataQuality(missing []string) string {
 	switch {
 	case len(missing) == 0:
@@ -670,7 +617,6 @@ func dataQuality(missing []string) string {
 		return "low"
 	}
 }
-
 func applyQualityPenalty(confidence float64, quality string) float64 {
 	switch quality {
 	case "low":
@@ -680,7 +626,6 @@ func applyQualityPenalty(confidence float64, quality string) float64 {
 	}
 	return math.Round(confidence*10000) / 10000.0
 }
-
 func classifyState(data physiologicalData, age int) (int, float64, map[string]float64) {
 	hrMax := computeMaxHR(age)
 	hrPct := computeHRPercentage(data.HeartRate, hrMax)
@@ -689,7 +634,6 @@ func classifyState(data physiologicalData, age int) (int, float64, map[string]fl
 	illnessSigns := countIllnessSigns(data)
 	mildFever, feverSign, highFever := data.temperatureThresholds()
 	hasMildFever := data.Temperature > mildFever && data.Temperature <= feverSign
-
 	if illnessSigns >= 2 && data.Temperature > feverSign {
 		return classifyByIllnessSigns(illnessSigns, hasMildFever, data)
 	}
@@ -710,7 +654,6 @@ func classifyState(data physiologicalData, age int) (int, float64, map[string]fl
 	}
 	return classifyByZone(zone, hrPct, data)
 }
-
 func computeMaxHR(age int) float64 {
 	hrMax := 220.0 - float64(age)
 	if hrMax <= 0 {
@@ -718,11 +661,9 @@ func computeMaxHR(age int) float64 {
 	}
 	return hrMax
 }
-
 func computeHRPercentage(hr, hrMax float64) float64 {
 	return hr / hrMax
 }
-
 func computeZone(hrPct float64) int {
 	switch {
 	case hrPct < 0.65:
@@ -735,7 +676,6 @@ func computeZone(hrPct float64) int {
 		return 3
 	}
 }
-
 func countOvertrainingSigns(data physiologicalData, hrPct float64) int {
 	signs := 0
 	if data.HeartRateVariability < 30 && data.HeartRateVariability > 0 {
@@ -749,7 +689,6 @@ func countOvertrainingSigns(data physiologicalData, hrPct float64) int {
 	}
 	return signs
 }
-
 func countIllnessSigns(data physiologicalData) int {
 	signs := 0
 	_, feverSign, _ := data.temperatureThresholds()
@@ -764,7 +703,6 @@ func countIllnessSigns(data physiologicalData) int {
 	}
 	return signs
 }
-
 func classifyByIllnessSigns(illnessSigns int, hasMildFever bool, data physiologicalData) (int, float64, map[string]float64) {
 	_, _, highFever := data.temperatureThresholds()
 	if data.Temperature > highFever {
@@ -788,7 +726,6 @@ func classifyByIllnessSigns(illnessSigns int, hasMildFever bool, data physiologi
 	confidence = math.Round(confidence*10000) / 10000.0
 	return 6, confidence, buildLowSpO2Probabilities()
 }
-
 func classifyByMildCondition(hasMildFever bool, data physiologicalData) (int, float64, map[string]float64) {
 	confidence := 0.45
 	if hasMildFever {
@@ -800,7 +737,6 @@ func classifyByMildCondition(hasMildFever bool, data physiologicalData) (int, fl
 	confidence = math.Round(confidence*10000) / 10000.0
 	return 6, confidence, buildLowSpO2Probabilities()
 }
-
 func classifyByOvertraining(overtrainingSigns int) (int, float64, map[string]float64) {
 	confidence := 0.55 + float64(overtrainingSigns-1)*0.10
 	if confidence > 0.90 {
@@ -809,7 +745,6 @@ func classifyByOvertraining(overtrainingSigns int) (int, float64, map[string]flo
 	confidence = math.Round(confidence*10000) / 10000.0
 	return 4, confidence, buildOvertrainingProbabilities(confidence)
 }
-
 func classifyByZone(zone int, hrPct float64, data physiologicalData) (int, float64, map[string]float64) {
 	boundaries := []float64{0.0, 0.65, 0.80, 0.90, 1.0}
 	center := (boundaries[zone] + boundaries[zone+1]) / 2.0
@@ -832,7 +767,6 @@ func classifyByZone(zone int, hrPct float64, data physiologicalData) (int, float
 	probs := buildZoneProbabilities(zone, confidence)
 	return zone, confidence, probs
 }
-
 func buildIllnessProbabilities(confidence float64) map[string]float64 {
 	probs := map[string]float64{
 		"recovery":            0.0,
@@ -848,7 +782,6 @@ func buildIllnessProbabilities(confidence float64) map[string]float64 {
 	}
 	return probs
 }
-
 func buildOvertrainingProbabilities(confidence float64) map[string]float64 {
 	probs := map[string]float64{
 		"recovery":            0.05,
@@ -864,7 +797,6 @@ func buildOvertrainingProbabilities(confidence float64) map[string]float64 {
 	}
 	return probs
 }
-
 func buildLowSpO2Probabilities() map[string]float64 {
 	return map[string]float64{
 		"recovery":            0.05,
@@ -876,7 +808,6 @@ func buildLowSpO2Probabilities() map[string]float64 {
 		"unknown":             0.70,
 	}
 }
-
 func buildZoneProbabilities(zone int, confidence float64) map[string]float64 {
 	classNames := []string{"recovery", "endurance_basic", "endurance_threshold", "power_hiit", "overtraining", "illness", "unknown"}
 	remainder := (1.0 - confidence) / 6.0
@@ -890,26 +821,20 @@ func buildZoneProbabilities(zone int, confidence float64) map[string]float64 {
 	}
 	return probs
 }
-
 func generatePersonalizedNotes(_ physiologicalData, profile *userProfile, predictedClass int) *string {
 	if profile == nil {
 		return nil
 	}
-
 	var notes []string
-
 	if profile.Age > 50 {
 		notes = append(notes, "Рекомендуется снизить интенсивность и увеличить время разминки")
 	}
-
 	if profile.FitnessLevel == "beginner" {
 		notes = append(notes, "Начните с базовых упражнений и постепенно увеличивайте нагрузку")
 	}
-
 	if len(profile.HealthConditions) > 0 {
 		notes = append(notes, "Проконсультируйтесь с врачом при: "+joinStrings(profile.HealthConditions, ", "))
 	}
-
 	for _, goal := range profile.Goals {
 		switch goal {
 		case "похудение":
@@ -920,15 +845,12 @@ func generatePersonalizedNotes(_ physiologicalData, profile *userProfile, predic
 			}
 		}
 	}
-
 	if len(notes) == 0 {
 		return nil
 	}
-
 	result := joinStrings(notes, ". ") + "."
 	return &result
 }
-
 func joinStrings(ss []string, sep string) string {
 	if len(ss) == 0 {
 		return ""
@@ -941,7 +863,6 @@ func joinStrings(ss []string, sep string) string {
 	}
 	return builder.String()
 }
-
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
@@ -964,7 +885,6 @@ func (rw *responseWriter) WriteHeader(code int) {
 	rw.statusCode = code
 	rw.ResponseWriter.WriteHeader(code)
 }
-
 func classifierLoggingMiddleware(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -973,14 +893,11 @@ func classifierLoggingMiddleware(log *zap.Logger) func(http.Handler) http.Handle
 			next.ServeHTTP(rw, r)
 			duration := time.Since(start)
 			statusStr := strconv.Itoa(rw.statusCode)
-
 			metrics.RequestDuration.WithLabelValues(r.Method, r.URL.Path).Observe(duration.Seconds())
 			metrics.RequestsTotal.WithLabelValues(r.Method, r.URL.Path, statusStr).Inc()
-
 			if rw.statusCode >= 400 {
 				metrics.ErrorTotal.WithLabelValues("classifier", statusStr).Inc()
 			}
-
 			log.Info("HTTP_REQUEST",
 				zap.String("method", sanitize.LogString(r.Method)),
 				zap.String("path", sanitize.LogString(r.URL.Path)),
@@ -990,12 +907,9 @@ func classifierLoggingMiddleware(log *zap.Logger) func(http.Handler) http.Handle
 		})
 	}
 }
-
 func main() {
 	log := logger.New("classifier")
-
 	config.InitViper("classifier")
-
 	if dumpPath := dumpDatasetFlag(os.Args[1:]); dumpPath != "" {
 		if err := dumpDistilledDataset(dumpPath, 1500); err != nil {
 			log.Error("Не удалось сформировать датасет", zap.Error(err))
@@ -1003,7 +917,6 @@ func main() {
 		}
 		return
 	}
-
 	s := &classifierServer{log: log}
 	if tree, err := NewTreeModel(defaultTreeModelPath()); err == nil {
 		s.treeModel = tree
@@ -1018,7 +931,6 @@ func main() {
 	} else {
 		log.Warn("ML-модель не загружена, используется rule-based fallback", zap.Error(err))
 	}
-
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", s.healthHandler)
 	mux.HandleFunc("/classes", s.classesHandler)
@@ -1027,18 +939,14 @@ func main() {
 	mux.HandleFunc("/classify/delta-info", s.deltaInfoHandler)
 	mux.HandleFunc("/metrics", s.metricsHandler)
 	mux.HandleFunc("/model-info", s.modelInfoHandler)
-
 	handler := middleware.RecoveryMiddleware(log.Logger)(mux)
 	handler = middleware.RequestID(handler)
 	handler = corsMiddleware(handler)
 	handler = classifierLoggingMiddleware(log.Logger)(handler)
-
 	port := config.GetEnv("CLASSIFIER_PORT", "8001")
 	metricsPort := config.GetEnv("CLASSIFIER_METRICS_PORT", "9091")
-
 	metricsMux := http.NewServeMux()
 	metricsMux.Handle("/metrics", promhttp.Handler())
-
 	cfg := server.DefaultConfig(port, metricsPort)
 	server.Serve(log, cfg, metricsMux, mux, handler)
 }

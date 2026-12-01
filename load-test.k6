@@ -6,7 +6,6 @@ const loginDuration = new Trend('login_duration');
 const apiErrors = new Counter('api_errors_total');
 const errorRate = new Rate('errors');
 
-// Supports the units k6 itself accepts: "30s", "1m", "1m30s", "2h".
 function parseDuration(value) {
     const units = { h: 3600, m: 60, s: 1 };
     const text = String(value).toLowerCase();
@@ -32,7 +31,6 @@ function buildStages(vus, totalSeconds) {
     ];
 }
 
-// DURATION / VUS come from the wrapper (scripts/load-test.py --duration/--vus).
 const VUS = Math.max(1, Number(__ENV.K6_VUS) || 50);
 const TOTAL_SECONDS = parseDuration(__ENV.K6_DURATION || '2m');
 
@@ -46,14 +44,12 @@ export const options = {
             'p(99)<5000',
             'p(99.9)<10000',
         ],
-        // Допустимо не более 1 % ошибок (5xx/4xx) на всём прогоне.
         'api_errors_total': ['count<100'],
         'errors': ['rate<0.01'],
     },
 };
 
 const BASE_URL = __ENV.BASE_URL || 'https://localhost:8443';
-// Токен логина приходит в HttpOnly-cookie, а не в теле ответа.
 const ACCESS_COOKIE = 'fitpulse-access-token';
 const ADMIN_EMAIL = __ENV.SEED_ADMIN_EMAIL || '';
 const ADMIN_PASSWORD = __ENV.SEED_ADMIN_PASSWORD || '';
@@ -79,8 +75,6 @@ export function setup() {
     let email = ADMIN_EMAIL;
     let password = ADMIN_PASSWORD;
 
-    // Если админ не задан — регистрируем нового пользователя (в проде такому
-    // пользователю нужно подтверждение email, поэтому основной путь — SEED_ADMIN).
     if (!email || !password) {
         const rid = Math.random().toString(36).substring(2, 8);
         email = `loadtest-${rid}@example.com`;
@@ -110,7 +104,6 @@ export function setup() {
         );
     }
 
-    // Заполняем профиль (идемпотентно, 401 не валит setup).
     http.put(
         `${BASE_URL}/api/v1/profile`,
         JSON.stringify({

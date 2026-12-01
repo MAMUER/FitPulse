@@ -58,7 +58,6 @@ export default function Body() {
     )[0];
   }, [records]);
 
-  // Реальные значения из подключённого устройства, а не заглушки.
   const bioRecords = state.biometrics || [];
   const { latestOf, fmt } = createBiometrics(bioRecords);
   const metricValue = (key) => {
@@ -78,7 +77,6 @@ export default function Body() {
     }
   };
 
-  // Composition метрики — только реальные, без выдуманных чисел.
   const weight = latest?.weight_kg ?? latest?.weightKg ?? null;
   const heightCm = latest?.height_cm ?? latest?.heightCm ?? null;
   const fat = latest?.body_fat_percent ?? latest?.bodyFatPercent ?? null;
@@ -94,7 +92,6 @@ export default function Body() {
   const handleChange = (field) => (event) =>
     setForm((current) => ({ ...current, [field]: event.target.value }));
 
-  // Авто-масштаб силуэта по весу (базовый 75 кг): силуэт растёт/сжимается с весом.
   const silhouetteWeight = Number.parseFloat(form.weight) || weight || 0;
   const silhouetteScale =
     silhouetteWeight > 0
@@ -105,7 +102,6 @@ export default function Body() {
     const heightValue = Number.parseFloat(form.height) || heightCm;
     const weightValue = Number.parseFloat(form.weight) || weight;
     if (!heightValue || !weightValue) {
-      // Не сохраняем пустую запись без веса/роста.
       return;
     }
     setSaving(true);

@@ -10,7 +10,6 @@ import {
 
 beforeEach(() => {
   localStorage.clear();
-  // По умолчанию тесты работают на русском.
   setLanguage('ru');
 });
 

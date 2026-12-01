@@ -2,13 +2,12 @@ package config
 
 import (
 	"errors"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"os"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestGetEnv(t *testing.T) {
@@ -52,7 +51,6 @@ func TestGetEnv(t *testing.T) {
 			expected: "  trimmed_value  ",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			require.NoError(t, os.Unsetenv(tt.key))
@@ -67,54 +65,43 @@ func TestGetEnv(t *testing.T) {
 		})
 	}
 }
-
 func TestGetEnvWithFile(t *testing.T) {
 	projectDir, err := os.Getwd()
 	require.NoError(t, err)
 	tmpFile, err := os.CreateTemp(projectDir, "test_secret_*")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, os.Remove(tmpFile.Name())) })
-
 	_, err = tmpFile.WriteString("secret_from_file")
 	require.NoError(t, err)
 	require.NoError(t, tmpFile.Close())
-
 	key := "TEST_KEY_FROM_FILE"
 	require.NoError(t, os.Setenv(key+"_FILE", tmpFile.Name()))
 	t.Cleanup(func() { require.NoError(t, os.Unsetenv(key+"_FILE")) })
-
 	result := GetEnv(key, "default_value")
 	assert.Equal(t, "secret_from_file", result)
 }
-
 func TestGetEnvWithFile_PathTraversal(t *testing.T) {
 	key := "TEST_KEY_PATH_TRAVERSAL"
 	require.NoError(t, os.Setenv(key+"_FILE", "/nonexistent/../etc/passwd"))
 	t.Cleanup(func() { require.NoError(t, os.Unsetenv(key+"_FILE")) })
-
 	result := GetEnv(key, "default_value")
 	assert.Equal(t, "default_value", result)
 }
-
 func TestGetEnvWithFile_AbsError(t *testing.T) {
 	key := "TEST_KEY_ABS_ERROR"
 	longPath := strings.Repeat("a", 300)
 	require.NoError(t, os.Setenv(key+"_FILE", longPath))
 	t.Cleanup(func() { require.NoError(t, os.Unsetenv(key+"_FILE")) })
-
 	result := GetEnv(key, "default_value")
 	assert.Equal(t, "default_value", result)
 }
-
 func TestGetEnvWithFile_AbsErrorInvalidPath(t *testing.T) {
 	key := "TEST_KEY_ABS_INVALID"
 	require.NoError(t, os.Setenv(key+"_FILE", "C:/foo<bar"))
 	t.Cleanup(func() { require.NoError(t, os.Unsetenv(key+"_FILE")) })
-
 	result := GetEnv(key, "default_value")
 	assert.Equal(t, "default_value", result)
 }
-
 func TestGetEnv_NoDefaultValue(t *testing.T) {
 	key := "TEST_KEY_NO_DEFAULT"
 	require.NoError(t, os.Unsetenv(key))
@@ -123,32 +110,25 @@ func TestGetEnv_NoDefaultValue(t *testing.T) {
 		require.NoError(t, os.Unsetenv(key))
 		require.NoError(t, os.Unsetenv(key+"_FILE"))
 	})
-
 	require.NoError(t, os.Setenv(key+"_FILE", "C:/foo<bar"))
-
 	result := GetEnv(key)
 	assert.Equal(t, "", result)
 }
-
 func TestGetEnvWithFile_AbsError_NoDefaultValue(t *testing.T) {
 	key := "TEST_KEY_ABS_ERROR_NO_DEFAULT"
 	longPath := strings.Repeat("a", 300)
 	require.NoError(t, os.Setenv(key+"_FILE", longPath))
 	t.Cleanup(func() { require.NoError(t, os.Unsetenv(key+"_FILE")) })
-
 	result := GetEnv(key)
 	assert.Equal(t, "", result)
 }
-
 func TestGetEnvRequired(t *testing.T) {
 	t.Run("returns value when set", func(t *testing.T) {
 		require.NoError(t, os.Setenv("TEST_REQUIRED_KEY", "value"))
 		t.Cleanup(func() { require.NoError(t, os.Unsetenv("TEST_REQUIRED_KEY")) })
-
 		val := GetEnvRequired("TEST_REQUIRED_KEY")
 		assert.Equal(t, "value", val)
 	})
-
 	t.Run("panics when not set", func(t *testing.T) {
 		require.NoError(t, os.Unsetenv("TEST_REQUIRED_MISSING"))
 		assert.Panics(t, func() {
@@ -175,12 +155,10 @@ func runEnvGetterCases[T any](t *testing.T, get func(string, T) T, cases []envGe
 			} else {
 				require.NoError(t, os.Unsetenv(tt.key))
 			}
-
 			assert.Equal(t, tt.expected, get(tt.key, tt.defaultValue))
 		})
 	}
 }
-
 func TestEnvTypedGetters(t *testing.T) {
 	t.Run("GetEnvInt", func(t *testing.T) {
 		runEnvGetterCases(t, GetEnvInt, []envGetterCase[int]{
@@ -190,7 +168,6 @@ func TestEnvTypedGetters(t *testing.T) {
 			{name: "negative int", key: "TEST_INT_NEGATIVE", value: "-5", defaultValue: 0, expected: -5},
 		})
 	})
-
 	t.Run("GetEnvInt64", func(t *testing.T) {
 		runEnvGetterCases(t, GetEnvInt64, []envGetterCase[int64]{
 			{name: "valid int64", key: "TEST_INT64_VALID", value: "9223372036854775807", defaultValue: 0, expected: 9223372036854775807},
@@ -198,7 +175,6 @@ func TestEnvTypedGetters(t *testing.T) {
 			{name: "empty returns default", key: "TEST_INT64_EMPTY", value: "", defaultValue: 99, expected: 99},
 		})
 	})
-
 	t.Run("GetEnvBool", func(t *testing.T) {
 		runEnvGetterCases(t, GetEnvBool, []envGetterCase[bool]{
 			{name: "true", key: "TEST_BOOL_TRUE", value: "true", defaultValue: false, expected: true},
@@ -213,7 +189,6 @@ func TestEnvTypedGetters(t *testing.T) {
 			{name: "empty returns default", key: "TEST_BOOL_EMPTY", value: "", defaultValue: false, expected: false},
 		})
 	})
-
 	t.Run("GetEnvDuration", func(t *testing.T) {
 		runEnvGetterCases(t, GetEnvDuration, []envGetterCase[time.Duration]{
 			{name: "valid seconds", key: "TEST_DURATION_SEC", value: "5s", defaultValue: 0, expected: 5 * time.Second},
@@ -223,7 +198,6 @@ func TestEnvTypedGetters(t *testing.T) {
 			{name: "empty returns default", key: "TEST_DURATION_EMPTY", value: "", defaultValue: 99 * time.Second, expected: 99 * time.Second},
 		})
 	})
-
 	t.Run("GetEnvFloat64", func(t *testing.T) {
 		runEnvGetterCases(t, GetEnvFloat64, []envGetterCase[float64]{
 			{name: "valid float", key: "TEST_FLOAT_VALID", value: "3.14", defaultValue: 0, expected: 3.14},
@@ -233,20 +207,16 @@ func TestEnvTypedGetters(t *testing.T) {
 		})
 	})
 }
-
 func TestGetEnv_AbsPathFailure(t *testing.T) {
 	key := "TEST_KEY_ABS_FAILURE"
 	require.NoError(t, os.Setenv(key+"_FILE", "some/path"))
 	t.Cleanup(func() { require.NoError(t, os.Unsetenv(key+"_FILE")) })
-
 	oldAbsPath := absPath
 	absPath = func(string) (string, error) { return "", errors.New("abs failed") }
 	t.Cleanup(func() { absPath = oldAbsPath })
-
 	result := GetEnv(key)
 	assert.Equal(t, "", result)
 }
-
 func TestDefaultValueOrDefault_Empty(t *testing.T) {
 	result := defaultValueOrDefault(nil)
 	assert.Equal(t, "", result)

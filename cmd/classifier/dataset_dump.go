@@ -14,7 +14,6 @@ type seededRNG struct{ state uint64 }
 func newSeededRNG(seed int64) *seededRNG {
 	return &seededRNG{state: uint64(seed)} // #nosec G115 -- fixed dataset seed, wraparound is intended
 }
-
 func (r *seededRNG) Float64() float64 {
 	r.state += 0x9E3779B97F4A7C15
 	z := r.state
@@ -23,7 +22,6 @@ func (r *seededRNG) Float64() float64 {
 	z ^= z >> 31
 	return float64(z>>11) / (1 << 53)
 }
-
 func dumpDatasetFlag(args []string) string {
 	for i, arg := range args {
 		if arg == "-dump-dataset" && i+1 < len(args) {
@@ -72,7 +70,6 @@ var distillArchetypes = []distillArchetype{
 func jitter(rng *seededRNG, bounds [2]float64) float64 {
 	return bounds[0] + rng.Float64()*(bounds[1]-bounds[0])
 }
-
 func dumpDistilledDataset(path string, perClass int) error {
 	if dir := filepath.Dir(path); dir != "" && dir != "." {
 		// #nosec G703 -- путь задаётся флагом запуска
@@ -80,17 +77,14 @@ func dumpDistilledDataset(path string, perClass int) error {
 			return fmt.Errorf("create dataset dir: %w", err)
 		}
 	}
-
 	// #nosec G304,G703 -- путь задаётся флагом запуска
 	f, err := os.Create(path)
 	if err != nil {
 		return fmt.Errorf("create dataset: %w", err)
 	}
 	defer func() { _ = f.Close() }()
-
 	w := csv.NewWriter(f)
 	defer w.Flush()
-
 	header := []string{
 		"heart_rate", "hrv", "spo2", "temperature",
 		"systolic_pressure", "diastolic_pressure", "sleep_hours", "label",
@@ -98,12 +92,10 @@ func dumpDistilledDataset(path string, perClass int) error {
 	if err := w.Write(header); err != nil {
 		return fmt.Errorf("write header: %w", err)
 	}
-
 	// #nosec G404 -- детерминированная выборка для воспроизводимости
 	rng := newSeededRNG(20261122)
 	counts := make([]int, len(trainingClasses))
 	written := 0
-
 	for _, arch := range distillArchetypes {
 		for i := 0; i < perClass; i++ {
 			data := physiologicalData{
@@ -115,13 +107,11 @@ func dumpDistilledDataset(path string, perClass int) error {
 				BloodPressureDiastolic: 55 + rng.Float64()*45,
 				SleepHours:             jitter(rng, arch.sleep),
 			}
-
 			class, _, _ := classifyState(data, distillAge)
 			if class < 0 || class >= len(counts) {
 				continue
 			}
 			counts[class]++
-
 			row := []string{
 				strconv.FormatFloat(data.HeartRate, 'f', 3, 64),
 				strconv.FormatFloat(data.HeartRateVariability, 'f', 3, 64),
@@ -138,12 +128,10 @@ func dumpDistilledDataset(path string, perClass int) error {
 			written++
 		}
 	}
-
 	w.Flush()
 	if err := w.Error(); err != nil {
 		return fmt.Errorf("flush dataset: %w", err)
 	}
-
 	fmt.Printf("Дамп датасета: %s (строк: %d)\n", path, written)
 	for class, count := range counts {
 		fmt.Printf("  класс %d (%s): %d\n", class, trainingClasses[class].Name, count)

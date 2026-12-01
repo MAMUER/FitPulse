@@ -3,13 +3,11 @@ package grpc
 
 import (
 	"errors"
-
+	"github.com/MAMUER/project/internal/config"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
 	"google.golang.org/grpc/health/grpc_health_v1"
-
-	"github.com/MAMUER/project/internal/config"
 )
 
 type Config struct {
@@ -30,7 +28,6 @@ func (c Config) Validate() error {
 	}
 	return nil
 }
-
 func LoadConfig() Config {
 	return Config{
 		CertFile: config.GetEnv("GRPC_TLS_CERT_FILE"),
@@ -38,12 +35,10 @@ func LoadConfig() Config {
 		CAFile:   config.GetEnv("GRPC_TLS_CA_FILE"),
 	}
 }
-
 func NewServer(opts ...grpc.ServerOption) *grpc.Server {
 	s, _ := NewServerWithHealth(opts...)
 	return s
 }
-
 func NewServerWithHealth(opts ...grpc.ServerOption) (*grpc.Server, *health.Server) {
 	creds, err := GetServerTLSCredentials()
 	var serverOpts []grpc.ServerOption
@@ -57,7 +52,6 @@ func NewServerWithHealth(opts ...grpc.ServerOption) (*grpc.Server, *health.Serve
 	grpc_health_v1.RegisterHealthServer(s, h)
 	return s, h
 }
-
 func NewClient(target string, opts ...grpc.DialOption) (*grpc.ClientConn, error) {
 	creds, err := GetClientTLSCredentials()
 	var dialOpts []grpc.DialOption

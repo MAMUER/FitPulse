@@ -9,20 +9,18 @@ import (
 	"database/sql"
 	"encoding/pem"
 	"errors"
-	"testing"
-	"time"
-
 	"github.com/DATA-DOG/go-sqlmock"
+	pb "github.com/MAMUER/project/api/gen/user"
+	"github.com/MAMUER/project/internal/auth/jwt"
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	pb "github.com/MAMUER/project/api/gen/user"
-	"github.com/MAMUER/project/internal/auth/jwt"
-	"github.com/MAMUER/project/internal/logger"
-	"github.com/MAMUER/project/internal/repository/postgres"
+	"testing"
+	"time"
 )
 
 type blockingEmailSender struct {
@@ -35,11 +33,9 @@ func (s *blockingEmailSender) SendVerificationEmail(context.Context, string, str
 	<-s.release
 	return nil
 }
-
 func (s *blockingEmailSender) SendPasswordResetEmail(context.Context, string, string, string) error {
 	return nil
 }
-
 func TestSendVerificationEmailIfNeededDoesNotBlockRegistration(t *testing.T) {
 	sender := &blockingEmailSender{
 		started: make(chan struct{}, 1),
@@ -51,26 +47,22 @@ func TestSendVerificationEmailIfNeededDoesNotBlockRegistration(t *testing.T) {
 		baseURL:     "https://fitpulse.example",
 		log:         &logger.Logger{Logger: zap.NewNop()},
 	}
-
 	returned := make(chan struct{})
 	go func() {
 		sendVerificationEmailIfNeeded(context.Background(), s, "user@example.com", "token")
 		close(returned)
 	}()
-
 	select {
 	case <-returned:
 	case <-time.After(time.Second):
 		t.Fatal("email delivery blocked registration")
 	}
-
 	select {
 	case <-sender.started:
 	case <-time.After(time.Second):
 		t.Fatal("email delivery was not started")
 	}
 }
-
 func setupUserService(t *testing.T, db *sql.DB) *userServer {
 	t.Helper()
 	zapLog := zap.NewNop()
@@ -86,7 +78,6 @@ func setupUserService(t *testing.T, db *sql.DB) *userServer {
 		tokenProvider: jwt.NewJWTAdapter(privateKeyPEM, ""),
 	}
 }
-
 func TestUserServer_Register_InvalidInput(t *testing.T) {
 	db, _, err := sqlmock.New()
 	require.NoError(t, err)
@@ -95,9 +86,7 @@ func TestUserServer_Register_InvalidInput(t *testing.T) {
 			t.Logf("close db: %v", closeErr)
 		}
 	}()
-
 	s := setupUserService(t, db)
-
 	tests := []struct {
 		name    string
 		req     *pb.RegisterRequest
@@ -114,7 +103,6 @@ func TestUserServer_Register_InvalidInput(t *testing.T) {
 			wantMsg: "password must be at least",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := s.Register(context.Background(), tt.req)
@@ -126,7 +114,6 @@ func TestUserServer_Register_InvalidInput(t *testing.T) {
 		})
 	}
 }
-
 func TestUserServer_Login_EmptyEmail(t *testing.T) {
 	db, _, err := sqlmock.New()
 	require.NoError(t, err)
@@ -135,7 +122,6 @@ func TestUserServer_Login_EmptyEmail(t *testing.T) {
 			t.Logf("close db: %v", closeErr)
 		}
 	}()
-
 	s := setupUserService(t, db)
 	_, err = s.Login(context.Background(), &pb.LoginRequest{Password: "password123"})
 	require.Error(t, err)
@@ -144,7 +130,6 @@ func TestUserServer_Login_EmptyEmail(t *testing.T) {
 	assert.Equal(t, codes.InvalidArgument, st.Code())
 	assert.Contains(t, st.Message(), "email is required")
 }
-
 func TestUserServer_GetProfile_NotFound(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)
@@ -153,18 +138,14 @@ func TestUserServer_GetProfile_NotFound(t *testing.T) {
 			t.Logf("close db: %v", closeErr)
 		}
 	}()
-
 	mock.ExpectQuery("SELECT u.id").WithArgs("missing-id").WillReturnError(sql.ErrNoRows)
-
 	s := setupUserService(t, db)
-
 	_, err = s.GetProfile(context.Background(), &pb.GetProfileRequest{UserId: "missing-id"})
 	require.Error(t, err)
 	st, ok := status.FromError(err)
 	require.True(t, ok)
 	assert.Equal(t, codes.NotFound, st.Code())
 }
-
 func TestUserServer_ChangePassword_Validation(t *testing.T) {
 	db, _, err := sqlmock.New()
 	require.NoError(t, err)
@@ -173,9 +154,7 @@ func TestUserServer_ChangePassword_Validation(t *testing.T) {
 			t.Logf("close db: %v", closeErr)
 		}
 	}()
-
 	s := setupUserService(t, db)
-
 	tests := []struct {
 		name     string
 		req      *pb.ChangePasswordRequest
@@ -213,7 +192,6 @@ func TestUserServer_ChangePassword_Validation(t *testing.T) {
 			wantCode: codes.InvalidArgument,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := s.ChangePassword(context.Background(), tt.req)
@@ -225,7 +203,6 @@ func TestUserServer_ChangePassword_Validation(t *testing.T) {
 		})
 	}
 }
-
 func TestUserServer_ChangePassword_UserNotFound(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)
@@ -234,11 +211,8 @@ func TestUserServer_ChangePassword_UserNotFound(t *testing.T) {
 			t.Logf("close db: %v", closeErr)
 		}
 	}()
-
 	mock.ExpectQuery("SELECT password_hash FROM users WHERE id = \\$1").WithArgs("missing-id").WillReturnError(sql.ErrNoRows)
-
 	s := setupUserService(t, db)
-
 	_, err = s.ChangePassword(context.Background(), &pb.ChangePasswordRequest{
 		UserId: "missing-id", CurrentPassword: "old", NewPassword: "NewPass1",
 	})
@@ -247,7 +221,6 @@ func TestUserServer_ChangePassword_UserNotFound(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, codes.NotFound, st.Code())
 }
-
 func TestUserServer_Register_UserAlreadyExists(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)
@@ -256,11 +229,8 @@ func TestUserServer_Register_UserAlreadyExists(t *testing.T) {
 			t.Logf("close db: %v", closeErr)
 		}
 	}()
-
 	mock.ExpectQuery("SELECT EXISTS\\(SELECT 1 FROM users WHERE email_hash = \\$1\\)").WithArgs(sqlmock.AnyArg()).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
-
 	s := setupUserService(t, db)
-
 	_, err = s.Register(context.Background(), &pb.RegisterRequest{
 		Email: "test@example.com", Password: "password123", FullName: "Test User", Role: "client",
 	})
@@ -270,7 +240,6 @@ func TestUserServer_Register_UserAlreadyExists(t *testing.T) {
 	assert.Equal(t, codes.AlreadyExists, st.Code())
 	assert.Contains(t, st.Message(), "user already exists")
 }
-
 func TestUserServer_ConfirmEmail_InvalidToken(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 	require.NoError(t, err)
@@ -279,11 +248,8 @@ func TestUserServer_ConfirmEmail_InvalidToken(t *testing.T) {
 			t.Logf("close db: %v", closeErr)
 		}
 	}()
-
 	mock.ExpectQuery(`SELECT user_id, .* FROM email_verifications WHERE token = \$1`).WithArgs(sqlmock.AnyArg()).WillReturnError(sql.ErrNoRows)
-
 	s := setupUserService(t, db)
-
 	_, err = s.ConfirmEmail(context.Background(), &pb.ConfirmEmailRequest{Token: "invalid-token"})
 	require.Error(t, err)
 	st, ok := status.FromError(err)
@@ -291,7 +257,6 @@ func TestUserServer_ConfirmEmail_InvalidToken(t *testing.T) {
 	assert.Equal(t, codes.InvalidArgument, st.Code())
 	assert.Contains(t, st.Message(), "invalid verification token")
 }
-
 func TestUserServer_ConfirmEmail_DatabaseError(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 	require.NoError(t, err)
@@ -300,11 +265,8 @@ func TestUserServer_ConfirmEmail_DatabaseError(t *testing.T) {
 			t.Logf("close db: %v", closeErr)
 		}
 	}()
-
 	mock.ExpectQuery(`SELECT user_id, .* FROM email_verifications WHERE token = \$1`).WithArgs(sqlmock.AnyArg()).WillReturnError(errors.New("database error"))
-
 	s := setupUserService(t, db)
-
 	_, err = s.ConfirmEmail(context.Background(), &pb.ConfirmEmailRequest{Token: "some-token"})
 	require.Error(t, err)
 	st, ok := status.FromError(err)

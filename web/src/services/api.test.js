@@ -265,7 +265,6 @@ describe('profile', () => {
 
   it('changePassword validates input', async () => {
     mocked.mockResolvedValue({ status: 'ok' });
-    // Реальный вызов бэкенда: POST /api/v1/auth/change-password.
     await expect(
       api.changePassword('old', 'newsecret', 'newsecret')
     ).resolves.toEqual({ status: 'ok' });
@@ -293,7 +292,7 @@ describe('profile', () => {
       method: 'PUT',
       body: JSON.stringify({ new_email: 'new@example.com', password: 'secret' }),
     });
-    // Валидация: без email и без пароля — отказ.
+    
     await expect(api.changeEmail('', 'secret')).rejects.toThrow('Введите новый email');
     await expect(api.changeEmail('new@example.com', '')).rejects.toThrow('Введите текущий пароль');
   });

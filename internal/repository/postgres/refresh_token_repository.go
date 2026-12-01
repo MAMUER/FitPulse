@@ -3,7 +3,6 @@ package postgres
 import (
 	"context"
 	"database/sql"
-
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/domain/port"
@@ -16,12 +15,9 @@ type refreshTokenRepository struct {
 func NewRefreshTokenRepository(db *sql.DB) port.RefreshTokenRepository {
 	return &refreshTokenRepository{db: db}
 }
-
 func (r *refreshTokenRepository) GetValid(ctx context.Context, token string) (*port.RefreshToken, error) {
 	tokenHash := db.BlindIndex(token)
-
 	query := db.PgsodiumRefreshTokenSelectQuery()
-
 	rt := &port.RefreshToken{}
 	err := r.db.QueryRowContext(ctx, query, tokenHash).Scan(
 		&rt.ID, &rt.UserID, &rt.Token, &rt.Revoked, &rt.ExpiresAt, &rt.CreatedAt,
@@ -34,14 +30,12 @@ func (r *refreshTokenRepository) GetValid(ctx context.Context, token string) (*p
 	}
 	return rt, nil
 }
-
 func (r *refreshTokenRepository) Create(ctx context.Context, rt *port.RefreshToken) error {
 	tokenHash := db.BlindIndex(rt.Token)
 	nonce, err := db.GenerateNonce()
 	if err != nil {
 		return apperrors.Internal("failed to generate nonce", err)
 	}
-
 	query := db.PgsodiumRefreshTokenInsertQuery()
 	_, err = r.db.ExecContext(ctx, query, tokenHash, rt.Token, nonce, rt.UserID, rt.ExpiresAt)
 	if err != nil {
@@ -49,7 +43,6 @@ func (r *refreshTokenRepository) Create(ctx context.Context, rt *port.RefreshTok
 	}
 	return nil
 }
-
 func (r *refreshTokenRepository) MarkRevoked(ctx context.Context, token string) error {
 	tokenHash := db.BlindIndex(token)
 	_, err := r.db.ExecContext(ctx, `UPDATE refresh_tokens SET revoked = TRUE WHERE token_hash = $1`, tokenHash)

@@ -8,13 +8,11 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	"testing"
-	"time"
-
+	"github.com/MAMUER/project/internal/auth/claims"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/MAMUER/project/internal/auth/claims"
+	"testing"
+	"time"
 )
 
 func generateAdapterTestKeyPair() (string, string, error) {
@@ -34,7 +32,6 @@ func generateAdapterTestKeyPair() (string, string, error) {
 	publicKeyPEM := string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: publicKeyBytes}))
 	return privateKeyPEM, publicKeyPEM, nil
 }
-
 func TestNewJWTAdapter(t *testing.T) {
 	privateKeyPEM, publicKeyPEM, kpErr := generateAdapterTestKeyPair()
 	require.NoError(t, kpErr)
@@ -43,16 +40,13 @@ func TestNewJWTAdapter(t *testing.T) {
 	assert.Equal(t, privateKeyPEM, adapter.privateKeyPEM)
 	assert.Equal(t, publicKeyPEM, adapter.publicKeyPEM)
 }
-
 func TestJWTAdapter_GenerateAccessToken(t *testing.T) {
 	privateKeyPEM, publicKeyPEM, kpErr := generateAdapterTestKeyPair()
 	require.NoError(t, kpErr)
 	adapter := NewJWTAdapter(privateKeyPEM, publicKeyPEM)
-
 	token, err := adapter.GenerateAccessToken("user-123", "test@example.com", "client", 15*time.Minute)
 	require.NoError(t, err)
 	require.NotEmpty(t, token)
-
 	claims, err := adapter.ValidateAccessToken(token)
 	require.NoError(t, err)
 	assert.Equal(t, "user-123", claims.UserID)
@@ -60,62 +54,49 @@ func TestJWTAdapter_GenerateAccessToken(t *testing.T) {
 	assert.Equal(t, "client", claims.Role)
 	assert.WithinDuration(t, time.Now().Add(15*time.Minute), claims.ExpiresAt.Time, 2*time.Second)
 }
-
 func TestJWTAdapter_GenerateRefreshToken(t *testing.T) {
 	privateKeyPEM, publicKeyPEM, kpErr := generateAdapterTestKeyPair()
 	require.NoError(t, kpErr)
 	adapter := NewJWTAdapter(privateKeyPEM, publicKeyPEM)
-
 	token := adapter.GenerateRefreshToken()
 	assert.NotEmpty(t, token)
 	assert.Len(t, token, 43)
 }
-
 func TestJWTAdapter_ValidateAccessToken(t *testing.T) {
 	privateKeyPEM, publicKeyPEM, kpErr := generateAdapterTestKeyPair()
 	require.NoError(t, kpErr)
 	adapter := NewJWTAdapter(privateKeyPEM, publicKeyPEM)
-
 	token, err := GenerateAccessToken("user-123", "test@example.com", "client", privateKeyPEM, 15*time.Minute)
 	require.NoError(t, err)
-
 	claims, err := adapter.ValidateAccessToken(token)
 	require.NoError(t, err)
 	assert.Equal(t, "user-123", claims.UserID)
 }
-
 func TestJWTAdapter_ValidateAccessToken_Invalid(t *testing.T) {
 	privateKeyPEM, publicKeyPEM, kpErr := generateAdapterTestKeyPair()
 	require.NoError(t, kpErr)
 	adapter := NewJWTAdapter(privateKeyPEM, publicKeyPEM)
-
 	_, err := adapter.ValidateAccessToken("invalid.token")
 	assert.Error(t, err)
 }
-
 func TestJWTAdapter_ComputeTokenFingerprint(t *testing.T) {
 	privateKeyPEM, publicKeyPEM, kpErr := generateAdapterTestKeyPair()
 	require.NoError(t, kpErr)
 	adapter := NewJWTAdapter(privateKeyPEM, publicKeyPEM)
-
 	fp1 := adapter.ComputeTokenFingerprint("token-abc")
 	fp2 := adapter.ComputeTokenFingerprint("token-abc")
 	fp3 := adapter.ComputeTokenFingerprint("token-def")
-
 	assert.NotEmpty(t, fp1)
 	assert.Equal(t, fp1, fp2)
 	assert.NotEqual(t, fp1, fp3)
 }
-
 func TestJWTAdapter_PublicKeyPEMToJWKS(t *testing.T) {
 	_, publicKeyPEM, kpErr := generateAdapterTestKeyPair()
 	require.NoError(t, kpErr)
 	adapter := NewJWTAdapter("", publicKeyPEM)
-
 	jsonBytes, err := adapter.PublicKeyPEMToJWKS(publicKeyPEM)
 	require.NoError(t, err)
 	assert.NotEmpty(t, jsonBytes)
-
 	var jwks claims.JWKSResponse
 	err = json.Unmarshal(jsonBytes, &jwks)
 	require.NoError(t, err)
@@ -125,21 +106,18 @@ func TestJWTAdapter_PublicKeyPEMToJWKS(t *testing.T) {
 	assert.NotEmpty(t, jwks.Keys[0].X)
 	assert.NotEmpty(t, jwks.Keys[0].Y)
 }
-
 func TestJWTAdapter_PublicKeyPEMToJWKS_EmptyPEM(t *testing.T) {
 	adapter := NewJWTAdapter("", "")
 	_, err := adapter.PublicKeyPEMToJWKS("")
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "public key PEM cannot be empty")
 }
-
 func TestJWTAdapter_PublicKeyPEM(t *testing.T) {
 	_, publicKeyPEM, kpErr := generateAdapterTestKeyPair()
 	require.NoError(t, kpErr)
 	adapter := NewJWTAdapter("", publicKeyPEM)
 	assert.Equal(t, publicKeyPEM, adapter.PublicKeyPEM())
 }
-
 func TestJWTAdapter_PublicKeyPEMToJWKS_Parse(t *testing.T) {
 	var target claims.JWKSResponse
 	err := json.Unmarshal([]byte(`{"keys":[{"kty":"EC","crv":"P-256","x":"test","y":"test2"}]}`), &target)

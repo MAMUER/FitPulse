@@ -4,9 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"github.com/MAMUER/project/internal/sanitize"
-	"net/http"
-
 	"go.uber.org/zap"
+	"net/http"
 )
 
 type PrivilegeKey struct{}
@@ -20,13 +19,11 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 				http.Error(w, msgNotFound, http.StatusNotFound)
 				return
 			}
-
 			var actualRole string
 			err := db.QueryRowContext(r.Context(),
 				"SELECT role FROM users WHERE id = $1",
 				userID,
 			).Scan(&actualRole)
-
 			if err == sql.ErrNoRows {
 				log.Warn("User not found during privilege check", zap.String("user_id", sanitize.LogString(userID)))
 				http.Error(w, msgNotFound, http.StatusNotFound)
@@ -37,7 +34,6 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 				http.Error(w, "Внутренняя ошибка сервера", http.StatusInternalServerError)
 				return
 			}
-
 			if actualRole != requiredRole {
 				log.Warn("Insufficient privileges",
 					zap.String("user_id", sanitize.LogString(userID)),
@@ -48,13 +44,11 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 				http.Error(w, msgNotFound, http.StatusNotFound)
 				return
 			}
-
 			ctx := context.WithValue(r.Context(), PrivilegeKey{}, actualRole)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
 }
-
 func GetConfirmedPrivilege(ctx context.Context) (string, bool) {
 	role, ok := ctx.Value(PrivilegeKey{}).(string)
 	return role, ok

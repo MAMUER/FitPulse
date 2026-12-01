@@ -5,10 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"net/http"
-	"testing"
-	"time"
-
+	"github.com/MAMUER/project/internal/logger"
 	"github.com/google/uuid"
 	amqp "github.com/rabbitmq/amqp091-go"
 	"github.com/stretchr/testify/assert"
@@ -17,8 +14,9 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/modules/rabbitmq"
 	"github.com/testcontainers/testcontainers-go/wait"
-
-	"github.com/MAMUER/project/internal/logger"
+	"net/http"
+	"testing"
+	"time"
 )
 
 func TestDataProcessorIntegration(t *testing.T) {
@@ -28,11 +26,9 @@ func TestDataProcessorIntegration(t *testing.T) {
 	if !isDockerAvailable(t) {
 		t.Skip("Docker is not available")
 	}
-
 	ctx := context.Background()
 	pgHost, pgPort := setupPostgres(ctx, t)
 	_, _, rabbitURL := setupRabbitMQ(ctx, t)
-
 	t.Setenv("DB_HOST", pgHost)
 	t.Setenv("DB_PORT", pgPort)
 	t.Setenv("POSTGRES_USER", "testuser")
@@ -40,13 +36,11 @@ func TestDataProcessorIntegration(t *testing.T) {
 	t.Setenv("POSTGRES_DB", "testdb")
 	t.Setenv("DB_SSLMODE", "disable")
 	t.Setenv("RABBITMQ_URL", rabbitURL)
-
 	db, err := sql.Open("postgres", fmt.Sprintf("postgres://testuser:testpass@%s:%s/testdb?sslmode=disable", pgHost, pgPort))
 	if err != nil {
 		t.Fatalf("failed to open db: %v", err)
 	}
 	defer func() { _ = db.Close() }()
-
 	err = createTestTable(ctx, db)
 	if err != nil {
 		t.Fatalf("failed to create test table: %v", err)
@@ -56,7 +50,6 @@ func TestDataProcessorIntegration(t *testing.T) {
 			t.Logf("cleanup drop table: %v", dropErr)
 		}
 	}()
-
 	processCtx, processCancel := context.WithCancel(ctx)
 	log := logger.New("data-processor-test")
 	go func() {
@@ -64,23 +57,19 @@ func TestDataProcessorIntegration(t *testing.T) {
 			t.Logf("data processor run returned: %v", runErr)
 		}
 	}()
-
 	amqpConn, err := amqp.Dial(rabbitURL)
 	if err != nil {
 		t.Fatalf("failed to connect to rabbitmq: %v", err)
 	}
 	defer func() { _ = amqpConn.Close() }()
-
 	amqpCh, err := amqpConn.Channel()
 	if err != nil {
 		t.Fatalf("failed to open channel: %v", err)
 	}
 	defer func() { _ = amqpCh.Close() }()
-
 	if _, err := amqpCh.QueueDeclare("biometric_events", true, false, false, false, nil); err != nil {
 		t.Fatalf("failed to declare queue: %v", err)
 	}
-
 	userID := "integration-user-" + uuid.New().String()
 	event := biometricEvent{
 		UserID:     userID,
@@ -91,7 +80,6 @@ func TestDataProcessorIntegration(t *testing.T) {
 	}
 	body, err := json.Marshal(event)
 	require.NoError(t, err)
-
 	if err := amqpCh.Publish("", "biometric_events", false, false, amqp.Publishing{
 		ContentType:  "application/json",
 		Body:         body,
@@ -99,7 +87,6 @@ func TestDataProcessorIntegration(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("failed to publish event: %v", err)
 	}
-
 	assert.Eventually(t, func() bool {
 		var count int
 		err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM biometric_data WHERE user_id = $1", userID).Scan(&count)
@@ -109,11 +96,9 @@ func TestDataProcessorIntegration(t *testing.T) {
 		}
 		return count == 1
 	}, 15*time.Second, 500*time.Millisecond, "message should be processed and inserted")
-
 	processCancel()
 	time.Sleep(500 * time.Millisecond)
 }
-
 func setupPostgres(ctx context.Context, t *testing.T) (string, string) {
 	t.Helper()
 	pgContainer, err := postgres.Run(ctx, "postgres:18-alpine",
@@ -134,7 +119,6 @@ func setupPostgres(ctx context.Context, t *testing.T) (string, string) {
 			t.Logf("terminate postgres container: %v", err)
 		}
 	})
-
 	pgHost, err := pgContainer.Host(ctx)
 	if err != nil {
 		t.Fatalf("failed to get postgres host: %v", err)
@@ -145,7 +129,6 @@ func setupPostgres(ctx context.Context, t *testing.T) (string, string) {
 	}
 	return pgHost, pgPort.Port()
 }
-
 func setupRabbitMQ(ctx context.Context, t *testing.T) (string, string, string) {
 	t.Helper()
 	rabbitContainer, err := rabbitmq.Run(ctx, "rabbitmq:4.3-management-alpine",
@@ -164,7 +147,6 @@ func setupRabbitMQ(ctx context.Context, t *testing.T) (string, string, string) {
 			t.Logf("terminate rabbitmq container: %v", err)
 		}
 	})
-
 	rabbitHost, err := rabbitContainer.Host(ctx)
 	if err != nil {
 		t.Fatalf("failed to get rabbitmq host: %v", err)
@@ -176,7 +158,6 @@ func setupRabbitMQ(ctx context.Context, t *testing.T) (string, string, string) {
 	rabbitURL := fmt.Sprintf("amqp://testuser:testpass@%s:%s/", rabbitHost, rabbitPort.Port())
 	return rabbitHost, rabbitPort.Port(), rabbitURL
 }
-
 func createTestTable(ctx context.Context, db *sql.DB) error {
 	_, err := db.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS biometric_data (
@@ -191,11 +172,9 @@ func createTestTable(ctx context.Context, db *sql.DB) error {
 	`)
 	return err
 }
-
 func ptrString(s string) *string {
 	return &s
 }
-
 func isDockerAvailable(t *testing.T) bool {
 	t.Helper()
 	client := &http.Client{Timeout: 5 * time.Second}

@@ -27,17 +27,14 @@ func GetEnv(key string, defaultValue ...string) string {
 			return strings.TrimSpace(string(data))
 		}
 	}
-
 	if val := os.Getenv(key); val != "" {
 		return val
 	}
-
 	if len(defaultValue) > 0 {
 		return defaultValue[0]
 	}
 	return ""
 }
-
 func GetEnvRequired(key string) string {
 	val := GetEnv(key)
 	if val == "" {
@@ -45,7 +42,6 @@ func GetEnvRequired(key string) string {
 	}
 	return val
 }
-
 func GetEnvInt(key string, defaultValue int) int {
 	val := GetEnv(key)
 	if val == "" {
@@ -57,7 +53,6 @@ func GetEnvInt(key string, defaultValue int) int {
 	}
 	return n
 }
-
 func GetEnvInt64(key string, defaultValue int64) int64 {
 	val := GetEnv(key)
 	if val == "" {
@@ -69,7 +64,6 @@ func GetEnvInt64(key string, defaultValue int64) int64 {
 	}
 	return n
 }
-
 func GetEnvBool(key string, defaultValue bool) bool {
 	val := GetEnv(key)
 	if val == "" {
@@ -83,7 +77,6 @@ func GetEnvBool(key string, defaultValue bool) bool {
 	}
 	return defaultValue
 }
-
 func GetEnvDuration(key string, defaultValue time.Duration) time.Duration {
 	val := GetEnv(key)
 	if val == "" {
@@ -95,7 +88,6 @@ func GetEnvDuration(key string, defaultValue time.Duration) time.Duration {
 	}
 	return d
 }
-
 func GetEnvFloat64(key string, defaultValue float64) float64 {
 	val := GetEnv(key)
 	if val == "" {
@@ -107,7 +99,6 @@ func GetEnvFloat64(key string, defaultValue float64) float64 {
 	}
 	return f
 }
-
 func defaultValueOrDefault(defaultValue []string) string {
 	if len(defaultValue) > 0 {
 		return defaultValue[0]

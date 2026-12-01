@@ -1,7 +1,6 @@
 package email
 
 const QueueName = "emails"
-
 const (
 	TypeVerification = "verification"
 )

@@ -10,9 +10,7 @@ export default function Ai() {
   const plan = state.aiPlan;
   const diet = state.aiDiet;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll follows new messages
   useEffect(() => {
-    /* v8 ignore next 3 */
     if (messagesRef.current) {
       messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
     }
@@ -51,12 +49,9 @@ export default function Ai() {
     return String(value);
   };
 
-  // Рендер структурированного ответа AI. Раньше здесь был <pre>{JSON.stringify(...)}</pre>,
-  // поэтому пользователь видел сырой JSON вместо плана питания.
   const renderData = (data) => {
     if (!data || typeof data !== 'object') return null;
 
-    // План питания: { goal_label, total_kcal, meals: [...] }
     if (Array.isArray(data.meals)) {
       return (
         <div className='ai-meals'>
@@ -93,7 +88,6 @@ export default function Ai() {
       );
     }
 
-    // Общий случай: список «ключ — значение» вместо JSON-дампа.
     return (
       <dl className='ai-kv'>
         {Object.entries(data).map(([key, value]) => (

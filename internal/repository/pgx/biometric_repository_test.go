@@ -2,16 +2,14 @@ package pgx
 
 import (
 	"context"
-	"testing"
-	"time"
-
+	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/MAMUER/project/internal/domain/entity"
+	"testing"
+	"time"
 )
 
 type mockDBForBiometric struct {
@@ -55,21 +53,18 @@ func (m *mockRowsForBiometric) FieldDescriptions() []pgconn.FieldDescription {
 }
 func (m *mockRowsForBiometric) TypeMap() *pgtype.Map   { return nil }
 func (m *mockRowsForBiometric) Values() ([]any, error) { return nil, nil }
-
 func (m *mockDBForBiometric) QueryRow(ctx context.Context, query string, args ...any) pgx.Row {
 	if m.queryRowFunc != nil {
 		return m.queryRowFunc(ctx, query, args...)
 	}
 	return &mockRowForBiometric{}
 }
-
 func (m *mockDBForBiometric) Exec(ctx context.Context, query string, args ...any) (pgconn.CommandTag, error) {
 	if m.execFunc != nil {
 		return m.execFunc(ctx, query, args...)
 	}
 	return pgconn.CommandTag{}, nil
 }
-
 func (m *mockDBForBiometric) BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error) {
 	if m.beginFunc != nil {
 		return m.beginFunc(ctx, txOptions)
@@ -103,64 +98,49 @@ type mockTxForBiometric struct{}
 func (m *mockTxForBiometric) Exec(ctx context.Context, query string, args ...any) (pgconn.CommandTag, error) {
 	return pgconn.NewCommandTag("INSERT 2"), nil
 }
-
 func (m *mockTxForBiometric) Query(ctx context.Context, query string, args ...any) (pgx.Rows, error) {
 	return nil, nil
 }
-
 func (m *mockTxForBiometric) QueryRow(ctx context.Context, query string, args ...any) pgx.Row {
 	return &mockRowForBiometric{}
 }
-
 func (m *mockTxForBiometric) Begin(ctx context.Context) (pgx.Tx, error) {
 	return m, nil
 }
-
 func (m *mockTxForBiometric) Commit(ctx context.Context) error {
 	return nil
 }
-
 func (m *mockTxForBiometric) Rollback(ctx context.Context) error {
 	return nil
 }
-
 func (m *mockTxForBiometric) Conn() *pgx.Conn {
 	return nil
 }
-
 func (m *mockTxForBiometric) CopyFrom(ctx context.Context, tableName pgx.Identifier, columnNames []string, rowSrc pgx.CopyFromSource) (int64, error) {
 	return 0, nil
 }
-
 func (m *mockTxForBiometric) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResults {
 	return nil
 }
-
 func (m *mockTxForBiometric) LargeObjects() pgx.LargeObjects {
 	var lo pgx.LargeObjects
 	return lo
 }
-
 func (m *mockTxForBiometric) PgConn() *pgconn.PgConn {
 	return nil
 }
-
 func (m *mockTxForBiometric) Close() error {
 	return nil
 }
-
 func (m *mockTxForBiometric) Ping(ctx context.Context) error {
 	return nil
 }
-
 func (m *mockTxForBiometric) TypeMap() *pgtype.Map {
 	return nil
 }
-
 func (m *mockTxForBiometric) Prepare(ctx context.Context, name, sql string) (*pgconn.StatementDescription, error) {
 	return nil, nil
 }
-
 func TestBiometricRepositoryPGX_BatchCreate_CommitError(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForBiometric{
@@ -169,17 +149,14 @@ func TestBiometricRepositoryPGX_BatchCreate_CommitError(t *testing.T) {
 		},
 	}
 	repo := NewBiometricRepositoryPGX(mockDB)
-
 	now := time.Now()
 	records := []*entity.BiometricRecord{
 		{ID: "r1", UserID: "u1", MetricType: "heart_rate", Value: 75.0, Timestamp: now, DeviceType: "watch", Source: "test", CreatedAt: now},
 	}
-
 	_, err := repo.BatchCreate(ctx, records)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to commit transaction")
 }
-
 func TestBiometricRepositoryPGX_BatchCreate_BeginError(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForBiometric{
@@ -188,14 +165,12 @@ func TestBiometricRepositoryPGX_BatchCreate_BeginError(t *testing.T) {
 		},
 	}
 	repo := NewBiometricRepositoryPGX(mockDB)
-
 	now := time.Now()
 	records := []*entity.BiometricRecord{{ID: "r1", UserID: "u1", MetricType: "hr", Value: 1, Timestamp: now}}
 	_, err := repo.BatchCreate(ctx, records)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to begin transaction")
 }
-
 func TestBiometricRepositoryPGX_BatchCreate_ExecError(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForBiometric{
@@ -204,7 +179,6 @@ func TestBiometricRepositoryPGX_BatchCreate_ExecError(t *testing.T) {
 		},
 	}
 	repo := NewBiometricRepositoryPGX(mockDB)
-
 	now := time.Now()
 	records := []*entity.BiometricRecord{{ID: "r1", UserID: "u1", MetricType: "hr", Value: 1, Timestamp: now}}
 	_, err := repo.BatchCreate(ctx, records)
@@ -239,7 +213,6 @@ func (m *mockTxExecErr) TypeMap() *pgtype.Map                                   
 func (m *mockTxExecErr) Prepare(ctx context.Context, name, sql string) (*pgconn.StatementDescription, error) {
 	return nil, nil
 }
-
 func TestBiometricRepositoryPGX_BatchCreate_ContextCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -249,14 +222,12 @@ func TestBiometricRepositoryPGX_BatchCreate_ContextCanceled(t *testing.T) {
 		},
 	}
 	repo := NewBiometricRepositoryPGX(mockDB)
-
 	now := time.Now()
 	records := []*entity.BiometricRecord{{ID: "r1", UserID: "u1", MetricType: "hr", Value: 1, Timestamp: now}}
 	_, err := repo.BatchCreate(ctx, records)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "request canceled")
 }
-
 func TestBiometricRepositoryPGX_Create_Error(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowErr{err: assert.AnError}}
@@ -282,7 +253,6 @@ func (m *mockDBQueryRowErr) Exec(ctx context.Context, query string, args ...any)
 func (m *mockDBQueryRowErr) BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error) {
 	return &mockTxForBiometric{}, nil
 }
-
 func TestBiometricRepositoryPGX_GetByUserID_Error(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryErr{}}
@@ -305,14 +275,12 @@ func (m *mockDBQueryErr) Exec(ctx context.Context, query string, args ...any) (p
 func (m *mockDBQueryErr) BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error) {
 	return &mockTxForBiometric{}, nil
 }
-
 func TestBiometricRepositoryPGX_GetLatest_NotFound(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowErr{err: pgx.ErrNoRows}}
 	_, err := repo.GetLatest(ctx, "u1", "hr")
 	require.Error(t, err)
 }
-
 func TestBiometricRepositoryPGX_GetLatest_Error(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowErr{err: assert.AnError}}
@@ -320,7 +288,6 @@ func TestBiometricRepositoryPGX_GetLatest_Error(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to get latest biometric record")
 }
-
 func TestBiometricRepositoryPGX_Update_NotFound(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowErr{err: pgx.ErrNoRows}}
@@ -328,7 +295,6 @@ func TestBiometricRepositoryPGX_Update_NotFound(t *testing.T) {
 	_, err := repo.Update(ctx, &entity.BiometricRecord{ID: "1", Value: 1, Timestamp: now})
 	require.Error(t, err)
 }
-
 func TestBiometricRepositoryPGX_Update_Error(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowErr{err: assert.AnError}}
@@ -337,7 +303,6 @@ func TestBiometricRepositoryPGX_Update_Error(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to update biometric record")
 }
-
 func TestBiometricRepositoryPGX_Delete_Error(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBExecErr{}}
@@ -360,14 +325,12 @@ func (m *mockDBExecErr) Exec(ctx context.Context, query string, args ...any) (pg
 func (m *mockDBExecErr) BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error) {
 	return &mockTxForBiometric{}, nil
 }
-
 func TestBiometricRepositoryPGX_GetByID_NotFound(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowErr{err: pgx.ErrNoRows}}
 	_, err := repo.GetByID(ctx, "1")
 	require.Error(t, err)
 }
-
 func TestBiometricRepositoryPGX_GetByID_Error(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowErr{err: assert.AnError}}
@@ -375,7 +338,6 @@ func TestBiometricRepositoryPGX_GetByID_Error(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to get biometric record")
 }
-
 func TestBiometricRepositoryPGX_CountByUser_Error(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowErr{err: assert.AnError}}
@@ -383,7 +345,6 @@ func TestBiometricRepositoryPGX_CountByUser_Error(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to count biometric records")
 }
-
 func TestBiometricRepositoryPGX_DeleteByUser_Error(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBExecErr{}}
@@ -391,7 +352,6 @@ func TestBiometricRepositoryPGX_DeleteByUser_Error(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to delete biometric records")
 }
-
 func TestBiometricRepositoryPGX_GetMetricsSummary_QueryError(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryErr{}}
@@ -399,7 +359,6 @@ func TestBiometricRepositoryPGX_GetMetricsSummary_QueryError(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to get metrics summary")
 }
-
 func TestBiometricRepositoryPGX_GetMetricsSummary_ScanError(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowsScanErr{}}
@@ -407,7 +366,6 @@ func TestBiometricRepositoryPGX_GetMetricsSummary_ScanError(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to scan metrics summary")
 }
-
 func TestBiometricRepositoryPGX_GetMetricsSummary_RowsErr(t *testing.T) {
 	ctx := context.Background()
 	repo := &BiometricRepositoryPGX{db: &mockDBQueryRowsErr{}}
@@ -479,64 +437,49 @@ type mockTxForBiometricWithCommitError struct{}
 func (m *mockTxForBiometricWithCommitError) Exec(ctx context.Context, query string, args ...any) (pgconn.CommandTag, error) {
 	return pgconn.CommandTag{}, nil
 }
-
 func (m *mockTxForBiometricWithCommitError) Query(ctx context.Context, query string, args ...any) (pgx.Rows, error) {
 	return nil, nil
 }
-
 func (m *mockTxForBiometricWithCommitError) QueryRow(ctx context.Context, query string, args ...any) pgx.Row {
 	return &mockRowForBiometric{}
 }
-
 func (m *mockTxForBiometricWithCommitError) Begin(ctx context.Context) (pgx.Tx, error) {
 	return m, nil
 }
-
 func (m *mockTxForBiometricWithCommitError) Commit(ctx context.Context) error {
 	return assert.AnError
 }
-
 func (m *mockTxForBiometricWithCommitError) Rollback(ctx context.Context) error {
 	return nil
 }
-
 func (m *mockTxForBiometricWithCommitError) Conn() *pgx.Conn {
 	return nil
 }
-
 func (m *mockTxForBiometricWithCommitError) CopyFrom(ctx context.Context, tableName pgx.Identifier, columnNames []string, rowSrc pgx.CopyFromSource) (int64, error) {
 	return 0, nil
 }
-
 func (m *mockTxForBiometricWithCommitError) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResults {
 	return nil
 }
-
 func (m *mockTxForBiometricWithCommitError) LargeObjects() pgx.LargeObjects {
 	var lo pgx.LargeObjects
 	return lo
 }
-
 func (m *mockTxForBiometricWithCommitError) PgConn() *pgconn.PgConn {
 	return nil
 }
-
 func (m *mockTxForBiometricWithCommitError) Close() error {
 	return nil
 }
-
 func (m *mockTxForBiometricWithCommitError) Ping(ctx context.Context) error {
 	return nil
 }
-
 func (m *mockTxForBiometricWithCommitError) TypeMap() *pgtype.Map {
 	return nil
 }
-
 func (m *mockTxForBiometricWithCommitError) Prepare(ctx context.Context, name, sql string) (*pgconn.StatementDescription, error) {
 	return nil, nil
 }
-
 func TestBiometricRepositoryPGX_Insert_ReturnsRecord(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		queryRowFunc: func(ctx context.Context, query string, args ...interface{}) pgx.Row {
@@ -544,7 +487,6 @@ func TestBiometricRepositoryPGX_Insert_ReturnsRecord(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	record := &entity.BiometricRecord{
 		UserID:     "user-1",
 		MetricType: "heart_rate",
@@ -552,13 +494,11 @@ func TestBiometricRepositoryPGX_Insert_ReturnsRecord(t *testing.T) {
 		DeviceType: "watch",
 		Timestamp:  time.Now(),
 	}
-
 	result, err := repo.Create(ctx, record)
 	assert.NoError(t, err)
 	assert.NotNil(t, result)
 	assert.Equal(t, "user-1", result.UserID)
 }
-
 func TestBiometricRepositoryPGX_BatchCreate_ReturnsInsertedCount(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		beginFunc: func(ctx context.Context, opts pgx.TxOptions) (pgx.Tx, error) {
@@ -569,7 +509,6 @@ func TestBiometricRepositoryPGX_BatchCreate_ReturnsInsertedCount(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	records, err := repo.BatchCreate(ctx, []*entity.BiometricRecord{
 		{UserID: "user-1", MetricType: "heart_rate", Value: 72.5},
 		{UserID: "user-1", MetricType: "heart_rate", Value: 73.0},
@@ -577,7 +516,6 @@ func TestBiometricRepositoryPGX_BatchCreate_ReturnsInsertedCount(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, 2, records)
 }
-
 func TestBiometricRepositoryPGX_GetByUserID_ReturnsRecords(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		queryRowFunc: func(ctx context.Context, query string, args ...interface{}) pgx.Row {
@@ -591,13 +529,11 @@ func TestBiometricRepositoryPGX_GetByUserID_ReturnsRecords(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	records, err := repo.GetByUserID(ctx, "user-1", "heart_rate", 10, 0)
 	assert.NoError(t, err)
 	assert.NotNil(t, records)
 	assert.IsType(t, []*entity.BiometricRecord{}, records)
 }
-
 func TestBiometricRepositoryPGX_GetLatest_ReturnsRecord(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		queryRowFunc: func(ctx context.Context, query string, args ...interface{}) pgx.Row {
@@ -605,12 +541,10 @@ func TestBiometricRepositoryPGX_GetLatest_ReturnsRecord(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	record, err := repo.GetLatest(ctx, "user-1", "heart_rate")
 	assert.NoError(t, err)
 	assert.NotNil(t, record)
 }
-
 func TestBiometricRepositoryPGX_Update_ReturnsRecord(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		queryRowFunc: func(ctx context.Context, query string, args ...interface{}) pgx.Row {
@@ -618,7 +552,6 @@ func TestBiometricRepositoryPGX_Update_ReturnsRecord(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	record := &entity.BiometricRecord{
 		ID:         "r1",
 		UserID:     "user-1",
@@ -626,12 +559,10 @@ func TestBiometricRepositoryPGX_Update_ReturnsRecord(t *testing.T) {
 		Value:      75.0,
 		Timestamp:  time.Now(),
 	}
-
 	result, err := repo.Update(ctx, record)
 	assert.NoError(t, err)
 	assert.NotNil(t, result)
 }
-
 func TestBiometricRepositoryPGX_Delete_ReturnsNil(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		execFunc: func(ctx context.Context, query string, args ...interface{}) (pgconn.CommandTag, error) {
@@ -639,11 +570,9 @@ func TestBiometricRepositoryPGX_Delete_ReturnsNil(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	err := repo.Delete(ctx, "r1")
 	assert.NoError(t, err)
 }
-
 func TestBiometricRepositoryPGX_GetByID_ReturnsRecord(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		queryRowFunc: func(ctx context.Context, query string, args ...interface{}) pgx.Row {
@@ -651,12 +580,10 @@ func TestBiometricRepositoryPGX_GetByID_ReturnsRecord(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	record, err := repo.GetByID(ctx, "r1")
 	assert.NoError(t, err)
 	assert.NotNil(t, record)
 }
-
 func TestBiometricRepositoryPGX_CountByUser_ReturnsCount(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		queryRowFunc: func(ctx context.Context, query string, args ...interface{}) pgx.Row {
@@ -664,12 +591,10 @@ func TestBiometricRepositoryPGX_CountByUser_ReturnsCount(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	count, err := repo.CountByUser(ctx, "user-1")
 	assert.NoError(t, err)
 	assert.Equal(t, 0, count)
 }
-
 func TestBiometricRepositoryPGX_DeleteByUser_ReturnsCount(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		execFunc: func(ctx context.Context, query string, args ...interface{}) (pgconn.CommandTag, error) {
@@ -677,12 +602,10 @@ func TestBiometricRepositoryPGX_DeleteByUser_ReturnsCount(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	count, err := repo.DeleteByUser(ctx, "user-1")
 	assert.NoError(t, err)
 	assert.Equal(t, int64(3), count)
 }
-
 func TestBiometricRepositoryPGX_GetMetricsSummary_ReturnsSummary(t *testing.T) {
 	repo := NewBiometricRepositoryPGX(&mockDBForBiometric{
 		queryRowFunc: func(ctx context.Context, query string, args ...interface{}) pgx.Row {
@@ -690,7 +613,6 @@ func TestBiometricRepositoryPGX_GetMetricsSummary_ReturnsSummary(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	summary, err := repo.GetMetricsSummary(ctx, "user-1")
 	assert.NoError(t, err)
 	assert.NotNil(t, summary)
@@ -702,7 +624,6 @@ func TestBiometricRepositoryPGX_GetMetricsSummary_WithRows(t *testing.T) {
 		},
 	})
 	ctx := context.Background()
-
 	summary, err := repo.GetMetricsSummary(ctx, "user-1")
 	assert.NoError(t, err)
 	assert.NotNil(t, summary)

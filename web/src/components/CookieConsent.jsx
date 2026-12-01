@@ -22,7 +22,6 @@ export default function CookieConsent() {
     try {
       localStorage.setItem('cookie-consent', 'accepted');
     } catch {
-      // ignore storage errors
     }
     setAccepted(true);
     setVisible(false);
@@ -32,7 +31,6 @@ export default function CookieConsent() {
     try {
       localStorage.setItem('cookie-consent', 'declined');
     } catch {
-      // ignore storage errors
     }
     setAccepted(true);
     setVisible(false);

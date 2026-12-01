@@ -13,7 +13,6 @@ var (
 		},
 		[]string{"model_version", "class"},
 	)
-
 	DBConnectionPoolUsage = promauto.NewGaugeVec(
 		prometheus.GaugeOpts{
 			Name: "db_connection_pool_usage",
@@ -21,7 +20,6 @@ var (
 		},
 		[]string{"service", "pool_name"},
 	)
-
 	NotificationQueueDepth = promauto.NewGaugeVec(
 		prometheus.GaugeOpts{
 			Name: "notification_queue_depth",
@@ -29,7 +27,6 @@ var (
 		},
 		[]string{"queue_name", "priority"},
 	)
-
 	BiometricSyncLagSeconds = promauto.NewGaugeVec(
 		prometheus.GaugeOpts{
 			Name: "biometric_sync_lag_seconds",
@@ -37,7 +34,6 @@ var (
 		},
 		[]string{"device_type", "user_segment"},
 	)
-
 	BackupSuccess = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "backup_success",

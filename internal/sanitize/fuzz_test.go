@@ -18,21 +18,17 @@ func FuzzString(f *testing.F) {
 	f.Add(`rock & roll`)
 	f.Add(`<<nested>>`)
 	f.Add(`  spaces  `)
-
 	f.Fuzz(func(t *testing.T, input string) {
 		result := String(input)
 		if strings.ContainsAny(result, `<>"'`) {
 			t.Errorf("raw dangerous character in result: %q -> %q", input, result)
 		}
-
 		if len(input) > 0 && len(result) > len(input)*6+10 {
 			t.Errorf("result unexpectedly long: input=%d, result=%d", len(input), len(result))
 		}
-
 		if input == "" && result != "" {
 			t.Errorf("empty input produced non-empty result: %q", result)
 		}
-
 		if result != strings.TrimSpace(result) {
 			t.Errorf("result has leading/trailing whitespace: %q", result)
 		}

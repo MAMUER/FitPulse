@@ -2,13 +2,11 @@ package main
 
 import (
 	"context"
+	biometricpb "github.com/MAMUER/project/api/gen/biometric"
+	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-
-	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 )
 
 func TestML_AggregateMLPayload(t *testing.T) {
@@ -43,7 +41,6 @@ func TestML_AggregateMLPayload(t *testing.T) {
 			wantPhysiologicalData: map[string]interface{}{},
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := aggregateMLPayload(tt.metrics)
@@ -53,7 +50,6 @@ func TestML_AggregateMLPayload(t *testing.T) {
 		})
 	}
 }
-
 func TestML_MapMetricTypeToClassifierKey(t *testing.T) {
 	tests := []struct {
 		metricType string
@@ -66,7 +62,6 @@ func TestML_MapMetricTypeToClassifierKey(t *testing.T) {
 		{"spo2", "spo2"},
 		{"unknown", "unknown"},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.metricType, func(t *testing.T) {
 			got := mapMetricTypeToClassifierKey(tt.metricType)
@@ -74,7 +69,6 @@ func TestML_MapMetricTypeToClassifierKey(t *testing.T) {
 		})
 	}
 }
-
 func TestML_TransformClassifierResponse(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -114,7 +108,6 @@ func TestML_TransformClassifierResponse(t *testing.T) {
 			wantConfidence: 0.5,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := transformClassifierResponse(tt.result)
@@ -124,7 +117,6 @@ func TestML_TransformClassifierResponse(t *testing.T) {
 		})
 	}
 }
-
 func TestML_MapClassToScores(t *testing.T) {
 	tests := []struct {
 		predictedClass string
@@ -140,7 +132,6 @@ func TestML_MapClassToScores(t *testing.T) {
 		{"illness", 1.0, 0.0, 0.0},
 		{"unknown", 0.5, 0.5, 0.5},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.predictedClass, func(t *testing.T) {
 			fatigue, motivation, recovery := mapClassToScores(tt.predictedClass)
@@ -150,18 +141,14 @@ func TestML_MapClassToScores(t *testing.T) {
 		})
 	}
 }
-
 func TestML_CallClassifier_InvalidURL(t *testing.T) {
 	g := newTestGateway()
 	g.classifierURL = "invalid-url"
-
 	ctx := context.Background()
 	result, err := g.callClassifier(ctx, []byte(`{}`))
-
 	assert.Error(t, err)
 	assert.Nil(t, result)
 }
-
 func TestML_IsValidServiceURL(t *testing.T) {
 	tests := []struct {
 		url      string
@@ -174,7 +161,6 @@ func TestML_IsValidServiceURL(t *testing.T) {
 		{"ftp://127.0.0.1:8001", []string{"http://127.0.0.1:"}, false},
 		{"http://evil.com", []string{"http://127.0.0.1:"}, false},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.url, func(t *testing.T) {
 			got := isValidServiceURL(tt.url, tt.prefixes...)
@@ -189,34 +175,26 @@ func TestML_CallClassifier_Success(t *testing.T) {
 		_, _ = w.Write([]byte(`{"predicted_class":"recovery","confidence":0.9,"recommendations":["rest"]}`))
 	}))
 	defer ts.Close()
-
 	g := newTestGateway()
 	g.classifierURL = ts.URL
-
 	ctx := context.Background()
 	result, err := g.callClassifier(ctx, []byte(`{}`))
-
 	assert.NoError(t, err)
 	assert.NotNil(t, result)
 	assert.Equal(t, "recovery", result["predicted_class"])
 }
-
 func TestML_CallClassifier_HTTPError(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer ts.Close()
-
 	g := newTestGateway()
 	g.classifierURL = ts.URL
-
 	ctx := context.Background()
 	result, err := g.callClassifier(ctx, []byte(`{}`))
-
 	assert.Error(t, err)
 	assert.Nil(t, result)
 }
-
 func TestML_CallClassifier_BadJSON(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -224,13 +202,10 @@ func TestML_CallClassifier_BadJSON(t *testing.T) {
 		_, _ = w.Write([]byte(`not-json`))
 	}))
 	defer ts.Close()
-
 	g := newTestGateway()
 	g.classifierURL = ts.URL
-
 	ctx := context.Background()
 	result, err := g.callClassifier(ctx, []byte(`{}`))
-
 	assert.Error(t, err)
 	assert.Nil(t, result)
 }

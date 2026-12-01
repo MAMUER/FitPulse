@@ -4,14 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"time"
-
-	"github.com/jackc/pgx/v5"
-
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/MAMUER/project/internal/domain/port"
 	"github.com/MAMUER/project/internal/repository/shared"
+	"github.com/jackc/pgx/v5"
+	"time"
 )
 
 type TrainingRepositoryPGX struct {
@@ -21,13 +19,11 @@ type TrainingRepositoryPGX struct {
 func NewTrainingRepositoryPGX(db DB) *TrainingRepositoryPGX {
 	return &TrainingRepositoryPGX{db: db}
 }
-
 func (r *TrainingRepositoryPGX) CreatePlan(ctx context.Context, plan *entity.TrainingPlan) (*entity.TrainingPlan, error) {
 	planDataJSON, err := json.Marshal(plan.PlanData)
 	if err != nil {
 		return nil, apperrors.Internal("failed to marshal plan data", err)
 	}
-
 	query := `
 		INSERT INTO training_plans (id, user_id, classification, duration_weeks, available_days, plan_data, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -42,11 +38,9 @@ func (r *TrainingRepositoryPGX) CreatePlan(ctx context.Context, plan *entity.Tra
 	}
 	return plan, nil
 }
-
 func (r *TrainingRepositoryPGX) GetPlan(ctx context.Context, userID, planID string) (*entity.TrainingPlan, error) {
 	plan := &entity.TrainingPlan{}
 	var planDataJSON []byte
-
 	err := r.db.QueryRow(ctx, shared.QueryGetPlan, planID, userID).Scan(
 		&plan.ID, &plan.UserID, &plan.Classification, &plan.DurationWeeks,
 		&plan.AvailableDays, &planDataJSON, &plan.CreatedAt, &plan.UpdatedAt,
@@ -57,33 +51,27 @@ func (r *TrainingRepositoryPGX) GetPlan(ctx context.Context, userID, planID stri
 		}
 		return nil, apperrors.Internal("failed to get training plan", err)
 	}
-
 	if len(planDataJSON) > 0 {
 		if err := json.Unmarshal(planDataJSON, &plan.PlanData); err != nil {
 			return nil, apperrors.Internal("failed to unmarshal plan data", err)
 		}
 	}
-
 	return plan, nil
 }
-
 func (r *TrainingRepositoryPGX) ListPlans(ctx context.Context, userID string, page, pageSize int) ([]*entity.TrainingPlan, int, error) {
 	offset := (page - 1) * pageSize
-
 	query := shared.QueryListPlans
 	rows, err := r.db.Query(ctx, query, userID, pageSize, offset)
 	if err != nil {
 		return nil, 0, apperrors.Internal("failed to list training plans", err)
 	}
 	defer rows.Close()
-
 	plans, totalCount, err := shared.ScanTrainingPlansPGX(rows)
 	if err != nil {
 		return nil, 0, err
 	}
 	return plans, totalCount, nil
 }
-
 func (r *TrainingRepositoryPGX) CompleteWorkout(ctx context.Context, userID, planID string) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE training_plans SET updated_at = $1 WHERE id = $2 AND user_id = $3
@@ -93,7 +81,6 @@ func (r *TrainingRepositoryPGX) CompleteWorkout(ctx context.Context, userID, pla
 	}
 	return nil
 }
-
 func (r *TrainingRepositoryPGX) GetProfile(ctx context.Context, userID string) (*port.TrainingProfile, error) {
 	p := &port.TrainingProfile{}
 	err := r.db.QueryRow(ctx, `
@@ -109,7 +96,6 @@ func (r *TrainingRepositoryPGX) GetProfile(ctx context.Context, userID string) (
 	}
 	return p, nil
 }
-
 func (r *TrainingRepositoryPGX) AvgTemperature(ctx context.Context, userID string) (float64, error) {
 	var avg float64
 	err := r.db.QueryRow(ctx, `
@@ -122,7 +108,6 @@ func (r *TrainingRepositoryPGX) AvgTemperature(ctx context.Context, userID strin
 	}
 	return avg, nil
 }
-
 func (r *TrainingRepositoryPGX) WorkoutExists(ctx context.Context, userID, planID, workoutID string) (bool, error) {
 	var exists bool
 	err := r.db.QueryRow(ctx, `
@@ -134,7 +119,6 @@ func (r *TrainingRepositoryPGX) WorkoutExists(ctx context.Context, userID, planI
 	}
 	return exists, nil
 }
-
 func (r *TrainingRepositoryPGX) AddWorkoutCompletion(ctx context.Context, userID, planID, workoutID, feedback string) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO workout_completions (user_id, training_plan_id, workout_id, completed, completed_at, feedback)
@@ -145,7 +129,6 @@ func (r *TrainingRepositoryPGX) AddWorkoutCompletion(ctx context.Context, userID
 	}
 	return nil
 }
-
 func (r *TrainingRepositoryPGX) CountCompletedWorkouts(ctx context.Context, userID string) (int, error) {
 	var count int
 	err := r.db.QueryRow(ctx, `
@@ -156,7 +139,6 @@ func (r *TrainingRepositoryPGX) CountCompletedWorkouts(ctx context.Context, user
 	}
 	return count, nil
 }
-
 func (r *TrainingRepositoryPGX) AddAchievement(ctx context.Context, userID, achievementID string) error {
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO user_achievements (user_id, achievement_id)
@@ -168,14 +150,12 @@ func (r *TrainingRepositoryPGX) AddAchievement(ctx context.Context, userID, achi
 	}
 	return nil
 }
-
 func (r *TrainingRepositoryPGX) GetProgress(ctx context.Context, userID string) (map[string]interface{}, error) {
 	var totalPlans, completedWorkouts int
 	err := r.db.QueryRow(ctx, shared.QueryGetProgress, userID).Scan(&totalPlans, &completedWorkouts)
 	if err != nil {
 		return nil, apperrors.Internal("failed to get progress", err)
 	}
-
 	progress := shared.ScanTrainingProgress(totalPlans, completedWorkouts)
 	return map[string]interface{}{
 		"total_plans":        progress.TotalPlans,
@@ -183,17 +163,14 @@ func (r *TrainingRepositoryPGX) GetProgress(ctx context.Context, userID string) 
 		"completion_rate":    progress.CompletionRate,
 	}, nil
 }
-
 func (r *TrainingRepositoryPGX) GetAchievements(ctx context.Context, userID string) ([]*entity.Achievement, error) {
 	rows, err := r.db.Query(ctx, shared.QueryGetAchievements, userID)
 	if err != nil {
 		return nil, apperrors.Internal("failed to get achievements", err)
 	}
 	defer rows.Close()
-
 	return shared.ScanAchievementsPGX(rows)
 }
-
 func (r *TrainingRepositoryPGX) CreateAchievement(ctx context.Context, achievement *entity.Achievement) (*entity.Achievement, error) {
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO achievements (id, user_id, type, title, description, earned_at)
@@ -205,7 +182,6 @@ func (r *TrainingRepositoryPGX) CreateAchievement(ctx context.Context, achieveme
 	}
 	return achievement, nil
 }
-
 func (r *TrainingRepositoryPGX) DeletePlan(ctx context.Context, userID, planID string) error {
 	_, err := r.db.Exec(ctx, `DELETE FROM training_plans WHERE id = $1 AND user_id = $2`, planID, userID)
 	if err != nil {
@@ -213,7 +189,6 @@ func (r *TrainingRepositoryPGX) DeletePlan(ctx context.Context, userID, planID s
 	}
 	return nil
 }
-
 func (r *TrainingRepositoryPGX) UpdatePlan(ctx context.Context, plan *entity.TrainingPlan) (*entity.TrainingPlan, error) {
 	err := r.db.QueryRow(ctx, `
 		UPDATE training_plans SET classification = $1, duration_weeks = $2, available_days = $3, updated_at = $4

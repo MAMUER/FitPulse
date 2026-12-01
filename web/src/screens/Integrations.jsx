@@ -4,8 +4,6 @@ import ListItem from '../components/ListItem';
 import Panel from '../components/Panel';
 import { useApp } from '../contexts/AppContext';
 
-// Если бэкенд не вернул провайдеров, показываем статичный список (реальное
-// подключение — через OpenWearables).
 const FALLBACK_PROVIDERS = [
   'Garmin',
   'Oura',
@@ -50,15 +48,13 @@ export default function Integrations() {
     const source = provider.source;
     const isConnected = provider.connected;
     if (!isConnected) {
-      // Реального connect-API нет: привязка выполняется в OpenWearables.
-      // Открываем его через gateway (reverse proxy /open-wearables).
       const configured =
         import.meta.env.VITE_OPEN_WEARABLES_URL || '/open-wearables';
       const base = configured.endsWith('/')
         ? configured.slice(0, -1)
         : configured;
       window.open(
-        `${base}/?source=${encodeURIComponent(source)}`,
+        `${base}?source=${encodeURIComponent(source)}`,
         '_blank',
         'noopener,noreferrer'
       );

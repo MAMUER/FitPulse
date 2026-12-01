@@ -5,22 +5,20 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"github.com/MAMUER/project/internal/auth/jwt"
 	"github.com/MAMUER/project/internal/sanitize"
-	"net"
-	"net/http"
-	"runtime/debug"
-	"strconv"
-	"strings"
-	"time"
-
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	"github.com/MAMUER/project/internal/auth/jwt"
+	"net"
+	"net/http"
+	"runtime/debug"
+	"strconv"
+	"strings"
+	"time"
 )
 
 const msgNotFound = "Не найдено"
@@ -36,7 +34,6 @@ func RequestID(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
-
 func extractToken(r *http.Request) string {
 	authHeader := r.Header.Get("Authorization")
 	if authHeader != "" {
@@ -50,7 +47,6 @@ func extractToken(r *http.Request) string {
 	}
 	return ""
 }
-
 func AuthMiddleware(publicKeyPEM string, log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -105,7 +101,6 @@ func (h *requireRoleHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	h.next.ServeHTTP(w, r)
 }
-
 func writeRoleVerificationError(w http.ResponseWriter, err error, userID string, log *zap.Logger) {
 	if errors.Is(err, sql.ErrNoRows) {
 		log.Error("Role verification error", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
@@ -115,13 +110,11 @@ func writeRoleVerificationError(w http.ResponseWriter, err error, userID string,
 	log.Error("Role verification DB error", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
 	http.Error(w, "Сервис временно недоступен", http.StatusServiceUnavailable)
 }
-
 func fetchUserRole(ctx context.Context, db *sql.DB, userID string) (string, error) {
 	var actualRole string
 	err := db.QueryRowContext(ctx, "SELECT role FROM users WHERE id = $1", userID).Scan(&actualRole)
 	return actualRole, err
 }
-
 func isRoleAllowed(actualRole string, allowedRoles []string) bool {
 	for _, allowed := range allowedRoles {
 		if actualRole == allowed {
@@ -130,7 +123,6 @@ func isRoleAllowed(actualRole string, allowedRoles []string) bool {
 	}
 	return false
 }
-
 func RequireRole(db *sql.DB, log *zap.Logger, allowedRoles ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return &requireRoleHandler{
@@ -141,20 +133,15 @@ func RequireRole(db *sql.DB, log *zap.Logger, allowedRoles ...string) func(http.
 		}
 	}
 }
-
 func LoggingMiddleware(log *zap.Logger, requestDuration *prometheus.HistogramVec, requestTotal, errorTotal *prometheus.CounterVec) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
 			cid := GetCorrelationID(r.Context())
 			userID := GetUserID(r.Context())
-
 			rw := &responseWriter{ResponseWriter: w, statusCode: http.StatusOK}
-
 			next.ServeHTTP(rw, r)
-
 			duration := time.Since(start)
-
 			statusStr := strconv.Itoa(rw.statusCode)
 			if requestDuration != nil {
 				requestDuration.WithLabelValues("gateway", r.URL.Path, r.Method, statusStr).Observe(duration.Seconds())
@@ -162,11 +149,9 @@ func LoggingMiddleware(log *zap.Logger, requestDuration *prometheus.HistogramVec
 			if requestTotal != nil {
 				requestTotal.WithLabelValues("gateway", r.URL.Path, r.Method).Inc()
 			}
-
 			if rw.statusCode >= 400 && errorTotal != nil {
 				errorTotal.WithLabelValues("gateway", statusStr, r.URL.Path).Inc()
 			}
-
 			log.Info("HTTP_REQUEST",
 				zap.String("correlationId", sanitize.LogString(sanitizeLogValue(cid))),
 				zap.String("userId", sanitize.LogString(userID)),
@@ -181,30 +166,25 @@ func LoggingMiddleware(log *zap.Logger, requestDuration *prometheus.HistogramVec
 		})
 	}
 }
-
 func getClientIP(r *http.Request) string {
 	xff := r.Header.Get("X-Forwarded-For")
 	if xff != "" {
 		ips := strings.Split(xff, ",")
 		return sanitizeLogValue(strings.TrimSpace(ips[0]))
 	}
-
 	xri := r.Header.Get("X-Real-IP")
 	if xri != "" {
 		return sanitizeLogValue(strings.TrimSpace(xri))
 	}
-
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return sanitizeLogValue(r.RemoteAddr)
 	}
 	return sanitizeLogValue(ip)
 }
-
 func sanitizeLogValue(value string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(value, "\n", ""), "\r", "")
 }
-
 func RecoveryMiddleware(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -226,7 +206,6 @@ func RecoveryMiddleware(log *zap.Logger) func(http.Handler) http.Handler {
 		})
 	}
 }
-
 func RecoveryGRPC(log *zap.Logger) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp interface{}, err error) {
 		defer func() {

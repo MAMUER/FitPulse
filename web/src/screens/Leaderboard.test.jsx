@@ -56,8 +56,6 @@ describe('Leaderboard', () => {
 
     expect(screen.getByText('Анна')).toBeInTheDocument();
     expect(screen.getByText('Борис')).toBeInTheDocument();
-
-    // The "me" row has no report button; only the other user does.
     fireEvent.click(screen.getByLabelText('Пожаловаться'));
     expect(reportUser).toHaveBeenCalledWith('u2');
   });

@@ -30,10 +30,6 @@ const BACKEND_CONFIG = {
   production: import.meta.env.PROD === true,
 };
 
-// CAPTCHA token produced by the Turnstile widget on the auth screens. It is
-// kept outside React state because the widget lives next to uncontrolled form
-// fields; backendRequest attaches it to every call so the gateway can validate
-// it when the auth rate limiter challenges the client.
 let captchaToken = '';
 
 export function setCaptchaToken(token) {
@@ -48,8 +44,6 @@ const UNSAFE_PATH = /\\|(^|\/)\.\.?($|\/)/;
 
 function hasControlCharacters(value) {
   for (const char of value) {
-    // codePointAt, а не charCodeAt: суррогатные пары (эмодзи и прочие
-    // символы вне BMP) иначе разбираются как два невалидных code unit.
     const code = char.codePointAt(0);
     if (code < 0x20 || code === 0x7f) return true;
   }
@@ -76,11 +70,6 @@ function backendError(status) {
 }
 
 async function backendRequest(path, options = {}) {
-  // Защищённые маршруты скрываются за 404, когда access-token отсутствует или
-  // истёк (так AuthMiddleware не раскрывает существование эндпоинтов). Поэтому
-  // для любых /api/v1/* 404 трактуется как «сессия умерла»: один раз обновляем
-  // токен и повторяем запрос. Раньше это было opt-in (retryOnNotFound), из-за
-  // чего календарь/блюда/профиль падали с «ошибка загрузки» после 15 минут.
   const { retryOnNotFound, ...requestOptions } = options;
   const refreshOn404 = retryOnNotFound ?? path.startsWith('/api/v1/');
   const url = buildUrl(path);

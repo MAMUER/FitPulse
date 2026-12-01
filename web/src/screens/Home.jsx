@@ -105,9 +105,6 @@ export default function Home() {
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const calendarEvents = state.calendarEvents || {};
   const today = now.getDate();
-
-  // Реальные значения из подключённого устройства (state.biometrics), а не
-  // заглушки. Если данных нет — показываем «—», а не выдуманные числа.
   const bioRecords = state.biometrics || [];
   const { latestOf, fmt } = createBiometrics(bioRecords);
   const metricValue = (key) => {
@@ -129,7 +126,6 @@ export default function Home() {
   const sleepVal = fmt(latestOf('sleep', 'sleep_hours'), 1);
   const workoutMinVal =
     state.trainingMinutes != null ? fmt(state.trainingMinutes) : '—';
-  // Готовность (readiness): если есть пульс/стресс — 100−стресс, иначе «—».
   const stressVal = latestOf('stress');
   const readinessScore =
     stressVal != null ? Math.max(0, 100 - Number(stressVal)) : '—';

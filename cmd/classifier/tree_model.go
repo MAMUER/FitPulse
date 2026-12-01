@@ -18,7 +18,6 @@ type scoreModel interface {
 	Confidence(scores []float64) float64
 	LabelsList() []int
 }
-
 type Tree struct {
 	Feature     []int
 	Threshold   []float64
@@ -64,7 +63,6 @@ type TreeModel struct {
 	classes      []string
 	trees        []Tree
 }
-
 type treeFile struct {
 	Format       string    `json:"format"`
 	NumClasses   int       `json:"n_classes"`
@@ -90,13 +88,11 @@ func NewTreeModel(path string) (*TreeModel, error) {
 	if clean == "" {
 		return nil, errors.New("empty tree model path")
 	}
-
 	// #nosec G304 -- путь задаётся конфигом, не пользователем
 	data, err := os.ReadFile(clean)
 	if err != nil {
 		return nil, fmt.Errorf("read tree model: %w", err)
 	}
-
 	var file treeFile
 	if err := json.Unmarshal(data, &file); err != nil {
 		return nil, fmt.Errorf("parse tree model: %w", err)
@@ -107,7 +103,6 @@ func NewTreeModel(path string) (*TreeModel, error) {
 	if file.NumClasses <= 0 || len(file.Trees) == 0 {
 		return nil, errors.New("invalid tree model")
 	}
-
 	model := &TreeModel{
 		numClasses:   file.NumClasses,
 		learningRate: file.LearningRate,
@@ -136,17 +131,14 @@ func NewTreeModel(path string) (*TreeModel, error) {
 	}
 	return model, nil
 }
-
 func (m *TreeModel) NumClasses() int   { return m.numClasses }
 func (m *TreeModel) NumFeatures() int  { return len(m.featureKeys) }
 func (m *TreeModel) LabelsList() []int { return m.labels }
-
 func (m *TreeModel) FeatureKeys() []string {
 	keys := make([]string, len(m.featureKeys))
 	copy(keys, m.featureKeys)
 	return keys
 }
-
 func (m *TreeModel) Predict(features map[string]float64) (int, float64, error) {
 	x := m.ExtractFeatures(features)
 	scores := m.RawScores(x)
@@ -161,7 +153,6 @@ func (m *TreeModel) Predict(features map[string]float64) (int, float64, error) {
 	}
 	return m.labels[best], m.Confidence(scores), nil
 }
-
 func (m *TreeModel) ExtractFeatures(features map[string]float64) []float64 {
 	x := make([]float64, len(m.featureKeys))
 	for i, key := range m.featureKeys {
@@ -180,7 +171,6 @@ func (m *TreeModel) ExtractFeatures(features map[string]float64) []float64 {
 	}
 	return x
 }
-
 func (m *TreeModel) RawScores(x []float64) []float64 {
 	scores := make([]float64, m.numClasses)
 	copy(scores, m.baseline)
@@ -190,7 +180,6 @@ func (m *TreeModel) RawScores(x []float64) []float64 {
 	}
 	return scores
 }
-
 func (m *TreeModel) Confidence(scores []float64) float64 {
 	if len(scores) == 0 {
 		return 0

@@ -21,7 +21,6 @@ func DefaultCORSConfig() CORSConfig {
 		MaxAge:         300,
 	}
 }
-
 func CORS(cfg CORSConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -37,7 +36,6 @@ func CORS(cfg CORSConfig) func(http.Handler) http.Handler {
 		})
 	}
 }
-
 func isOriginAllowed(allowedOrigins []string, origin string) bool {
 	for _, allowedOrigin := range allowedOrigins {
 		if allowedOrigin == "*" || allowedOrigin == origin {
@@ -46,7 +44,6 @@ func isOriginAllowed(allowedOrigins []string, origin string) bool {
 	}
 	return false
 }
-
 func setCORSHeaders(w http.ResponseWriter, cfg CORSConfig, origin string) {
 	w.Header().Set("Access-Control-Allow-Origin", origin)
 	if cfg.AllowCredentials {
@@ -62,11 +59,9 @@ func setCORSHeaders(w http.ResponseWriter, cfg CORSConfig, origin string) {
 		w.Header().Set("Access-Control-Max-Age", http.StatusText(cfg.MaxAge))
 	}
 }
-
 func isPreflight(method string) bool {
 	return method == http.MethodOptions
 }
-
 func joinStrings(ss []string) string {
 	if len(ss) == 0 {
 		return ""

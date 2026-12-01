@@ -8,9 +8,6 @@ const PLACES = [
   { name: 'Учеба', icon: 'fa-graduation-cap' },
 ];
 
-// Выбор места тренировки. Карта (iframe) и «закреплённые точки» через prompt
-// были нерабочими и не несли пользы для фитнес-приложения, поэтому оставлен
-// простой селектор локации.
 export default function PlaceMap() {
   const { state, selectPlace } = useApp();
   const selected = state.selectedPlace || 'Дом';

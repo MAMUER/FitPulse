@@ -1,9 +1,8 @@
 package planner
 
 import (
-	"testing"
-
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestDecodeGANVector_EmptyUsesDefaults(t *testing.T) {
@@ -15,7 +14,6 @@ func TestDecodeGANVector_EmptyUsesDefaults(t *testing.T) {
 	assert.Equal(t, 12, p.Reps)
 	assert.Equal(t, 60, p.RestSeconds)
 }
-
 func TestDecodeGANVector_FullVector(t *testing.T) {
 	vec := make([]float64, 19)
 	vec[0] = 0.8
@@ -35,7 +33,6 @@ func TestDecodeGANVector_FullVector(t *testing.T) {
 	assert.Equal(t, 3, p.ExerciseCount)
 	assert.NotEmpty(t, p.SelectionWeights)
 }
-
 func TestDecodeGANVector_Clamps(t *testing.T) {
 	vec := []float64{-1, 2, -1, 0, 5, -3, 9, 10}
 	p := DecodeGANVector(vec)
@@ -47,19 +44,16 @@ func TestDecodeGANVector_Clamps(t *testing.T) {
 	assert.Equal(t, 120, p.RestSeconds)
 	assert.Equal(t, 6, p.ExerciseCount)
 }
-
 func TestSelectExercises_ByWeights(t *testing.T) {
 	pool := []string{"a", "b", "c", "d"}
 	params := GANPlanParams{SelectionWeights: []float64{0.1, 0.9, 0.5, 0.2}, ExerciseCount: 2}
 	selected := selectExercises(pool, params)
 	assert.Equal(t, []string{"b", "c"}, selected)
 }
-
 func TestSelectExercises_NoWeightsReturnsPool(t *testing.T) {
 	pool := []string{"a", "b"}
 	assert.Equal(t, pool, selectExercises(pool, GANPlanParams{}))
 }
-
 func TestGeneratePlanFromGAN_ProducesPlan(t *testing.T) {
 	vec := make([]float64, 19)
 	vec[0] = 0.7
@@ -86,7 +80,6 @@ func TestGeneratePlanFromGAN_ProducesPlan(t *testing.T) {
 		}
 	}
 }
-
 func TestGeneratePlanFromGAN_EmptyVectorStillBuilds(t *testing.T) {
 	plan, weeks, err := GeneratePlanFromGAN("recovery", nil, PlanConstraints{
 		DurationWeeks: 1,
@@ -96,7 +89,6 @@ func TestGeneratePlanFromGAN_EmptyVectorStillBuilds(t *testing.T) {
 	assert.NotNil(t, plan)
 	assert.NotEmpty(t, weeks)
 }
-
 func TestGeneratePlanFromGAN_UnknownClassFallsBack(t *testing.T) {
 	plan, _, err := GeneratePlanFromGAN("unknown", []float64{0.5}, PlanConstraints{
 		DurationWeeks: 1,

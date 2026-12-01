@@ -9,7 +9,6 @@ func String(s string) string {
 	if s == "" {
 		return s
 	}
-
 	s = strings.TrimSpace(s)
 	s = strings.ReplaceAll(s, "&", "&amp;")
 	s = strings.ReplaceAll(s, "<", "&lt;")
@@ -17,10 +16,8 @@ func String(s string) string {
 	s = strings.ReplaceAll(s, `"`, "&quot;")
 	s = strings.ReplaceAll(s, `'`, "&#39;")
 	s = strings.ReplaceAll(s, `\`, `\\`)
-
 	return s
 }
-
 func LogString(s string) string {
 	s = strings.ReplaceAll(s, "\n", "")
 	s = strings.ReplaceAll(s, "\r", "")
@@ -31,36 +28,30 @@ func LogString(s string) string {
 		return r
 	}, s)
 }
-
 func Strings(items []string) []string {
 	if items == nil {
 		return nil
 	}
-
 	result := make([]string, len(items))
 	for i, item := range items {
 		result[i] = String(item)
 	}
 	return result
 }
-
 func MapStringString(m map[string]string) map[string]string {
 	if m == nil {
 		return nil
 	}
-
 	result := make(map[string]string, len(m))
 	for k, v := range m {
 		result[k] = String(v)
 	}
 	return result
 }
-
 func MapStringInterface(m map[string]interface{}) map[string]interface{} {
 	if m == nil {
 		return nil
 	}
-
 	result := make(map[string]interface{}, len(m))
 	for k, v := range m {
 		switch val := v.(type) {

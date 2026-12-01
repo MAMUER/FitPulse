@@ -3,15 +3,13 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/MAMUER/project/internal/sanitize"
-	"net/http"
-	"strconv"
-
-	"github.com/go-chi/chi/v5"
-	"go.uber.org/zap"
-
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/sanitize"
+	"github.com/go-chi/chi/v5"
+	"go.uber.org/zap"
+	"net/http"
+	"strconv"
 )
 
 // @Summary      List health conditions
@@ -25,7 +23,6 @@ import (
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/conditions [get]
-
 func (g *gateway) listHealthConditionsHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -71,7 +68,6 @@ func (g *gateway) listHealthConditionsHandler(w http.ResponseWriter, r *http.Req
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/conditions [post]
-
 func (g *gateway) upsertHealthConditionHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -108,7 +104,6 @@ func (g *gateway) upsertHealthConditionHandler(w http.ResponseWriter, r *http.Re
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
 	}
 }
-
 func (g *gateway) deleteEntityHandler(w http.ResponseWriter, r *http.Request, paramName string, deleteFn func(string) error) {
 	if _, ok := r.Context().Value(middleware.UserIDKey).(string); !ok {
 		g.log.Error(errUnauthorized, zap.String("handler", "deleteEntity"))
@@ -144,7 +139,6 @@ func (g *gateway) deleteEntityHandler(w http.ResponseWriter, r *http.Request, pa
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/conditions/{condition_id} [delete]
-
 func (g *gateway) deleteHealthConditionHandler(w http.ResponseWriter, r *http.Request) {
 	g.deleteEntityHandler(w, r, "condition_id", func(conditionID string) error {
 		_, err := g.userClient.DeleteHealthCondition(r.Context(), &userpb.DeleteHealthConditionRequest{
@@ -171,7 +165,6 @@ func (g *gateway) deleteHealthConditionHandler(w http.ResponseWriter, r *http.Re
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/body-composition [post]
-
 func (g *gateway) createBodyCompositionHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -229,7 +222,6 @@ func (g *gateway) createBodyCompositionHandler(w http.ResponseWriter, r *http.Re
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/body-composition [get]
-
 func (g *gateway) listBodyCompositionHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -276,7 +268,6 @@ func (g *gateway) listBodyCompositionHandler(w http.ResponseWriter, r *http.Requ
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/menstrual-cycles [get]
-
 func (g *gateway) listMenstrualCyclesHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -310,7 +301,6 @@ func (g *gateway) listMenstrualCyclesHandler(w http.ResponseWriter, r *http.Requ
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/menstrual-cycles [post]
-
 func (g *gateway) createMenstrualCycleHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -363,7 +353,6 @@ func (g *gateway) createMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/menstrual-cycles/{cycle_id} [put]
-
 func (g *gateway) updateMenstrualCycleHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -417,7 +406,6 @@ func (g *gateway) updateMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/menstrual-cycles/{cycle_id} [delete]
-
 func (g *gateway) deleteMenstrualCycleHandler(w http.ResponseWriter, r *http.Request) {
 	g.deleteEntityHandler(w, r, "cycle_id", func(cycleID string) error {
 		_, err := g.userClient.DeleteMenstrualCycle(r.Context(), &userpb.DeleteMenstrualCycleRequest{

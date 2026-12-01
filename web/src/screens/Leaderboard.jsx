@@ -5,7 +5,6 @@ export default function Leaderboard() {
   const { state, t, loadLeaderboard, syncLeaderboard, reportUser } = useApp();
 
   useEffect(() => {
-    // Отправляем свои очки и подтягиваем общий рейтинг.
     syncLeaderboard();
     loadLeaderboard();
   }, [syncLeaderboard, loadLeaderboard]);

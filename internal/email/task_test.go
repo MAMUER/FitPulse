@@ -2,10 +2,9 @@ package email
 
 import (
 	"encoding/json"
-	"testing"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"testing"
 )
 
 func TestTask_JSONRoundTrip(t *testing.T) {
@@ -17,16 +16,13 @@ func TestTask_JSONRoundTrip(t *testing.T) {
 	}
 	data, err := json.Marshal(task)
 	require.NoError(t, err)
-
 	var decoded Task
 	require.NoError(t, json.Unmarshal(data, &decoded))
 	assert.Equal(t, task, decoded)
 }
-
 func TestQueueName(t *testing.T) {
 	assert.Equal(t, "emails", QueueName)
 }
-
 func TestTypeVerification(t *testing.T) {
 	assert.Equal(t, "verification", TypeVerification)
 }

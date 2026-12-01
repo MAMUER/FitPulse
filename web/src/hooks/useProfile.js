@@ -49,7 +49,6 @@ export function useProfile({ state, update, notify }) {
       notify(e?.message || 'Не удалось сменить пароль');
       return false;
     }
-    // Пароль в state не храним — после смены старые сессии отозваны на бэкенде.
     update({ profile: { ...state.profile, password: '' } });
     notify('Пароль изменён');
     return true;
@@ -126,7 +125,6 @@ export function useProfile({ state, update, notify }) {
         update({ friends: data.friends });
       }
     } catch {
-      // ignore — friends stay as-is (empty) when backend is unavailable
     }
   }, [update]);
 
@@ -170,11 +168,9 @@ export function useProfile({ state, update, notify }) {
         update({ leaderboard: data.leaderboard });
       }
     } catch {
-      // ignore — leaderboard stays as-is when backend is unavailable
     }
   }, [update]);
 
-  // syncLeaderboard отправляет на сервер текущий ник и очки пользователя.
   const syncLeaderboard = useCallback(async () => {
     try {
       await api.syncLeaderboard({
@@ -185,7 +181,6 @@ export function useProfile({ state, update, notify }) {
       });
       await loadLeaderboard();
     } catch {
-      // ignore
     }
   }, [
     state.profile,
@@ -235,7 +230,6 @@ export function useProfile({ state, update, notify }) {
         update({ friendRequests: data.requests });
       }
     } catch {
-      // ignore
     }
   }, [update]);
 
@@ -257,7 +251,6 @@ export function useProfile({ state, update, notify }) {
     [notify, loadFriendRequests, loadFriends]
   );
 
-  // reportUser отправляет жалобу на пользователя (напр. на фото) в oncall-bot.
   const reportUser = useCallback(
     async (userId) => {
       try {
@@ -294,11 +287,9 @@ export function useProfile({ state, update, notify }) {
           authenticated: true,
         });
       } else {
-        // No profile but the request succeeded → session is valid.
         update({ profileLoaded: true, authenticated: true });
       }
     } catch {
-      // 401/403 or network error → not authenticated.
       update({ profileLoaded: true, authenticated: false });
     }
   }, [state.profile, update]);

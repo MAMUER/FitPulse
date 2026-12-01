@@ -33,7 +33,6 @@ describe('PlaceMap', () => {
         scope.getByRole('button', { name: new RegExp(name) })
       ).toBeDefined();
     }
-    // По умолчанию активна «Дом».
     expect(scope.getByRole('button', { name: /Дом/ }).className).toContain(
       'active'
     );

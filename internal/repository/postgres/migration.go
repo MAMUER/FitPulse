@@ -5,14 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/MAMUER/project/internal/sanitize"
-	"strconv"
-	"strings"
-
-	"go.uber.org/zap"
-
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/logger"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
+	"strconv"
+	"strings"
 )
 
 var _setPgsodiumKeyID = db.SetPgsodiumKeyID
@@ -22,7 +20,6 @@ func ensurePgsodiumKey(ctx context.Context, database *sql.DB, log *logger.Logger
 	if len(key) == 0 {
 		return errors.New("DB_ENCRYPTION_KEY not set; pgsodium keyring cannot be initialized")
 	}
-
 	var id int64
 	err := database.QueryRowContext(ctx,
 		`SELECT key_id FROM pgsodium.key WHERE name = $1 AND key_type = 'aead-det'`,
@@ -35,7 +32,6 @@ func ensurePgsodiumKey(ctx context.Context, database *sql.DB, log *logger.Logger
 	if err != sql.ErrNoRows {
 		return fmt.Errorf("query pgsodium key: %w", err)
 	}
-
 	err = database.QueryRowContext(ctx,
 		`SELECT (pgsodium.create_key('aead-det'::pgsodium.key_type, $1)).key_id`,
 		db.PgsodiumKeyringName(),
@@ -53,7 +49,6 @@ type pair struct {
 	plain string
 	nonce string
 }
-
 type piiTable struct {
 	name  string
 	idCol string
@@ -87,7 +82,6 @@ func validatePiiTable(t piiTable) error {
 	}
 	return nil
 }
-
 func reencryptPIIFromPgcrypto(ctx context.Context, database *sql.DB, log *logger.Logger) {
 	key := string(db.EncryptionKey())
 	if key == "" {
@@ -97,7 +91,6 @@ func reencryptPIIFromPgcrypto(ctx context.Context, database *sql.DB, log *logger
 	if id == 0 {
 		return
 	}
-
 	tables := []piiTable{
 		{"users", "id", []pair{
 			{"email_encrypted", "email", "email_nonce"},
@@ -109,7 +102,6 @@ func reencryptPIIFromPgcrypto(ctx context.Context, database *sql.DB, log *logger
 			{"token_encrypted", "token", "token_nonce"},
 		}},
 	}
-
 	for _, t := range tables {
 		migrateTablePII(ctx, database, log, t, key, id)
 	}
@@ -149,18 +141,15 @@ func migrateTablePII(ctx context.Context, database *sql.DB, log *logger.Logger, 
 		log.Error("Failed to scan PII rows for migration", zap.Error(err), zap.String("table", sanitize.LogString(t.name)))
 		return
 	}
-
 	if err := rows.Err(); err != nil {
 		log.Error("Failed to iterate PII rows for migration", zap.Error(err), zap.String("table", sanitize.LogString(t.name)))
 		return
 	}
-
 	scanPtrs := make([]interface{}, len(cols))
 	rowVals := make([]interface{}, len(cols))
 	for i := range scanPtrs {
 		scanPtrs[i] = &rowVals[i]
 	}
-
 	migCtx := piiMigrationContext{
 		database: database,
 		log:      log,
@@ -175,7 +164,6 @@ func migrateTablePII(ctx context.Context, database *sql.DB, log *logger.Logger, 
 			continue
 		}
 		rowID := fmt.Sprint(rowVals[0])
-
 		if migratePIIRow(ctx, migCtx, rowID, rowVals) {
 			migrated++
 		}
@@ -191,7 +179,6 @@ func migrateTablePII(ctx context.Context, database *sql.DB, log *logger.Logger, 
 		log.Info("Re-encrypted PII from pgcrypto to pgsodium", zap.String("table", sanitize.LogString(t.name)), zap.Int64("rows", migrated))
 	}
 }
-
 func piiRowIsPgsodium(ctx context.Context, database *sql.DB, keyID int64, pairs []pair, rowVals []interface{}) bool {
 	var probe string
 	for i, p := range pairs {
@@ -209,7 +196,6 @@ func piiRowIsPgsodium(ctx context.Context, database *sql.DB, keyID int64, pairs 
 	}
 	return false
 }
-
 func decryptPIIRow(ctx context.Context, database *sql.DB, log *logger.Logger, t piiTable, key string, rowVals []interface{}) ([]string, bool) {
 	values := make([]string, 0, len(t.pairs))
 	for i, p := range t.pairs {
@@ -228,7 +214,6 @@ func decryptPIIRow(ctx context.Context, database *sql.DB, log *logger.Logger, t 
 	}
 	return values, true
 }
-
 func buildPIIUpdate(t piiTable, keyID int64, plainValues []string) (string, []interface{}) {
 	setParts := make([]string, 0, len(t.pairs))
 	args := make([]interface{}, 0, len(t.pairs)+1)
@@ -238,7 +223,6 @@ func buildPIIUpdate(t piiTable, keyID int64, plainValues []string) (string, []in
 	}
 	return strings.Join(setParts, ", "), args
 }
-
 func migratePIIRow(ctx context.Context, migCtx piiMigrationContext, rowID string, rowVals []interface{}) bool {
 	if piiRowIsPgsodium(ctx, migCtx.database, migCtx.id, migCtx.t.pairs, rowVals) {
 		return false
@@ -268,7 +252,6 @@ func migratePIIRow(ctx context.Context, migCtx piiMigrationContext, rowID string
 	}
 	return true
 }
-
 func backfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Logger) {
 	key := string(db.EncryptionKey())
 	if key == "" {
@@ -280,7 +263,6 @@ func backfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Log
 		log.Warn("pgsodium key not initialized; skipping PII backfill")
 		return
 	}
-
 	usersColumns := []string{"email", "email_encrypted", "email_hash", "full_name", "full_name_encrypted", "full_name_hash", "nickname", "nickname_encrypted", "nickname_hash"}
 	if hasColumns, err := tableHasColumns(ctx, database, "users", usersColumns); err != nil {
 		log.Error("Failed to inspect users columns for PII backfill", zap.Error(err))
@@ -299,7 +281,6 @@ func backfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Log
 			log.Info("PII backfill complete for users", zap.Int64("updated", rows))
 		}
 	}
-
 	emailVerificationColumns := []string{"email", "email_encrypted", "email_hash", "token", "token_encrypted"}
 	if hasColumns, err := tableHasColumns(ctx, database, "email_verifications", emailVerificationColumns); err != nil {
 		log.Error("Failed to inspect email_verifications columns for PII backfill", zap.Error(err))
@@ -312,7 +293,6 @@ func backfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Log
 		}
 	}
 }
-
 func tableHasColumns(ctx context.Context, database *sql.DB, table string, required []string) (hasColumns bool, err error) {
 	rows, err := database.QueryContext(ctx,
 		"SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1",
@@ -326,7 +306,6 @@ func tableHasColumns(ctx context.Context, database *sql.DB, table string, requir
 			err = closeErr
 		}
 	}()
-
 	columns := make(map[string]struct{}, len(required))
 	for rows.Next() {
 		var column string
@@ -338,7 +317,6 @@ func tableHasColumns(ctx context.Context, database *sql.DB, table string, requir
 	if err := rows.Err(); err != nil {
 		return false, err
 	}
-
 	for _, column := range required {
 		if _, ok := columns[column]; !ok {
 			return false, nil
@@ -346,7 +324,6 @@ func tableHasColumns(ctx context.Context, database *sql.DB, table string, requir
 	}
 	return true, nil
 }
-
 func buildUsersBackfillQuery(id int64) string {
 	var q strings.Builder
 	q.WriteString("UPDATE users SET ")
@@ -362,7 +339,6 @@ func buildUsersBackfillQuery(id int64) string {
 	q.WriteString(" WHERE email_encrypted IS NULL")
 	return q.String()
 }
-
 func buildEmailVerificationsBackfillQuery(id int64) string {
 	var q strings.Builder
 	q.WriteString("UPDATE email_verifications SET ")
@@ -373,15 +349,12 @@ func buildEmailVerificationsBackfillQuery(id int64) string {
 	q.WriteString(") WHERE email_encrypted IS NULL")
 	return q.String()
 }
-
 func EnsurePgsodiumKey(ctx context.Context, database *sql.DB, log *logger.Logger) error {
 	return ensurePgsodiumKey(ctx, database, log)
 }
-
 func ReencryptPIIFromPgcrypto(ctx context.Context, database *sql.DB, log *logger.Logger) {
 	reencryptPIIFromPgcrypto(ctx, database, log)
 }
-
 func BackfillEncryptedPII(ctx context.Context, database *sql.DB, log *logger.Logger) {
 	backfillEncryptedPII(ctx, database, log)
 }

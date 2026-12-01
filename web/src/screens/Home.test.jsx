@@ -168,7 +168,6 @@ describe('Home', () => {
   });
 
   it('scrolls the story strip and opens the body screen', () => {
-    // jsdom does not implement scrollBy on elements.
     const scrollBy = vi.fn();
     const original = Element.prototype.scrollBy;
     Element.prototype.scrollBy = scrollBy;

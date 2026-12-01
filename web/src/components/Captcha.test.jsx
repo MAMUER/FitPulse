@@ -4,11 +4,6 @@ import Captcha, { CAPTCHA_SITE_KEY } from './Captcha';
 
 const SCRIPT_ID = 'cf-turnstile-script';
 
-/**
- * Turnstile is loaded from a third-party script that jsdom never executes, so
- * the tests drive the two ways loadTurnstile() can resolve: an already-present
- * window.turnstile, and a script element whose load/error event we fire by hand.
- */
 function makeTurnstile(overrides = {}) {
   return {
     render: vi.fn(() => 'widget-1'),
@@ -122,7 +117,6 @@ describe('Captcha', () => {
     const api = makeTurnstile();
     render(<Captcha onToken={vi.fn()} />);
 
-    // turnstile is not on window yet, so nothing can render before the load event
     expect(api.render).not.toHaveBeenCalled();
 
     window.turnstile = api;

@@ -4,12 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"github.com/MAMUER/project/internal/middleware"
+	"go.uber.org/zap"
 	"net/http"
 	"strconv"
 	"strings"
-
-	"github.com/MAMUER/project/internal/middleware"
-	"go.uber.org/zap"
 )
 
 func (g *gateway) friendsTableAvailable() bool {
@@ -61,12 +60,10 @@ func (g *gateway) getFriendsHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	if !g.friendsTableAvailable() {
 		writeJSON(w, map[string]interface{}{"status": "ok", "friends": []interface{}{}})
 		return
 	}
-
 	friends, err := g.listFriendsFromDB(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to list friends", zap.Error(err))
@@ -94,7 +91,6 @@ func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 		return
 	}
-
 	var req struct {
 		FriendName   string `json:"friend_name"`
 		FriendUserID string `json:"friend_user_id"`
@@ -113,12 +109,10 @@ func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 	if status == "" {
 		status = "offline"
 	}
-
 	var friendUserID sql.NullString
 	if v := strings.TrimSpace(req.FriendUserID); v != "" {
 		friendUserID = sql.NullString{String: v, Valid: true}
 	}
-
 	id, err := g.repo.CreateFriend(r.Context(), userID, name, friendUserID, status)
 	if err != nil {
 		g.log.Error("Failed to add friend", zap.Error(err))
@@ -145,14 +139,12 @@ func (g *gateway) removeFriendHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 		return
 	}
-
 	idStr := strings.TrimPrefix(r.URL.Path, "/api/v1/friends/")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil || id <= 0 {
 		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
 		return
 	}
-
 	if err := g.repo.DeleteFriend(r.Context(), id, userID); err != nil {
 		g.log.Error("Failed to remove friend", zap.Error(err))
 		http.Error(w, "failed to remove friend", http.StatusInternalServerError)

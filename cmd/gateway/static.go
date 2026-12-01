@@ -10,19 +10,16 @@ import (
 func spaFileHandler(distDir string) http.HandlerFunc {
 	fileServer := http.FileServer(http.Dir(distDir))
 	indexPath := filepath.Join(distDir, "index.html")
-
 	return func(w http.ResponseWriter, r *http.Request) {
 		cleanPath := path.Clean("/" + r.URL.Path)
 		if cleanPath == "/api" || strings.HasPrefix(cleanPath, "/api/") {
 			http.NotFound(w, r)
 			return
 		}
-
 		if cleanPath == "/" || path.Ext(cleanPath) == "" {
 			http.ServeFile(w, r, indexPath)
 			return
 		}
-
 		fileServer.ServeHTTP(w, r)
 	}
 }

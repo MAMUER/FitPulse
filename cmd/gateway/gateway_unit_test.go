@@ -1,11 +1,9 @@
 package main
 
 import (
-	"testing"
-
-	"github.com/stretchr/testify/assert"
-
 	"github.com/MAMUER/project/internal/config"
+	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestGetEnv(t *testing.T) {
@@ -20,7 +18,6 @@ func TestGetEnv(t *testing.T) {
 		{"env empty", "TEST_KEY", "", "default", "default"},
 		{"env unset", "UNSET_KEY", "", "default", "default"},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.envKey != "UNSET_KEY" {

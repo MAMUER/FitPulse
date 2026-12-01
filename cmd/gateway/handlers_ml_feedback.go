@@ -8,13 +8,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 	"net/http"
 	"strings"
 	"time"
-
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/sanitize"
 )
 
 type mlFeedbackRequest struct {
@@ -27,7 +25,6 @@ type mlFeedbackRequest struct {
 	TargetValue     *float64               `json:"target_value,omitempty"`
 	Metadata        map[string]interface{} `json:"metadata,omitempty"`
 }
-
 type mlFeedbackResponse struct {
 	Status       string    `json:"status"`
 	FeedbackID   string    `json:"feedback_id"`
@@ -52,7 +49,6 @@ type deltaRequest struct {
 	TargetValue float64            `json:"target_value"`
 	Features    map[string]float64 `json:"features,omitempty"`
 }
-
 type deltaResponse struct {
 	Status     string    `json:"status"`
 	Applied    bool      `json:"applied"`
@@ -65,57 +61,47 @@ func (g *gateway) handleMLFeedback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
 		return
 	}
-
 	var req mlFeedbackRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode ml feedback request", zap.Error(err))
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return
 	}
-
 	if req.PredictionID == "" {
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return
 	}
-
 	if req.Feedback == "" {
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return
 	}
-
 	timestamp := time.Now().UTC()
 	feedbackID := generateID()
-
 	g.log.Info("ML feedback received",
 		zap.String("prediction_id", sanitize.LogString(req.PredictionID)),
 		zap.String("feedback_id", sanitize.LogString(feedbackID)),
 		zap.String("user_id", sanitize.LogString(req.UserID)),
 	)
-
 	resp := mlFeedbackResponse{
 		Status:     "success",
 		FeedbackID: feedbackID,
 		Timestamp:  timestamp,
 	}
-
 	if req.UserID == "" {
 		resp.DeltaReason = "user_id is required for personalization"
 		g.writeJSON(w, http.StatusOK, resp)
 		return
 	}
-
 	classIndex, ok := g.resolveFeedbackClassIndex(&req)
 	if !ok {
 		resp.DeltaReason = "class_index or classifier_state is required"
 		g.writeJSON(w, http.StatusOK, resp)
 		return
 	}
-
 	target := 1.0
 	if req.TargetValue != nil {
 		target = *req.TargetValue
 	}
-
 	if err := g.applyClassifierDelta(r.Context(), req.UserID, classIndex, target, req.Features); err != nil {
 		g.log.Warn("Не удалось применить дельту классификатора",
 			zap.String("user_id", sanitize.LogString(req.UserID)),
@@ -124,11 +110,9 @@ func (g *gateway) handleMLFeedback(w http.ResponseWriter, r *http.Request) {
 		g.writeJSON(w, http.StatusOK, resp)
 		return
 	}
-
 	resp.DeltaApplied = true
 	g.writeJSON(w, http.StatusOK, resp)
 }
-
 func (g *gateway) resolveFeedbackClassIndex(req *mlFeedbackRequest) (int, bool) {
 	if req.ClassIndex != nil && *req.ClassIndex >= 0 && *req.ClassIndex < 7 {
 		return *req.ClassIndex, true
@@ -138,11 +122,9 @@ func (g *gateway) resolveFeedbackClassIndex(req *mlFeedbackRequest) (int, bool) 
 	}
 	return classIndexFromMetadata(req.Metadata)
 }
-
 func normalizeState(state string) string {
 	return strings.ToLower(strings.TrimSpace(state))
 }
-
 func classIndexFromMetadata(metadata map[string]interface{}) (int, bool) {
 	if metadata == nil {
 		return 0, false
@@ -157,7 +139,6 @@ func classIndexFromMetadata(metadata map[string]interface{}) (int, bool) {
 	}
 	return 0, false
 }
-
 func toInt(v interface{}) (int, bool) {
 	switch typed := v.(type) {
 	case int:
@@ -174,7 +155,6 @@ func toInt(v interface{}) (int, bool) {
 		return 0, false
 	}
 }
-
 func (g *gateway) applyClassifierDelta(
 	ctx context.Context,
 	userID string,
@@ -191,25 +171,21 @@ func (g *gateway) applyClassifierDelta(
 	if err != nil {
 		return fmt.Errorf("marshal delta request: %w", err)
 	}
-
 	url := strings.TrimRight(g.classifierURL, "/") + "/classify/delta"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("create delta request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-
 	client := &http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("classifier delta request failed: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("classifier returned status %d", resp.StatusCode)
 	}
-
 	var dr deltaResponse
 	if err := json.NewDecoder(resp.Body).Decode(&dr); err != nil {
 		return fmt.Errorf("decode delta response: %w", err)
@@ -219,7 +195,6 @@ func (g *gateway) applyClassifierDelta(
 	}
 	return nil
 }
-
 func generateID() string {
 	buf := make([]byte, 8)
 	if _, err := rand.Read(buf); err != nil {

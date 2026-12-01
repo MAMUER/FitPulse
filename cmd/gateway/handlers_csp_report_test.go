@@ -3,32 +3,27 @@ package main
 import (
 	"bytes"
 	"errors"
+	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/stretchr/testify/require"
 )
 
 func TestCspReportHandler(t *testing.T) {
 	g := newTestGateway()
-
 	req := httptest.NewRequest(http.MethodGet, "/api/security/csp-report", nil)
 	w := httptest.NewRecorder()
 	g.cspReportHandler(w, req)
 	require.Equal(t, http.StatusMethodNotAllowed, w.Code)
-
 	req = httptest.NewRequest(http.MethodPost, "/api/security/csp-report", bytes.NewBufferString("bad"))
 	w = httptest.NewRecorder()
 	g.cspReportHandler(w, req)
 	require.Equal(t, http.StatusOK, w.Code)
-
 	req = httptest.NewRequest(http.MethodPost, "/api/security/csp-report", bytes.NewBufferString(`{"csp-report":{"blocked-uri":"http://x","violated-directive":"script-src"}}`))
 	req.Header.Set("User-Agent", "test")
 	w = httptest.NewRecorder()
 	g.cspReportHandler(w, req)
 	require.Equal(t, http.StatusOK, w.Code)
-
 	req = httptest.NewRequest(http.MethodPost, "/api/security/csp-report", bytes.NewBufferString(`{"type":"csp-violation","body":{"blocked-uri":"http://y","violated-directive":"style-src"}}`))
 	w = httptest.NewRecorder()
 	g.cspReportHandler(w, req)
@@ -46,14 +41,12 @@ func TestCspReportHandlerReadError(t *testing.T) {
 	g.cspReportHandler(w, req)
 	require.Equal(t, http.StatusBadRequest, w.Code)
 }
-
 func TestCspReportHandlerParseWriteError(_ *testing.T) {
 	g := newTestGateway()
 	req := httptest.NewRequest(http.MethodPost, "/api/security/csp-report", bytes.NewBufferString("bad"))
 	w := &failingHW{ResponseWriter: httptest.NewRecorder()}
 	g.cspReportHandler(w, req)
 }
-
 func TestCspReportHandlerSuccessWriteError(_ *testing.T) {
 	g := newTestGateway()
 	req := httptest.NewRequest(http.MethodPost, "/api/security/csp-report", bytes.NewBufferString(`{"csp-report":{"blocked-uri":"http://x"}}`))

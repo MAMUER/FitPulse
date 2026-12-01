@@ -2,7 +2,6 @@ package shared
 
 import (
 	"fmt"
-
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 )
@@ -14,19 +13,16 @@ const (
 		ON CONFLICT (user_id, metric_type, timestamp, source) DO UPDATE SET id = biometric_data.id
 		RETURNING id
 	`
-
 	BiometricBatchCreateQuery = `
 		INSERT INTO biometric_data (id, user_id, metric_type, value, timestamp, device_type, source, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
 		ON CONFLICT (user_id, metric_type, timestamp, source) DO NOTHING
 	`
-
 	BiometricGetByUserIDBaseQuery = `
 		SELECT id, user_id, metric_type, value, timestamp, device_type, source, created_at
 		FROM biometric_data
 		WHERE user_id = $1
 	`
-
 	BiometricGetLatestQuery = `
 		SELECT id, user_id, metric_type, value, timestamp, device_type, source, created_at
 		FROM biometric_data
@@ -34,14 +30,12 @@ const (
 		ORDER BY timestamp DESC
 		LIMIT 1
 	`
-
 	BiometricUpdateQuery = `
 		UPDATE biometric_data
 		SET value = $1, timestamp = $2, device_type = $3
 		WHERE id = $4
 		RETURNING id, user_id, metric_type, value, timestamp, device_type, source, created_at
 	`
-
 	BiometricDeleteQuery = `DELETE FROM biometric_data WHERE id = $1`
 )
 
@@ -68,19 +62,16 @@ func ScanBiometricRows(rows biometricRowScanner) ([]*entity.BiometricRecord, err
 	}
 	return records, nil
 }
-
 func argPlaceholder(n int) string {
 	if n == 0 {
 		return "1"
 	}
 	return fmt.Sprintf("$%d", n)
 }
-
 func BuildBiometricQuery(userID, metricType string, limit, offset int) (string, []interface{}) {
 	args := []interface{}{userID}
 	argCount := 1
 	query := BiometricGetByUserIDBaseQuery
-
 	if metricType != "" {
 		argCount++
 		query += " AND metric_type = " + argPlaceholder(argCount)

@@ -72,7 +72,6 @@ export function useTraining({ state, update, notify }) {
         update({ trainingPlans: data.plans });
       }
     } catch {
-      // ignore
     }
   }, [update]);
 
@@ -123,7 +122,6 @@ export function useTraining({ state, update, notify }) {
     try {
       await api.loadProgress();
     } catch {
-      // ignore
     }
   }, []);
 

@@ -4,12 +4,10 @@ package config
 import (
 	"errors"
 	"fmt"
-	"time"
-
+	"github.com/MAMUER/project/internal/logger"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/logger"
+	"time"
 )
 
 const redacted = "[REDACTED]"
@@ -19,7 +17,6 @@ var globalViper *viper.Viper
 func InitViper(appName string) {
 	globalViper = MustLoadViper(appName)
 }
-
 func GetViper() *viper.Viper {
 	if globalViper == nil {
 		return MustLoadViper("app")
@@ -117,7 +114,6 @@ func (c Config) Validate() error {
 	}
 	return nil
 }
-
 func LoadConfig(v *viper.Viper) Config {
 	return Config{
 		App:    GetViperString(v, "app.name", "fitpulse"),
@@ -141,7 +137,6 @@ func LoadConfig(v *viper.Viper) Config {
 		},
 	}
 }
-
 func MustLoadConfig(v *viper.Viper) Config {
 	cfg := LoadConfig(v)
 	if err := cfg.Validate(); err != nil {
@@ -149,7 +144,6 @@ func MustLoadConfig(v *viper.Viper) Config {
 	}
 	return cfg
 }
-
 func LoadCacheConfig() CacheConfig {
 	return CacheConfig{
 		Addr:     GetEnv("VALKEY_ADDR", "localhost:6379"),
@@ -157,24 +151,20 @@ func LoadCacheConfig() CacheConfig {
 		DB:       GetEnvInt("VALKEY_DB", 0),
 	}
 }
-
 func LoadJWTConfig() JWTConfig {
 	return JWTConfig{
 		PrivateKeyPEM: GetEnvRequired("JWT_PRIVATE_KEY_PEM"),
 		PublicKeyPEM:  GetEnvRequired("JWT_PUBLIC_KEY_PEM"),
 	}
 }
-
 func LoadServerConfig(envVar, defaultAddr string) ServerConfig {
 	return ServerConfig{
 		Addr: GetEnv(envVar, defaultAddr),
 	}
 }
-
 func LogConfig(log *logger.Logger, cfg interface{}) {
 	log.Info("configuration loaded", zap.Any("config", redactSecrets(cfg)))
 }
-
 func redactSecrets(cfg interface{}) interface{} {
 	switch c := cfg.(type) {
 	case CacheConfig:
@@ -229,28 +219,24 @@ func redactSecrets(cfg interface{}) interface{} {
 		return cfg
 	}
 }
-
 func GetViperString(v *viper.Viper, key, defaultVal string) string {
 	if !v.IsSet(key) {
 		return defaultVal
 	}
 	return v.GetString(key)
 }
-
 func GetViperInt(v *viper.Viper, key string, defaultVal int) int {
 	if !v.IsSet(key) {
 		return defaultVal
 	}
 	return v.GetInt(key)
 }
-
 func GetViperBool(v *viper.Viper, key string, defaultVal bool) bool {
 	if !v.IsSet(key) {
 		return defaultVal
 	}
 	return v.GetBool(key)
 }
-
 func GetViperDuration(v *viper.Viper, key, defaultVal string) time.Duration {
 	val := GetViperString(v, key, defaultVal)
 	d, err := time.ParseDuration(val)
@@ -259,7 +245,6 @@ func GetViperDuration(v *viper.Viper, key, defaultVal string) time.Duration {
 	}
 	return d
 }
-
 func GetViperFloat64(v *viper.Viper, key string, defaultVal float64) float64 {
 	if !v.IsSet(key) {
 		return defaultVal

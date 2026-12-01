@@ -1,9 +1,8 @@
 package port
 
 import (
-	"time"
-
 	"github.com/MAMUER/project/internal/auth/claims"
+	"time"
 )
 
 type TokenProvider interface {

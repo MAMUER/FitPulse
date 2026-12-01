@@ -41,8 +41,6 @@ export function useNavigation({ state, update }) {
     (screen) => {
       const fallback = state.guest ? 'home' : 'login';
       update({
-        // Запоминаем экран, с которого открыли юридическую страницу, чтобы
-        // «Назад» возвращал туда, а не на home/login.
         legalReturnScreen: state.legalReturnScreen || state.screen || fallback,
         screen,
       });
@@ -54,9 +52,6 @@ export function useNavigation({ state, update }) {
   );
 
   const backFromLegal = useCallback(() => {
-    // Если пришли из приложения (openLegal сохранил экран возврата) — возвращаемся
-    // туда. Если зашли по прямой ссылке (legalReturnScreen пуст) — идём на
-    // предыдущую страницу браузера (navigate(-1)), а не на home/login.
     if (state.legalReturnScreen) {
       const target = state.legalReturnScreen;
       update({ legalReturnScreen: null, screen: target });

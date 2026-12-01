@@ -7,7 +7,6 @@ type DeviceClient interface {
 	GetByType(ctx context.Context, userID, deviceType string) (*Device, error)
 	UpdateLastSync(ctx context.Context, deviceID string) error
 }
-
 type Device struct {
 	ID          string
 	UserID      string

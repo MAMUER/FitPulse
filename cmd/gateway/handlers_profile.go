@@ -4,13 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/MAMUER/project/internal/sanitize"
-	"net/http"
-
-	"go.uber.org/zap"
-
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
+	"net/http"
 )
 
 // @Summary      Get user profile
@@ -23,7 +21,6 @@ import (
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/profile [get]
-
 func (g *gateway) getProfileHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -31,7 +28,6 @@ func (g *gateway) getProfileHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	resp, err := g.userClient.GetProfile(r.Context(), &userpb.GetProfileRequest{
 		UserId: userID,
 	})
@@ -41,7 +37,6 @@ func (g *gateway) getProfileHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	profileResp := map[string]interface{}{
 		"status":  "ok",
 		"profile": resp,
@@ -68,7 +63,6 @@ func (g *gateway) getProfileHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/profile [put]
-
 func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -76,7 +70,6 @@ func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	var req struct {
 		FullName          string   `json:"full_name"`
 		Age               int32    `json:"age"`
@@ -94,7 +87,6 @@ func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return
 	}
-
 	_, err := g.userClient.UpdateProfile(r.Context(), &userpb.UpdateProfileRequest{
 		UserId:            userID,
 		FullName:          ptrString(req.FullName),
@@ -120,7 +112,6 @@ func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok"}); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
 		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
@@ -142,7 +133,6 @@ func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/profile [delete]
-
 func (g *gateway) deleteProfileHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -150,14 +140,12 @@ func (g *gateway) deleteProfileHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	req, err := decodeDeleteProfileRequest(r)
 	if err != nil {
 		g.log.Error("Failed to decode delete profile request", zap.Error(err))
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-
 	resp, err := g.userClient.DeleteProfile(r.Context(), &userpb.DeleteProfileRequest{
 		UserId:   userID,
 		Password: req.Password,
@@ -168,7 +156,6 @@ func (g *gateway) deleteProfileHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{
 		"status":  resp.GetStatus(),
@@ -192,7 +179,6 @@ func decodeDeleteProfileRequest(r *http.Request) (*deleteProfileRequest, error) 
 	}
 	return &req, nil
 }
-
 func (g *gateway) exportUserDataHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -200,7 +186,6 @@ func (g *gateway) exportUserDataHandler(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	resp, err := g.userClient.ExportUserData(r.Context(), &userpb.ExportUserDataRequest{
 		UserId: userID,
 	})
@@ -210,7 +195,6 @@ func (g *gateway) exportUserDataHandler(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		g.log.Error("Failed to encode export user data response", zap.Error(err))

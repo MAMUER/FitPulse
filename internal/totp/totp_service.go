@@ -7,13 +7,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"strings"
-	"time"
-
+	"github.com/MAMUER/project/internal/crypto"
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
-
-	"github.com/MAMUER/project/internal/crypto"
+	"strings"
+	"time"
 )
 
 const (
@@ -27,7 +25,6 @@ type TOTPSetup struct {
 	QRCodeURL   string
 	BackupCodes []string
 }
-
 type Service struct {
 	encryptor *crypto.AESGCMEncryptor
 }
@@ -35,7 +32,6 @@ type Service struct {
 func NewService(encryptor *crypto.AESGCMEncryptor) *Service {
 	return &Service{encryptor: encryptor}
 }
-
 func (s *Service) GenerateTOTPSecret(userEmail string) (*TOTPSetup, error) {
 	key, err := totp.Generate(totp.GenerateOpts{
 		Issuer:      Issuer,
@@ -47,24 +43,20 @@ func (s *Service) GenerateTOTPSecret(userEmail string) (*TOTPSetup, error) {
 	if err != nil {
 		return nil, fmt.Errorf("generate TOTP key: %w", err)
 	}
-
 	backupCodes, err := generateBackupCodes()
 	if err != nil {
 		return nil, fmt.Errorf("generate backup codes: %w", err)
 	}
-
 	return &TOTPSetup{
 		Secret:      key.Secret(),
 		QRCodeURL:   key.URL(),
 		BackupCodes: backupCodes,
 	}, nil
 }
-
 func (s *Service) ValidateTOTPCode(passcode, secret string) (bool, error) {
 	if len(passcode) != 6 {
 		return false, nil
 	}
-
 	valid, err := totp.ValidateCustom(passcode, secret, time.Now().UTC(), totp.ValidateOpts{
 		Period:    30,
 		Skew:      1,
@@ -76,7 +68,6 @@ func (s *Service) ValidateTOTPCode(passcode, secret string) (bool, error) {
 	}
 	return valid, nil
 }
-
 func ValidateBackupCode(code string, hashedCodes []string) (int, error) {
 	normalizedCode := normalizeBackupCode(code)
 	codeHash := hashBackupCode(normalizedCode)
@@ -97,7 +88,6 @@ func HashBackupCodes(codes []string) []string {
 	}
 	return hashed
 }
-
 func (s *Service) EncryptSecret(secret string) ([]byte, error) {
 	if s == nil || s.encryptor == nil {
 		return nil, errors.New("TOTP encryption service not initialized")
@@ -108,7 +98,6 @@ func (s *Service) EncryptSecret(secret string) ([]byte, error) {
 	}
 	return ciphertext, nil
 }
-
 func (s *Service) DecryptSecret(ciphertext []byte) (string, error) {
 	if s == nil || s.encryptor == nil {
 		return "", errors.New("TOTP encryption service not initialized")
@@ -134,12 +123,10 @@ func generateBackupCodes() ([]string, error) {
 	}
 	return codes, nil
 }
-
 func hashBackupCode(code string) string {
 	hash := sha256.Sum256([]byte(code))
 	return hex.EncodeToString(hash[:])
 }
-
 func normalizeBackupCode(code string) string {
 	code = strings.TrimSpace(code)
 	code = strings.ReplaceAll(code, "-", "")

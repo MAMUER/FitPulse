@@ -86,7 +86,6 @@ afterAll(() => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  // 2FA-эндпоинты требуют critical session — по умолчанию отдаём токен.
   api.createCriticalSession.mockResolvedValue('crit-1');
   window.location.href = '';
   update = vi.fn();
@@ -383,7 +382,6 @@ describe('useAuth', () => {
   });
 
   it('socialLogin redirects to the yandex oauth endpoint', () => {
-    // jsdom не реализует навигацию — подменяем location, чтобы проверить переход.
     const original = window.location;
     const assign = vi.fn();
     Object.defineProperty(window, 'location', {

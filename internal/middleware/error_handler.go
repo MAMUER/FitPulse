@@ -4,13 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 	"net/http"
 	"time"
-
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/logger"
 )
 
 var errorHandlerLog = logger.New("middleware")
@@ -20,7 +18,6 @@ func ErrorHandler(log *zap.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			rw := &responseWriter{ResponseWriter: w, statusCode: http.StatusOK}
 			next.ServeHTTP(rw, r)
-
 			if rw.statusCode >= 400 {
 				log.Warn("Error response",
 					zap.Int("status", rw.statusCode),
@@ -46,7 +43,6 @@ func (rw *responseWriter) WriteHeader(code int) {
 		rw.ResponseWriter.WriteHeader(code)
 	}
 }
-
 func (rw *responseWriter) Write(b []byte) (int, error) {
 	if !rw.written {
 		rw.written = true
@@ -57,16 +53,13 @@ func (rw *responseWriter) Write(b []byte) (int, error) {
 	}
 	return n, nil
 }
-
 func JSONError(w http.ResponseWriter, r *http.Request, code int, message string) {
 	if code == http.StatusForbidden {
 		code = http.StatusNotFound
 		message = msgNotFound
 	}
-
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-
 	body := map[string]interface{}{
 		"success": false,
 		"error": map[string]interface{}{
@@ -76,12 +69,10 @@ func JSONError(w http.ResponseWriter, r *http.Request, code int, message string)
 		"timestamp":     time.Now().UTC().Format(time.RFC3339),
 		"correlationId": GetCorrelationID(r.Context()),
 	}
-
 	if err := json.NewEncoder(w).Encode(body); err != nil {
 		errorHandlerLog.Warn("Failed to encode JSON error response", zap.Error(err))
 	}
 }
-
 func GetRequestID(ctx context.Context) string {
 	return GetCorrelationID(ctx)
 }

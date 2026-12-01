@@ -1,30 +1,16 @@
 syntax = "proto3";
-
 package biometric.v1;
-
 option go_package = "github.com/MAMUER/project/api/gen/biometric";
-
 import "google/protobuf/timestamp.proto";
-
-// Сервис биометрических данных.
 service BiometricService {
-    // Добавление одной записи.
     rpc AddRecord(AddRecordRequest) returns (AddRecordResponse);
-    // Пакетное добавление записей.
     rpc BatchAddRecords(BatchAddRecordsRequest) returns (BatchAddRecordsResponse);
-    // Получение записей с фильтрами.
     rpc GetRecords(GetRecordsRequest) returns (GetRecordsResponse);
-    // Получение последней записи.
     rpc GetLatest(GetLatestRequest) returns (BiometricRecord);
-    // Обновление записи.
     rpc UpdateRecord(UpdateRecordRequest) returns (BiometricRecord);
-    // Удаление записи.
     rpc DeleteRecord(DeleteRecordRequest) returns (DeleteRecordResponse);
-    // Получение источников данных.
     rpc GetSources(GetSourcesRequest) returns (GetSourcesResponse);
 }
-
-// Биометрическая запись.
 message BiometricRecord {
     string id = 1;
     string user_id = 2;
@@ -33,10 +19,8 @@ message BiometricRecord {
     google.protobuf.Timestamp timestamp = 5;
     string device_type = 6;
     google.protobuf.Timestamp created_at = 7;
-    // Качество данных.
     optional string quality = 8;
 }
-
 message AddRecordRequest {
     string user_id = 1;
     string metric_type = 2;
@@ -44,20 +28,16 @@ message AddRecordRequest {
     google.protobuf.Timestamp timestamp = 4;
     string device_type = 5;
 }
-
 message AddRecordResponse {
     string id = 1;
 }
-
 message BatchAddRecordsRequest {
     string user_id = 1;
     repeated AddRecordRequest records = 2;
 }
-
 message BatchAddRecordsResponse {
     int32 count = 1;
 }
-
 message GetRecordsRequest {
     string user_id = 1;
     string metric_type = 2;
@@ -66,39 +46,31 @@ message GetRecordsRequest {
     int32 limit = 5;
     int32 offset = 6;
 }
-
 message GetRecordsResponse {
     repeated BiometricRecord records = 1;
 }
-
 message GetLatestRequest {
     string user_id = 1;
     string metric_type = 2;
 }
-
 message UpdateRecordRequest {
     string id = 1;
     double value = 2;
     google.protobuf.Timestamp timestamp = 3;
     string device_type = 4;
 }
-
 message DeleteRecordRequest {
     string id = 1;
 }
-
 message DeleteRecordResponse {
     bool deleted = 1;
 }
-
 message GetSourcesRequest {
     string user_id = 1;
 }
-
 message GetSourcesResponse {
     repeated SourceInfo sources = 1;
 }
-
 message SourceInfo {
     string source = 1;
     google.protobuf.Timestamp connected_at = 2;

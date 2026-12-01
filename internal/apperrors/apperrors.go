@@ -18,11 +18,9 @@ func (e *AppError) Error() string {
 	}
 	return e.Message
 }
-
 func (e *AppError) Unwrap() error {
 	return e.Err
 }
-
 func New(code, message string, err error) *AppError {
 	return &AppError{
 		Code:    code,
@@ -30,7 +28,6 @@ func New(code, message string, err error) *AppError {
 		Err:     err,
 	}
 }
-
 func WithMessage(err error, message string) *AppError {
 	return &AppError{
 		Code:    "INTERNAL",
@@ -38,42 +35,36 @@ func WithMessage(err error, message string) *AppError {
 		Err:     err,
 	}
 }
-
 func NotFound(message string) *AppError {
 	return &AppError{
 		Code:    "NOT_FOUND",
 		Message: message,
 	}
 }
-
 func Unauthorized(message string) *AppError {
 	return &AppError{
 		Code:    "UNAUTHORIZED",
 		Message: message,
 	}
 }
-
 func Forbidden(message string) *AppError {
 	return &AppError{
 		Code:    "FORBIDDEN",
 		Message: message,
 	}
 }
-
 func InvalidArgument(message string) *AppError {
 	return &AppError{
 		Code:    "INVALID_ARGUMENT",
 		Message: message,
 	}
 }
-
 func Conflict(message string) *AppError {
 	return &AppError{
 		Code:    "CONFLICT",
 		Message: message,
 	}
 }
-
 func Internal(message string, err error) *AppError {
 	return &AppError{
 		Code:    "INTERNAL",
@@ -81,35 +72,30 @@ func Internal(message string, err error) *AppError {
 		Err:     err,
 	}
 }
-
 func Unavailable(message string) *AppError {
 	return &AppError{
 		Code:    "UNAVAILABLE",
 		Message: message,
 	}
 }
-
 func Validation(message string) *AppError {
 	return &AppError{
 		Code:    "VALIDATION",
 		Message: message,
 	}
 }
-
 func RateLimited(message string) *AppError {
 	return &AppError{
 		Code:    "RATE_LIMITED",
 		Message: message,
 	}
 }
-
 func Wrap(err error, code, message string) *AppError {
 	if err == nil {
 		return &AppError{Code: code, Message: message}
 	}
 	return &AppError{Code: code, Message: message, Err: err}
 }
-
 func Code(err error) string {
 	var appErr *AppError
 	if errors.As(err, &appErr) {
@@ -117,7 +103,6 @@ func Code(err error) string {
 	}
 	return "INTERNAL"
 }
-
 func Message(err error) string {
 	var appErr *AppError
 	if errors.As(err, &appErr) {
@@ -125,32 +110,25 @@ func Message(err error) string {
 	}
 	return "internal error"
 }
-
 func IsAppError(err error) bool {
 	var appErr *AppError
 	return errors.As(err, &appErr)
 }
-
 func IsNotFound(err error) bool {
 	return Code(err) == "NOT_FOUND"
 }
-
 func IsUnauthorized(err error) bool {
 	return Code(err) == "UNAUTHORIZED"
 }
-
 func IsForbidden(err error) bool {
 	return Code(err) == "FORBIDDEN"
 }
-
 func IsValidation(err error) bool {
 	return Code(err) == "VALIDATION" || Code(err) == "INVALID_ARGUMENT"
 }
-
 func IsConflict(err error) bool {
 	return Code(err) == "CONFLICT"
 }
-
 func GRPCCode(err error) string {
 	switch Code(err) {
 	case "NOT_FOUND":
@@ -171,7 +149,6 @@ func GRPCCode(err error) string {
 		return "Internal"
 	}
 }
-
 func HTTPStatus(err error) int {
 	switch Code(err) {
 	case "NOT_FOUND":
@@ -192,11 +169,9 @@ func HTTPStatus(err error) int {
 		return 500
 	}
 }
-
 func ToGRPCStatus(err error) string {
 	return GRPCCode(err)
 }
-
 func Format(err error) string {
 	var appErr *AppError
 	if errors.As(err, &appErr) {

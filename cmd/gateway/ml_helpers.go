@@ -6,14 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/MAMUER/project/internal/sanitize"
-	"io"
-	"net/http"
-
-	"go.uber.org/zap"
-
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
+	"io"
+	"net/http"
 )
 
 func (g *gateway) callClassifier(ctx context.Context, payload []byte) (map[string]interface{}, error) {
@@ -21,7 +19,6 @@ func (g *gateway) callClassifier(ctx context.Context, payload []byte) (map[strin
 		g.log.Error("Некорректный URL классификатора", zap.String("url", sanitize.LogString(g.classifierURL)))
 		return nil, errors.New("некорректный URL классификатора")
 	}
-
 	req, err := http.NewRequestWithContext(ctx, "POST", g.classifierURL+"/classify", bytes.NewReader(payload))
 	if err != nil {
 		g.log.Error("Failed to create classifier request", zap.Error(err))
@@ -29,7 +26,6 @@ func (g *gateway) callClassifier(ctx context.Context, payload []byte) (map[strin
 	}
 	req.Header.Set(headerContentType, contentTypeJSON)
 	req.Header.Set(headerCorrelationID, middleware.GetCorrelationID(ctx))
-
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -41,27 +37,22 @@ func (g *gateway) callClassifier(ctx context.Context, payload []byte) (map[strin
 			g.log.Error("Failed to close response body", zap.Error(closeErr))
 		}
 	}()
-
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		g.log.Error("Failed to read classifier response", zap.Error(err))
 		return nil, err
 	}
-
 	if resp.StatusCode != http.StatusOK {
 		g.log.Error("Classifier returned error", zap.Int("status", resp.StatusCode))
 		return nil, fmt.Errorf("classifier status: %d", resp.StatusCode)
 	}
-
 	var result map[string]interface{}
 	if err := json.Unmarshal(body, &result); err != nil {
 		g.log.Error("Failed to parse classifier response", zap.Error(err))
 		return nil, err
 	}
-
 	return result, nil
 }
-
 func aggregateMLPayload(metrics map[string]*biometricpb.BiometricRecord) map[string]interface{} {
 	physiologicalData := make(map[string]interface{})
 	for metricType, record := range metrics {
@@ -76,7 +67,6 @@ func aggregateMLPayload(metrics map[string]*biometricpb.BiometricRecord) map[str
 		"physiological_data": physiologicalData,
 	}
 }
-
 func mapMetricTypeToClassifierKey(metricType string) string {
 	switch metricType {
 	case "hrv":
@@ -89,25 +79,20 @@ func mapMetricTypeToClassifierKey(metricType string) string {
 		return metricType
 	}
 }
-
 func transformClassifierResponse(result map[string]interface{}) map[string]interface{} {
 	var predictedClass string
 	if class, ok := result["predicted_class"].(string); ok {
 		predictedClass = class
 	}
-
 	var confidence float64
 	if conf, ok := result["confidence"].(float64); ok {
 		confidence = conf
 	}
-
 	var recommendations []interface{}
 	if recs, ok := result["recommendations"].([]interface{}); ok {
 		recommendations = recs
 	}
-
 	fatigueLevel, motivationScore, recoveryQuality := mapClassToScores(predictedClass)
-
 	return map[string]interface{}{
 		"status":           "success",
 		"state":            predictedClass,
@@ -118,7 +103,6 @@ func transformClassifierResponse(result map[string]interface{}) map[string]inter
 		"recovery_quality": recoveryQuality,
 	}
 }
-
 func mapClassToScores(predictedClass string) (float64, float64, float64) {
 	switch predictedClass {
 	case "recovery":

@@ -8,9 +8,8 @@ vi.mock('../contexts/AppContext', () => ({
   useApp: vi.fn(),
 }));
 
-// The calendar grid is driven by state.calendarYear / calendarMonthIndex.
 const YEAR = 2026;
-const MONTH = 4; // May, 0-based
+const MONTH = 4;
 
 function makeContext(overrides = {}) {
   const { state: stateOverrides, ...rest } = overrides;
@@ -49,10 +48,7 @@ describe('Calendar', () => {
     render(<Calendar />);
 
     expect(context.loadCalendarEvents).toHaveBeenCalled();
-    // The page-title eyebrow is hardcoded ("PLANNER").
     expect(screen.getByText('PLANNER')).toBeInTheDocument();
-    // The card view renders a mini month grid: one button per day. The
-    // "N Month" aria-labels belong to the full calendar page view, not this one.
     const dayButtons = document.querySelectorAll('.month button');
     expect(dayButtons.length).toBeGreaterThanOrEqual(28);
     expect(dayButtons[0].textContent).toContain('1');
@@ -147,8 +143,6 @@ describe('Calendar', () => {
     render(<Calendar />);
 
     expect(context.loadCalendarEvents).toHaveBeenCalled();
-    // The page-title eyebrow is hardcoded ("PLANNER"), the planner header below
-    // the month controls is translated.
     expect(screen.getByText('PLANNER')).toBeInTheDocument();
   });
 
@@ -225,7 +219,6 @@ describe('Calendar', () => {
     const { container } = render(<Calendar />);
     expect(container.querySelector('.fp-calendar-page')).toBeInTheDocument();
 
-    // The toolbar buttons render a "‹" / "›" glyph next to the label.
     fireEvent.click(screen.getByRole('button', { name: /Назад/ }));
     expect(context.changeCalendar).toHaveBeenLastCalledWith(-1);
 
@@ -235,8 +228,6 @@ describe('Calendar', () => {
     fireEvent.click(screen.getByRole('button', { name: /Вперёд/ }));
     expect(context.changeCalendar).toHaveBeenLastCalledWith(1);
 
-    // The first .fp-calendar-date nodes are invisible padding for the weekday
-    // offset, so select the first real day button.
     fireEvent.click(document.querySelectorAll('button.fp-calendar-date')[0]);
     expect(context.selectCalendarDay).toHaveBeenCalledWith(1);
   });
@@ -258,12 +249,10 @@ describe('Calendar', () => {
     const { container } = render(<Calendar />);
     const events = container.querySelectorAll('.fp-event');
     expect(events).toHaveLength(2);
-    // 68: sorted by time, so 09:00 comes first
     expect(events[0].textContent).toContain('Бассейн');
     expect(events[1].textContent).toContain('Зал');
 
     fireEvent.click(events[0].querySelector('button'));
-    // The first rendered row is the 09:00 event, which keeps its original index 1.
     expect(context.deleteCalendarEvent).toHaveBeenCalledWith(
       getDateKey(YEAR, MONTH, 1),
       1

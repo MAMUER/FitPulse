@@ -12,11 +12,6 @@ const CONFIGS = [
 ];
 
 async function setupConfig(page: Page, config: (typeof CONFIGS)[number]) {
-  // addInitScript выполняется до скриптов страницы, поэтому значение гарантированно
-  // попадает в localStorage раньше, чем приложение успеет записать своё состояние.
-  // Прежняя схема goto('/') -> evaluate(setItem) -> reload() была гонкой: эффект
-  // persist приложения мог перезаписать ключ после evaluate, и тест оставался на
-  // лендинге без кнопки «Продолжить как гость» (отсюда флаки в 4 воркерах).
   await page.addInitScript(
     (c: { theme: string; highContrast: boolean; lang: string }) => {
       localStorage.setItem(
@@ -107,9 +102,6 @@ function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// navButton находит кнопку в нижней навигации по её тексту. Иконки
-// FontAwesome попадают в accessible name, из-за чего getByRole с exact:true
-// не находит кнопку; textContent при этом содержит только подпись.
 function navButton(page: Page, label: string) {
   return page
     .locator('.bottom-nav .nav')
@@ -131,7 +123,6 @@ function getText(key: TextKey, config: (typeof CONFIGS)[number]) {
       guest: 'Продолжить как гость',
       terms: 'Пользовательское соглашение',
       privacy: 'Политика конфиденциальности',
-      // На экране логина ссылка стоит в винительном падеже.
       privacyLink: 'Политику конфиденциальности',
       consent: 'Персональные данные',
       forgot: 'Забыли пароль?',
@@ -192,8 +183,6 @@ const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? '';
 const HAS_AUTH = Boolean(process.env.BASE_URL && ADMIN_EMAIL && ADMIN_PASSWORD);
 
 async function login(page: Page, email: string, password: string) {
-  // Логин лимитируется на бэкенде (AuthRateLimit), а каждый тест логинится
-  // заново — на прогонах из 18 тестов часть падала на 429. Делаем до 3 попыток.
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     await page.goto('/login');
     await page.locator('#loginEmail').fill(email);
@@ -204,8 +193,6 @@ async function login(page: Page, email: string, password: string) {
       .then(() => true)
       .catch(() => false);
     if (ok) return;
-    // Ждём снятия rate-limit по наблюдаемому условию (окно ~60 с), а не
-    // фиксированной паузой: плашка «слишком много попыток» должна исчезнуть.
     await page
       .locator('.fp-toast.show')
       .waitFor({ state: 'hidden', timeout: 70000 })
@@ -214,10 +201,6 @@ async function login(page: Page, email: string, password: string) {
   throw new Error('login failed after 3 attempts (rate limited?)');
 }
 
-// Дедупликация: раньше матрица гоняла 8 конфигов (RU/EN × light/dark × HC) × 11
-// тестов = 88 одинаковых проверок. Кросс-браузерность обеспечивают 3 проекта
-// (chromium/firefox/webkit), а тему/контраст/язык тесты переключают сами,
-// поэтому достаточно одного репрезентативного конфига.
 for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
   test.describe(`FitPulse E2E ${config.name}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -263,9 +246,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
       for (const key of ['nutrition', 'calendar', 'training', 'ai'] as const) {
         const label = getText(key, config);
-        // Кнопки навигации содержат иконку FontAwesome, поэтому точное
-        // сопоставление по accessible name ("AI" ловил "Training") не работает.
-        // Сопоставляем текст кнопки в .bottom-nav регуляркой.
         await navButton(page, label).click();
         await expect(page.locator('.bottom-nav .nav.active')).toContainText(
           label
@@ -277,8 +257,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
       await page.goto('/profile');
       const settings = page.locator('.settings .setting');
-      // Кнопка смены пароля — это .secondary.full, а не .setting, поэтому ищем
-      // её по тексту напрямую (в блоке настроек и в опасной зоне).
       await expect(
         page.locator(`text=${getText('changePassword', config)}`).first()
       ).toBeVisible();
@@ -288,7 +266,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       await expect(
         settings.filter({ hasText: getText('language', config) }).first()
       ).toBeVisible();
-      // The delete-account button lives in the danger block, not in .settings.
       await expect(
         page.locator(`text=${getText('deleteAccount', config)}`).first()
       ).toBeVisible();
@@ -361,11 +338,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Authenticated functional E2E.
-// Авторизованные тесты требуют реального бэкенда с засеянным админом, поэтому
-// запускаются только когда задан BASE_URL (CI/прод). Локально (vite dev без
-// backend) блок пропускается, чтобы не ломать `npm run test:e2e`.
 (HAS_AUTH ? test.describe : test.describe.skip)(
   'FitPulse authenticated (admin)',
   () => {
@@ -373,8 +345,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       page,
     }) => {
       await page.goto('/login');
-      // Кнопка больше не показывает плашку «не настроено»: OAuth настроен,
-      // и фронт уходит на /api/v1/auth/yandex (дальше редирект на Yandex).
       await Promise.all([
         page.waitForURL(/api\/v1\/auth\/yandex|oauth\.yandex\.ru/, {
           timeout: 20000,
@@ -386,8 +356,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
 
     test('admin logs in and reaches home', async ({ page }) => {
       await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      // На Home больше нет <h2>Главная</h2>: теперь это персонализированный
-      // заголовок «Привет, …» + надзаголовок FITPULSE · СЕГОДНЯ.
       await expect(page.locator('h1')).toContainText('Привет');
     });
 
@@ -403,7 +371,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
         { nav: 'Питание', heading: 'Питание' },
         { nav: 'Календарь', heading: 'Календарь' },
         { nav: 'Тренировки', heading: 'Тренировки' },
-        // На экране AI заголовок «FitPulse AI», а не «AI».
         { nav: 'AI', heading: 'FitPulse AI' },
       ];
       for (const target of targets) {
@@ -415,8 +382,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
           page.getByRole('heading', { name: target.heading, exact: true })
         ).toBeVisible();
       }
-
-      // Ни один экран не должен ронять приложение (เช่น чёрный экран /videos).
       expect(errors).toEqual([]);
     });
 
@@ -428,14 +393,12 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       await expect(
         page.getByRole('heading', { name: 'Профиль', exact: true })
       ).toBeVisible();
-      // «Достижения» и «Друзей» — кнопки статистики ведут к спискам.
       await expect(page.locator('#achievements')).toBeAttached();
     });
 
     test('profile: change-password opens a working modal', async ({ page }) => {
       await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
       await page.goto('/profile');
-      // Кнопка живёт в danger-блоке: .secondary.full с текстом «Изменить пароль».
       const changePasswordButton = page
         .locator('button.secondary.full', { hasText: 'Изменить пароль' })
         .first();
@@ -444,7 +407,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       await expect(page.locator('dialog[open]')).toBeVisible();
       await expect(page.locator('#oldPass')).toBeVisible();
       await expect(page.locator('#newPass')).toBeVisible();
-      // Закрытие возвращает к профилю.
       await page
         .locator('dialog[open]')
         .getByRole('button', { name: 'Закрыть' })
@@ -464,7 +426,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       await expect(
         page.getByRole('heading', { name: 'Питание', exact: true })
       ).toBeVisible();
-      // Кнопка ручной правки калорий удалена — цели только из опроса/GAN.
       await expect(page.getByText('Персональные настройки')).toHaveCount(0);
     });
 
@@ -475,7 +436,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       page.on('pageerror', (err) => errors.push(err.message));
       await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
 
-      // Экраны, не покрытые нижней навигацией: тело, цикл, интеграции, лидеры.
       for (const path of [
         '/body',
         '/menstrual',
@@ -495,7 +455,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       await expect(
         page.getByRole('heading', { name: 'Питание', exact: true })
       ).toBeVisible();
-      // Секция дневника (заголовок или подзаголовок).
       await expect(
         page.getByText(/Дневник питания|Diet diary/i).first()
       ).toBeVisible();

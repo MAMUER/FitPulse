@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 
-// Achievements — отдельная страница достижений. Раньше кнопки «Достижения» и
-// «Серия» в профиле просто скроллили к пустому блоку, а отдельного роута не было.
 export default function Achievements() {
   const { state, t, go, loadAchievements, showAchievement } = useApp();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    // void: дожидаемся только для снятия индикатора загрузки, результат
-    // приходит через state — сам промис намеренно не awaited.
     void Promise.resolve(loadAchievements()).finally(() => {
       if (!cancelled) setLoading(false);
     });
@@ -30,8 +26,6 @@ export default function Achievements() {
   const streak = state.streak || 0;
   const maxStreak = state.maxStreak || 0;
 
-  // Тело страницы вынесено из JSX: вложенный тернарник в разметке ругается
-  // Sonar (javascript:S3358).
   const renderBody = () => {
     if (loading) {
       return <p className='muted'>{t('Загрузка...', 'Loading...')}</p>;

@@ -4,13 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go.uber.org/zap"
 	"io"
 	"net/http"
 	"os"
 	"strings"
 	"time"
-
-	"go.uber.org/zap"
 )
 
 type CaptchaProvider interface {
@@ -31,7 +30,6 @@ func postCaptcha(logPrefix, url, secret, token, clientIP string) ([]byte, error)
 			zap.L().Warn("Failed to close captcha response body", zap.Error(closeErr))
 		}
 	}()
-
 	body, readErr := io.ReadAll(resp.Body)
 	if readErr != nil {
 		return nil, fmt.Errorf("%s response read: %w", logPrefix, readErr)
@@ -50,16 +48,13 @@ func newTurnstileProvider(secretKey string) CaptchaProvider {
 		timeout:   10 * time.Second,
 	}
 }
-
 func (c *turnstileConfig) Name() string {
 	return "cloudflare-turnstile"
 }
-
 func (c *turnstileConfig) Verify(responseToken, clientIP string) (bool, error) {
 	if responseToken == "" {
 		return false, nil
 	}
-
 	resp, err := postCaptcha("turnstile", "https://challenges.cloudflare.com/turnstile/v0/siteverify",
 		c.secretKey, responseToken, clientIP)
 	if err != nil {
@@ -73,15 +68,12 @@ func (c *turnstileConfig) Verify(responseToken, clientIP string) (bool, error) {
 		Action      string   `json:"action"`
 		Cdata       string   `json:"cdata"`
 	}
-
 	if err := json.Unmarshal(resp, &result); err != nil {
 		return false, fmt.Errorf("turnstile response parse: %w", err)
 	}
-
 	if !result.Success {
 		return false, fmt.Errorf("turnstile failed: %v", result.ErrorCodes)
 	}
-
 	return true, nil
 }
 
@@ -89,7 +81,6 @@ type captchaMiddleware struct {
 	provider CaptchaProvider
 	log      *zap.Logger
 }
-
 type captchaResponse struct {
 	Error           string `json:"error"`
 	CaptchaRequired bool   `json:"captcha_required"`
@@ -107,7 +98,6 @@ func (m *captchaMiddleware) WriteCaptchaRequired(w http.ResponseWriter, siteKey 
 		m.log.Error("Failed to encode captcha challenge response", zap.Error(err))
 	}
 }
-
 func (m *captchaMiddleware) VerifyCaptchaToken(r *http.Request, clientIP string) (bool, error) {
 	token := r.Header.Get("X-Captcha-Token")
 	if token == "" {
@@ -119,7 +109,6 @@ func (m *captchaMiddleware) VerifyCaptchaToken(r *http.Request, clientIP string)
 	}
 	return valid, err
 }
-
 func loadCaptchaProvider() (CaptchaProvider, string, error) {
 	provider := os.Getenv("CAPTCHA_PROVIDER")
 	switch provider {
@@ -161,16 +150,13 @@ func newHCaptchaProvider(secretKey string) CaptchaProvider {
 		timeout:   10 * time.Second,
 	}
 }
-
 func (c *hCaptchaConfig) Name() string {
 	return "hcaptcha"
 }
-
 func (c *hCaptchaConfig) Verify(responseToken, clientIP string) (bool, error) {
 	if responseToken == "" {
 		return false, nil
 	}
-
 	body, err := postCaptcha("hcaptcha", "https://api.hcaptcha.com/siteverify",
 		c.secretKey, responseToken, clientIP)
 	if err != nil {
@@ -182,18 +168,14 @@ func (c *hCaptchaConfig) Verify(responseToken, clientIP string) (bool, error) {
 		Hostname    string   `json:"hostname"`
 		ErrorCodes  []string `json:"error-codes"`
 	}
-
 	if err := json.Unmarshal(body, &result); err != nil {
 		return false, fmt.Errorf("hcaptcha response parse: %w", err)
 	}
-
 	if !result.Success {
 		return false, fmt.Errorf("hcaptcha failed: %v", result.ErrorCodes)
 	}
-
 	return true, nil
 }
-
 func (g *gateway) CaptchaMiddleware(next http.Handler) http.Handler {
 	if g.captchaProvider == nil {
 		return next
@@ -218,7 +200,6 @@ func (g *gateway) CaptchaMiddleware(next http.Handler) http.Handler {
 		mw.WriteCaptchaRequired(w, g.captchaSiteKey)
 	})
 }
-
 func (g *gateway) ValidateCaptcha(token, clientIP string) bool {
 	if g.captchaProvider == nil || token == "" {
 		return false
@@ -230,7 +211,6 @@ func (g *gateway) ValidateCaptcha(token, clientIP string) bool {
 	}
 	return valid
 }
-
 func getClientIP(r *http.Request) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		parts := strings.Split(xff, ",")

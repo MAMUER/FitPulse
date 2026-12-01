@@ -19,7 +19,6 @@ func normalize(s string) string {
 	}
 	return b.String()
 }
-
 func Contains(s string) bool {
 	norm := normalize(s)
 	if norm == "" {

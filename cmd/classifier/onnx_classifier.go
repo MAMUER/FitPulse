@@ -21,7 +21,6 @@ type ONNXClassifier struct {
 	featureMin  []float64
 	featureMax  []float64
 }
-
 type ONNXWeights struct {
 	Labels      []int     `json:"labels"`
 	Weights     []float64 `json:"weights"`
@@ -41,17 +40,14 @@ func NewONNXClassifier(weightsPath string) (*ONNXClassifier, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read onnx weights: %w", err)
 	}
-
 	var w ONNXWeights
 	if err := json.Unmarshal(data, &w); err != nil {
 		return nil, fmt.Errorf("parse onnx weights: %w", err)
 	}
-
 	featureKeys := defaultFeatureKeys
 	if keys := validFeatureKeys(w.FeatureKeys); len(keys) > 0 {
 		featureKeys = keys
 	}
-
 	return &ONNXClassifier{
 		Labels:      w.Labels,
 		Weights:     w.Weights,
@@ -62,7 +58,6 @@ func NewONNXClassifier(weightsPath string) (*ONNXClassifier, error) {
 		featureMax:  w.FeatureMax,
 	}, nil
 }
-
 func validFeatureKeys(keys []string) []string {
 	if len(keys) == 0 {
 		return nil
@@ -82,27 +77,21 @@ func validFeatureKeys(keys []string) []string {
 	}
 	return out
 }
-
 func (c *ONNXClassifier) Predict(features map[string]float64) (int, float64, error) {
 	if len(features) == 0 {
 		return 0, 0, errors.New("empty features")
 	}
-
 	x := c.extractFeatures(features)
-
 	numClasses := len(c.Labels)
 	numFeatures := len(c.featureKeys)
 	if !c.isValidConfig(numClasses, numFeatures) {
 		return 0, 0, errors.New("unsupported onnx model configuration")
 	}
-
 	scores := c.computeScores(x, numClasses, numFeatures)
 	best := c.findBestClass(scores)
 	confidence := c.confidence(scores)
-
 	return c.Labels[best], confidence, nil
 }
-
 func (c *ONNXClassifier) extractFeatures(features map[string]float64) []float64 {
 	x := make([]float64, len(c.featureKeys))
 	for i, key := range c.featureKeys {
@@ -117,11 +106,9 @@ func (c *ONNXClassifier) extractFeatures(features map[string]float64) []float64 
 	}
 	return x
 }
-
 func (c *ONNXClassifier) isValidConfig(numClasses, numFeatures int) bool {
 	return c.MultiClass == 1 && numClasses > 1 && len(c.Weights) == numClasses*numFeatures
 }
-
 func (c *ONNXClassifier) computeScores(x []float64, numClasses, numFeatures int) []float64 {
 	scores := make([]float64, numClasses)
 	for cls := 0; cls < numClasses; cls++ {
@@ -137,7 +124,6 @@ func (c *ONNXClassifier) computeScores(x []float64, numClasses, numFeatures int)
 	}
 	return scores
 }
-
 func (c *ONNXClassifier) findBestClass(scores []float64) int {
 	best := 0
 	for i := 1; i < len(scores); i++ {
@@ -147,7 +133,6 @@ func (c *ONNXClassifier) findBestClass(scores []float64) int {
 	}
 	return best
 }
-
 func (c *ONNXClassifier) confidence(scores []float64) float64 {
 	if len(scores) == 0 {
 		return 0
@@ -174,26 +159,21 @@ func (c *ONNXClassifier) confidence(scores []float64) float64 {
 	}
 	return c.sigmoidConfidence(scores[c.findBestClass(scores)])
 }
-
 func (c *ONNXClassifier) sigmoidConfidence(maxScore float64) float64 {
 	confidence := 1.0 / (1.0 + math.Exp(-maxScore))
 	return math.Max(0.0, math.Min(1.0, confidence))
 }
-
 func (c *ONNXClassifier) FeatureKeys() []string {
 	keys := make([]string, len(c.featureKeys))
 	copy(keys, c.featureKeys)
 	return keys
 }
-
 func (c *ONNXClassifier) NumClasses() int   { return len(c.Labels) }
 func (c *ONNXClassifier) NumFeatures() int  { return len(c.featureKeys) }
 func (c *ONNXClassifier) LabelsList() []int { return c.Labels }
-
 func (c *ONNXClassifier) ExtractFeatures(features map[string]float64) []float64 {
 	return c.extractFeatures(features)
 }
-
 func (c *ONNXClassifier) RawScores(x []float64) []float64 {
 	numClasses := len(c.Labels)
 	numFeatures := len(c.featureKeys)
@@ -202,7 +182,6 @@ func (c *ONNXClassifier) RawScores(x []float64) []float64 {
 	}
 	return c.computeScores(x, numClasses, numFeatures)
 }
-
 func (c *ONNXClassifier) Confidence(scores []float64) float64 {
 	return c.confidence(scores)
 }
@@ -224,7 +203,6 @@ func defaultTreeModelPath() string {
 	}
 	return abs
 }
-
 func DefaultONNXWeightsPath() string {
 	cwd, err := getwd()
 	if err != nil {

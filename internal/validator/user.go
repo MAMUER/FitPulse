@@ -2,12 +2,10 @@ package validator
 
 import (
 	"errors"
-	"regexp"
-
+	pb "github.com/MAMUER/project/api/gen/user"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	pb "github.com/MAMUER/project/api/gen/user"
+	"regexp"
 )
 
 var (
@@ -24,7 +22,6 @@ var (
 	ErrInvalidFitness   = errors.New("fitness_level must be beginner, intermediate, or advanced")
 	ErrInvalidGender    = errors.New("gender must be male, female, or other")
 )
-
 var emailRegex = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
 
 func ValidateRegisterRequest(req *pb.RegisterRequest) error {
@@ -55,7 +52,6 @@ func ValidateRegisterRequest(req *pb.RegisterRequest) error {
 	}
 	return nil
 }
-
 func ValidateLoginRequest(req *pb.LoginRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -68,7 +64,6 @@ func ValidateLoginRequest(req *pb.LoginRequest) error {
 	}
 	return nil
 }
-
 func ValidateProfileUpdate(req *pb.UpdateProfileRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -96,7 +91,6 @@ func ValidateProfileUpdate(req *pb.UpdateProfileRequest) error {
 	}
 	return nil
 }
-
 func validateProfileFullName(req *pb.UpdateProfileRequest) error {
 	if req.FullName == nil {
 		return nil
@@ -107,28 +101,24 @@ func validateProfileFullName(req *pb.UpdateProfileRequest) error {
 	}
 	return nil
 }
-
 func validateProfileAge(req *pb.UpdateProfileRequest) error {
 	if req.Age != nil && (*req.Age < 0 || *req.Age > 150) {
 		return status.Error(codes.InvalidArgument, ErrAgeOutOfRange.Error())
 	}
 	return nil
 }
-
 func validateProfileHeight(req *pb.UpdateProfileRequest) error {
 	if req.HeightCm != nil && (*req.HeightCm < 50 || *req.HeightCm > 300) {
 		return status.Error(codes.InvalidArgument, ErrHeightOutOfRange.Error())
 	}
 	return nil
 }
-
 func validateProfileWeight(req *pb.UpdateProfileRequest) error {
 	if req.WeightKg != nil && (*req.WeightKg < 1 || *req.WeightKg > 500) {
 		return status.Error(codes.InvalidArgument, ErrWeightOutOfRange.Error())
 	}
 	return nil
 }
-
 func validateProfileFitnessLevel(req *pb.UpdateProfileRequest) error {
 	validFitnessLevels := map[string]bool{"": true, "beginner": true, "intermediate": true, "advanced": true}
 	if req.FitnessLevel != nil && !validFitnessLevels[*req.FitnessLevel] {
@@ -136,7 +126,6 @@ func validateProfileFitnessLevel(req *pb.UpdateProfileRequest) error {
 	}
 	return nil
 }
-
 func validateProfileGender(req *pb.UpdateProfileRequest) error {
 	validGenders := map[string]bool{"": true, "male": true, "female": true, "other": true}
 	if req.Gender != nil && !validGenders[*req.Gender] {

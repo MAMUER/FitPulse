@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-// Public site key, must match CLOUDFLARE_TURNSTILE_SITE_KEY in
-// configs/k8s/base/captcha/configmap.yaml. The matching secret stays
-// server-side in the `captcha-secrets` Secret. Override at build time with
-// VITE_CAPTCHA_SITE_KEY when rotating keys.
 export const CAPTCHA_SITE_KEY =
   import.meta.env.VITE_CAPTCHA_SITE_KEY || '0x4AAAAAAFAyPN_m3SG9U_kR';
 
@@ -38,17 +34,6 @@ function loadTurnstile() {
   });
 }
 
-/**
- * Renders the Cloudflare Turnstile widget and reports its token through
- * `onToken`, which the auth screens wire to the X-Captcha-Token header.
- *
- * Turnstile is bound to the production domain (fitpulse.tail6f5dca.ts.net). On a
- * local/LAN host (e.g. 172.27.x.x) the sitekey cannot be verified and the
- * widget would render an error box that blocks the form, so when Turnstile
- * fails to load or errors we hide the container instead of showing the error.
- * The backend still validates the captcha token only when its rate limiter
- * challenges the client.
- */
 export default function Captcha({ onToken, className = 'captcha' }) {
   const containerRef = useRef(null);
   const onTokenRef = useRef(onToken);

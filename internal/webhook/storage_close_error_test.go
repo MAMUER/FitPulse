@@ -5,11 +5,10 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
-	"io"
-	"testing"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"io"
+	"testing"
 )
 
 func TestSQLDBAdapterGetSourcesReportsCloseErrors(t *testing.T) {
@@ -19,11 +18,8 @@ func TestSQLDBAdapterGetSourcesReportsCloseErrors(t *testing.T) {
 			t.Errorf("close database: %v", err)
 		}
 	})
-
 	adapter := NewSQLDBAdapter(db)
-
 	sources, err := adapter.GetSources(context.Background(), "user-1")
-
 	require.Error(t, err)
 	assert.Nil(t, sources)
 	assert.Contains(t, err.Error(), "close sources rows")
@@ -37,7 +33,6 @@ type closeErrorConnector struct {
 func (c closeErrorConnector) Connect(context.Context) (driver.Conn, error) {
 	return &closeErrorConn{closeErr: c.closeErr}, nil
 }
-
 func (closeErrorConnector) Driver() driver.Driver {
 	return closeErrorDriver{}
 }
@@ -55,15 +50,12 @@ type closeErrorConn struct {
 func (*closeErrorConn) Prepare(string) (driver.Stmt, error) {
 	return nil, errors.New("prepare not supported")
 }
-
 func (*closeErrorConn) Close() error {
 	return nil
 }
-
 func (*closeErrorConn) Begin() (driver.Tx, error) {
 	return nil, errors.New("transactions not supported")
 }
-
 func (c *closeErrorConn) QueryContext(context.Context, string, []driver.NamedValue) (driver.Rows, error) {
 	return &closeErrorRows{closeErr: c.closeErr}, nil
 }
@@ -75,19 +67,15 @@ type closeErrorRows struct {
 func (*closeErrorRows) Columns() []string {
 	return []string{"source", "connected_at"}
 }
-
 func (r *closeErrorRows) Close() error {
 	return r.closeErr
 }
-
 func (*closeErrorRows) Next([]driver.Value) error {
 	return io.EOF
 }
-
 func (*closeErrorRows) HasNextResultSet() bool {
 	return true
 }
-
 func (*closeErrorRows) NextResultSet() error {
 	return io.EOF
 }

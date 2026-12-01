@@ -1,41 +1,34 @@
 package chat
 
 import (
-	"testing"
-
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestFindAnswer_ExactMatch(t *testing.T) {
 	answer := FindAnswer("Как изменить план?")
 	assert.Equal(t, "Чтобы изменить план, перейдите в раздел Тренировки и нажмите 'Сгенерировать новый'.", answer)
 }
-
 func TestFindAnswer_PartialMatch(t *testing.T) {
 	answer := FindAnswer("хочу похудеть")
 	assert.Contains(t, answer, "похудение")
 }
-
 func TestFindAnswer_NoMatch(t *testing.T) {
 	answer := FindAnswer("xyz123")
 	assert.Equal(t, "Я не понял вопрос. Попробуйте перефразировать или выберите тему из списка.", answer)
 }
-
 func TestFindAnswer_CaseInsensitive(t *testing.T) {
 	answer := FindAnswer("ПОМЕНЯТЬ ПЛАН")
 	assert.Equal(t, "Чтобы изменить план, перейдите в раздел Тренировки и нажмите 'Сгенерировать новый'.", answer)
 }
-
 func TestFindAnswer_MultipleKeywords(t *testing.T) {
 	answer := FindAnswer("как начать тренировки")
 	assert.Contains(t, answer, "анкету")
 }
-
 func TestFindAnswer_EmptyQuestion(t *testing.T) {
 	answer := FindAnswer("")
 	assert.Equal(t, "Я не понял вопрос. Попробуйте перефразировать или выберите тему из списка.", answer)
 }
-
 func TestLoadFAQFromJSON(t *testing.T) {
 	data := []byte(`[
 		{
@@ -56,7 +49,6 @@ func TestLoadFAQFromJSON(t *testing.T) {
 			}
 		}
 	]`)
-
 	entries, err := LoadFAQFromJSON(data)
 	assert.NoError(t, err)
 	assert.Len(t, entries, 1)
@@ -68,23 +60,19 @@ func TestLoadFAQFromJSON(t *testing.T) {
 	assert.Equal(t, "abdominals", entries[0].Context.PrimaryMuscles[0])
 	assert.Equal(t, "body only", entries[0].Context.Equipment)
 }
-
 func TestLoadFAQFromJSON_InvalidJSON(t *testing.T) {
 	_, err := LoadFAQFromJSON([]byte(`invalid`))
 	assert.Error(t, err)
 }
-
 func TestFindAnswer_GenerateIntent(t *testing.T) {
 	answer := FindAnswer("Составь план тренировок на неделю")
 	assert.Contains(t, answer, "Сгенерировать план")
 	assert.NotContains(t, answer, "измените")
 }
-
 func TestFindAnswer_GenerateIntentMonth(t *testing.T) {
 	answer := FindAnswer("Составь план тренировок на месяц")
 	assert.Contains(t, answer, "Сгенерировать план")
 }
-
 func TestFindAnswer_BodyComposition(t *testing.T) {
 	answer := FindAnswer("Как улучшить композицию тела?")
 	assert.Contains(t, answer, "Внести показатели")

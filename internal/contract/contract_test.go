@@ -2,17 +2,15 @@ package contract
 
 import (
 	"context"
+	biometricpb "github.com/MAMUER/project/api/gen/biometric"
+	trainingpb "github.com/MAMUER/project/api/gen/training"
+	userpb "github.com/MAMUER/project/api/gen/user"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"net"
 	"net/http"
 	"testing"
 	"time"
-
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-
-	biometricpb "github.com/MAMUER/project/api/gen/biometric"
-	trainingpb "github.com/MAMUER/project/api/gen/training"
-	userpb "github.com/MAMUER/project/api/gen/user"
 )
 
 type contractMethod struct {
@@ -31,7 +29,6 @@ func nilRequestContract[Req any, Resp any](
 		},
 	}
 }
-
 func dialContractService(t *testing.T, addr, name string) *grpc.ClientConn {
 	t.Helper()
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -41,7 +38,6 @@ func dialContractService(t *testing.T, addr, name string) *grpc.ClientConn {
 	t.Cleanup(func() { _ = conn.Close() })
 	return conn
 }
-
 func ensureServiceReachable(t *testing.T, addr, name string) {
 	t.Helper()
 	conn, err := net.DialTimeout("tcp", addr, 3*time.Second)
@@ -51,7 +47,6 @@ func ensureServiceReachable(t *testing.T, addr, name string) {
 	}
 	_ = conn.Close()
 }
-
 func runNilRequestContract(t *testing.T, methods []contractMethod) {
 	t.Helper()
 	for _, m := range methods {
@@ -64,16 +59,12 @@ func runNilRequestContract(t *testing.T, methods []contractMethod) {
 		})
 	}
 }
-
 func TestUserServiceContract(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping contract test in short mode")
 	}
-
 	ensureServiceReachable(t, "localhost:50051", "user-service")
-
 	client := userpb.NewUserServiceClient(dialContractService(t, "localhost:50051", "user-service"))
-
 	runNilRequestContract(t, []contractMethod{
 		nilRequestContract("Register", client.Register),
 		nilRequestContract("Login", client.Login),
@@ -82,32 +73,24 @@ func TestUserServiceContract(t *testing.T) {
 		nilRequestContract("ListDevices", client.ListDevices),
 	})
 }
-
 func TestBiometricServiceContract(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping contract test in short mode")
 	}
-
 	ensureServiceReachable(t, "localhost:50052", "biometric-service")
-
 	client := biometricpb.NewBiometricServiceClient(dialContractService(t, "localhost:50052", "biometric-service"))
-
 	runNilRequestContract(t, []contractMethod{
 		nilRequestContract("AddRecord", client.AddRecord),
 		nilRequestContract("GetRecords", client.GetRecords),
 		nilRequestContract("GetLatest", client.GetLatest),
 	})
 }
-
 func TestTrainingServiceContract(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping contract test in short mode")
 	}
-
 	ensureServiceReachable(t, "localhost:50053", "training-service")
-
 	client := trainingpb.NewTrainingServiceClient(dialContractService(t, "localhost:50053", "training-service"))
-
 	runNilRequestContract(t, []contractMethod{
 		nilRequestContract("GeneratePlan", client.GeneratePlan),
 		nilRequestContract("GetPlan", client.GetPlan),
@@ -116,24 +99,20 @@ func TestTrainingServiceContract(t *testing.T) {
 		nilRequestContract("GetProgress", client.GetProgress),
 	})
 }
-
 func TestClassifierContract(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping contract test in short mode")
 	}
-
 	resp, err := httpGet("http://localhost:8001/health")
 	if err != nil {
 		t.Skipf("classifier not reachable, skipping contract test: %v", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-
 	if resp.StatusCode != 200 {
 		t.Fatalf("classifier health check failed: %d", resp.StatusCode)
 	}
 	t.Log("classifier contract validation: health endpoint OK")
 }
-
 func httpGet(url string) (*http.Response, error) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {

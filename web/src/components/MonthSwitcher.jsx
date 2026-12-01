@@ -1,11 +1,5 @@
 import { useApp } from '../contexts/AppContext';
 
-/**
- * Month label with prev/next controls.
- *
- * Home and Calendar rendered the same ~24-line block (eyebrow + two buttons);
- * only the weekday source differs, so that part stays with the caller.
- */
 export default function MonthSwitcher({ label, onPrev, onNext }) {
   const { t } = useApp();
 

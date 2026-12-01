@@ -142,7 +142,6 @@ export default function Profile() {
     setLoading(true);
     const ok = await changePassword();
     setLoading(false);
-    // Закрываем модалку только при успехе, иначе пользователь не видит ошибку.
     if (ok) {
       setPasswordOpen(false);
     }
@@ -179,7 +178,6 @@ export default function Profile() {
               {state.profile?.status || t('Активен', 'Active')} ·{' '}
               {state.activeDays || 0} {t('активных дней', 'active days')}
             </div>
-            {/* Фото доступно всегда: раньше кнопка пряталась за canEdit и её не было видно. */}
             <div className='profile-photo-actions'>
               <label className='upload-btn'>
                 <i className='fas fa-camera' />{' '}

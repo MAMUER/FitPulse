@@ -31,13 +31,10 @@ func loadFoodDB() []FoodItem {
 	}
 	return items
 }
-
 func FoodDBSize() int { return len(foodDB) }
-
 func foodAllergenConflict(item FoodItem, allergies []string) bool {
 	return conflictsWithAllergens(item.Name+" "+item.Allergens, allergies) != ""
 }
-
 func pickFoodItem(rng intnSource, allergies []string, minKcal, maxKcal int) (FoodItem, bool) {
 	if len(foodDB) == 0 {
 		return FoodItem{}, false
@@ -55,7 +52,6 @@ func pickFoodItem(rng intnSource, allergies []string, minKcal, maxKcal int) (Foo
 	}
 	return FoodItem{}, false
 }
-
 func foodToMeal(item FoodItem, slot, time string) Meal {
 	return Meal{
 		Name:        slot,
@@ -67,17 +63,14 @@ func foodToMeal(item FoodItem, slot, time string) Meal {
 		FatG:        item.Fat,
 	}
 }
-
 func buildMenuFromFoodDB(goal string, p DietProfile, rng intnSource) (DayMenu, bool) {
 	if len(foodDB) == 0 {
 		return DayMenu{}, false
 	}
-
 	target := estimateCalories(p)
 	if target <= 0 {
 		target = 2000
 	}
-
 	slots := []struct {
 		typ   string
 		time  string
@@ -88,7 +81,6 @@ func buildMenuFromFoodDB(goal string, p DietProfile, rng intnSource) (DayMenu, b
 		{mealSnack, "16:30", [2]float64{0.10, 0.15}},
 		{mealDinner, "19:30", [2]float64{0.20, 0.30}},
 	}
-
 	meals := make([]Meal, 0, 4)
 	for _, slot := range slots {
 		minKcal := int(float64(target) * slot.share[0])
@@ -99,7 +91,6 @@ func buildMenuFromFoodDB(goal string, p DietProfile, rng intnSource) (DayMenu, b
 		}
 		meals = append(meals, foodToMeal(item, slot.typ, slot.time))
 	}
-
 	menu := recalculateMacros(DayMenu{
 		Goal:  goal,
 		Meals: meals,
@@ -114,11 +105,9 @@ func buildMenuFromFoodDB(goal string, p DietProfile, rng intnSource) (DayMenu, b
 	}
 	return menu, true
 }
-
 func hasProfileExtrasForFood(p DietProfile) bool {
 	return len(p.Allergies) > 0 || estimateCalories(p) > 0 || p.MenstrualPhase != "" || p.StressLevel > 0
 }
-
 func hashString(s string) int64 {
 	var h int64 = 1469598103934665603
 	for _, c := range s {

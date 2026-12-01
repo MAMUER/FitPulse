@@ -6,12 +6,11 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"errors"
+	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
 )
 
 func TestRemoveServerHeader(t *testing.T) {
@@ -25,7 +24,6 @@ func TestRemoveServerHeader(t *testing.T) {
 		t.Error("Server header should be removed")
 	}
 }
-
 func TestSecurityHeaders(t *testing.T) {
 	handler := SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -33,7 +31,6 @@ func TestSecurityHeaders(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/", nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
-
 	headers := rec.Header()
 	if headers.Get("X-Content-Type-Options") != "nosniff" {
 		t.Error("Missing X-Content-Type-Options header")
@@ -51,7 +48,6 @@ func TestSecurityHeaders(t *testing.T) {
 		t.Error("Missing Content-Security-Policy header")
 	}
 }
-
 func TestSecurityHeadersWithTLS(t *testing.T) {
 	handler := SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -64,7 +60,6 @@ func TestSecurityHeadersWithTLS(t *testing.T) {
 		t.Error("Missing HSTS header when TLS")
 	}
 }
-
 func TestNonceIsRandomBase64AndAtLeast128Bits(t *testing.T) {
 	seen := map[string]struct{}{}
 	for i := 0; i < 100; i++ {
@@ -73,18 +68,15 @@ func TestNonceIsRandomBase64AndAtLeast128Bits(t *testing.T) {
 			t.Fatalf("nonce collision across 100 generations: %q", n)
 		}
 		seen[n] = struct{}{}
-
 		decoded, err := base64.StdEncoding.DecodeString(n)
 		if err != nil {
 			t.Fatalf("nonce is not valid standard base64: %q (%v)", n, err)
 		}
-
 		if len(decoded) < 16 {
 			t.Fatalf("nonce entropy too low: %d bytes (<16)", len(decoded))
 		}
 	}
 }
-
 func TestCSPPolicyIncludesNonceAndReportURI(t *testing.T) {
 	handler := SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -92,7 +84,6 @@ func TestCSPPolicyIncludesNonceAndReportURI(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/", nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
-
 	csp := rec.Header().Get("Content-Security-Policy")
 	if csp == "" {
 		t.Fatal("missing CSP header")
@@ -123,7 +114,6 @@ func TestCSPPolicyIncludesNonceAndReportURI(t *testing.T) {
 		t.Error("missing Report-To header for report-to group")
 	}
 }
-
 func TestSecurityHeadersWithAuthorization(t *testing.T) {
 	handler := SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -132,7 +122,6 @@ func TestSecurityHeadersWithAuthorization(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer token123")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
-
 	headers := rec.Header()
 	if headers.Get("Cache-Control") != "no-store, no-cache, must-revalidate, proxy-revalidate" {
 		t.Error("Missing Cache-Control header for authorized request")
@@ -144,15 +133,12 @@ func TestSecurityHeadersWithAuthorization(t *testing.T) {
 		t.Error("Missing Expires header for authorized request")
 	}
 }
-
 func TestLogoutHeaders(t *testing.T) {
 	headers := LogoutHeaders()
-
 	cookies := headers["Set-Cookie"]
 	if len(cookies) != 2 {
 		t.Fatalf("expected 2 Set-Cookie headers, got %d", len(cookies))
 	}
-
 	sessionCleared := false
 	refreshCleared := false
 	for _, cookie := range cookies {
@@ -169,7 +155,6 @@ func TestLogoutHeaders(t *testing.T) {
 	if !refreshCleared {
 		t.Error("refresh_token cookie not cleared")
 	}
-
 	if headers.Get("Cache-Control") != "no-store, no-cache, must-revalidate" {
 		t.Error("Missing Cache-Control header in logout headers")
 	}
@@ -177,27 +162,23 @@ func TestLogoutHeaders(t *testing.T) {
 		t.Error("Missing Pragma header in logout headers")
 	}
 }
-
 func TestNonceInjectAddsNonceToAllScriptTags(t *testing.T) {
 	html := `<!DOCTYPE html><html><head></head><body>` +
 		`<script src="/static/js/a.js"></script>` +
 		`<script type="module" src="/static/js/b.js"></script>` +
 		`<script>var x=1;</script>` +
 		`</body></html>`
-
 	handler := HTMLNonceInject(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
 		if _, err := w.Write([]byte(html)); err != nil {
 			t.Fatalf("write response: %v", err)
 		}
 	}))
-
 	nonce := "test-nonce-123"
 	ctx := context.WithValue(context.Background(), nonceContextKey{}, nonce)
 	req := httptest.NewRequestWithContext(ctx, "GET", "/", nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
-
 	body := rec.Body.String()
 	scripts := strings.Split(body, "<script")
 	for _, s := range scripts[1:] {
@@ -212,12 +193,10 @@ type errorReader struct{}
 func (errorReader) Read([]byte) (int, error) {
 	return 0, errors.New("rand failed")
 }
-
 func TestGenerateNonce_PanicsOnReadFailure(t *testing.T) {
 	oldReader := rand.Reader
 	defer func() { rand.Reader = oldReader }()
 	rand.Reader = errorReader{}
-
 	assert.Panics(t, func() {
 		generateNonce()
 	})

@@ -55,8 +55,8 @@ describe('WorkoutSession', () => {
       exercises: [['A', 'x']],
     });
 
-    fireEvent.click(screen.getByText('Далее')); // work -> rest
-    fireEvent.click(screen.getByText('Далее')); // rest -> finish
+    fireEvent.click(screen.getByText('Далее'));
+    fireEvent.click(screen.getByText('Далее'));
 
     expect(onFinish).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
@@ -90,10 +90,10 @@ describe('WorkoutSession', () => {
       ],
     });
 
-    fireEvent.click(screen.getByText('Далее')); // work -> rest
+    fireEvent.click(screen.getByText('Далее'));
     expect(screen.getByText('отдых')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Далее')); // rest -> следующее упражнение
+    fireEvent.click(screen.getByText('Далее'));
     expect(screen.getByText('работа')).toBeInTheDocument();
     expect(screen.getByText('B')).toBeInTheDocument();
   });
@@ -109,8 +109,6 @@ describe('WorkoutSession', () => {
         ],
       });
 
-      // Каждый тик перезапускает таймер от текущего момента, поэтому идём
-      // по одной секунде: advanceTimersByTime(45_000) даст только один тик.
       const tick = (seconds) => {
         for (let i = 0; i < seconds; i += 1) {
           act(() => {
@@ -119,10 +117,10 @@ describe('WorkoutSession', () => {
         }
       };
 
-      tick(45); // работа истекла — включается отдых
+      tick(45);
       expect(screen.getByText('отдых')).toBeInTheDocument();
 
-      tick(20); // отдых истёк — следующее упражнение
+      tick(20);
       expect(screen.getByText('работа')).toBeInTheDocument();
       expect(screen.getByText('B')).toBeInTheDocument();
       expect(onFinish).not.toHaveBeenCalled();
@@ -147,8 +145,8 @@ describe('WorkoutSession', () => {
         }
       };
 
-      tick(45); // work -> rest
-      tick(20); // rest -> finish
+      tick(45);
+      tick(20);
 
       expect(onFinish).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();

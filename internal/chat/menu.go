@@ -15,7 +15,6 @@ type Meal struct {
 	Kcal        int    `json:"kcal"`
 	Description string `json:"description"`
 }
-
 type DayMenu struct {
 	Goal      string `json:"goal"`
 	GoalLabel string `json:"goal_label"`
@@ -31,7 +30,6 @@ type DayMenu struct {
 func kcal(protein, carbs, fat int) int {
 	return protein*4 + carbs*4 + fat*9
 }
-
 func meal(name, time, description string, protein, carbs, fat int) Meal {
 	return Meal{
 		Name:        name,
@@ -135,7 +133,6 @@ func DetectGoal(question string) string {
 	}
 	return "balance"
 }
-
 func BuildDayMenu(goal string) DayMenu {
 	tmpl, ok := menuTemplates[goal]
 	if !ok {
@@ -143,7 +140,6 @@ func BuildDayMenu(goal string) DayMenu {
 		goal = "balance"
 	}
 	meals := []Meal{tmpl.breakfast, tmpl.lunch, tmpl.snack, tmpl.dinner}
-
 	var totalKcal, totalP, totalC, totalF int
 	for _, m := range meals {
 		totalKcal += m.Kcal
@@ -151,7 +147,6 @@ func BuildDayMenu(goal string) DayMenu {
 		totalC += m.CarbsG
 		totalF += m.FatG
 	}
-
 	return DayMenu{
 		Goal:      goal,
 		GoalLabel: tmpl.label,
@@ -164,7 +159,6 @@ func BuildDayMenu(goal string) DayMenu {
 		Note:      tmpl.note,
 	}
 }
-
 func MenuSummary(menu DayMenu) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Составил меню на сегодня (%s, ~%d ккал).", menu.GoalLabel, menu.TotalKcal)
@@ -178,7 +172,6 @@ func MenuSummary(menu DayMenu) string {
 	fmt.Fprintf(&b, "\nВода: ~%.1f л. %s", float64(menu.WaterMl)/1000.0, menu.Note)
 	return b.String()
 }
-
 func Respond(question string) (answer string, menu *DayMenu) {
 	return RespondWithProfile(question, DietProfile{})
 }

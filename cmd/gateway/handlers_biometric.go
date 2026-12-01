@@ -2,15 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	biometricpb "github.com/MAMUER/project/api/gen/biometric"
+	"github.com/MAMUER/project/internal/middleware"
+	"go.uber.org/zap"
+	"google.golang.org/protobuf/types/known/timestamppb"
 	"net/http"
 	"strconv"
 	"time"
-
-	"go.uber.org/zap"
-	"google.golang.org/protobuf/types/known/timestamppb"
-
-	biometricpb "github.com/MAMUER/project/api/gen/biometric"
-	"github.com/MAMUER/project/internal/middleware"
 )
 
 // @Summary      Proxy biometric integration providers
@@ -21,7 +19,6 @@ import (
 // @Failure      401  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/integrations/providers [get]
-
 func (g *gateway) proxyToBiometricWithUser(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
@@ -29,11 +26,9 @@ func (g *gateway) proxyToBiometricWithUser(w http.ResponseWriter, r *http.Reques
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	q := r.URL.Query()
 	q.Set("user_id", userID)
 	r.URL.RawQuery = q.Encode()
-
 	g.biometricWebhookProxy.ServeHTTP(w, r)
 }
 
@@ -51,7 +46,6 @@ func (g *gateway) proxyToBiometricWithUser(w http.ResponseWriter, r *http.Reques
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/biometrics [post]
-
 func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -59,7 +53,6 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	var req struct {
 		MetricType string    `json:"metric_type"`
 		Value      float64   `json:"value"`
@@ -76,14 +69,12 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "Некорректные данные метрики", http.StatusBadRequest)
 		return
 	}
-
 	client, err := g.getBiometricClient()
 	if err != nil {
 		g.log.Error("Failed to get biometric client", zap.Error(err))
 		http.Error(w, "Сервис биометрии временно недоступен", http.StatusServiceUnavailable)
 		return
 	}
-
 	_, err = client.AddRecord(r.Context(), &biometricpb.AddRecordRequest{
 		UserId:     userID,
 		MetricType: req.MetricType,
@@ -97,7 +88,6 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{"status": "created"}); err != nil {
@@ -121,7 +111,6 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/biometrics [get]
-
 func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -129,12 +118,10 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	metricType := r.URL.Query().Get("metric_type")
 	fromStr := r.URL.Query().Get("from")
 	toStr := r.URL.Query().Get("to")
 	limitStr := r.URL.Query().Get("limit")
-
 	var from, to time.Time
 	if fromStr != "" {
 		if tFrom, errParse := time.Parse(time.RFC3339, fromStr); errParse == nil {
@@ -152,14 +139,12 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 			limitInt = safeIntToInt32(l)
 		}
 	}
-
 	client, err := g.getBiometricClient()
 	if err != nil {
 		g.log.Error("Failed to get biometric client", zap.Error(err))
 		http.Error(w, "Сервис биометрии временно недоступен", http.StatusServiceUnavailable)
 		return
 	}
-
 	resp, err := client.GetRecords(r.Context(), &biometricpb.GetRecordsRequest{
 		UserId:     userID,
 		MetricType: metricType,
@@ -173,7 +158,6 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	records := make([]map[string]interface{}, len(resp.Records))
 	for i, rec := range resp.Records {
 		records[i] = map[string]interface{}{
@@ -186,12 +170,10 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 			"created_at":  rec.CreatedAt.AsTime().Format(time.RFC3339),
 		}
 	}
-
 	response := map[string]interface{}{
 		"status":  "ok",
 		"records": records,
 	}
-
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))

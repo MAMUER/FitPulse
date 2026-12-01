@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 
 export function useStories({ state, update }) {
   const scrollStories = useCallback((_dir) => {
-    // Handled by StoryCarousel component
   }, []);
 
   const showAllStories = useCallback(() => {

@@ -59,8 +59,6 @@ export default function Menstrual() {
   }, [loadCycles]);
 
   const cycles = state.menstrualCycles || [];
-
-  // ---- Прогнозы (в рамках фитнес-приложения) ----
   const sortedCycles = useMemo(
     () =>
       cycles
@@ -70,8 +68,6 @@ export default function Menstrual() {
     [cycles]
   );
 
-  // Полный список для отображения (включая записи без даты начала — их тоже
-  // можно редактировать/удалить).
   const displayCycles = useMemo(
     () =>
       cycles.slice().sort((a, b) => {
@@ -116,7 +112,6 @@ export default function Menstrual() {
     return new Date(last.getTime() + cycleLen * DAY_MS);
   }, [sortedCycles, avgCycle]);
 
-  // Дни менструации (реальные) и прогноз.
   const periodDays = useMemo(() => {
     const days = new Set();
     for (const c of cycles) {
@@ -147,8 +142,6 @@ export default function Menstrual() {
   }, [nextPeriod, avgPeriod]);
 
   const todayKey = dateKey(new Date());
-
-  // ---- Календарь текущего месяца ----
   const viewDate = new Date(
     new Date().getFullYear(),
     new Date().getMonth() + monthOffset,

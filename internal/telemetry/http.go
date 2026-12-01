@@ -1,14 +1,12 @@
 package telemetry
 
 import (
-	"net/http"
-
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/MAMUER/project/internal/sanitize"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/logger"
-	"github.com/MAMUER/project/internal/sanitize"
+	"net/http"
 )
 
 func HTTPMiddleware(log *logger.Logger) func(http.Handler) http.Handler {

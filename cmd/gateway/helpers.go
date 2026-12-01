@@ -2,14 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"net/http"
 	"strconv"
 	"strings"
-
-	"go.uber.org/zap"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 const (
@@ -28,7 +26,6 @@ func ptrInt32(v int32) *int32       { return &v }
 func ptrString(v string) *string    { return &v }
 func ptrFloat64(v float64) *float64 { return &v }
 func ptrFloat32(v float32) *float32 { return &v }
-
 func safeIntToInt32(v int) int32 {
 	if v > 2147483647 {
 		return 2147483647
@@ -38,7 +35,6 @@ func safeIntToInt32(v int) int32 {
 	}
 	return int32(v)
 }
-
 func (g *gateway) writeJSON(w http.ResponseWriter, status int, payload interface{}) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	w.WriteHeader(status)
@@ -46,30 +42,24 @@ func (g *gateway) writeJSON(w http.ResponseWriter, status int, payload interface
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
 	}
 }
-
 func parsePagination(r *http.Request) (page, pageSize int) {
 	page = 1
 	pageSize = 20
-
 	if p := r.URL.Query().Get("page"); p != "" {
 		if v, err := strconv.Atoi(p); err == nil && v > 0 {
 			page = v
 		}
 	}
-
 	if ps := r.URL.Query().Get("page_size"); ps != "" {
 		if v, err := strconv.Atoi(ps); err == nil && v > 0 {
 			pageSize = v
 		}
 	}
-
 	if pageSize > 100 {
 		pageSize = 100
 	}
-
 	return page, pageSize
 }
-
 func isValidServiceURL(url string, allowedPrefixes ...string) bool {
 	if !strings.HasPrefix(url, "http://") && !strings.HasPrefix(url, "https://") {
 		return false
@@ -81,7 +71,6 @@ func isValidServiceURL(url string, allowedPrefixes ...string) bool {
 	}
 	return false
 }
-
 func grpcToHTTPStatus(err error) (int, string) {
 	if err == nil {
 		return http.StatusOK, ""
@@ -129,7 +118,6 @@ func mapGRPCToHTTP(st *status.Status) (int, string) {
 	}
 	return http.StatusInternalServerError, translateError(msg)
 }
-
 func translateError(msg string) string {
 	translations := map[string]string{ //nolint:gosec // G101: map of error-message translations, not credentials
 		"email is required":                   "Укажите email",
@@ -163,14 +151,12 @@ func translateError(msg string) string {
 	}
 	return msg
 }
-
 func containsIgnoreCase(s, substr string) bool {
 	return len(s) >= len(substr) &&
 		(s == substr ||
 			len(s) > len(substr) &&
 				containsSubstringIgnoreCase(s, substr))
 }
-
 func containsSubstringIgnoreCase(s, substr string) bool {
 	return strings.Contains(strings.ToLower(s), strings.ToLower(substr))
 }

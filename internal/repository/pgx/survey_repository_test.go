@@ -2,13 +2,12 @@ package pgx
 
 import (
 	"context"
-	"testing"
-
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"testing"
 	"time"
 )
 
@@ -21,21 +20,18 @@ type mockDBForSurvey struct {
 func (m *mockDBForSurvey) Query(ctx context.Context, query string, args ...any) (pgx.Rows, error) {
 	return nil, nil
 }
-
 func (m *mockDBForSurvey) QueryRow(ctx context.Context, query string, args ...any) pgx.Row {
 	if m.queryRowFunc != nil {
 		return m.queryRowFunc(ctx, query, args...)
 	}
 	return &mockRowForSurvey{}
 }
-
 func (m *mockDBForSurvey) Exec(ctx context.Context, query string, args ...any) (pgconn.CommandTag, error) {
 	if m.execFunc != nil {
 		return m.execFunc(ctx, query, args...)
 	}
 	return pgconn.CommandTag{}, nil
 }
-
 func (m *mockDBForSurvey) BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error) {
 	if m.beginFunc != nil {
 		return m.beginFunc(ctx, txOptions)
@@ -59,64 +55,49 @@ type mockTxForSurvey struct{}
 func (m *mockTxForSurvey) Exec(ctx context.Context, query string, args ...any) (pgconn.CommandTag, error) {
 	return pgconn.CommandTag{}, nil
 }
-
 func (m *mockTxForSurvey) Query(ctx context.Context, query string, args ...any) (pgx.Rows, error) {
 	return nil, nil
 }
-
 func (m *mockTxForSurvey) QueryRow(ctx context.Context, query string, args ...any) pgx.Row {
 	return &mockRowForSurvey{}
 }
-
 func (m *mockTxForSurvey) Begin(ctx context.Context) (pgx.Tx, error) {
 	return m, nil
 }
-
 func (m *mockTxForSurvey) Commit(ctx context.Context) error {
 	return nil
 }
-
 func (m *mockTxForSurvey) Rollback(ctx context.Context) error {
 	return nil
 }
-
 func (m *mockTxForSurvey) Conn() *pgx.Conn {
 	return nil
 }
-
 func (m *mockTxForSurvey) CopyFrom(ctx context.Context, tableName pgx.Identifier, columnNames []string, rowSrc pgx.CopyFromSource) (int64, error) {
 	return 0, nil
 }
-
 func (m *mockTxForSurvey) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResults {
 	return nil
 }
-
 func (m *mockTxForSurvey) LargeObjects() pgx.LargeObjects {
 	var lo pgx.LargeObjects
 	return lo
 }
-
 func (m *mockTxForSurvey) PgConn() *pgconn.PgConn {
 	return nil
 }
-
 func (m *mockTxForSurvey) Close() error {
 	return nil
 }
-
 func (m *mockTxForSurvey) Ping(ctx context.Context) error {
 	return nil
 }
-
 func (m *mockTxForSurvey) TypeMap() *pgtype.Map {
 	return nil
 }
-
 func (m *mockTxForSurvey) Prepare(ctx context.Context, name, sql string) (*pgconn.StatementDescription, error) {
 	return nil, nil
 }
-
 func TestSurveyRepositoryPGX_SaveSurvey_Error(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForSurvey{
@@ -125,12 +106,10 @@ func TestSurveyRepositoryPGX_SaveSurvey_Error(t *testing.T) {
 		},
 	}
 	repo := NewSurveyRepositoryPGX(mockDB)
-
 	err := repo.SaveSurvey(ctx, "user-1", map[string]interface{}{"key": "value"}, true, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to save survey")
 }
-
 func TestSurveyRepositoryPGX_LoadSurvey_QueryError(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForSurvey{
@@ -139,7 +118,6 @@ func TestSurveyRepositoryPGX_LoadSurvey_QueryError(t *testing.T) {
 		},
 	}
 	repo := NewSurveyRepositoryPGX(mockDB)
-
 	survey, completed, completedAt, err := repo.LoadSurvey(ctx, "user-1")
 	require.Error(t, err)
 	assert.Nil(t, survey)
@@ -167,7 +145,6 @@ func (m *mockRowForSurveyData) Scan(dest ...interface{}) error {
 	}
 	return nil
 }
-
 func TestSurveyRepositoryPGX_LoadSurvey_NoRows(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForSurvey{
@@ -176,14 +153,12 @@ func TestSurveyRepositoryPGX_LoadSurvey_NoRows(t *testing.T) {
 		},
 	}
 	repo := NewSurveyRepositoryPGX(mockDB)
-
 	survey, completed, completedAt, err := repo.LoadSurvey(ctx, "user-1")
 	require.NoError(t, err)
 	assert.NotNil(t, survey)
 	assert.False(t, completed)
 	assert.Nil(t, completedAt)
 }
-
 func TestSurveyRepositoryPGX_LoadSurvey_EmptyJSON(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForSurvey{
@@ -192,14 +167,12 @@ func TestSurveyRepositoryPGX_LoadSurvey_EmptyJSON(t *testing.T) {
 		},
 	}
 	repo := NewSurveyRepositoryPGX(mockDB)
-
 	survey, completed, completedAt, err := repo.LoadSurvey(ctx, "user-1")
 	require.NoError(t, err)
 	assert.NotNil(t, survey)
 	assert.False(t, completed)
 	assert.Nil(t, completedAt)
 }
-
 func TestSurveyRepositoryPGX_LoadSurvey_UnmarshalError(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForSurvey{
@@ -208,14 +181,12 @@ func TestSurveyRepositoryPGX_LoadSurvey_UnmarshalError(t *testing.T) {
 		},
 	}
 	repo := NewSurveyRepositoryPGX(mockDB)
-
 	survey, completed, completedAt, err := repo.LoadSurvey(ctx, "user-1")
 	require.Error(t, err)
 	assert.Nil(t, survey)
 	assert.False(t, completed)
 	assert.Nil(t, completedAt)
 }
-
 func TestSurveyRepositoryPGX_LoadSurvey_Success(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now()
@@ -225,19 +196,16 @@ func TestSurveyRepositoryPGX_LoadSurvey_Success(t *testing.T) {
 		},
 	}
 	repo := NewSurveyRepositoryPGX(mockDB)
-
 	survey, completed, completedAt, err := repo.LoadSurvey(ctx, "user-1")
 	require.NoError(t, err)
 	assert.NotNil(t, survey)
 	assert.True(t, completed)
 	assert.NotNil(t, completedAt)
 }
-
 func TestSurveyRepositoryPGX_SaveSurvey_MarshalError(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForSurvey{}
 	repo := NewSurveyRepositoryPGX(mockDB)
-
 	err := repo.SaveSurvey(ctx, "user-1", map[string]interface{}{"bad": make(chan int)}, false, nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to marshal survey")
@@ -246,7 +214,6 @@ func TestSurveyRepositoryPGX_SaveSurvey_Success(t *testing.T) {
 	ctx := context.Background()
 	mockDB := &mockDBForSurvey{}
 	repo := NewSurveyRepositoryPGX(mockDB)
-
 	err := repo.SaveSurvey(ctx, "user-1", map[string]interface{}{"key": "value"}, true, nil)
 	require.NoError(t, err)
 }

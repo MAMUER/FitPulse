@@ -109,7 +109,6 @@ export function AppProvider({ children }) {
         twoFactorTempToken: state.twoFactorTempToken,
       });
     } catch {
-      // localStorage full or unavailable
     }
   }, [state]);
 
@@ -117,12 +116,6 @@ export function AppProvider({ children }) {
     save();
   }, [save]);
 
-  // Синхронизируем язык i18n с React-state СИНХРОННО во время рендера (не в
-  // useEffect). `t()` читает модульную переменную currentLang; если обновлять её
-  // в effect (после рендера детей), дети успевают отрисоваться со старым языком,
-  // и внешний вид менялся только после следующего клика/перезагрузки. Вызов в
-  // теле компонента гарантирует, что при смене языка все дочерние компоненты в
-  // этом же рендере видят уже новый язык.
   setLanguage(state.language === 'en' ? 'en' : 'ru');
 
   useEffect(() => {
@@ -158,15 +151,6 @@ export function AppProvider({ children }) {
   const ai = useAI({ state, update, notify });
   const settings = useSettings({ state, update, notify });
 
-  // Bootstrap: ровно один запрос проверки сессии. Раньше этот же useEffect по
-  // `registered` (а не `authenticated`) тянул СРАЗУ все данные — на /login это
-  // давало шесть запросов в 404 (profile, biometrics, training, conditions,
-  // menstrual-cycles, body-composition) и мусор в консоли браузера.
-  //
-  // На экранах login/register/reset сессию не валидируем вообще: AuthMiddleware
-  // намеренно отдаёт 404 вместо 401, поэтому запрос с /login выглядел как ошибка.
-  // Ориентируемся на реальный pathname, а не на state.screen: он по умолчанию
-  // 'login' и не годится как признак «мы на странице входа».
   const pathname =
     typeof window === 'undefined' ? '' : window.location.pathname || '';
   const authScreen =
@@ -179,8 +163,6 @@ export function AppProvider({ children }) {
     }
   }, [authScreen, state.registered, state.profileLoaded, profile.loadProfile]);
 
-  // Данные грузим только после успешной проверки сессии (loadProfile выставит
-  // authenticated: true). Если сессия мертва — запросов не будет вообще.
   useEffect(() => {
     if (!state.authenticated) return;
     void health.loadBiometrics();

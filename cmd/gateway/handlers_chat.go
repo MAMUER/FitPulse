@@ -3,16 +3,14 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"github.com/MAMUER/project/internal/chat"
+	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
-
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/chat"
-	"github.com/MAMUER/project/internal/middleware"
-	"github.com/MAMUER/project/internal/sanitize"
 )
 
 // @Summary      Chat
@@ -36,15 +34,12 @@ func (g *gateway) chatHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "message обязателен", http.StatusBadRequest)
 		return
 	}
-
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	answer, menu := chat.RespondWithProfile(req.Message, g.loadDietProfile(r.Context(), userID))
-
 	resp := map[string]interface{}{
 		"status":    "ok",
 		"message":   req.Message,
@@ -55,34 +50,29 @@ func (g *gateway) chatHandler(w http.ResponseWriter, r *http.Request) {
 	if menu != nil {
 		resp["diet"] = menu
 	}
-
 	w.Header().Set(headerContentType, contentTypeJSON)
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		g.log.Error("Failed to encode chat response", zap.Error(err))
 	}
 }
-
 func (g *gateway) loadDietProfile(ctx context.Context, userID string) chat.DietProfile {
 	profile := chat.DietProfile{Goal: "balance"}
 	if g.repo == nil || userID == "" {
 		return profile
 	}
-
 	row, err := g.repo.LoadDietProfile(ctx, userID)
 	if err != nil {
 		g.log.Debug("Не удалось загрузить профиль питания",
 			zap.String("user_id", sanitize.LogString(userID)), zap.Error(err))
 		return profile
 	}
-
 	profile.Age = row.Age
 	profile.Gender = row.Gender
 	profile.HeightCm = float64(row.HeightCm)
 	profile.WeightKg = row.WeightKg
 	profile.Diet = row.Nutrition
 	surveyRaw := row.SurveyRaw
-
 	if len(surveyRaw) > 0 {
 		var survey map[string]interface{}
 		if err := json.Unmarshal(surveyRaw, &survey); err == nil {
@@ -94,14 +84,11 @@ func (g *gateway) loadDietProfile(ctx context.Context, userID string) chat.DietP
 			profile.StressLevel = stressFromSurvey(survey)
 		}
 	}
-
 	if isFemaleProfile(profile.Gender) {
 		profile.MenstrualPhase = g.latestMenstrualPhase(ctx, userID)
 	}
-
 	return profile
 }
-
 func stringSlice(v interface{}) []string {
 	switch typed := v.(type) {
 	case []interface{}:
@@ -123,14 +110,12 @@ func stringSlice(v interface{}) []string {
 		return nil
 	}
 }
-
 func stringValue(v interface{}) string {
 	if s, ok := v.(string); ok {
 		return strings.TrimSpace(s)
 	}
 	return ""
 }
-
 func firstNonEmpty(values ...string) string {
 	for _, v := range values {
 		if strings.TrimSpace(v) != "" {
@@ -139,7 +124,6 @@ func firstNonEmpty(values ...string) string {
 	}
 	return ""
 }
-
 func goalKey(v interface{}) string {
 	for _, item := range stringSlice(v) {
 		lower := strings.ToLower(item)
@@ -152,7 +136,6 @@ func goalKey(v interface{}) string {
 	}
 	return ""
 }
-
 func (g *gateway) latestMenstrualPhase(ctx context.Context, userID string) string {
 	if g.repo == nil {
 		return ""
@@ -179,7 +162,6 @@ func (g *gateway) latestMenstrualPhase(ctx context.Context, userID string) strin
 		return "luteal"
 	}
 }
-
 func isFemaleProfile(gender string) bool {
 	switch strings.ToLower(strings.TrimSpace(gender)) {
 	case "female", "f", "жен", "женский":
@@ -188,7 +170,6 @@ func isFemaleProfile(gender string) bool {
 		return false
 	}
 }
-
 func stressFromSurvey(survey map[string]interface{}) float64 {
 	for _, key := range []string{"stress", "stressLevel", "stress_level"} {
 		if v := firstNumber(survey[key]); v > 0 {
@@ -203,7 +184,6 @@ func stressFromSurvey(survey map[string]interface{}) float64 {
 	}
 	return 0
 }
-
 func firstNumber(v interface{}) float64 {
 	switch typed := v.(type) {
 	case float64:

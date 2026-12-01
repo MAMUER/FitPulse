@@ -1,7 +1,5 @@
 import { Component } from 'react';
 
-// ErrorBoundary catches render/runtime errors in the screen tree so a single
-// broken screen shows a friendly message instead of a blank black screen.
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -13,7 +11,6 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    // eslint-disable-next-line no-console
     console.error('FitPulse render error:', error, info);
   }
 

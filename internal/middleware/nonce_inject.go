@@ -2,16 +2,13 @@ package middleware
 
 import (
 	"fmt"
+	"github.com/MAMUER/project/internal/logger"
+	"go.uber.org/zap"
 	"net/http"
 	"regexp"
-
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/logger"
 )
 
 var nonceInjectLog = logger.New("middleware")
-
 var scriptTagRE = regexp.MustCompile(`(?i)<script\b([^>]*?)>`)
 
 func HTMLNonceInject(next http.Handler) http.Handler {
@@ -20,13 +17,11 @@ func HTMLNonceInject(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-
 		nonce := GetNonce(r)
 		if nonce == "" {
 			next.ServeHTTP(w, r)
 			return
 		}
-
 		next.ServeHTTP(&nonceInjectWriter{
 			ResponseWriter: w,
 			nonce:          nonce,
@@ -58,7 +53,6 @@ func (w *nonceInjectWriter) WriteHeader(status int) {
 	}
 	w.ResponseWriter.WriteHeader(status)
 }
-
 func injectNonce(body []byte, nonce string) string {
 	return scriptTagRE.ReplaceAllStringFunc(string(body), func(tag string) string {
 		if nonceAttrRE.MatchString(tag) {

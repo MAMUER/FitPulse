@@ -4,9 +4,8 @@ package audit
 import (
 	"encoding/json"
 	"errors"
-	"time"
-
 	"go.uber.org/zap"
+	"time"
 )
 
 type EventType string
@@ -44,11 +43,9 @@ type Event struct {
 	Metadata      map[string]interface{} `json:"metadata,omitempty"`
 	CorrelationID string                 `json:"correlation_id,omitempty"`
 }
-
 type Logger interface {
 	Log(event Event)
 }
-
 type ConsoleAuditLogger struct {
 	logger *zap.Logger
 }
@@ -56,14 +53,12 @@ type ConsoleAuditLogger struct {
 func NewConsoleAuditLogger(logger *zap.Logger) *ConsoleAuditLogger {
 	return &ConsoleAuditLogger{logger: logger}
 }
-
 func (a *ConsoleAuditLogger) Log(event Event) {
 	if a.logger == nil {
 		return
 	}
 	a.logger.Info("audit", zap.Any("event", event))
 }
-
 func NewEvent(service string, eventType EventType, action, resource string) Event {
 	return Event{
 		Timestamp: time.Now().UTC(),
@@ -75,27 +70,22 @@ func NewEvent(service string, eventType EventType, action, resource string) Even
 		Metadata:  make(map[string]interface{}),
 	}
 }
-
 func (e Event) WithUser(userID string) Event {
 	e.UserID = userID
 	return e
 }
-
 func (e Event) WithActor(actorID string) Event {
 	e.ActorID = actorID
 	return e
 }
-
 func (e Event) WithFields(fields ...string) Event {
 	e.Fields = append(e.Fields, fields...)
 	return e
 }
-
 func (e Event) WithCorrelationID(correlationID string) Event {
 	e.CorrelationID = correlationID
 	return e
 }
-
 func (e Event) WithError(err error) Event {
 	if err != nil {
 		e.Error = err.Error()
@@ -103,7 +93,6 @@ func (e Event) WithError(err error) Event {
 	}
 	return e
 }
-
 func (e Event) WithMetadata(key string, value interface{}) Event {
 	if e.Metadata == nil {
 		e.Metadata = make(map[string]interface{})
@@ -111,7 +100,6 @@ func (e Event) WithMetadata(key string, value interface{}) Event {
 	e.Metadata[key] = value
 	return e
 }
-
 func (e Event) Validate() error {
 	if e.Service == "" {
 		return errors.New("audit event requires service")

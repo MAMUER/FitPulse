@@ -227,7 +227,6 @@ describe('backendRequest', () => {
 
   it('refreshes the session and retries a 404 on /api/v1 paths', async () => {
     const { mod, fetchMock } = await setup({ baseUrl: BASE });
-    // 404 от gateway = истёкшая сессия (AuthMiddleware маскирует 401 под 404).
     fetchMock
       .mockResolvedValueOnce(jsonResponse({}, 404))
       .mockResolvedValueOnce(jsonResponse({ access_token: 'new' }))

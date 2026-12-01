@@ -90,7 +90,6 @@ describe('Body', () => {
     render(<Body />);
     fireEvent.click(screen.getByText('Сохранить'));
 
-    // Нет веса/роста — запись не сохраняем.
     expect(context.saveBodyComposition).not.toHaveBeenCalled();
   });
 
@@ -159,7 +158,6 @@ describe('Body', () => {
     render(<Body />);
     fireEvent.click(screen.getByText('Сохранить'));
 
-    // Без роста ИМТ не считаем — запись пропускаем.
     expect(context.saveBodyComposition).not.toHaveBeenCalled();
   });
 });

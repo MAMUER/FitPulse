@@ -2,11 +2,9 @@ package validator
 
 import (
 	"errors"
-
+	pb "github.com/MAMUER/project/api/gen/training"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	pb "github.com/MAMUER/project/api/gen/training"
 )
 
 const (
@@ -45,7 +43,6 @@ func ValidateGeneratePlanRequest(req *pb.GeneratePlanRequest) error {
 	}
 	return nil
 }
-
 func ValidateCompleteWorkoutRequest(req *pb.CompleteWorkoutRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -61,7 +58,6 @@ func ValidateCompleteWorkoutRequest(req *pb.CompleteWorkoutRequest) error {
 	}
 	return nil
 }
-
 func ValidateListPlansRequest(req *pb.ListPlansRequest) error {
 	if req == nil {
 		return NilRequestError()
@@ -77,7 +73,6 @@ func ValidateListPlansRequest(req *pb.ListPlansRequest) error {
 	}
 	return nil
 }
-
 func ValidateGetProgressRequest(req *pb.GetProgressRequest) error {
 	if req == nil {
 		return NilRequestError()

@@ -10,7 +10,6 @@ var ClassNamesByID = map[int]string{
 	4: "overtraining",
 	5: "illness",
 }
-
 var AllClassNames []string
 
 func init() {

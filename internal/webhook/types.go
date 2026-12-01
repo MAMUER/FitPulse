@@ -4,17 +4,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"time"
-
-	"go.uber.org/zap"
-
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
+	"net/http"
+	"time"
 )
 
 var pkgLog = logger.New("webhook")
-
 var (
 	ErrInvalidSignature  = errors.New("invalid signature")
 	ErrInvalidPayload    = errors.New("invalid payload")
@@ -99,7 +96,6 @@ var allowedMetricTypes = map[MetricType]struct{}{
 	MetricTypeRespiratoryRate:  {},
 	MetricTypeWorkout:          {},
 }
-
 var allowedSourceTypes = map[SourceType]struct{}{
 	SourceTypeAppleHealth:         {},
 	SourceTypeGarmin:              {},
@@ -122,14 +118,12 @@ type OpenWearablesWebhookPayload struct {
 	Nonce     string                `json:"nonce,omitempty"`
 	Metrics   []OpenWearablesMetric `json:"metrics"`
 }
-
 type OpenWearablesMetric struct {
 	Type      MetricType `json:"metric_type"`
 	Value     float64    `json:"value"`
 	Unit      string     `json:"unit,omitempty"`
 	Timestamp time.Time  `json:"timestamp,omitempty"`
 }
-
 type WebhookResponse struct {
 	Status  string `json:"status"`
 	Message string `json:"message,omitempty"`
@@ -139,19 +133,15 @@ func (p *OpenWearablesWebhookPayload) Validate() error {
 	if p.UserID == "" {
 		return ErrEmptyUserID
 	}
-
 	if len(p.Metrics) == 0 {
 		return ErrEmptyMetrics
 	}
-
 	if _, ok := allowedSourceTypes[p.Source]; !ok {
 		return fmt.Errorf("%w: %s", ErrInvalidSourceType, p.Source)
 	}
-
 	if p.Timestamp.IsZero() {
 		return ErrMissingTimestamp
 	}
-
 	for i, metric := range p.Metrics {
 		if _, ok := allowedMetricTypes[metric.Type]; !ok {
 			return fmt.Errorf("%w: %s at index %d", ErrInvalidMetricType, metric.Type, i)
@@ -161,10 +151,8 @@ func (p *OpenWearablesWebhookPayload) Validate() error {
 		}
 		p.Metrics[i] = metric
 	}
-
 	return nil
 }
-
 func DecodePayload(body []byte) (*OpenWearablesWebhookPayload, error) {
 	var payload OpenWearablesWebhookPayload
 	if err := json.Unmarshal(body, &payload); err != nil {
@@ -172,7 +160,6 @@ func DecodePayload(body []byte) (*OpenWearablesWebhookPayload, error) {
 	}
 	return &payload, nil
 }
-
 func WriteResponse(w http.ResponseWriter, statusCode int, response WebhookResponse) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
@@ -180,7 +167,6 @@ func WriteResponse(w http.ResponseWriter, statusCode int, response WebhookRespon
 		pkgLog.Warn("failed to encode response", zap.Error(err))
 	}
 }
-
 func LogFields(payload *OpenWearablesWebhookPayload) []zap.Field {
 	return []zap.Field{
 		zap.String("user_id", sanitize.LogString(payload.UserID)),

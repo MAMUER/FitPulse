@@ -1,9 +1,8 @@
 package chat
 
 import (
-	"testing"
-
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestIsMenuRequest(t *testing.T) {
@@ -14,7 +13,6 @@ func TestIsMenuRequest(t *testing.T) {
 	assert.False(t, IsMenuRequest("Как изменить план тренировок?"))
 	assert.False(t, IsMenuRequest("xyz"))
 }
-
 func TestDetectGoal(t *testing.T) {
 	assert.Equal(t, "weight_loss", DetectGoal("хочу похудеть и сбросить вес"))
 	assert.Equal(t, "muscle_gain", DetectGoal("набор мышечной массы"))
@@ -22,16 +20,13 @@ func TestDetectGoal(t *testing.T) {
 	assert.Equal(t, "balance", DetectGoal("просто меню на сегодня"))
 	assert.Equal(t, "balance", DetectGoal("что-то непонятное"))
 }
-
 func TestBuildDayMenuDeterministic(t *testing.T) {
 	m1 := BuildDayMenu("balance")
 	m2 := BuildDayMenu("balance")
 	assert.Equal(t, m1, m2, "same goal must yield the same menu")
-
 	assert.Equal(t, "balance", m1.Goal)
 	assert.NotEmpty(t, m1.Meals)
 	assert.Equal(t, 4, len(m1.Meals))
-
 	var kcal, p, c, f int
 	for _, meal := range m1.Meals {
 		kcal += meal.Kcal
@@ -47,19 +42,16 @@ func TestBuildDayMenuDeterministic(t *testing.T) {
 	assert.Greater(t, m1.TotalKcal, 0)
 	assert.Greater(t, m1.WaterMl, 0)
 }
-
 func TestBuildDayMenuUnknownGoalFallsBack(t *testing.T) {
 	m := BuildDayMenu("does_not_exist")
 	assert.Equal(t, "balance", m.Goal)
 }
-
 func TestBuildDayMenuLightDinner(t *testing.T) {
 	m := BuildDayMenu("light_dinner")
 	assert.Equal(t, "light_dinner", m.Goal)
 	assert.Contains(t, m.Meals[3].Name, "Ужин")
 	assert.Contains(t, m.Meals[3].Description, "тунц")
 }
-
 func TestMenuSummary(t *testing.T) {
 	m := BuildDayMenu("weight_loss")
 	summary := MenuSummary(m)
@@ -68,14 +60,12 @@ func TestMenuSummary(t *testing.T) {
 	assert.Contains(t, summary, "Ужин")
 	assert.Contains(t, summary, "Вода")
 }
-
 func TestRespond_Menu(t *testing.T) {
 	answer, menu := Respond("Составь меню на сегодня")
 	assert.NotNil(t, menu)
 	assert.Contains(t, answer, "Составил меню")
 	assert.Equal(t, "balance", menu.Goal)
 }
-
 func TestRespond_FAQFallback(t *testing.T) {
 	answer, menu := Respond("Как изменить план?")
 	assert.Nil(t, menu)

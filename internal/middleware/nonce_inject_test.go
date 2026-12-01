@@ -3,11 +3,10 @@ package middleware
 import (
 	"context"
 	"errors"
+	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
 )
 
 func TestHTMLNonceInject_ServesNonHTML(t *testing.T) {
@@ -18,17 +17,13 @@ func TestHTMLNonceInject_ServesNonHTML(t *testing.T) {
 			t.Fatalf("write response: %v", err)
 		}
 	})
-
 	handler := HTMLNonceInject(next)
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/data", nil)
 	rr := httptest.NewRecorder()
-
 	handler.ServeHTTP(rr, req)
-
 	assert.Equal(t, http.StatusOK, rr.Code)
 	assert.Equal(t, `{"ok":true}`, rr.Body.String())
 }
-
 func TestHTMLNonceInject_NoNonce(t *testing.T) {
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
@@ -37,17 +32,13 @@ func TestHTMLNonceInject_NoNonce(t *testing.T) {
 			t.Fatalf("write response: %v", err)
 		}
 	})
-
 	handler := HTMLNonceInject(next)
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/", nil)
 	rr := httptest.NewRecorder()
-
 	handler.ServeHTTP(rr, req)
-
 	assert.Equal(t, http.StatusOK, rr.Code)
 	assert.Equal(t, `<html><body>Hello</body></html>`, rr.Body.String())
 }
-
 func TestHTMLNonceInject_WithNonce(t *testing.T) {
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
@@ -56,18 +47,14 @@ func TestHTMLNonceInject_WithNonce(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusOK)
 	})
-
 	handler := HTMLNonceInject(next)
 	ctx := context.WithValue(context.Background(), nonceContextKey{}, "abc123")
 	req := httptest.NewRequestWithContext(ctx, "GET", "/", nil)
 	rr := httptest.NewRecorder()
-
 	handler.ServeHTTP(rr, req)
-
 	assert.Equal(t, http.StatusOK, rr.Code)
 	assert.Contains(t, rr.Body.String(), `nonce="abc123"`)
 }
-
 func TestHTMLNonceInject_AlreadyHasNonce(t *testing.T) {
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
@@ -76,18 +63,14 @@ func TestHTMLNonceInject_AlreadyHasNonce(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusOK)
 	})
-
 	handler := HTMLNonceInject(next)
 	ctx := context.WithValue(context.Background(), nonceContextKey{}, "abc123")
 	req := httptest.NewRequestWithContext(ctx, "GET", "/", nil)
 	rr := httptest.NewRecorder()
-
 	handler.ServeHTTP(rr, req)
-
 	assert.Equal(t, http.StatusOK, rr.Code)
 	assert.Contains(t, rr.Body.String(), `nonce="existing"`)
 }
-
 func TestInjectNonce(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -120,7 +103,6 @@ func TestInjectNonce(t *testing.T) {
 			expected: `<script nonce="existing" src="/app.js"></script>`,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := injectNonce([]byte(tt.body), tt.nonce)
@@ -128,17 +110,14 @@ func TestInjectNonce(t *testing.T) {
 		})
 	}
 }
-
 func TestNonceInjectWriterWriteHeader(t *testing.T) {
 	w := &nonceInjectWriter{
 		ResponseWriter: httptest.NewRecorder(),
 		nonce:          "test-nonce",
 	}
-
 	w.WriteHeader(http.StatusOK)
 	assert.True(t, w.committed)
 }
-
 func TestNonceInjectWriterWrite(t *testing.T) {
 	rec := httptest.NewRecorder()
 	w := &nonceInjectWriter{
@@ -146,15 +125,12 @@ func TestNonceInjectWriterWrite(t *testing.T) {
 		nonce:          "test-nonce",
 		buf:            []byte{},
 	}
-
 	n, err := w.Write([]byte(`<script src="/app.js"></script>`))
 	assert.NoError(t, err)
 	assert.Equal(t, 31, n)
-
 	w.WriteHeader(http.StatusOK)
 	assert.Contains(t, rec.Body.String(), `nonce="test-nonce"`)
 }
-
 func TestNonceInjectWriterWriteHeaderAfterCommitted(t *testing.T) {
 	rec := httptest.NewRecorder()
 	w := &nonceInjectWriter{
@@ -162,12 +138,10 @@ func TestNonceInjectWriterWriteHeaderAfterCommitted(t *testing.T) {
 		nonce:          "test-nonce",
 		committed:      true,
 	}
-
 	w.WriteHeader(http.StatusOK)
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Empty(t, rec.Body.String())
 }
-
 func TestNonceInjectWriterWriteAfterCommitted(t *testing.T) {
 	rec := httptest.NewRecorder()
 	w := &nonceInjectWriter{
@@ -175,13 +149,11 @@ func TestNonceInjectWriterWriteAfterCommitted(t *testing.T) {
 		nonce:          "test-nonce",
 		committed:      true,
 	}
-
 	n, err := w.Write([]byte("hello"))
 	assert.NoError(t, err)
 	assert.Equal(t, 5, n)
 	assert.Equal(t, "hello", rec.Body.String())
 }
-
 func TestNonceInjectWriterWriteErrorAfterCommitted(t *testing.T) {
 	failingWriter := &failingResponseWriter{err: errors.New("write failed")}
 	w := &nonceInjectWriter{
@@ -189,7 +161,6 @@ func TestNonceInjectWriterWriteErrorAfterCommitted(t *testing.T) {
 		nonce:          "test-nonce",
 		committed:      true,
 	}
-
 	n, err := w.Write([]byte("data"))
 	assert.Equal(t, 0, n)
 	assert.Error(t, err)

@@ -9,17 +9,15 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
-	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"go.uber.org/zap"
-	"google.golang.org/grpc"
-
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/jwt"
 	"github.com/MAMUER/project/internal/logger"
+	"github.com/stretchr/testify/assert"
+	"go.uber.org/zap"
+	"google.golang.org/grpc"
+	"net/http"
+	"net/http/httptest"
+	"testing"
 )
 
 type mockUserServiceClient struct{}
@@ -129,51 +127,39 @@ func (m *mockUserServiceClient) UpdateMenstrualCycle(ctx context.Context, req *u
 func (m *mockUserServiceClient) DeleteMenstrualCycle(ctx context.Context, req *userpb.DeleteMenstrualCycleRequest, opts ...grpc.CallOption) (*userpb.DeleteMenstrualCycleResponse, error) {
 	return &userpb.DeleteMenstrualCycleResponse{Success: true}, nil
 }
-
 func (m *mockUserServiceClient) GetUserClaims(ctx context.Context, req *userpb.GetUserClaimsRequest, opts ...grpc.CallOption) (*userpb.GetUserClaimsResponse, error) {
 	return &userpb.GetUserClaimsResponse{Email: "test@example.com", Role: "admin", TotpEnabled: false}, nil
 }
-
 func (m *mockUserServiceClient) DeleteProfile(ctx context.Context, req *userpb.DeleteProfileRequest, opts ...grpc.CallOption) (*userpb.DeleteProfileResponse, error) {
 	return &userpb.DeleteProfileResponse{Status: "deleted"}, nil
 }
-
 func (m *mockUserServiceClient) ExportUserData(ctx context.Context, req *userpb.ExportUserDataRequest, opts ...grpc.CallOption) (*userpb.ExportUserDataResponse, error) {
 	return &userpb.ExportUserDataResponse{UserId: req.UserId, Email: "test@example.com"}, nil
 }
-
 func (m *mockUserServiceClient) AdminListInvites(ctx context.Context, req *userpb.AdminListInvitesRequest, opts ...grpc.CallOption) (*userpb.AdminListInvitesResponse, error) {
 	return &userpb.AdminListInvitesResponse{}, nil
 }
-
 func (m *mockUserServiceClient) AdminCreateInvite(ctx context.Context, req *userpb.AdminCreateInviteRequest, opts ...grpc.CallOption) (*userpb.AdminCreateInviteResponse, error) {
 	return &userpb.AdminCreateInviteResponse{Code: "INV-test"}, nil
 }
-
 func (m *mockUserServiceClient) AdminRevokeInvite(ctx context.Context, req *userpb.AdminRevokeInviteRequest, opts ...grpc.CallOption) (*userpb.AdminRevokeInviteResponse, error) {
 	return &userpb.AdminRevokeInviteResponse{Success: true}, nil
 }
-
 func (m *mockUserServiceClient) AdminDeleteUser(ctx context.Context, req *userpb.AdminDeleteUserRequest, opts ...grpc.CallOption) (*userpb.AdminDeleteUserResponse, error) {
 	return &userpb.AdminDeleteUserResponse{Success: true}, nil
 }
-
 func (m *mockUserServiceClient) AdminBanUser(ctx context.Context, req *userpb.AdminBanUserRequest, opts ...grpc.CallOption) (*userpb.AdminBanUserResponse, error) {
 	return &userpb.AdminBanUserResponse{Success: true}, nil
 }
-
 func (m *mockUserServiceClient) AdminUnbanUser(ctx context.Context, req *userpb.AdminUnbanUserRequest, opts ...grpc.CallOption) (*userpb.AdminUnbanUserResponse, error) {
 	return &userpb.AdminUnbanUserResponse{Success: true}, nil
 }
-
 func (m *mockUserServiceClient) SaveSurvey(ctx context.Context, req *userpb.SaveSurveyRequest, opts ...grpc.CallOption) (*userpb.SaveSurveyResponse, error) {
 	return &userpb.SaveSurveyResponse{Status: "ok"}, nil
 }
-
 func (m *mockUserServiceClient) LoadSurvey(ctx context.Context, req *userpb.LoadSurveyRequest, opts ...grpc.CallOption) (*userpb.LoadSurveyResponse, error) {
 	return &userpb.LoadSurveyResponse{Status: "ok"}, nil
 }
-
 func setupGateway() *gateway {
 	log := &logger.Logger{Logger: zap.NewNop()}
 	privateKey, keygenErr := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -195,47 +181,34 @@ func setupGateway() *gateway {
 		tokenProvider: jwt.NewJWTAdapter(privateKeyPEM, publicKeyPEM),
 	}
 }
-
 func TestRegisterHandler_InvalidJSON(t *testing.T) {
 	g := setupGateway()
-
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/register", bytes.NewReader([]byte(`{invalid`)))
 	req.Header.Set("Content-Type", "application/json")
-
 	g.registerHandler(w, req)
-
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
-
 func TestRegisterHandler_Success(t *testing.T) {
 	g := setupGateway()
 	g.userClient = &mockUserServiceClient{}
-
 	w := httptest.NewRecorder()
 	reqBody := []byte(`{"email":"test@example.com","password":"password123","full_name":"Test","role":"client"}`)
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/register", bytes.NewReader(reqBody))
 	req.Header.Set("Content-Type", "application/json")
-
 	g.registerHandler(w, req)
-
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "ok")
 }
-
 func TestLoginHandler_Success(t *testing.T) {
 	g := setupGateway()
 	g.userClient = &mockUserServiceClient{}
-
 	w := httptest.NewRecorder()
 	reqBody := []byte(`{"email":"test@example.com","password":"password123"}`)
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/login", bytes.NewReader(reqBody))
 	req.Header.Set("Content-Type", "application/json")
-
 	g.loginHandler(w, req)
-
 	assert.Equal(t, http.StatusOK, w.Code)
-
 	cookies := w.Result().Cookies()
 	var accessCookie *http.Cookie
 	for _, c := range cookies {
@@ -248,15 +221,11 @@ func TestLoginHandler_Success(t *testing.T) {
 	assert.True(t, accessCookie.HttpOnly)
 	assert.Equal(t, http.SameSiteStrictMode, accessCookie.SameSite)
 }
-
 func TestLoginHandler_InvalidJSON(t *testing.T) {
 	g := setupGateway()
-
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/login", bytes.NewReader([]byte(`{invalid`)))
 	req.Header.Set("Content-Type", "application/json")
-
 	g.loginHandler(w, req)
-
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }

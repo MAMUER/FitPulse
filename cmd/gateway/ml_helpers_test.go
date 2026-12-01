@@ -2,14 +2,12 @@ package main
 
 import (
 	"context"
+	biometricpb "github.com/MAMUER/project/api/gen/biometric"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
-	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 )
 
 func TestMapMetricTypeToClassifierKey(t *testing.T) {
@@ -18,7 +16,6 @@ func TestMapMetricTypeToClassifierKey(t *testing.T) {
 	assert.Equal(t, "blood_pressure_diastolic", mapMetricTypeToClassifierKey("diastolic_pressure"))
 	assert.Equal(t, "custom_metric", mapMetricTypeToClassifierKey("custom_metric"))
 }
-
 func TestMapClassToScores(t *testing.T) {
 	cases := map[string][3]float64{
 		"recovery":            {0.1, 0.8, 0.9},
@@ -36,7 +33,6 @@ func TestMapClassToScores(t *testing.T) {
 		assert.Equal(t, want[2], r, class)
 	}
 }
-
 func TestAggregateMLPayload(t *testing.T) {
 	metrics := map[string]*biometricpb.BiometricRecord{
 		"hrv":       {Value: 42},
@@ -48,7 +44,6 @@ func TestAggregateMLPayload(t *testing.T) {
 	assert.Equal(t, float64(42), data["heart_rate_variability"])
 	assert.Nil(t, data["nullified"])
 }
-
 func TestTransformClassifierResponse_Full(t *testing.T) {
 	out := transformClassifierResponse(map[string]interface{}{
 		"predicted_class": "recovery",
@@ -62,61 +57,49 @@ func TestTransformClassifierResponse_Full(t *testing.T) {
 	assert.Equal(t, 0.8, out["motivation_score"])
 	assert.Equal(t, 0.9, out["recovery_quality"])
 }
-
 func TestTransformClassifierResponse_Empty(t *testing.T) {
 	out := transformClassifierResponse(map[string]interface{}{})
 	assert.Equal(t, "", out["state"])
 	assert.Equal(t, float64(0), out["confidence"])
 	assert.Equal(t, 0.5, out["fatigue_level"])
 }
-
 func TestCallClassifier_InvalidURL(t *testing.T) {
 	g := newTestGateway()
 	g.classifierURL = "ftp://evil.example"
-
 	_, err := g.callClassifier(context.Background(), []byte(`{}`))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "URL")
 }
-
 func TestCallClassifier_Success(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"predicted_class":"recovery","confidence":0.8}`))
 	}))
 	defer srv.Close()
-
 	g := newTestGateway()
 	g.classifierURL = srv.URL
-
 	res, err := g.callClassifier(context.Background(), []byte(`{}`))
 	require.NoError(t, err)
 	assert.Equal(t, "recovery", res["predicted_class"])
 }
-
 func TestCallClassifier_Non200(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "boom", http.StatusInternalServerError)
 	}))
 	defer srv.Close()
-
 	g := newTestGateway()
 	g.classifierURL = srv.URL
-
 	_, err := g.callClassifier(context.Background(), []byte(`{}`))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "classifier status")
 }
-
 func TestCallClassifier_BadJSON(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`not json`))
 	}))
 	defer srv.Close()
-
 	g := newTestGateway()
 	g.classifierURL = srv.URL
-
 	_, err := g.callClassifier(context.Background(), []byte(`{}`))
 	require.Error(t, err)
 }

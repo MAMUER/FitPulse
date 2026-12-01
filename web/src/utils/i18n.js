@@ -272,12 +272,6 @@ const EN_TEXT = {
   Повторить: 'Retry',
 };
 
-// Язык интерфейса хранится в React-state (AppContext), а не читается из
-// localStorage на каждом рендере. Раньe `t()` дёргал `getSavedLanguage()` из
-// localStorage, что приводило к тому, что язык «прыгал» после любого клика
-// (любой update → save() перезаписывал localStorage, и `t()` видел устаревшее
-// значение). Теперь AppContext проталкивает актуальный язык сюда через
-// `setLanguage`, а `t()` читает синхронную переменную.
 let currentLang = 'ru';
 
 export function setLanguage(lang) {
@@ -285,7 +279,6 @@ export function setLanguage(lang) {
   try {
     localStorage.setItem('fitpulse_lang', currentLang);
   } catch {
-    // localStorage может быть недоступен — не критично
   }
 }
 

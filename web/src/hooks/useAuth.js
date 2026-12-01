@@ -29,8 +29,6 @@ export function useAuth({ state, update, notify }) {
       });
       void navigate('/home');
     } catch {
-      // 401 (неверные креды) и прочие ошибки входа — показываем единое
-      // понятное сообщение, а не «Ошибка входа».
       notify('Неверный email или пароль');
     }
   }, [state.profile, update, notify, navigate]);
@@ -58,7 +56,6 @@ export function useAuth({ state, update, notify }) {
       notify('Заполните все поля');
       return;
     }
-    // Формат email (линейная проверка, без супер-линейного regex).
     const emailLooksValid =
       !!email &&
       email.indexOf('@') > 0 &&
@@ -76,8 +73,6 @@ export function useAuth({ state, update, notify }) {
       notify('Пароль должен содержать минимум 6 символов');
       return;
     }
-    // Имя не должно содержать нецензурные/оскорбительные слова
-    // (RU + EN, с нормализацией обфускации типа «х*й»/«f.u.c.k»).
     if (containsProfanity(fullName)) {
       notify('Имя содержит недопустимые слова');
       return;
@@ -93,8 +88,6 @@ export function useAuth({ state, update, notify }) {
     try {
       const data = await api.register(email, pass, fullName);
       if (data?.status !== 'ok') {
-        // Бэкенд отдаёт 409 с текстом «user already exists», а gateway пробрасывает
-        // его как plain-text. Показываем человеку понятную причину, а не общую ошибку.
         const raw = typeof data?._raw === 'string' ? data._raw : '';
         if (/already exists/i.test(raw)) {
           notify('Пользователь с такой почтой уже зарегистрирован');
@@ -126,7 +119,6 @@ export function useAuth({ state, update, notify }) {
 
   const submitResetEmail = useCallback(async () => {
     const email = document.getElementById('resetEmail')?.value.trim();
-    // Линейная проверка формата email (без супер-линейного regex).
     const emailLooksValid =
       !!email &&
       email.indexOf('@') > 0 &&
@@ -152,8 +144,6 @@ export function useAuth({ state, update, notify }) {
 
   const submitResetCode = useCallback(() => {
     const code = document.getElementById('resetCode')?.value.trim();
-    // Код должен быть 6 цифр. Реальная проверка кода — на бэкенде
-    // (submitNewPassword → /api/v1/auth/reset/confirm), здесь только формат.
     if (!/^\d{6}$/.test(code || '')) {
       notify(t('Код должен состоять из 6 цифр', 'Code must be 6 digits'));
       return;
@@ -195,10 +185,6 @@ export function useAuth({ state, update, notify }) {
 
   const socialLogin = useCallback(
     (provider) => {
-      // OAuth-провайдеры (Yandex) требуют настроенного на бэкенде приложения
-      // (YANDEX_CLIENT_ID/SECRET) и публичного HTTPS-домена (APP_BASE_URL →
-      // YANDEX_REDIRECT_URL). Бэкенд ведёт весь OAuth-флоу сам, поэтому фронт
-      // просто уходит на его endpoint, а не показывает плашку «не настроено».
       let redirect = '';
       try {
         const result = api.socialLogin(provider);
@@ -234,7 +220,6 @@ export function useAuth({ state, update, notify }) {
 
   const setup2FA = useCallback(async () => {
     try {
-      // Шаг 1: step-up (critical session). Без него gateway отвечает 412.
       const criticalToken = await api.createCriticalSession();
       const data = await api.setup2FA(criticalToken);
       if (data) {
@@ -328,7 +313,6 @@ export function useAuth({ state, update, notify }) {
         });
       }
     } catch {
-      // ignore
     }
   }, [state.profile, update]);
 

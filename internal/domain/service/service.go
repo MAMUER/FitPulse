@@ -3,9 +3,8 @@ package service
 
 import (
 	"context"
-	"time"
-
 	"github.com/MAMUER/project/internal/domain/entity"
+	"time"
 )
 
 type UserService interface {
@@ -24,7 +23,6 @@ type UserService interface {
 	SaveSurvey(ctx context.Context, userID string, survey map[string]interface{}, completed bool, completedAt *time.Time) error
 	LoadSurvey(ctx context.Context, userID string) (map[string]interface{}, bool, *time.Time, error)
 }
-
 type BiometricService interface {
 	AddRecord(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error)
 	BatchAddRecords(ctx context.Context, records []*entity.BiometricRecord) (int, error)
@@ -33,7 +31,6 @@ type BiometricService interface {
 	UpdateRecord(ctx context.Context, record *entity.BiometricRecord) (*entity.BiometricRecord, error)
 	DeleteRecord(ctx context.Context, id string) error
 }
-
 type TrainingService interface {
 	GeneratePlan(ctx context.Context, userID, classification string, durationWeeks int, availableDays []int) (*entity.TrainingPlan, error)
 	GetPlan(ctx context.Context, userID, planID string) (*entity.TrainingPlan, error)

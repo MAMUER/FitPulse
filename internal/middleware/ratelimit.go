@@ -1,47 +1,38 @@
 package middleware
 
 import (
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
+	"golang.org/x/time/rate"
 	"net/http"
 	"sync"
 	"time"
-
-	"go.uber.org/zap"
-	"golang.org/x/time/rate"
-
-	"github.com/MAMUER/project/internal/sanitize"
 )
 
 type visitor struct {
 	limiter  *rate.Limiter
 	lastSeen time.Time
 }
-
 type userVisitor struct {
 	limiter  *rate.Limiter
 	lastSeen time.Time
 }
-
 type authVisitor struct {
 	limiter  *rate.Limiter
 	lastSeen time.Time
 }
-
 type rateLimiter struct {
 	visitors sync.Map
 }
-
 type userRateLimiter struct {
 	visitors sync.Map
 }
-
 type authRateLimiter struct {
 	visitors sync.Map
 }
 
 var RateLimiterInstance = &rateLimiter{}
-
 var UserRateLimiterInstance = &userRateLimiter{}
-
 var AuthRateLimiterInstance = &authRateLimiter{}
 
 func init() {
@@ -73,7 +64,6 @@ func init() {
 		}
 	}()
 }
-
 func resetRateLimiters() {
 	RateLimiterInstance.visitors.Range(func(key, value interface{}) bool {
 		RateLimiterInstance.visitors.Delete(key)
@@ -88,12 +78,10 @@ func resetRateLimiters() {
 		return true
 	})
 }
-
 func ResetRateLimiterForIP(ip string) {
 	RateLimiterInstance.visitors.Delete(ip)
 	AuthRateLimiterInstance.visitors.Delete(ip)
 }
-
 func ResetUserRateLimiterForID(userID string) {
 	UserRateLimiterInstance.visitors.Delete(userID)
 }
@@ -113,7 +101,6 @@ func AuthRateLimit(log *zap.Logger, captcha ...CaptchaValidator) func(http.Handl
 		})
 	}
 }
-
 func authorizeAuthRequest(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -125,11 +112,9 @@ func authorizeAuthRequest(
 		next.ServeHTTP(w, r)
 		return
 	}
-
 	ip := getClientIP(r)
 	visitor := authVisitorFor(ip)
 	visitor.lastSeen = time.Now()
-
 	if visitor.limiter.Allow() {
 		next.ServeHTTP(w, r)
 		return
@@ -138,7 +123,6 @@ func authorizeAuthRequest(
 		next.ServeHTTP(w, r)
 		return
 	}
-
 	log.Warn(
 		"Auth rate limit exceeded",
 		zap.String("path", sanitize.LogString(r.URL.Path)),
@@ -147,7 +131,6 @@ func authorizeAuthRequest(
 	w.Header().Set("X-Captcha-Required", "true")
 	http.Error(w, "Превышен лимит запросов для авторизации", http.StatusTooManyRequests)
 }
-
 func authVisitorFor(ip string) *authVisitor {
 	visitor, ok := AuthRateLimiterInstance.visitors.Load(ip)
 	if !ok {
@@ -160,14 +143,12 @@ func authVisitorFor(ip string) *authVisitor {
 	}
 	return visitor.(*authVisitor)
 }
-
 func captchaVerified(validator CaptchaValidator, r *http.Request, ip string) bool {
 	if validator == nil {
 		return false
 	}
 	return validator.ValidateCaptcha(r.Header.Get("X-Captcha-Token"), ip)
 }
-
 func RateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -194,7 +175,6 @@ func RateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 		})
 	}
 }
-
 func UserRateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

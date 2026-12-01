@@ -3,9 +3,8 @@ package postgres
 import (
 	"context"
 	"database/sql"
-	"time"
-
 	"github.com/MAMUER/project/internal/apperrors"
+	"time"
 )
 
 type GatewayRepository struct {
@@ -34,7 +33,6 @@ func (r *GatewayRepository) ListMeals(ctx context.Context, userID string) ([]Mea
 		return nil, apperrors.Internal("failed to list meals", err)
 	}
 	defer func() { _ = rows.Close() }()
-
 	out := make([]MealRow, 0)
 	for rows.Next() {
 		var m MealRow
@@ -45,7 +43,6 @@ func (r *GatewayRepository) ListMeals(ctx context.Context, userID string) ([]Mea
 	}
 	return out, rows.Err()
 }
-
 func (r *GatewayRepository) CreateMeal(ctx context.Context, userID, name string, calories int, mealTime string) (MealRow, error) {
 	var m MealRow
 	err := r.db.QueryRowContext(ctx, `
@@ -59,7 +56,6 @@ func (r *GatewayRepository) CreateMeal(ctx context.Context, userID, name string,
 	}
 	return m, nil
 }
-
 func (r *GatewayRepository) UpdateMeal(ctx context.Context, id int64, userID, name string, calories int, mealTime string) (int64, error) {
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE nutrition_meals SET name = $1, calories = $2, meal_time = $3
@@ -70,7 +66,6 @@ func (r *GatewayRepository) UpdateMeal(ctx context.Context, id int64, userID, na
 	}
 	return res.RowsAffected()
 }
-
 func (r *GatewayRepository) DeleteMeal(ctx context.Context, id int64, userID string) (int64, error) {
 	res, err := r.db.ExecContext(ctx, `DELETE FROM nutrition_meals WHERE id = $1 AND user_id = $2`, id, userID)
 	if err != nil {
@@ -78,7 +73,6 @@ func (r *GatewayRepository) DeleteMeal(ctx context.Context, id int64, userID str
 	}
 	return res.RowsAffected()
 }
-
 func (r *GatewayRepository) ListDishes(ctx context.Context, userID, slot, query string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, name, meal_slot, kcal, protein_g, fat_g, carbs_g, image_url
@@ -91,7 +85,6 @@ func (r *GatewayRepository) ListDishes(ctx context.Context, userID, slot, query 
 		return nil, apperrors.Internal("failed to list dishes", err)
 	}
 	defer func() { _ = rows.Close() }()
-
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
 		var id int64
@@ -107,7 +100,6 @@ func (r *GatewayRepository) ListDishes(ctx context.Context, userID, slot, query 
 	}
 	return out, rows.Err()
 }
-
 func (r *GatewayRepository) CountDishes(ctx context.Context, userID string) (int, error) {
 	var count int
 	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM dishes WHERE owner_user_id = $1`, userID).Scan(&count); err != nil {
@@ -137,7 +129,6 @@ func (r *GatewayRepository) CreateDish(ctx context.Context, userID string, in Di
 	}
 	return id, nil
 }
-
 func (r *GatewayRepository) ListFriends(ctx context.Context, userID string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, friend_name, friend_user_id, status
@@ -146,7 +137,6 @@ func (r *GatewayRepository) ListFriends(ctx context.Context, userID string) ([]m
 		return nil, apperrors.Internal("failed to list friends", err)
 	}
 	defer func() { _ = rows.Close() }()
-
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
 		var id int64
@@ -164,7 +154,6 @@ func (r *GatewayRepository) ListFriends(ctx context.Context, userID string) ([]m
 	}
 	return out, rows.Err()
 }
-
 func (r *GatewayRepository) CreateFriend(ctx context.Context, userID, name string, friendUserID sql.NullString, status string) (int64, error) {
 	var id int64
 	err := r.db.QueryRowContext(ctx, `
@@ -176,14 +165,12 @@ func (r *GatewayRepository) CreateFriend(ctx context.Context, userID, name strin
 	}
 	return id, nil
 }
-
 func (r *GatewayRepository) DeleteFriend(ctx context.Context, id int64, userID string) error {
 	if _, err := r.db.ExecContext(ctx, `DELETE FROM friends WHERE id = $1 AND user_id = $2`, id, userID); err != nil {
 		return apperrors.Internal("failed to delete friend", err)
 	}
 	return nil
 }
-
 func (r *GatewayRepository) CreateReport(ctx context.Context, reporterID, reportedID, reason string) error {
 	if _, err := r.db.ExecContext(ctx, `
 		INSERT INTO reports (reporter_id, reported_user_id, reason)
@@ -192,7 +179,6 @@ func (r *GatewayRepository) CreateReport(ctx context.Context, reporterID, report
 	}
 	return nil
 }
-
 func (r *GatewayRepository) DeleteAccount(ctx context.Context, userID string, statements []Statement) error {
 	for _, stmt := range statements {
 		_, _ = r.db.ExecContext(ctx, stmt.Query, stmt.Args...)
@@ -216,7 +202,6 @@ func (r *GatewayRepository) GetPasswordHash(ctx context.Context, userID string) 
 	}
 	return hash, nil
 }
-
 func (r *GatewayRepository) UpdatePasswordHash(ctx context.Context, userID, hash string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`UPDATE users SET password_hash = $1 WHERE id = $2`, hash, userID); err != nil {
@@ -224,7 +209,6 @@ func (r *GatewayRepository) UpdatePasswordHash(ctx context.Context, userID, hash
 	}
 	return nil
 }
-
 func (r *GatewayRepository) DeleteRefreshTokens(ctx context.Context, userID string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`DELETE FROM refresh_tokens WHERE user_id = $1`, userID); err != nil {
@@ -253,7 +237,6 @@ func (r *GatewayRepository) LoadDietProfile(ctx context.Context, userID string) 
 	}
 	return row, nil
 }
-
 func (r *GatewayRepository) LatestMenstrualPhase(ctx context.Context, userID string) string {
 	var start string
 	err := r.db.QueryRowContext(ctx, `
@@ -266,7 +249,6 @@ func (r *GatewayRepository) LatestMenstrualPhase(ctx context.Context, userID str
 	}
 	return start
 }
-
 func (r *GatewayRepository) UpdatePasswordByEmail(ctx context.Context, emailHash, hash string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`UPDATE users SET password_hash = $1 WHERE email_hash = $2`, hash, emailHash); err != nil {
@@ -274,7 +256,6 @@ func (r *GatewayRepository) UpdatePasswordByEmail(ctx context.Context, emailHash
 	}
 	return nil
 }
-
 func (r *GatewayRepository) ListLeaderboard(ctx context.Context) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT user_id, display_name, points, xp, workouts
@@ -285,7 +266,6 @@ func (r *GatewayRepository) ListLeaderboard(ctx context.Context) ([]map[string]i
 		return nil, apperrors.Internal("failed to load leaderboard", err)
 	}
 	defer func() { _ = rows.Close() }()
-
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
 		var id, name string
@@ -300,7 +280,6 @@ func (r *GatewayRepository) ListLeaderboard(ctx context.Context) ([]map[string]i
 	}
 	return out, rows.Err()
 }
-
 func (r *GatewayRepository) UpsertLeaderboard(ctx context.Context, userID, name string, points, xp, workouts int) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO leaderboard (user_id, display_name, points, xp, workouts, updated_at)
@@ -317,7 +296,6 @@ func (r *GatewayRepository) UpsertLeaderboard(ctx context.Context, userID, name 
 	}
 	return nil
 }
-
 func (r *GatewayRepository) SearchUsers(ctx context.Context, q, userID string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT user_id, display_name, points
@@ -329,7 +307,6 @@ func (r *GatewayRepository) SearchUsers(ctx context.Context, q, userID string) (
 		return nil, apperrors.Internal("failed to search users", err)
 	}
 	defer func() { _ = rows.Close() }()
-
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
 		var id, name string
@@ -341,7 +318,6 @@ func (r *GatewayRepository) SearchUsers(ctx context.Context, q, userID string) (
 	}
 	return out, rows.Err()
 }
-
 func (r *GatewayRepository) CreateFriendRequest(ctx context.Context, fromID, toID string) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO friend_requests (from_user_id, to_user_id, status)
@@ -352,7 +328,6 @@ func (r *GatewayRepository) CreateFriendRequest(ctx context.Context, fromID, toI
 	}
 	return nil
 }
-
 func (r *GatewayRepository) ListFriendRequests(ctx context.Context, userID string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT fr.id, fr.from_user_id, COALESCE(l.display_name, '') AS display_name
@@ -364,7 +339,6 @@ func (r *GatewayRepository) ListFriendRequests(ctx context.Context, userID strin
 		return nil, apperrors.Internal("failed to list friend requests", err)
 	}
 	defer func() { _ = rows.Close() }()
-
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
 		var id int64
@@ -378,7 +352,6 @@ func (r *GatewayRepository) ListFriendRequests(ctx context.Context, userID strin
 	}
 	return out, rows.Err()
 }
-
 func (r *GatewayRepository) GetFriendRequest(ctx context.Context, id int64, toID string) (string, string, error) {
 	var fromID, status string
 	err := r.db.QueryRowContext(ctx,
@@ -389,7 +362,6 @@ func (r *GatewayRepository) GetFriendRequest(ctx context.Context, id int64, toID
 	}
 	return fromID, status, nil
 }
-
 func (r *GatewayRepository) UpdateFriendRequestStatus(ctx context.Context, id int64, status string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`UPDATE friend_requests SET status = $1 WHERE id = $2`, status, id); err != nil {
@@ -397,7 +369,6 @@ func (r *GatewayRepository) UpdateFriendRequestStatus(ctx context.Context, id in
 	}
 	return nil
 }
-
 func (r *GatewayRepository) GetDisplayName(ctx context.Context, userID string) string {
 	var name string
 	if err := r.db.QueryRowContext(ctx,
@@ -406,7 +377,6 @@ func (r *GatewayRepository) GetDisplayName(ctx context.Context, userID string) s
 	}
 	return name
 }
-
 func (r *GatewayRepository) FriendExists(ctx context.Context, userID, friendID string) bool {
 	var exists bool
 	if err := r.db.QueryRowContext(ctx,
@@ -416,7 +386,6 @@ func (r *GatewayRepository) FriendExists(ctx context.Context, userID, friendID s
 	}
 	return exists
 }
-
 func (r *GatewayRepository) AddFriend(ctx context.Context, userID, name, friendID string) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO friends (user_id, friend_name, friend_user_id, status)

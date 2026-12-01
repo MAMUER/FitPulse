@@ -4,23 +4,21 @@ package testcontainers
 import (
 	"context"
 	"fmt"
-	"net"
-	"strconv"
-	"testing"
-	"time"
-
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/modules/rabbitmq"
 	"github.com/testcontainers/testcontainers-go/modules/valkey"
 	"github.com/testcontainers/testcontainers-go/wait"
+	"net"
+	"strconv"
+	"testing"
+	"time"
 )
 
 type Container struct {
-	Postgres *postgres.PostgresContainer
-	Valkey   *valkey.ValkeyContainer
-	RabbitMQ *rabbitmq.RabbitMQContainer
-
+	Postgres     *postgres.PostgresContainer
+	Valkey       *valkey.ValkeyContainer
+	RabbitMQ     *rabbitmq.RabbitMQContainer
 	PostgresHost string
 	PostgresPort int
 	ValkeyHost   string
@@ -46,11 +44,9 @@ func retryStart[T any](t *testing.T, attempts int, name string, fn func() (T, er
 	}
 	return zero, lastErr
 }
-
 func StartInfrastructure(t *testing.T) *Container {
 	t.Helper()
 	ctx := context.Background()
-
 	pgContainer, err := retryStart(t, 3, "postgres", func() (*postgres.PostgresContainer, error) {
 		return postgres.Run(ctx, "postgres:18-alpine",
 			testcontainers.WithEnv(map[string]string{
@@ -66,7 +62,6 @@ func StartInfrastructure(t *testing.T) *Container {
 	if err != nil {
 		t.Fatalf("failed to start postgres container: %v", err)
 	}
-
 	valkeyContainer, err := retryStart(t, 3, "valkey", func() (*valkey.ValkeyContainer, error) {
 		return valkey.Run(ctx, "valkey/valkey:9-alpine",
 			testcontainers.WithWaitStrategy(
@@ -76,7 +71,6 @@ func StartInfrastructure(t *testing.T) *Container {
 	if err != nil {
 		t.Fatalf("failed to start valkey container: %v", err)
 	}
-
 	rabbitContainer, err := retryStart(t, 3, "rabbitmq", func() (*rabbitmq.RabbitMQContainer, error) {
 		return rabbitmq.Run(ctx, "rabbitmq:4.3-management-alpine",
 			testcontainers.WithEnv(map[string]string{
@@ -90,7 +84,6 @@ func StartInfrastructure(t *testing.T) *Container {
 	if err != nil {
 		t.Fatalf("failed to start rabbitmq container: %v", err)
 	}
-
 	pgHost, err := pgContainer.Host(ctx)
 	if err != nil {
 		t.Fatalf("failed to get postgres host: %v", err)
@@ -99,7 +92,6 @@ func StartInfrastructure(t *testing.T) *Container {
 	if err != nil {
 		t.Fatalf("failed to get postgres port: %v", err)
 	}
-
 	valkeyHost, err := valkeyContainer.Host(ctx)
 	if err != nil {
 		t.Fatalf("failed to get valkey host: %v", err)
@@ -108,7 +100,6 @@ func StartInfrastructure(t *testing.T) *Container {
 	if err != nil {
 		t.Fatalf("failed to get valkey port: %v", err)
 	}
-
 	rabbitHost, err := rabbitContainer.Host(ctx)
 	if err != nil {
 		t.Fatalf("failed to get rabbitmq host: %v", err)
@@ -117,7 +108,6 @@ func StartInfrastructure(t *testing.T) *Container {
 	if err != nil {
 		t.Fatalf("failed to get rabbitmq port: %v", err)
 	}
-
 	t.Cleanup(func() {
 		if err := pgContainer.Terminate(ctx); err != nil {
 			t.Logf("failed to terminate postgres container: %v", err)
@@ -129,7 +119,6 @@ func StartInfrastructure(t *testing.T) *Container {
 			t.Logf("failed to terminate rabbitmq container: %v", err)
 		}
 	})
-
 	return &Container{
 		Postgres:     pgContainer,
 		Valkey:       valkeyContainer,
@@ -142,7 +131,6 @@ func StartInfrastructure(t *testing.T) *Container {
 		RabbitMQPort: mustParsePort(t, rabbitPort.Port()),
 	}
 }
-
 func parsePort(s string) (int, error) {
 	port, err := strconv.Atoi(s)
 	if err != nil {
@@ -150,7 +138,6 @@ func parsePort(s string) (int, error) {
 	}
 	return port, nil
 }
-
 func mustParsePort(t *testing.T, s string) int {
 	t.Helper()
 	port, err := parsePort(s)
@@ -159,7 +146,6 @@ func mustParsePort(t *testing.T, s string) int {
 	}
 	return port
 }
-
 func ResolveHost(t *testing.T, host string) string {
 	t.Helper()
 	if host == "localhost" || host == "127.0.0.1" {

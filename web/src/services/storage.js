@@ -1,9 +1,5 @@
-// Ключ версии схемы: при изменении структуры/уходе от демо-данных бампаем,
-// чтобы старый localStorage (напр. демо-профиль «Михаил», фото, статистика)
-// не подмешивался новому пользователю.
 const KEY = 'fitpulse-merged-v1';
 
-// Очищаем все прочие версии ключа (v2..vN) — они устарели и не нужны.
 try {
   for (let i = localStorage.length - 1; i >= 0; i -= 1) {
     const k = localStorage.key(i);
@@ -12,15 +8,8 @@ try {
     }
   }
 } catch {
-  // localStorage недоступен — игнорируем
 }
-
-// Only JSON-safe, reasonably sized values are persisted. The state is assembled
-// from the first-party API and local UI, but a compromised or buggy response must
-// not be able to write arbitrary structures (functions, cycles, huge blobs) into
-// localStorage, where they would be read back on the next start.
 const MAX_DEPTH = 8;
-// Профильное фото хранится как data URL — разрешаем строки до 500 КБ.
 const MAX_STRING_LENGTH = 500_000;
 
 function isStorable(value, depth = 0) {
@@ -57,6 +46,5 @@ export const saveState = (state) => {
     if (!isStorable(state)) return;
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
-    // localStorage full or unavailable
   }
 };

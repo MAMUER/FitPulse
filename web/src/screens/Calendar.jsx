@@ -21,7 +21,6 @@ export default function Calendar() {
 
   useEffect(() => {
     loadCalendarEvents();
-    // /calendar — единый планировщик: открываем его сразу, без сброса месяца.
     openCalendarPage(false);
   }, [loadCalendarEvents, openCalendarPage]);
 

@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"github.com/MAMUER/project/internal/config"
 	"html"
 	"log"
 	"net"
@@ -16,154 +17,87 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/MAMUER/project/internal/config"
 )
 
 type Config struct {
-	Host string
-
-	Port int
-
-	User string
-
-	Password string
-
-	From string
-
-	UseTLS bool
-
-	DailyLimit int
-
+	Host            string
+	Port            int
+	User            string
+	Password        string
+	From            string
+	UseTLS          bool
+	DailyLimit      int
 	SkipSendDomains []string
-
-	DryRun bool
+	DryRun          bool
 }
 
 func (c Config) Validate() error {
-
 	if c.Host == "" {
-
 		return errors.New("SMTP host is required")
-
 	}
-
 	if c.Port <= 0 || c.Port > 65535 {
-
 		return fmt.Errorf("SMTP port must be between 1 and 65535, got %d", c.Port)
-
 	}
-
 	if c.From == "" {
-
 		return errors.New("SMTP from address is required")
-
 	}
-
 	return nil
-
 }
-
 func LoadConfig() Config {
-
 	port := 1025
-
 	if p := config.GetEnv("SMTP_PORT"); p != "" {
-
 		if parsed, err := strconv.Atoi(p); err == nil {
-
 			port = parsed
-
 		}
-
 	}
-
 	dailyLimit := 0
-
 	if limit := config.GetEnv("EMAIL_DAILY_LIMIT"); limit != "" {
-
 		if parsed, err := strconv.Atoi(limit); err == nil && parsed > 0 {
-
 			dailyLimit = parsed
-
 		}
-
 	}
-
 	skipDomains := []string{}
-
 	if domains := config.GetEnv("EMAIL_SKIP_DOMAINS"); domains != "" {
-
 		for _, d := range splitCSV(domains) {
-
 			if d != "" {
-
 				skipDomains = append(skipDomains, d)
-
 			}
-
 		}
-
 	}
-
 	return Config{
-
-		Host: config.GetEnv("SMTP_HOST", "localhost"),
-
-		Port: port,
-
-		User: config.GetEnv("SMTP_USER"),
-
-		Password: config.GetEnv("SMTP_PASSWORD"),
-
-		From: config.GetEnv("SMTP_FROM", "mihnikolaenko12@yandex.ru"),
-
-		UseTLS: config.GetEnv("SMTP_TLS", "true") == "true",
-
-		DailyLimit: dailyLimit,
-
+		Host:            config.GetEnv("SMTP_HOST", "localhost"),
+		Port:            port,
+		User:            config.GetEnv("SMTP_USER"),
+		Password:        config.GetEnv("SMTP_PASSWORD"),
+		From:            config.GetEnv("SMTP_FROM", "mihnikolaenko12@yandex.ru"),
+		UseTLS:          config.GetEnv("SMTP_TLS", "true") == "true",
+		DailyLimit:      dailyLimit,
 		SkipSendDomains: skipDomains,
-
-		DryRun: config.GetEnv("SMTP_DRY_RUN", "false") == "true",
+		DryRun:          config.GetEnv("SMTP_DRY_RUN", "false") == "true",
 	}
-
 }
-
 func splitCSV(s string) []string {
-
 	parts := strings.Split(s, ",")
-
 	result := make([]string, 0, len(parts))
-
 	for _, part := range parts {
-
 		result = append(result, strings.TrimSpace(part))
-
 	}
-
 	return result
-
 }
 
 type EmailSender interface {
 	SendVerificationEmail(ctx context.Context, toEmail, verifyToken, baseURL string) error
 	SendPasswordResetEmail(ctx context.Context, toEmail, code, baseURL string) error
 }
-
 type SMTPClient struct {
-	cfg Config
-
+	cfg       Config
 	dailySent int
-
-	mu sync.Mutex
+	mu        sync.Mutex
 }
 
 func NewSMTPClient(cfg Config) *SMTPClient {
-
 	return &SMTPClient{cfg: cfg}
-
 }
-
 func (s *SMTPClient) SendVerificationEmail(ctx context.Context, toEmail, verifyToken, baseURL string) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -196,29 +130,18 @@ func sanitizeRecipients(to []string) []string {
 }
 
 var sendWithTLSImpl = func(ctx context.Context, cfg Config, addr, toEmail, msg string) (sendErr error) {
-
 	tlsConfig := &tls.Config{
-
 		ServerName: cfg.Host,
-
 		MinVersion: tls.VersionTLS12,
 	}
-
 	dialer := &tls.Dialer{
-
 		Config: tlsConfig,
 	}
-
 	if deadline, ok := ctx.Deadline(); ok {
-
 		dialer.NetDialer = &net.Dialer{Timeout: time.Until(deadline)}
-
 	} else {
-
 		dialer.NetDialer = &net.Dialer{Timeout: 10 * time.Second}
-
 	}
-
 	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("TLS connect to SMTP server (%s) failed: %w", addr, err)
@@ -231,96 +154,58 @@ var sendWithTLSImpl = func(ctx context.Context, cfg Config, addr, toEmail, msg s
 		_ = conn.Close()
 		return fmt.Errorf("set SMTP connection deadline: %w", err)
 	}
-
 	defer func() {
 		if closeErr := conn.Close(); closeErr != nil && sendErr == nil {
 			sendErr = fmt.Errorf("close SMTP connection failed: %w", closeErr)
 		}
 	}()
-
 	client, err := smtp.NewClient(conn, cfg.Host) // NOSONAR go:S5332 - conn уже TLS-соединение, созданное tls.Dialer с MinVersion TLS 1.2; открытый трафик не используется
-
 	if err != nil {
-
 		return fmt.Errorf("create SMTP client failed: %w", err)
-
 	}
-
 	defer func() {
 		if quitErr := client.Quit(); quitErr != nil && sendErr == nil {
 			sendErr = fmt.Errorf("SMTP QUIT failed: %w", quitErr)
 		}
 	}()
-
 	if cfg.User != "" && cfg.Password != "" {
-
 		auth := smtp.PlainAuth("", cfg.User, cfg.Password, cfg.Host)
-
 		if authErr := client.Auth(auth); authErr != nil {
-
 			return fmt.Errorf("SMTP authentication failed: %w", authErr)
-
 		}
-
 	}
-
 	if err := deliverSMTPSession(client, cfg, toEmail, msg); err != nil {
-
 		return err
-
 	}
-
 	return nil
-
 }
 
 func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) error {
-
 	if mailErr := client.Mail(cfg.From); mailErr != nil {
-
 		return fmt.Errorf("set sender failed: %w", mailErr)
-
 	}
-
 	if rcptErr := client.Rcpt(toEmail); rcptErr != nil {
-
 		return fmt.Errorf("set recipient (%s) failed: %w", toEmail, rcptErr)
-
 	}
-
 	w, err := client.Data()
-
 	if err != nil {
-
 		return fmt.Errorf("begin data transfer failed: %w", err)
-
 	}
-
 	msg = strings.ReplaceAll(strings.ReplaceAll(msg, "\r", ""), "\n", "")
 	_, err = w.Write([]byte(msg)) // codeql[go/email-injection] -- msg contains only validated addresses and HTML-escaped values; CR/LF are stripped
-
 	if err != nil {
-
 		return fmt.Errorf("write message body failed: %w", err)
-
 	}
-
 	if closeErr := w.Close(); closeErr != nil {
-
 		return fmt.Errorf("close data writer failed: %w", closeErr)
-
 	}
-
 	return nil
 }
-
 func stripCRLF(s string) string {
 	s = strings.ReplaceAll(s, "\r", "")
 	return strings.ReplaceAll(s, "\n", "")
 }
-
 func buildMessage(from, to, subject, body string) string {
-
 	if addr, err := mail.ParseAddress(from); err == nil {
 		from = addr.Address
 	} else {
@@ -332,26 +217,16 @@ func buildMessage(from, to, subject, body string) string {
 		to = ""
 	}
 	subject = stripCRLF(subject)
-
 	return fmt.Sprintf(
-
 		"From: %s\r\n"+
-
 			"To: %s\r\n"+
-
 			"Subject: %s\r\n"+
-
 			"MIME-Version: 1.0\r\n"+
-
 			"Content-Type: text/html; charset=UTF-8\r\n"+
-
 			"\r\n"+
-
 			"%s",
-
 		from, to, subject, body,
 	)
-
 }
 
 //go:embed email.css
@@ -370,7 +245,6 @@ func buildVerificationHTML(emailAddr, token, confirmURL string) string {
 		html.EscapeString(token),
 	)
 }
-
 func (s *SMTPClient) prepareSend(toEmail string) (string, error) {
 	toEmail = stripCRLF(toEmail)
 	parsed, addrErr := mail.ParseAddress(toEmail)
@@ -378,13 +252,11 @@ func (s *SMTPClient) prepareSend(toEmail string) (string, error) {
 		return "", fmt.Errorf("invalid recipient address: %w", addrErr)
 	}
 	toEmail = parsed.Address
-
 	for _, domain := range s.cfg.SkipSendDomains {
 		if strings.HasSuffix(toEmail, "@"+domain) {
 			return "", fmt.Errorf("skipped: test domain %s", domain)
 		}
 	}
-
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.cfg.DailyLimit > 0 && s.dailySent >= s.cfg.DailyLimit {
@@ -392,16 +264,13 @@ func (s *SMTPClient) prepareSend(toEmail string) (string, error) {
 	}
 	return toEmail, nil
 }
-
 func (s *SMTPClient) deliverMessage(ctx context.Context, toEmail, subject, body string) error {
 	msg := buildMessage(s.cfg.From, toEmail, subject, body)
 	addr := fmt.Sprintf("%s:%d", s.cfg.Host, s.cfg.Port)
-
 	if s.cfg.DryRun {
 		log.Printf("[email] DRY-RUN: не отправляю письмо на %s (subject=%q)", toEmail, subject)
 		return nil
 	}
-
 	var err error
 	if s.cfg.UseTLS {
 		err = sendWithTLSImpl(ctx, s.cfg, addr, toEmail, msg)
@@ -412,13 +281,11 @@ func (s *SMTPClient) deliverMessage(ctx context.Context, toEmail, subject, body 
 		}
 		err = smtpSendMailFn(addr, auth, s.cfg.From, []string{toEmail}, []byte(msg))
 	}
-
 	s.mu.Lock()
 	if err == nil {
 		s.dailySent++
 	}
 	s.mu.Unlock()
-
 	if err != nil {
 		return fmt.Errorf("send mail: %w", err)
 	}

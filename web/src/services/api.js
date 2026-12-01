@@ -12,7 +12,6 @@ export async function logout() {
   try {
     await backendRequest('/api/v1/logout', { method: 'POST' });
   } catch {
-    // ignore logout errors
   }
 }
 
@@ -23,9 +22,6 @@ export async function register(email, password, fullName, role = 'client') {
   if (password.length < 8) {
     throw new Error('Пароль должен содержать минимум 8 символов');
   }
-  // Возвращаем промис напрямую (как в login), без внутреннего await —
-  // иначе SonarJS неверно выводит тип возврата и считает await у вызывающего
-  // ошибочным (javascript:S4123).
   return backendRequest('/api/v1/register', {
     method: 'POST',
     body: JSON.stringify({
@@ -81,8 +77,6 @@ export function socialLogin(provider) {
   throw new Error(`Интеграция ${provider} не поддерживается`);
 }
 
-// Critical session — step-up подтверждение для чувствительных операций (2FA).
-// Раньше фронт звал /2fa/setup напрямую и получал 412 Precondition Failed.
 export async function createCriticalSession() {
   const data = await backendRequest('/api/v1/auth/critical-session', {
     method: 'POST',
@@ -200,8 +194,6 @@ export async function generatePlan(params = {}) {
     duration_weeks: params.durationWeeks || 4,
     available_days: params.availableDays || [1, 3, 5],
   };
-  // Класс состояния определяет бэкенд по биометрии. Если клиент передаёт
-  // class явно — используем его (ручной выбор), иначе поле не отправляем.
   if (params.class) {
     body.class = params.class;
   }
@@ -296,8 +288,6 @@ export async function removeFriend(id) {
   return backendRequest(`/api/v1/friends/${id}`, { method: 'DELETE' });
 }
 
-// ---- Leaderboard & friend requests ----
-
 export async function loadLeaderboard() {
   return backendRequest('/api/v1/leaderboard');
 }
@@ -331,8 +321,6 @@ export async function respondFriendRequest(id, action) {
     method: 'POST',
   });
 }
-
-// ---- Reports (жалобы, напр. на фото) ----
 
 export async function reportUser(reportedUserId, reason) {
   return backendRequest('/api/v1/report', {
@@ -429,8 +417,6 @@ export async function sendAIMessage(text) {
   const data = await backendRequest('/api/v1/chat', {
     method: 'POST',
     body: JSON.stringify({ message: text }),
-    // /api/v1/chat is behind AuthMiddleware, which returns 404 (not 401) for
-    // a missing/expired access token. Let backendRequest refresh and retry.
     retryOnNotFound: true,
   });
   return data;
@@ -504,16 +490,12 @@ export async function changePassword(oldPass, newPass, confirmPass) {
   if (!oldPass) {
     throw new Error('Введите старый пароль');
   }
-  // Минимум 8 — синхронно с validator.ValidateRegisterRequest на бэкенде.
   if (newPass.length < 8) {
     throw new Error('Пароль должен содержать минимум 8 символов');
   }
   if (newPass !== confirmPass) {
     throw new Error('Пароли не совпадают');
   }
-  // Раньше функция ничего не отправляла — возвращала {oldPass,newPass} как заглушку,
-  // поэтому кнопка «Изменить пароль» не делала ничего. Реальный эндпоинт:
-  // POST /api/v1/auth/change-password (проверяет текущий пароль и отзывает refresh-токены).
   return backendRequest('/api/v1/auth/change-password', {
     method: 'POST',
     body: JSON.stringify({ old_password: oldPass, new_password: newPass }),
@@ -534,18 +516,14 @@ export async function changeEmail(newEmail, password) {
 }
 
 export async function deleteAccount() {
-  // Серверное удаление аккаунта (каскадит все данные пользователя).
   try {
     await backendRequest('/api/v1/account', { method: 'DELETE' });
   } catch {
-    // Даже если сервер недоступен — локальные данные всё равно чистим.
   }
-  // Локальная очистка (на случай офлайн/сбоя).
   try {
     localStorage.removeItem('fitpulse-merged-v1');
     localStorage.removeItem('fitpulse-merged-v9');
   } catch {
-    // ignore
   }
   return true;
 }

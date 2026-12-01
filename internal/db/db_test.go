@@ -3,11 +3,10 @@ package db
 import (
 	"context"
 	"errors"
-	"testing"
-	"time"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"testing"
+	"time"
 )
 
 func TestPingWithRetryRetriesTransientFailures(t *testing.T) {
@@ -19,11 +18,9 @@ func TestPingWithRetryRetriesTransientFailures(t *testing.T) {
 		}
 		return nil
 	}, 4, time.Millisecond)
-
 	require.NoError(t, err)
 	assert.Equal(t, 3, attempts)
 }
-
 func TestPingWithRetryReturnsLastError(t *testing.T) {
 	wantErr := errors.New("database unavailable")
 	attempts := 0
@@ -31,11 +28,9 @@ func TestPingWithRetryReturnsLastError(t *testing.T) {
 		attempts++
 		return wantErr
 	}, 3, 0)
-
 	require.ErrorIs(t, err, wantErr)
 	assert.Equal(t, 3, attempts)
 }
-
 func TestConfig(t *testing.T) {
 	cfg := Config{
 		Host:     "localhost",
@@ -45,7 +40,6 @@ func TestConfig(t *testing.T) {
 		DBName:   "testdb",
 		SSLMode:  "disable",
 	}
-
 	assert.Equal(t, "localhost", cfg.Host)
 	assert.Equal(t, "5432", cfg.Port)
 	assert.Equal(t, "postgres", cfg.User)
@@ -53,7 +47,6 @@ func TestConfig(t *testing.T) {
 	assert.Equal(t, "testdb", cfg.DBName)
 	assert.Equal(t, "disable", cfg.SSLMode)
 }
-
 func TestConfigConnectionString(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -85,7 +78,6 @@ func TestConfigConnectionString(t *testing.T) {
 			expected: "host=db.example.com port=5433 user=appuser password=secret dbname=production sslmode=require",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			actual := tt.config.ConnectionString()
@@ -93,7 +85,6 @@ func TestConfigConnectionString(t *testing.T) {
 		})
 	}
 }
-
 func TestConfigValidate(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -173,7 +164,6 @@ func TestConfigValidate(t *testing.T) {
 			wantError: true,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.config.Validate()
@@ -185,12 +175,10 @@ func TestConfigValidate(t *testing.T) {
 		})
 	}
 }
-
 func TestNewConnection(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration test")
 	}
-
 	cfg := Config{
 		Host:     "localhost",
 		Port:     "5432",
@@ -199,18 +187,15 @@ func TestNewConnection(t *testing.T) {
 		DBName:   "postgres",
 		SSLMode:  "disable",
 	}
-
 	db, err := NewConnection(cfg)
 	if err != nil {
 		t.Skip("PostgreSQL not available, skipping test")
 	}
 	defer func() { _ = db.Close() }()
-
 	assert.NotNil(t, db)
 	err = db.PingContext(context.Background())
 	assert.NoError(t, err)
 }
-
 func TestNewConnectionWithInvalidConfig(t *testing.T) {
 	cfg := Config{
 		Host:     "nonexistent-host",
@@ -220,12 +205,10 @@ func TestNewConnectionWithInvalidConfig(t *testing.T) {
 		DBName:   "invalid",
 		SSLMode:  "disable",
 	}
-
 	db, err := NewConnection(cfg)
 	assert.Error(t, err)
 	assert.Nil(t, db)
 }
-
 func TestConnectionPoolSettings(t *testing.T) {
 	cfg := Config{
 		Host:     "localhost",
@@ -235,40 +218,33 @@ func TestConnectionPoolSettings(t *testing.T) {
 		DBName:   "postgres",
 		SSLMode:  "disable",
 	}
-
 	db, err := NewConnection(cfg)
 	if err != nil {
 		t.Skip("PostgreSQL not available, skipping test")
 	}
 	defer func() { _ = db.Close() }()
-
 	stats := db.Stats()
 	assert.Equal(t, 25, stats.MaxOpenConnections)
 	assert.GreaterOrEqual(t, stats.OpenConnections, 1)
 }
-
 func TestBlindIndex(t *testing.T) {
 	assert.Equal(t, BlindIndex("Test"), BlindIndex("Test"))
 	assert.Equal(t, BlindIndex("Test"), BlindIndex("test"))
 	assert.NotEqual(t, BlindIndex("Test"), BlindIndex("other"))
 	assert.Len(t, BlindIndex("Test"), 64)
 }
-
 func TestNicknameHash(t *testing.T) {
 	assert.Equal(t, NicknameHash("alice"), NicknameHash("alice"))
 	assert.NotEqual(t, NicknameHash("alice"), NicknameHash("bob"))
 }
-
 func TestGenerateNonce(t *testing.T) {
 	nonce, err := GenerateNonce()
 	assert.NoError(t, err)
 	assert.Len(t, nonce, 12)
-
 	nonce2, err := GenerateNonce()
 	assert.NoError(t, err)
 	assert.NotEqual(t, nonce, nonce2)
 }
-
 func TestPgsodiumDecryptParam(t *testing.T) {
 	SetPgsodiumKeyID(1)
 	sql := PgsodiumDecryptParam("u.full_name_encrypted", "u.full_name_nonce", "full_name")

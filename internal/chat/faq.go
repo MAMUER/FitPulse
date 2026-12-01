@@ -17,7 +17,6 @@ type FAQContext struct {
 	TargetMuscles    []string `json:"target_muscles"`
 	BodyParts        []string `json:"body_parts"`
 }
-
 type FAQEntry struct {
 	ID       string     `json:"id"`
 	Intent   string     `json:"intent"`
@@ -68,7 +67,6 @@ func FindAnswer(question string) string {
 	lower := strings.ToLower(question)
 	bestMatch := ""
 	bestScore := 0
-
 	for _, entry := range FAQDatabase {
 		score := 0
 		for _, kw := range entry.Keywords {
@@ -81,13 +79,11 @@ func FindAnswer(question string) string {
 			bestMatch = entry.Answer
 		}
 	}
-
 	if bestScore == 0 {
 		return "Я не понял вопрос. Попробуйте перефразировать или выберите тему из списка."
 	}
 	return bestMatch
 }
-
 func LoadFAQFromJSON(data []byte) ([]FAQEntry, error) {
 	var entries []FAQEntry
 	if err := json.Unmarshal(data, &entries); err != nil {

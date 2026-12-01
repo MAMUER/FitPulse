@@ -1,9 +1,8 @@
 package main
 
 import (
-	"testing"
-
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestSafeIntToInt32(t *testing.T) {
@@ -20,7 +19,6 @@ func TestSafeIntToInt32(t *testing.T) {
 		{"overflow positive", 2147483648, 2147483647},
 		{"overflow negative", -2147483649, -2147483648},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := safeIntToInt32(tt.input)

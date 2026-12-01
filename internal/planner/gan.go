@@ -1,10 +1,9 @@
 package planner
 
 import (
-	"sort"
-
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/MAMUER/project/internal/templates"
+	"sort"
 )
 
 type GANPlanParams struct {
@@ -27,7 +26,6 @@ func clamp01(v float64) float64 {
 	}
 	return v
 }
-
 func clampIntValue(v, lo, hi int) int {
 	if v < lo {
 		return lo
@@ -37,7 +35,6 @@ func clampIntValue(v, lo, hi int) int {
 	}
 	return v
 }
-
 func DecodeGANVector(vec []float64) GANPlanParams {
 	params := GANPlanParams{
 		Intensity:       0.5,
@@ -82,7 +79,6 @@ func DecodeGANVector(vec []float64) GANPlanParams {
 	}
 	return params
 }
-
 func selectExercises(pool []string, params GANPlanParams) []string {
 	if len(pool) == 0 || len(params.SelectionWeights) == 0 {
 		return pool
@@ -113,7 +109,6 @@ func selectExercises(pool []string, params GANPlanParams) []string {
 	}
 	return selected
 }
-
 func GeneratePlanFromGAN(
 	classification string,
 	ganVector []float64,
@@ -125,24 +120,20 @@ func GeneratePlanFromGAN(
 		classification = "endurance_basic"
 		tpl, _ = templates.GetTemplate(classification)
 	}
-
 	personalizationNotes := []string{}
 	if len(extras) > 0 {
 		ganVector, personalizationNotes = PersonalizeVector(ganVector, extras[0])
 	}
-
 	params := DecodeGANVector(ganVector)
 	selected := selectExercises(tpl.Exercises, params)
 	if len(selected) == 0 {
 		selected = []string{"Разминка"}
 	}
-
 	availableDays := constraints.AvailableDays
 	if len(availableDays) == 0 {
 		availableDays = []int{1, 3, 5}
 	}
 	sort.Ints(availableDays)
-
 	weeksCount := constraints.DurationWeeks
 	if weeksCount <= 0 {
 		weeksCount = 1
@@ -155,7 +146,6 @@ func GeneratePlanFromGAN(
 	if perExercise < 1 {
 		perExercise = 1
 	}
-
 	weeks := make([]*entity.PlanWeek, 0, weeksCount)
 	for week := 1; week <= weeksCount; week++ {
 		days := make([]*entity.PlanDay, 0, len(availableDays))
@@ -186,7 +176,6 @@ func GeneratePlanFromGAN(
 			Days:                 days,
 		})
 	}
-
 	plan := &entity.TrainingPlan{
 		Classification: classification,
 		DurationWeeks:  weeksCount,

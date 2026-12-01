@@ -4,14 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-
-	"github.com/stretchr/testify/require"
 )
 
 func TestOpenWearablesWebhookHandler(t *testing.T) {
@@ -21,14 +19,12 @@ func TestOpenWearablesWebhookHandler(t *testing.T) {
 		openWearablesWebhookHandler(w, r)
 		assert.Equal(t, http.StatusMethodNotAllowed, w.Code)
 	})
-
 	t.Run("invalid json", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodPost, "/api/v1/integrations/open-wearables/webhook", bytes.NewReader([]byte("not-json")))
 		openWearablesWebhookHandler(w, r)
 		assert.Equal(t, http.StatusBadRequest, w.Code)
 	})
-
 	t.Run("valid webhook", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		payload := map[string]interface{}{
@@ -47,7 +43,6 @@ func TestOpenWearablesWebhookHandler(t *testing.T) {
 		assert.Equal(t, false, resp["forwarded"])
 	})
 }
-
 func TestHandleAggregatorWebhookSignature(t *testing.T) {
 	payload := map[string]interface{}{
 		"user_id": "user-1",
@@ -56,7 +51,6 @@ func TestHandleAggregatorWebhookSignature(t *testing.T) {
 	}
 	body, err := json.Marshal(payload)
 	require.NoError(t, err)
-
 	t.Run("valid payload is accepted", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(body))
@@ -72,11 +66,9 @@ type failingBody struct{}
 func (f *failingBody) Read([]byte) (int, error) {
 	return 0, errors.New("read failed")
 }
-
 func (f *failingBody) Close() error {
 	return nil
 }
-
 func TestHandleAggregatorWebhook_ReadBodyFailure(t *testing.T) {
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodPost, "/", &failingBody{})
@@ -93,7 +85,6 @@ type failingWriter struct {
 func (f *failingWriter) Write([]byte) (int, error) {
 	return 0, errors.New("write failed")
 }
-
 func TestHandleAggregatorWebhook_WriteResponseError(t *testing.T) {
 	payload := map[string]interface{}{
 		"user_id": "user-1",
@@ -101,13 +92,11 @@ func TestHandleAggregatorWebhook_WriteResponseError(t *testing.T) {
 	}
 	body, err := json.Marshal(payload)
 	require.NoError(t, err)
-
 	w := &failingWriter{ResponseWriter: httptest.NewRecorder()}
 	r := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(body))
 	handleAggregatorWebhook(w, r, func(n map[string]interface{}) map[string]string {
 		return map[string]string{"user_id": "user-1", "source": "open_wearables"}
 	})
-
 	rec := w.ResponseWriter.(*httptest.ResponseRecorder)
 	assert.Equal(t, http.StatusOK, rec.Code)
 }
@@ -119,7 +108,6 @@ type failingCloseBody struct {
 func (f *failingCloseBody) Close() error {
 	return errors.New("close failed")
 }
-
 func TestHandleAggregatorWebhook_CloseBodyError(t *testing.T) {
 	w := httptest.NewRecorder()
 	body := `{"user_id": "user-1", "source": "open_wearables"}`

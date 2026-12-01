@@ -4,11 +4,10 @@ import (
 	"context"
 	"errors"
 	"github.com/MAMUER/project/internal/sanitize"
-	"strings"
-	"sync"
-
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
+	"strings"
+	"sync"
 )
 
 type CircuitBreakerLogger interface {
@@ -18,7 +17,6 @@ type CircuitBreakerLogger interface {
 
 func UnaryClientInterceptor(log CircuitBreakerLogger) grpc.UnaryClientInterceptor {
 	breakers := &sync.Map{}
-
 	return func(ctx context.Context, method string, req, reply interface{}, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 		service := extractService(method)
 		cb := loadCircuitBreaker(breakers, service)
@@ -37,7 +35,6 @@ func UnaryClientInterceptor(log CircuitBreakerLogger) grpc.UnaryClientIntercepto
 		return nil
 	}
 }
-
 func extractService(method string) string {
 	if method == "" {
 		return "unknown"
@@ -48,7 +45,6 @@ func extractService(method string) string {
 	}
 	return strings.TrimSpace(method)
 }
-
 func loadCircuitBreaker(breakers *sync.Map, name string) *CircuitBreaker {
 	if v, ok := breakers.Load(name); ok {
 		return v.(*CircuitBreaker)

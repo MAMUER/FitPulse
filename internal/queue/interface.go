@@ -2,7 +2,6 @@ package queue
 
 import (
 	"context"
-
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -11,7 +10,6 @@ type Publisher interface {
 	Ping() error
 	Close() error
 }
-
 type Consumer interface {
 	Messages() <-chan amqp.Delivery
 	Ack(tag uint64, multiple bool) error

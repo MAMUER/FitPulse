@@ -1,9 +1,8 @@
 package main
 
 import (
-	"testing"
-
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestDefaultIfZero(t *testing.T) {
@@ -17,7 +16,6 @@ func TestDefaultIfZero(t *testing.T) {
 		{"nonzero returns value", 75.0, 50.0, 75.0},
 		{"both zero", 0, 0, 0},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := defaultIfZero(tt.val, tt.def)
@@ -25,7 +23,6 @@ func TestDefaultIfZero(t *testing.T) {
 		})
 	}
 }
-
 func TestJoinStrings(t *testing.T) {
 	tests := []struct {
 		name string
@@ -38,7 +35,6 @@ func TestJoinStrings(t *testing.T) {
 		{"multiple elements", []string{"a", "b", "c"}, ", ", "a, b, c"},
 		{"empty separator", []string{"a", "b"}, "", "ab"},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := joinStrings(tt.ss, tt.sep)
@@ -46,7 +42,6 @@ func TestJoinStrings(t *testing.T) {
 		})
 	}
 }
-
 func TestClassifyState(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -148,7 +143,6 @@ func TestClassifyState(t *testing.T) {
 			wantProbsLen: 7,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			zone, conf, probs := classifyState(tt.data, tt.age)
@@ -159,7 +153,6 @@ func TestClassifyState(t *testing.T) {
 		})
 	}
 }
-
 func TestGeneratePersonalizedNotes(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -226,7 +219,6 @@ func TestGeneratePersonalizedNotes(t *testing.T) {
 			wantNil:   true,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := generatePersonalizedNotes(tt.data, tt.profile, tt.predClass)

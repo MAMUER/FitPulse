@@ -120,8 +120,6 @@ describe('AppContext', () => {
     vi.mocked(useTraining).mockReturnValue({ loadTrainingPlans });
     renderWithProvider();
     expect(loadProfile).toHaveBeenCalled();
-    // Данные не грузим, пока сессия не подтверждена: иначе /login делает
-    // шесть запросов в 404 и засоряет консоль браузера.
     expect(loadBiometrics).not.toHaveBeenCalled();
     expect(loadTrainingPlans).not.toHaveBeenCalled();
     expect(loadConditions).not.toHaveBeenCalled();

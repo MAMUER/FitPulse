@@ -1,9 +1,8 @@
 package sanitize
 
 import (
-	"testing"
-
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestString(t *testing.T) {
@@ -73,7 +72,6 @@ func TestString(t *testing.T) {
 			expected: "&lt;&lt;script&gt;&gt;",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := String(tt.input)
@@ -81,7 +79,6 @@ func TestString(t *testing.T) {
 		})
 	}
 }
-
 func TestStrings(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -114,7 +111,6 @@ func TestStrings(t *testing.T) {
 			expected: []string{},
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := Strings(tt.input)
@@ -122,26 +118,21 @@ func TestStrings(t *testing.T) {
 		})
 	}
 }
-
 func TestStringOrderOfOperations(t *testing.T) {
 	input := "<script> & </script>"
 	result := String(input)
-
 	assert.NotContains(t, result, "&amp;lt;")
 	assert.NotContains(t, result, "&amp;gt;")
 	assert.Contains(t, result, "&lt;script&gt;")
 	assert.Contains(t, result, "&amp;")
 	assert.Contains(t, result, "&lt;/script&gt;")
 }
-
 func TestString_NonIdempotent(t *testing.T) {
 	input := "hello & <world>"
 	first := String(input)
 	second := String(first)
-
 	assert.NotEqual(t, first, second, "repeated sanitization should further escape & characters")
 }
-
 func TestLogString(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -204,7 +195,6 @@ func TestLogString(t *testing.T) {
 			expected: "Приветмир",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := LogString(tt.input)
@@ -212,7 +202,6 @@ func TestLogString(t *testing.T) {
 		})
 	}
 }
-
 func TestMapStringString(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -243,7 +232,6 @@ func TestMapStringString(t *testing.T) {
 			},
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := MapStringString(tt.input)
@@ -251,7 +239,6 @@ func TestMapStringString(t *testing.T) {
 		})
 	}
 }
-
 func TestMapStringInterface(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -318,7 +305,6 @@ func TestMapStringInterface(t *testing.T) {
 			},
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := MapStringInterface(tt.input)
@@ -326,17 +312,14 @@ func TestMapStringInterface(t *testing.T) {
 		})
 	}
 }
-
 func TestString_WhitespaceOnly(t *testing.T) {
 	result := String("   \t\n  ")
 	assert.Equal(t, "", result)
 }
-
 func TestLogString_Empty(t *testing.T) {
 	result := LogString("")
 	assert.Equal(t, "", result)
 }
-
 func BenchmarkString(b *testing.B) {
 	input := "<script>alert('xss')</script> & more content here"
 	for b.Loop() {
@@ -346,7 +329,6 @@ func BenchmarkString(b *testing.B) {
 		}
 	}
 }
-
 func BenchmarkStrings(b *testing.B) {
 	input := []string{"<b>bold</b>", "rock & roll", "normal text", "<script>x</script>"}
 	for b.Loop() {
@@ -356,7 +338,6 @@ func BenchmarkStrings(b *testing.B) {
 		}
 	}
 }
-
 func BenchmarkLogString(b *testing.B) {
 	input := "user input with\nnewlines\r\nand\ttabs"
 	for b.Loop() {

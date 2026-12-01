@@ -2,12 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 	"io"
 	"net/http"
-
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/sanitize"
 )
 
 type CSPReportBody struct {
@@ -17,7 +15,6 @@ type CSPReportBody struct {
 	Body      CSPViolationBody `json:"body"`
 	Report    CSPViolationBody `json:"csp-report"`
 }
-
 type CSPViolationBody struct {
 	DocumentURI        string `json:"document-uri"`
 	Referrer           string `json:"referrer"`
@@ -43,24 +40,20 @@ type CSPViolationBody struct {
 // @Failure      400  {object}  map[string]interface{}
 // @Failure      405  {object}  map[string]interface{}
 // @Router       /api/security/csp-report [post]
-
 func (g *gateway) cspReportHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		g.log.Warn("CSP report received with non-POST method", zap.String("method", sanitize.LogString(r.Method)))
 		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
 		return
 	}
-
 	body, err := io.ReadAll(io.LimitReader(r.Body, 64*1024))
 	if err != nil {
 		g.log.Warn("Failed to read CSP report body", zap.Error(err))
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-
 	var report CSPReportBody
 	if err := json.Unmarshal(body, &report); err != nil {
-
 		g.log.Warn("CSP report parse error", zap.Error(err), zap.String("raw", sanitize.LogString(string(body))))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -69,12 +62,10 @@ func (g *gateway) cspReportHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-
 	v := report.Body
 	if report.Report.BlockedURI != "" || report.Report.ViolatedDirective != "" {
 		v = report.Report
 	}
-
 	g.log.Warn("CSP_VIOLATION",
 		zap.String("document_uri", sanitize.LogString(v.DocumentURI)),
 		zap.String("blocked_uri", sanitize.LogString(v.BlockedURI)),
@@ -88,7 +79,6 @@ func (g *gateway) cspReportHandler(w http.ResponseWriter, r *http.Request) {
 		zap.String("user_agent", sanitize.LogString(r.Header.Get("User-Agent"))),
 		zap.String("client_ip", sanitize.LogString(r.RemoteAddr)),
 	)
-
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	if _, err := io.WriteString(w, `{}`); err != nil {

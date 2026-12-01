@@ -2,13 +2,12 @@ package metrics
 
 import (
 	"context"
-	"time"
-
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"time"
 )
 
 func grpcStatusFromError(err error) *status.Status {
@@ -26,7 +25,6 @@ var (
 		},
 		[]string{"service", "method", "status"},
 	)
-
 	rpcDurationSeconds = promauto.NewHistogramVec(
 		prometheus.HistogramOpts{
 			Name:    "grpc_request_duration_seconds",
@@ -35,7 +33,6 @@ var (
 		},
 		[]string{"service", "method"},
 	)
-
 	rpcErrorsTotal = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "grpc_errors_total",
@@ -55,7 +52,6 @@ func UnaryServerInterceptor(serviceName string) grpc.UnaryServerInterceptor {
 		start := time.Now()
 		resp, err := handler(ctx, req)
 		duration := time.Since(start)
-
 		statusCode := "ok"
 		errorCode := ""
 		if err != nil {
@@ -64,14 +60,11 @@ func UnaryServerInterceptor(serviceName string) grpc.UnaryServerInterceptor {
 			errorCode = st.Code().String()
 			rpcErrorsTotal.WithLabelValues(serviceName, info.FullMethod, errorCode).Inc()
 		}
-
 		rpcRequestsTotal.WithLabelValues(serviceName, info.FullMethod, statusCode).Inc()
 		rpcDurationSeconds.WithLabelValues(serviceName, info.FullMethod).Observe(duration.Seconds())
-
 		return resp, err
 	}
 }
-
 func UnaryClientInterceptor(serviceName string) grpc.UnaryClientInterceptor {
 	return func(
 		ctx context.Context,
@@ -84,7 +77,6 @@ func UnaryClientInterceptor(serviceName string) grpc.UnaryClientInterceptor {
 		start := time.Now()
 		err := invoker(ctx, method, req, reply, cc, opts...)
 		duration := time.Since(start)
-
 		statusCode := "ok"
 		errorCode := ""
 		if err != nil {
@@ -93,10 +85,8 @@ func UnaryClientInterceptor(serviceName string) grpc.UnaryClientInterceptor {
 			errorCode = st.Code().String()
 			rpcErrorsTotal.WithLabelValues(serviceName, method, errorCode).Inc()
 		}
-
 		rpcRequestsTotal.WithLabelValues(serviceName, method, statusCode).Inc()
 		rpcDurationSeconds.WithLabelValues(serviceName, method).Observe(duration.Seconds())
-
 		return err
 	}
 }

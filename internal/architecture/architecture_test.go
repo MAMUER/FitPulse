@@ -17,7 +17,6 @@ func TestNoSQLInCmd(t *testing.T) {
 		t.Errorf("cmd слой не должен импортировать database/sql: %s", v)
 	}
 }
-
 func TestNoCrossCmdImports(t *testing.T) {
 	violations := scanImports("cmd", func(path string) bool {
 		return strings.HasPrefix(path, "github.com/MAMUER/project/cmd/") &&
@@ -27,7 +26,6 @@ func TestNoCrossCmdImports(t *testing.T) {
 		t.Errorf("сервисы не должны импортировать друг друга: %s", v)
 	}
 }
-
 func TestDomainDoesNotDependOnAdapters(t *testing.T) {
 	violations := scanImports("internal/domain", func(path string) bool {
 		return strings.HasPrefix(path, "github.com/MAMUER/project/internal/repository/") ||
@@ -37,7 +35,6 @@ func TestDomainDoesNotDependOnAdapters(t *testing.T) {
 		t.Errorf("доменный слой не должен зависеть от адаптеров: %s", v)
 	}
 }
-
 func scanImports(root string, forbidden func(string) bool) []string {
 	var out []string
 	fset := token.NewFileSet()

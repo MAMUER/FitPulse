@@ -1,5 +1,3 @@
-// Разбор записей биометрии: выбор последнего значения по типу метрики.
-// Используется экранами Home и Body, чтобы не дублировать логику.
 export const createBiometrics = (records = []) => {
   const recordType = (r) =>
     String(r.metric_type ?? r.metricType ?? r.type ?? '').toLowerCase();

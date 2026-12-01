@@ -2,11 +2,10 @@ package planner
 
 import (
 	"fmt"
+	"github.com/MAMUER/project/internal/domain/entity"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/MAMUER/project/internal/domain/entity"
 )
 
 type PersonalizationInput struct {
@@ -24,7 +23,6 @@ type PersonalizationInput struct {
 	Restrictions   []string
 	Biometrics     *Biometrics
 }
-
 type Adjustment struct {
 	IntensityFactor float64
 	IntensityCap    float64
@@ -43,12 +41,10 @@ func clampUnit(v float64) float64 {
 	}
 	return v
 }
-
 func (in PersonalizationInput) female() bool {
 	g := strings.ToLower(strings.TrimSpace(in.Gender))
 	return g == "female" || g == "f" || g == "жен" || g == "женский"
 }
-
 func (in PersonalizationInput) BMI() (float64, bool) {
 	if in.WeightKg <= 0 || in.HeightCm <= 0 {
 		return 0, false
@@ -68,7 +64,6 @@ func Personalize(in PersonalizationInput) Adjustment {
 	note := func(format string, args ...interface{}) {
 		adj.Notes = append(adj.Notes, fmt.Sprintf(format, args...))
 	}
-
 	applyAge(&adj, in.Age, note)
 	applyBMI(&adj, in, note)
 	applyMenstrualPhase(&adj, in, note)
@@ -79,7 +74,6 @@ func Personalize(in PersonalizationInput) Adjustment {
 	applyGoal(&adj, in.Goal)
 	return finalizeAdjustment(adj)
 }
-
 func applyAge(adj *Adjustment, age int, note noteFunc) {
 	switch {
 	case age > 0 && age < 18:
@@ -95,7 +89,6 @@ func applyAge(adj *Adjustment, age int, note noteFunc) {
 		note("возраст 60+: интенсивность ×0.8")
 	}
 }
-
 func applyBMI(adj *Adjustment, in PersonalizationInput, note noteFunc) {
 	bmi, ok := in.BMI()
 	if !ok {
@@ -117,7 +110,6 @@ func applyBMI(adj *Adjustment, in PersonalizationInput, note noteFunc) {
 		note("ИМТ %.1f (избыточная масса): интенсивность ×0.95", bmi)
 	}
 }
-
 func applyMenstrualPhase(adj *Adjustment, in PersonalizationInput, note noteFunc) {
 	if !in.female() {
 		return
@@ -137,7 +129,6 @@ func applyMenstrualPhase(adj *Adjustment, in PersonalizationInput, note noteFunc
 		note("обильные выделения: дополнительно ×0.9")
 	}
 }
-
 func applyStress(adj *Adjustment, stress float64, note noteFunc) {
 	if stress < 0 {
 		return
@@ -152,7 +143,6 @@ func applyStress(adj *Adjustment, stress float64, note noteFunc) {
 		note("умеренный стресс %.1f/10: интенсивность ×0.9", stress)
 	}
 }
-
 func applySleep(adj *Adjustment, hours float64, biometrics *Biometrics, note noteFunc) {
 	sleep := hours
 	if sleep <= 0 && biometrics != nil {
@@ -168,7 +158,6 @@ func applySleep(adj *Adjustment, hours float64, biometrics *Biometrics, note not
 		note("сон %.1f ч: интенсивность ×0.85", sleep)
 	}
 }
-
 func applyBiometrics(adj *Adjustment, b *Biometrics, note noteFunc) {
 	if b == nil {
 		return
@@ -198,7 +187,6 @@ func applyBiometrics(adj *Adjustment, b *Biometrics, note noteFunc) {
 		note("температура %.1f°C: нагрузка снижена", b.Temperature)
 	}
 }
-
 func applyRestrictions(adj *Adjustment, restrictions []string, note noteFunc) {
 	for _, raw := range restrictions {
 		r := strings.ToLower(strings.TrimSpace(raw))
@@ -224,7 +212,6 @@ func applyRestrictions(adj *Adjustment, restrictions []string, note noteFunc) {
 		}
 	}
 }
-
 func applyGoal(adj *Adjustment, goal string) {
 	switch strings.ToLower(strings.TrimSpace(goal)) {
 	case "weight_loss", "loss", "похуд", "снижение веса":
@@ -233,7 +220,6 @@ func applyGoal(adj *Adjustment, goal string) {
 	default:
 	}
 }
-
 func finalizeAdjustment(adj Adjustment) Adjustment {
 	adj.IntensityFactor = clampUnit(adj.IntensityFactor)
 	adj.DurationFactor = clampUnit(adj.DurationFactor)
@@ -243,7 +229,6 @@ func finalizeAdjustment(adj Adjustment) Adjustment {
 	}
 	return adj
 }
-
 func PersonalizeVector(vec []float64, in PersonalizationInput) ([]float64, []string) {
 	if len(vec) == 0 {
 		adj := Personalize(in)
@@ -252,7 +237,6 @@ func PersonalizeVector(vec []float64, in PersonalizationInput) ([]float64, []str
 	adj := Personalize(in)
 	out := make([]float64, len(vec))
 	copy(out, vec)
-
 	out[0] = clampUnit(out[0] * adj.IntensityFactor)
 	if adj.IntensityCap > 0 && out[0] > adj.IntensityCap {
 		out[0] = adj.IntensityCap
@@ -268,7 +252,6 @@ func PersonalizeVector(vec []float64, in PersonalizationInput) ([]float64, []str
 	}
 	return out, adj.Notes
 }
-
 func stringSliceFromAny(v interface{}) []string {
 	switch typed := v.(type) {
 	case nil:
@@ -292,7 +275,6 @@ func stringSliceFromAny(v interface{}) []string {
 		return nil
 	}
 }
-
 func firstNumberFromSurvey(v interface{}) float64 {
 	s, ok := v.(string)
 	if !ok {
@@ -322,7 +304,6 @@ func firstNumberFromSurvey(v interface{}) float64 {
 	}
 	return 0
 }
-
 func PersonalizationFromUser(
 	user *entity.User,
 	survey map[string]interface{},
@@ -340,7 +321,6 @@ func PersonalizationFromUser(
 			in.Goal = strings.ToLower(user.Goals[0])
 		}
 	}
-
 	if survey != nil {
 		in.Allergies = stringSliceFromAny(survey["allergies"])
 		in.Restrictions = stringSliceFromAny(survey["restrictions"])
@@ -360,10 +340,8 @@ func PersonalizationFromUser(
 			in.StressLevel = 6
 		}
 	}
-
 	return in
 }
-
 func surveyString(survey map[string]interface{}, keys ...string) string {
 	for _, key := range keys {
 		if v, ok := survey[key]; ok {
@@ -374,7 +352,6 @@ func surveyString(survey map[string]interface{}, keys ...string) string {
 	}
 	return ""
 }
-
 func surveyGoalMentionsStress(v interface{}) bool {
 	for _, item := range stringSliceFromAny(v) {
 		if strings.Contains(strings.ToLower(item), "стресс") || strings.Contains(strings.ToLower(item), "stress") {
@@ -383,7 +360,6 @@ func surveyGoalMentionsStress(v interface{}) bool {
 	}
 	return false
 }
-
 func MenstrualPhaseFromCycle(startDate string, now time.Time) (phase string, flow string) {
 	if strings.TrimSpace(startDate) == "" {
 		return "", ""

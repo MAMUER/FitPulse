@@ -8,21 +8,19 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
-	"net/http/httputil"
-	"net/url"
-
+	biometricpb "github.com/MAMUER/project/api/gen/biometric"
+	trainingpb "github.com/MAMUER/project/api/gen/training"
+	"github.com/MAMUER/project/internal/auth/jwt"
+	"github.com/MAMUER/project/internal/cache"
+	"github.com/MAMUER/project/internal/logger"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	biometricpb "github.com/MAMUER/project/api/gen/biometric"
-	trainingpb "github.com/MAMUER/project/api/gen/training"
-	"github.com/MAMUER/project/internal/auth/jwt"
-	"github.com/MAMUER/project/internal/cache"
-	"github.com/MAMUER/project/internal/logger"
+	"net/http/httputil"
+	"net/url"
 )
 
 type mockBiometricClient struct {
@@ -48,7 +46,6 @@ func (m *mockBiometricClient) AddRecord(ctx context.Context, req *biometricpb.Ad
 	m.records[req.MetricType] = record
 	return &biometricpb.AddRecordResponse{Id: record.Id}, nil
 }
-
 func (m *mockBiometricClient) GetLatest(ctx context.Context, req *biometricpb.GetLatestRequest, opts ...grpc.CallOption) (*biometricpb.BiometricRecord, error) {
 	if m.getErr != nil {
 		return nil, m.getErr
@@ -61,7 +58,6 @@ func (m *mockBiometricClient) GetLatest(ctx context.Context, req *biometricpb.Ge
 	}
 	return nil, status.Errorf(codes.NotFound, "not found")
 }
-
 func (m *mockBiometricClient) GetRecords(ctx context.Context, req *biometricpb.GetRecordsRequest, opts ...grpc.CallOption) (*biometricpb.GetRecordsResponse, error) {
 	if m.getErr != nil {
 		return nil, m.getErr
@@ -74,7 +70,6 @@ func (m *mockBiometricClient) GetRecords(ctx context.Context, req *biometricpb.G
 	}
 	return &biometricpb.GetRecordsResponse{Records: records}, nil
 }
-
 func (m *mockBiometricClient) UpdateRecord(ctx context.Context, req *biometricpb.UpdateRecordRequest, opts ...grpc.CallOption) (*biometricpb.BiometricRecord, error) {
 	if m.addErr != nil {
 		return nil, m.addErr
@@ -85,15 +80,12 @@ func (m *mockBiometricClient) UpdateRecord(ctx context.Context, req *biometricpb
 		DeviceType: req.DeviceType,
 	}, nil
 }
-
 func (m *mockBiometricClient) BatchAddRecords(ctx context.Context, req *biometricpb.BatchAddRecordsRequest, opts ...grpc.CallOption) (*biometricpb.BatchAddRecordsResponse, error) {
 	return nil, nil
 }
-
 func (m *mockBiometricClient) DeleteRecord(ctx context.Context, req *biometricpb.DeleteRecordRequest, opts ...grpc.CallOption) (*biometricpb.DeleteRecordResponse, error) {
 	return &biometricpb.DeleteRecordResponse{Deleted: true}, nil
 }
-
 func (m *mockBiometricClient) GetSources(ctx context.Context, req *biometricpb.GetSourcesRequest, opts ...grpc.CallOption) (*biometricpb.GetSourcesResponse, error) {
 	if m.getSourcesErr != nil {
 		return nil, m.getSourcesErr
@@ -119,7 +111,6 @@ func newMockTrainingClient() *mockTrainingClient {
 		plans: make(map[string]*trainingpb.TrainingPlan),
 	}
 }
-
 func (m *mockTrainingClient) GeneratePlan(ctx context.Context, req *trainingpb.GeneratePlanRequest, opts ...grpc.CallOption) (*trainingpb.GeneratePlanResponse, error) {
 	m.lastGenerateReq = req
 	if m.generateErr != nil {
@@ -132,7 +123,6 @@ func (m *mockTrainingClient) GeneratePlan(ctx context.Context, req *trainingpb.G
 		PlanId: "plan-" + req.UserId,
 	}, nil
 }
-
 func (m *mockTrainingClient) GetPlan(ctx context.Context, req *trainingpb.GetPlanRequest, opts ...grpc.CallOption) (*trainingpb.TrainingPlan, error) {
 	if m.getErr != nil {
 		return nil, m.getErr
@@ -142,7 +132,6 @@ func (m *mockTrainingClient) GetPlan(ctx context.Context, req *trainingpb.GetPla
 	}
 	return nil, status.Errorf(codes.NotFound, "not found")
 }
-
 func (m *mockTrainingClient) ListPlans(ctx context.Context, req *trainingpb.ListPlansRequest, opts ...grpc.CallOption) (*trainingpb.ListPlansResponse, error) {
 	if m.listErr != nil {
 		return nil, m.listErr
@@ -152,14 +141,12 @@ func (m *mockTrainingClient) ListPlans(ctx context.Context, req *trainingpb.List
 	}
 	return &trainingpb.ListPlansResponse{Plans: []*trainingpb.TrainingPlan{}, Total: 0}, nil
 }
-
 func (m *mockTrainingClient) CompleteWorkout(ctx context.Context, req *trainingpb.CompleteWorkoutRequest, opts ...grpc.CallOption) (*trainingpb.CompleteWorkoutResponse, error) {
 	if m.completeErr != nil {
 		return nil, m.completeErr
 	}
 	return &trainingpb.CompleteWorkoutResponse{Success: true}, nil
 }
-
 func (m *mockTrainingClient) GetProgress(ctx context.Context, req *trainingpb.GetProgressRequest, opts ...grpc.CallOption) (*trainingpb.GetProgressResponse, error) {
 	if m.progressErr != nil {
 		return nil, m.progressErr
@@ -169,7 +156,6 @@ func (m *mockTrainingClient) GetProgress(ctx context.Context, req *trainingpb.Ge
 	}
 	return &trainingpb.GetProgressResponse{}, nil
 }
-
 func newTestGateway() *gateway {
 	log := &logger.Logger{Logger: zap.NewNop()}
 	privateKey, keygenErr := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -186,36 +172,30 @@ func newTestGateway() *gateway {
 		panic(fmt.Sprintf("marshal public key: %v", pubMarshalErr))
 	}
 	publicKeyPEM := string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: publicKeyBytes}))
-
 	return &gateway{
 		log:           log,
 		userClient:    &mockUserServiceClient{},
 		tokenProvider: jwt.NewJWTAdapter(privateKeyPEM, publicKeyPEM),
 	}
 }
-
 func withRealRedis(g *gateway) {
 	g.valkeyDB = redis.NewClient(&redis.Options{
 		Addr: "localhost:99999",
 	})
 }
-
 func withRealSessionStore(g *gateway) {
 	g.sessionStore = cache.NewSessionStoreFromRedis(redis.NewClient(&redis.Options{
 		Addr: "localhost:99999",
 	}))
 }
-
 func withBiometricClient(g *gateway) {
 	g.biometricClient = &mockBiometricClient{
 		records: make(map[string]*biometricpb.BiometricRecord),
 	}
 }
-
 func withTrainingClient(g *gateway) {
 	g.trainingClient = newMockTrainingClient()
 }
-
 func withOAuth(g *gateway) {
 	conf := &oauth2.Config{
 		ClientID:     "test-client-id",
@@ -229,7 +209,6 @@ func withOAuth(g *gateway) {
 	}
 	g.yandexOAuthConfig = conf
 }
-
 func withProxy(g *gateway, targetURL string) {
 	u, urlErr := url.Parse(targetURL)
 	if urlErr != nil {
@@ -237,7 +216,6 @@ func withProxy(g *gateway, targetURL string) {
 	}
 	g.biometricWebhookProxy = httputil.NewSingleHostReverseProxy(u)
 }
-
 func grpcError(code codes.Code, msg string) error {
 	st := status.New(code, msg)
 	return st.Err()

@@ -5,25 +5,22 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	pb "github.com/MAMUER/project/api/gen/user"
+	"github.com/MAMUER/project/internal/auth/claims"
+	"github.com/MAMUER/project/internal/auth/jwt"
+	grpctls "github.com/MAMUER/project/internal/grpc"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/keepalive"
+	"google.golang.org/grpc/status"
 	"math"
 	"os"
 	"strings"
 	"time"
-
-	pb "github.com/MAMUER/project/api/gen/user"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/keepalive"
-	"google.golang.org/grpc/status"
-
-	"github.com/MAMUER/project/internal/auth/claims"
-	"github.com/MAMUER/project/internal/auth/jwt"
-	grpctls "github.com/MAMUER/project/internal/grpc"
 )
 
 const (
-	defaultUserServiceAddr = "localhost:50051"
-	defaultTimeout         = 10 * time.Second
-
+	defaultUserServiceAddr     = "localhost:50051"
+	defaultTimeout             = 10 * time.Second
 	requesterIDFlag            = "requester-id"
 	requesterIDDescription     = "ID администратора (опционально, если задан ADMIN_CLI_JWT)"
 	requesterAndUserIDRequired = "Ошибка: --requester-id и --id обязательны"
@@ -35,16 +32,13 @@ func toInt32(v int) int32 {
 	}
 	return int32(v)
 }
-
 func main() {
 	if len(os.Args) < 2 {
 		printUsage()
 		os.Exit(1)
 	}
-
 	command := os.Args[1]
 	args := os.Args[2:]
-
 	switch command {
 	case "create-invite":
 		createInvite(args)
@@ -66,7 +60,6 @@ func main() {
 		os.Exit(1)
 	}
 }
-
 func printUsage() {
 	fmt.Println("FitPulse — Административный CLI")
 	fmt.Println()
@@ -88,14 +81,12 @@ func printUsage() {
 	fmt.Println("  GRPC_TLS_CA_FILE   CA сертификат для проверки сервера (опционально)")
 	fmt.Println("  ADMIN_CLI_JWT      JWT access token для авторизации (опционально)")
 }
-
 func getUserServiceAddr() string {
 	if addr := os.Getenv("USER_SERVICE_ADDR"); addr != "" {
 		return addr
 	}
 	return defaultUserServiceAddr
 }
-
 func getTimeout() time.Duration {
 	if timeoutStr := os.Getenv("ADMIN_CLI_TIMEOUT"); timeoutStr != "" {
 		if d, err := time.ParseDuration(timeoutStr); err == nil {
@@ -104,37 +95,29 @@ func getTimeout() time.Duration {
 	}
 	return defaultTimeout
 }
-
 func validateJWT() (*claims.Claims, error) {
 	jwtToken := os.Getenv("ADMIN_CLI_JWT")
 	if jwtToken == "" {
 		return nil, nil
 	}
-
 	publicKeyPEM := os.Getenv("JWT_PUBLIC_KEY_PEM")
 	if publicKeyPEM == "" {
 		return nil, errors.New("JWT_PUBLIC_KEY_PEM не задан, невозможно проверить токен")
 	}
-
 	claims, err := jwt.ValidateAccessToken(jwtToken, publicKeyPEM)
 	if err != nil {
 		return nil, fmt.Errorf("JWT токен невалиден: %w", err)
 	}
-
 	if claims.ExpiresAt != nil && claims.ExpiresAt.Before(time.Now()) {
 		return nil, errors.New("JWT токен истёк")
 	}
-
 	return claims, nil
 }
-
 func connectUserService() (*grpc.ClientConn, pb.UserServiceClient, error) {
 	addr := getUserServiceAddr()
-
 	if _, err := validateJWT(); err != nil {
 		return nil, nil, fmt.Errorf("ошибка валидации JWT: %w", err)
 	}
-
 	dialOpts := []grpc.DialOption{
 		grpc.WithKeepaliveParams(keepalive.ClientParameters{
 			Time:                30 * time.Second,
@@ -142,11 +125,9 @@ func connectUserService() (*grpc.ClientConn, pb.UserServiceClient, error) {
 			PermitWithoutStream: true,
 		}),
 	}
-
 	if jwtToken := os.Getenv("ADMIN_CLI_JWT"); jwtToken != "" {
 		dialOpts = append(dialOpts, grpc.WithPerRPCCredentials(&jwtCredentials{token: jwtToken}))
 	}
-
 	creds, err := grpctls.GetClientTLSCredentials()
 	if err != nil {
 		return nil, nil, fmt.Errorf("ошибка загрузки TLS credentials: %w", err)
@@ -155,12 +136,10 @@ func connectUserService() (*grpc.ClientConn, pb.UserServiceClient, error) {
 		return nil, nil, errors.New("TLS не настроен: задайте GRPC_TLS_CA_FILE для подключения к user-service")
 	}
 	dialOpts = append(dialOpts, grpc.WithTransportCredentials(creds))
-
 	conn, err := grpc.NewClient(addr, dialOpts...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("не удалось подключиться к user-service по адресу %s: %w", addr, err)
 	}
-
 	client := pb.NewUserServiceClient(conn)
 	return conn, client, nil
 }
@@ -172,20 +151,17 @@ type jwtCredentials struct {
 func (c *jwtCredentials) RequireTransportSecurity() bool {
 	return true
 }
-
 func (c *jwtCredentials) GetRequestMetadata(ctx context.Context, uri ...string) (map[string]string, error) {
 	return map[string]string{
 		"authorization": "Bearer " + c.token,
 	}, nil
 }
-
 func parseFlags(fs *flag.FlagSet, args []string) {
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprintf(os.Stderr, "Ошибка разбора аргументов: %v\n", err)
 		os.Exit(1)
 	}
 }
-
 func runUserServiceCommand(run func(ctx context.Context, client pb.UserServiceClient)) {
 	conn, client, err := connectUserService()
 	if err != nil {
@@ -193,13 +169,10 @@ func runUserServiceCommand(run func(ctx context.Context, client pb.UserServiceCl
 		os.Exit(1)
 	}
 	defer func() { _ = conn.Close() }()
-
 	ctx, cancel := context.WithTimeout(context.Background(), getTimeout())
 	defer cancel()
-
 	run(ctx, client)
 }
-
 func resolveRequesterID(requesterID string) string {
 	if requesterID == "" {
 		if claims, err := validateJWT(); err != nil {
@@ -211,7 +184,6 @@ func resolveRequesterID(requesterID string) string {
 	}
 	return requesterID
 }
-
 func resolveRequesterAndUserID(requesterID, userID string) (string, string) {
 	requesterID = resolveRequesterID(requesterID)
 	if requesterID == "" || userID == "" {
@@ -220,13 +192,11 @@ func resolveRequesterAndUserID(requesterID, userID string) (string, string) {
 	}
 	return requesterID, userID
 }
-
 func createInvite(args []string) {
 	fs := flag.NewFlagSet("create-invite", flag.ExitOnError)
 	role := fs.String("role", "client", "Роль для кода приглашения (client|admin)")
 	maxUses := fs.Int("max-uses", 1, "Максимальное количество использований")
 	parseFlags(fs, args)
-
 	if *role != "client" && *role != "admin" {
 		fmt.Fprintln(os.Stderr, "Ошибка: роль должна быть 'client' или 'admin'")
 		os.Exit(1)
@@ -235,7 +205,6 @@ func createInvite(args []string) {
 		fmt.Fprintln(os.Stderr, "Ошибка: --max-uses должно быть от 1 до 100")
 		os.Exit(1)
 	}
-
 	runUserServiceCommand(func(ctx context.Context, client pb.UserServiceClient) {
 		resp, err := client.AdminCreateInvite(ctx, &pb.AdminCreateInviteRequest{
 			Role:    *role,
@@ -245,7 +214,6 @@ func createInvite(args []string) {
 			fmt.Fprintf(os.Stderr, "Ошибка: %v\n", status.Convert(err).Message())
 			os.Exit(1)
 		}
-
 		fmt.Printf("Код приглашения создан:\n")
 		fmt.Printf("  Код:      %s\n", resp.Code)
 		fmt.Printf("  Роль:      %s\n", resp.Role)
@@ -254,20 +222,17 @@ func createInvite(args []string) {
 		fmt.Printf("  Создан: %s\n", resp.CreatedAt)
 	})
 }
-
 func listInvites(args []string) {
 	fs := flag.NewFlagSet("list-invites", flag.ExitOnError)
 	page := fs.Int("page", 1, "Номер страницы")
 	pageSize := fs.Int("page-size", 20, "Размер страницы")
 	parseFlags(fs, args)
-
 	if *page < 1 {
 		*page = 1
 	}
 	if *pageSize < 1 || *pageSize > 100 {
 		*pageSize = 20
 	}
-
 	runUserServiceCommand(func(ctx context.Context, client pb.UserServiceClient) {
 		resp, err := client.AdminListInvites(ctx, &pb.AdminListInvitesRequest{
 			Page:     toInt32(*page),
@@ -277,7 +242,6 @@ func listInvites(args []string) {
 			fmt.Fprintf(os.Stderr, "Ошибка: %v\n", status.Convert(err).Message())
 			os.Exit(1)
 		}
-
 		fmt.Printf("Всего приглашений: %d\n\n", resp.Total)
 		fmt.Printf("%-20s %-10s %-10s %-10s %-10s %-10s\n", "КОД", "РОЛЬ", "МАКС", "ИСПОЛЬЗОВАНО", "АКТИВНО", "СОЗДАНО")
 		fmt.Println(strings.Repeat("-", 80))
@@ -291,17 +255,14 @@ func listInvites(args []string) {
 		}
 	})
 }
-
 func revokeInvite(args []string) {
 	fs := flag.NewFlagSet("revoke-invite", flag.ExitOnError)
 	code := fs.String("code", "", "Код приглашения для отзыва")
 	parseFlags(fs, args)
-
 	if *code == "" {
 		fmt.Fprintln(os.Stderr, "Ошибка: --code обязателен")
 		os.Exit(1)
 	}
-
 	runUserServiceCommand(func(ctx context.Context, client pb.UserServiceClient) {
 		resp, err := client.AdminRevokeInvite(ctx, &pb.AdminRevokeInviteRequest{
 			Code: *code,
@@ -310,7 +271,6 @@ func revokeInvite(args []string) {
 			fmt.Fprintf(os.Stderr, "Ошибка: %v\n", status.Convert(err).Message())
 			os.Exit(1)
 		}
-
 		if resp.Success {
 			fmt.Printf("Код приглашения %s успешно отозван\n", *code)
 		} else {
@@ -319,7 +279,6 @@ func revokeInvite(args []string) {
 		}
 	})
 }
-
 func listUsers(args []string) {
 	fs := flag.NewFlagSet("list-users", flag.ExitOnError)
 	requesterID := fs.String(requesterIDFlag, "", requesterIDDescription)
@@ -327,7 +286,6 @@ func listUsers(args []string) {
 	pageSize := fs.Int("page-size", 20, "Размер страницы")
 	role := fs.String("role", "", "Фильтр по роли (client|admin)")
 	parseFlags(fs, args)
-
 	requesterIDValue := resolveRequesterID(*requesterID)
 	if requesterIDValue == "" {
 		fmt.Fprintln(os.Stderr, "Ошибка: --requester-id обязателен или задайте ADMIN_CLI_JWT")
@@ -339,7 +297,6 @@ func listUsers(args []string) {
 	if *pageSize < 1 || *pageSize > 100 {
 		*pageSize = 20
 	}
-
 	runUserServiceCommand(func(ctx context.Context, client pb.UserServiceClient) {
 		resp, err := client.ListUsers(ctx, &pb.ListUsersRequest{
 			RequesterUserId: requesterIDValue,
@@ -351,7 +308,6 @@ func listUsers(args []string) {
 			fmt.Fprintf(os.Stderr, "Ошибка: %v\n", status.Convert(err).Message())
 			os.Exit(1)
 		}
-
 		fmt.Printf("Всего пользователей: %d\n\n", resp.Total)
 		fmt.Printf("%-36s %-20s %-10s %-10s %-20s\n", "ID ПОЛЬЗОВАТЕЛЯ", "EMAIL", "РОЛЬ", "ПОДТВ.", "СОЗДАНО")
 		fmt.Println(strings.Repeat("-", 100))
@@ -366,15 +322,12 @@ func listUsers(args []string) {
 		}
 	})
 }
-
 func deleteUser(args []string) {
 	fs := flag.NewFlagSet("delete-user", flag.ExitOnError)
 	requesterID := fs.String(requesterIDFlag, "", requesterIDDescription)
 	userID := fs.String("id", "", "ID пользователя для удаления")
 	parseFlags(fs, args)
-
 	requesterIDValue, userIDValue := resolveRequesterAndUserID(*requesterID, *userID)
-
 	runUserServiceCommand(func(ctx context.Context, client pb.UserServiceClient) {
 		resp, err := client.AdminDeleteUser(ctx, &pb.AdminDeleteUserRequest{
 			RequesterUserId: requesterIDValue,
@@ -384,7 +337,6 @@ func deleteUser(args []string) {
 			fmt.Fprintf(os.Stderr, "Ошибка: %v\n", status.Convert(err).Message())
 			os.Exit(1)
 		}
-
 		if resp.Success {
 			fmt.Printf("Пользователь %s успешно удалён\n", userIDValue)
 		} else {
@@ -393,15 +345,12 @@ func deleteUser(args []string) {
 		}
 	})
 }
-
 func banUser(args []string) {
 	fs := flag.NewFlagSet("ban-user", flag.ExitOnError)
 	requesterID := fs.String(requesterIDFlag, "", requesterIDDescription)
 	userID := fs.String("id", "", "ID пользователя для бана")
 	parseFlags(fs, args)
-
 	requesterIDValue, userIDValue := resolveRequesterAndUserID(*requesterID, *userID)
-
 	runUserServiceCommand(func(ctx context.Context, client pb.UserServiceClient) {
 		resp, err := client.AdminBanUser(ctx, &pb.AdminBanUserRequest{
 			RequesterUserId: requesterIDValue,
@@ -411,7 +360,6 @@ func banUser(args []string) {
 			fmt.Fprintf(os.Stderr, "Ошибка: %v\n", status.Convert(err).Message())
 			os.Exit(1)
 		}
-
 		if resp.Success {
 			fmt.Printf("Пользователь %s успешно забанен\n", userIDValue)
 		} else {
@@ -420,15 +368,12 @@ func banUser(args []string) {
 		}
 	})
 }
-
 func unbanUser(args []string) {
 	fs := flag.NewFlagSet("unban-user", flag.ExitOnError)
 	requesterID := fs.String(requesterIDFlag, "", requesterIDDescription)
 	userID := fs.String("id", "", "ID пользователя для разбана")
 	parseFlags(fs, args)
-
 	requesterIDValue, userIDValue := resolveRequesterAndUserID(*requesterID, *userID)
-
 	runUserServiceCommand(func(ctx context.Context, client pb.UserServiceClient) {
 		resp, err := client.AdminUnbanUser(ctx, &pb.AdminUnbanUserRequest{
 			RequesterUserId: requesterIDValue,
@@ -438,7 +383,6 @@ func unbanUser(args []string) {
 			fmt.Fprintf(os.Stderr, "Ошибка: %v\n", status.Convert(err).Message())
 			os.Exit(1)
 		}
-
 		if resp.Success {
 			fmt.Printf("Пользователь %s успешно разбанен\n", userIDValue)
 		} else {
@@ -447,7 +391,6 @@ func unbanUser(args []string) {
 		}
 	})
 }
-
 func obfuscateEmail(email string) string {
 	if email == "" {
 		return ""

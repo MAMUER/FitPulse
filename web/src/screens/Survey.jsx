@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { QUESTIONS } from '../data/surveyQuestions';
 
-// Progress dot state: done before the current step, active on it, empty after.
 function dotState(index, step) {
   if (index < step) return 'done';
   if (index === step) return 'active';

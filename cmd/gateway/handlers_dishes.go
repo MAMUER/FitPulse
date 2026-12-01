@@ -3,12 +3,11 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"net/http"
-	"strings"
-
 	"github.com/MAMUER/project/internal/middleware"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"go.uber.org/zap"
+	"net/http"
+	"strings"
 )
 
 const maxDishesPerUser = 100
@@ -66,7 +65,6 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 		return
 	}
-
 	var req struct {
 		Name     string `json:"name"`
 		MealSlot string `json:"meal_slot"`
@@ -94,7 +92,6 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "слишком большое фото", http.StatusRequestEntityTooLarge)
 		return
 	}
-
 	count, err := g.repo.CountDishes(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to count dishes", zap.Error(err))
@@ -105,7 +102,6 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "достигнут лимит собственных блюд", http.StatusConflict)
 		return
 	}
-
 	id, err := g.repo.CreateDish(r.Context(), userID, pgrepo.DishInput{
 		Name:     name,
 		Slot:     slot,

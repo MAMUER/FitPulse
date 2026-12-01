@@ -1,18 +1,9 @@
--- V1__full_schema.sql
--- Consolidated idempotent schema for FitPulse.
--- This is the single authoritative migration for all deployments (new and existing).
-
--- ===================== Extensions =====================
+-- ===================== Расширения =====================
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS pgsodium;
 
--- ============ pgsodium AEGIS-256 compatibility wrappers ============
--- pgsodium exposes ChaCha20-Poly1305-IETF AEAD but ships no AEGIS-256
--- bindings. The application calls the AEGIS-256 names with the same
--- key-id + 12-byte nonce contract (see internal/db/pgsodium.go), so map
--- them onto the IETF by-id functions. Ciphertexts stay readable by both
--- the Go service and the seed-admin job.
+-- ============ Совместимость с pgsodium AEGIS-256 ============
 CREATE OR REPLACE FUNCTION pgsodium.crypto_aead_aegis256_encrypt(
     message text,
     additional text,
@@ -47,13 +38,13 @@ AS $$
     );
 $$;
 
--- ===================== Users & Auth =====================
+-- ===================== Пользователи и аутентификация =====================
 CREATE TABLE IF NOT EXISTS users (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email_encrypted         BYTEA,
     email_nonce             BYTEA,
     email_hash              VARCHAR(64) UNIQUE,
-    password_hash           VARCHAR(255), -- Argon2id PHC-хеш (односторонний), НЕ открытый пароль и не pgsodium
+    password_hash           VARCHAR(255), 
     full_name_encrypted     BYTEA,
     full_name_nonce         BYTEA,
     full_name_hash          VARCHAR(64),
@@ -85,7 +76,7 @@ CREATE INDEX IF NOT EXISTS idx_users_nickname_hash ON users(nickname_hash);
 CREATE INDEX IF NOT EXISTS idx_users_is_active ON users(is_active);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider_external ON users(provider, external_id) WHERE external_id IS NOT NULL;
 
--- ===================== Email Verifications =====================
+-- ===================== Подтверждения email =====================
 CREATE TABLE IF NOT EXISTS email_verifications (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -110,7 +101,7 @@ ALTER TABLE email_verifications
 CREATE INDEX IF NOT EXISTS idx_email_verifications_token ON email_verifications(token);
 CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications(user_id);
 
--- ===================== Refresh Tokens =====================
+-- ===================== Токены обновления =====================
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     token_hash      VARCHAR(64) UNIQUE NOT NULL,
@@ -126,53 +117,7 @@ CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_expires ON refresh_tokens(expires_at);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_token_hash ON refresh_tokens(token_hash);
 
--- Fix: rename legacy "used" column to "revoked" if it exists from old init-db.sql
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'refresh_tokens' AND column_name = 'used') THEN
-        ALTER TABLE refresh_tokens RENAME COLUMN used TO revoked;
-    END IF;
-END $$;
-
--- Compatibility with databases created by the legacy init-db.sql.
--- Those tables predate the encrypted-PII columns and carry plaintext
--- NOT NULL columns (users.email, email_verifications.email,
--- refresh_tokens.token) that the current repositories never populate.
--- CREATE TABLE IF NOT EXISTS cannot relax them, so drop the constraints
--- explicitly and backfill the columns the new insert paths require.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS email_nonce BYTEA;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name_nonce BYTEA;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS nickname_nonce BYTEA;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS email_hash VARCHAR(64);
-ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name_hash VARCHAR(64);
-ALTER TABLE users ADD COLUMN IF NOT EXISTS nickname_hash VARCHAR(64);
-
-ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS token_hash VARCHAR(64);
-ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS token_encrypted BYTEA;
-ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS token_nonce BYTEA;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_refresh_tokens_token_hash_unique
-    ON refresh_tokens(token_hash) WHERE token_hash IS NOT NULL;
-
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM information_schema.columns
-               WHERE table_schema = current_schema()
-                 AND table_name = 'users' AND column_name = 'email') THEN
-        ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
-    END IF;
-    IF EXISTS (SELECT 1 FROM information_schema.columns
-               WHERE table_schema = current_schema()
-                 AND table_name = 'email_verifications' AND column_name = 'email') THEN
-        ALTER TABLE email_verifications ALTER COLUMN email DROP NOT NULL;
-    END IF;
-    IF EXISTS (SELECT 1 FROM information_schema.columns
-               WHERE table_schema = current_schema()
-                 AND table_name = 'refresh_tokens' AND column_name = 'token') THEN
-        ALTER TABLE refresh_tokens ALTER COLUMN token DROP NOT NULL;
-    END IF;
-END $$;
-
--- ===================== Invite Codes =====================
+-- ===================== Коды приглашений =====================
 CREATE TABLE IF NOT EXISTS invite_codes (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code        VARCHAR(100) UNIQUE NOT NULL,
@@ -195,7 +140,7 @@ CREATE TABLE IF NOT EXISTS invite_code_uses (
 CREATE INDEX IF NOT EXISTS idx_invite_code_uses_code ON invite_code_uses(invite_code_id);
 CREATE INDEX IF NOT EXISTS idx_invite_code_uses_user ON invite_code_uses(user_id);
 
--- ===================== Profiles =====================
+-- ===================== Профили =====================
 CREATE TABLE IF NOT EXISTS user_profiles (
     user_id         UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     age             INT CHECK (age IS NULL OR (age >= 0 AND age <= 150)),
@@ -230,7 +175,7 @@ CREATE TABLE IF NOT EXISTS user_contraindications (
     PRIMARY KEY (user_id, contraindication)
 );
 
--- ===================== Devices =====================
+-- ===================== Устройства =====================
 CREATE TABLE IF NOT EXISTS devices (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -244,7 +189,7 @@ CREATE TABLE IF NOT EXISTS devices (
 
 CREATE INDEX IF NOT EXISTS idx_devices_user ON devices(user_id);
 
--- ===================== Biometrics =====================
+-- ===================== Биометрия =====================
 CREATE TABLE IF NOT EXISTS biometric_data (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -259,18 +204,13 @@ CREATE TABLE IF NOT EXISTS biometric_data (
 CREATE INDEX IF NOT EXISTS idx_biometric_user_metric_time ON biometric_data(user_id, metric_type, timestamp, source);
 CREATE INDEX IF NOT EXISTS idx_biometric_timestamp ON biometric_data(timestamp);
 
--- Уникальность для дедупликации: вставки в cmd/biometric-service/main.go и
--- internal/webhook/storage.go используют ON CONFLICT (user_id, metric_type,
--- timestamp, source). Без UNIQUE-индекса Postgres отвечает 42P10
--- ("no unique or exclusion constraint matching the ON CONFLICT specification").
 DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM pg_indexes
-        WHERE schemaname = 'public' AND tablename = 'biometric_data'
+        WHERE schemaname = current_schema()
           AND indexname = 'uq_biometric_data_dedup'
     ) THEN
-        -- На всякий случай убираем возможные дубли до создания уникального индекса.
         DELETE FROM biometric_data a
         USING biometric_data b
         WHERE a.ctid < b.ctid
@@ -284,7 +224,6 @@ BEGIN
     END IF;
 END $$;
 
--- Add check constraint for source values
 DO $$
 BEGIN
     IF NOT EXISTS (
@@ -311,7 +250,7 @@ CREATE TABLE IF NOT EXISTS device_ingest_log (
 
 CREATE INDEX IF NOT EXISTS idx_ingest_log_device_time ON device_ingest_log(device_id, timestamp);
 
--- ===================== Training =====================
+-- ===================== Тренировки =====================
 CREATE TABLE IF NOT EXISTS training_plans (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id             UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -336,9 +275,6 @@ CREATE INDEX IF NOT EXISTS idx_training_plans_user ON training_plans(user_id);
 CREATE INDEX IF NOT EXISTS idx_training_plans_status ON training_plans(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_training_plans_classification ON training_plans(classification);
 
--- Колонки, на которые рассчитан код (entity.TrainingPlan, api/proto/training.proto,
--- internal/repository/shared/training_queries.go). Без них ListPlans/GetProgress
--- падают с 42703 "column ... does not exist".
 ALTER TABLE training_plans
     ADD COLUMN IF NOT EXISTS available_days INTEGER[],
     ADD COLUMN IF NOT EXISTS plan_data       JSONB,
@@ -398,7 +334,7 @@ CREATE TABLE IF NOT EXISTS workout_completions (
 CREATE INDEX IF NOT EXISTS idx_workout_completions_user ON workout_completions(user_id);
 CREATE INDEX IF NOT EXISTS idx_workout_completions_plan ON workout_completions(training_plan_id);
 
--- ===================== Achievements =====================
+-- ===================== Достижения =====================
 CREATE TABLE IF NOT EXISTS achievements (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name        VARCHAR(255) NOT NULL,
@@ -423,7 +359,7 @@ INSERT INTO achievements (name, description, criteria, icon_url) VALUES
     ('Мастер спорта', '1000 завершенных тренировок', '{"type": "workout_count", "threshold": 1000}', '/icons/master_sport.png')
 ON CONFLICT DO NOTHING;
 
--- ===================== Health Features =====================
+-- ===================== Показатели здоровья =====================
 CREATE TABLE IF NOT EXISTS user_health_conditions (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -490,7 +426,7 @@ CREATE INDEX IF NOT EXISTS idx_user_menstrual_cycles_user ON user_menstrual_cycl
 CREATE INDEX IF NOT EXISTS idx_user_menstrual_symptoms_cycle ON user_menstrual_symptoms(cycle_id);
 CREATE INDEX IF NOT EXISTS idx_user_menstrual_moods_cycle ON user_menstrual_moods(cycle_id);
 
--- ===================== Classifier Logs =====================
+-- ===================== Журналы классификатора =====================
 CREATE TABLE IF NOT EXISTS classifier_logs (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -505,7 +441,7 @@ CREATE TABLE IF NOT EXISTS classifier_logs (
 
 CREATE INDEX IF NOT EXISTS idx_classifier_logs_user ON classifier_logs(user_id, created_at);
 
--- ===================== Webhook Nonces =====================
+-- ===================== Одноразовые идентификаторы вебхуков =====================
 CREATE TABLE IF NOT EXISTS webhook_nonces (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     nonce UUID NOT NULL,
@@ -521,55 +457,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ===================== External Secrets =====================
-CREATE TABLE IF NOT EXISTS external_secrets (
-    id          BIGSERIAL PRIMARY KEY,
-    name        TEXT NOT NULL,
-    value       TEXT NOT NULL,
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_external_secrets_name
-    ON external_secrets (name);
-
-CREATE OR REPLACE FUNCTION update_external_secrets_updated_at()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = NOW();
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-DROP TRIGGER IF EXISTS trg_external_secrets_updated_at ON external_secrets;
-
-CREATE TRIGGER trg_external_secrets_updated_at
-    BEFORE UPDATE ON external_secrets
-    FOR EACH ROW
-    EXECUTE FUNCTION update_external_secrets_updated_at();
-
-INSERT INTO external_secrets (name, value) VALUES
-    ('fitpulse/production/app-secrets/JWT_PRIVATE_KEY_PEM',
-     'REPLACE_WITH_REAL_JWT_PRIVATE_KEY_PEM'),
-    ('fitpulse/production/app-secrets/JWT_PUBLIC_KEY_PEM',
-     'REPLACE_WITH_REAL_JWT_PUBLIC_KEY_PEM'),
-    ('fitpulse/production/app-secrets/RABBITMQ_URL',
-     'REPLACE_WITH_REAL_RABBITMQ_URL'),
-    ('fitpulse/production/app-secrets/VALKEY_PASSWORD',
-     'REPLACE_WITH_REAL_VALKEY_PASSWORD'),
-    ('fitpulse/production/app-secrets/POSTGRES_PASSWORD',
-     'REPLACE_WITH_REAL_POSTGRES_PASSWORD'),
-    ('fitpulse/production/app-secrets/YANDEX_CLIENT_ID',
-     'REPLACE_WITH_REAL_YANDEX_CLIENT_ID'),
-    ('fitpulse/production/app-secrets/YANDEX_CLIENT_SECRET',
-     'REPLACE_WITH_REAL_YANDEX_CLIENT_SECRET'),
-    ('fitpulse/production/app-secrets/SMTP_PASSWORD',
-     'REPLACE_WITH_REAL_SMTP_PASSWORD'),
-    ('fitpulse/production/app-secrets/TOTP_ENCRYPTION_KEY',
-     'REPLACE_WITH_REAL_TOTP_ENCRYPTION_KEY')
-ON CONFLICT (name) DO NOTHING;
-
--- ===================== Views =====================
+-- ===================== Представления =====================
 CREATE OR REPLACE VIEW invite_code_stats AS
 SELECT
     ic.id,
@@ -603,7 +491,7 @@ LEFT JOIN user_goals ug ON ug.user_id = up.user_id
 GROUP BY up.user_id, up.age, up.gender, up.height_cm, up.weight_kg, up.fitness_level,
          up.nutrition, up.sleep_hours, up.created_at, up.updated_at;
 
--- ===================== Functions =====================
+-- ===================== Функции =====================
 CREATE OR REPLACE FUNCTION create_invite_code(
     p_role VARCHAR(50),
     p_specialty VARCHAR(100),
@@ -693,14 +581,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ----------------------------------------------------------------------------
--- Friends (social graph)
--- ----------------------------------------------------------------------------
+-- Друзья (социальный граф)
 CREATE TABLE IF NOT EXISTS friends (
     id              SERIAL PRIMARY KEY,
-    user_id         TEXT NOT NULL,
+    user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     friend_name     TEXT NOT NULL,
-    friend_user_id  TEXT,
+    friend_user_id  UUID REFERENCES users(id) ON DELETE SET NULL,
     status          TEXT NOT NULL DEFAULT 'offline',
     added_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -708,14 +594,12 @@ CREATE TABLE IF NOT EXISTS friends (
 CREATE INDEX IF NOT EXISTS idx_friends_user ON friends(user_id);
 CREATE INDEX IF NOT EXISTS idx_friends_pair ON friends(user_id, friend_name);
 
--- ----------------------------------------------------------------------------
--- Dish catalog (nutrition) — global + per-user dishes with calories/macros
--- ----------------------------------------------------------------------------
+-- Каталог блюд (питание) — глобальные и пользовательские блюда с калориями и макронутриентами
 CREATE TABLE IF NOT EXISTS dishes (
     id           SERIAL PRIMARY KEY,
-    owner_user_id TEXT,                          -- NULL = global dish
+    owner_user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     name         TEXT NOT NULL,
-    meal_slot    TEXT NOT NULL DEFAULT 'any',     -- breakfast/lunch/dinner/snack/any
+    meal_slot    TEXT NOT NULL DEFAULT 'any',
     kcal         INTEGER NOT NULL DEFAULT 0,
     protein_g    INTEGER NOT NULL DEFAULT 0,
     fat_g        INTEGER NOT NULL DEFAULT 0,
@@ -726,7 +610,7 @@ CREATE TABLE IF NOT EXISTS dishes (
 CREATE INDEX IF NOT EXISTS idx_dishes_owner ON dishes(owner_user_id);
 CREATE INDEX IF NOT EXISTS idx_dishes_name ON dishes(name);
 
--- Seed a small global catalog so the UI has real data out of the box.
+-- Заполнить небольшой глобальный каталог, чтобы интерфейс сразу содержал реальные данные.
 INSERT INTO dishes (owner_user_id, name, meal_slot, kcal, protein_g, fat_g, carbs_g)
 SELECT NULL, v.name, v.meal_slot, v.kcal, v.protein_g, v.fat_g, v.carbs_g
 FROM (VALUES
@@ -741,12 +625,10 @@ FROM (VALUES
 ) AS v(name, meal_slot, kcal, protein_g, fat_g, carbs_g)
 WHERE NOT EXISTS (SELECT 1 FROM dishes WHERE owner_user_id IS NULL);
 
--- ----------------------------------------------------------------------------
--- Nutrition diary — meals the user actually ate (persisted per user)
--- ----------------------------------------------------------------------------
+-- Дневник питания — приёмы пищи пользователя (сохраняются по пользователю)
 CREATE TABLE IF NOT EXISTS nutrition_meals (
     id         SERIAL PRIMARY KEY,
-    user_id    TEXT NOT NULL,
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name       TEXT NOT NULL,
     calories   INTEGER NOT NULL DEFAULT 0,
     meal_time  TEXT NOT NULL DEFAULT '',
@@ -756,10 +638,9 @@ CREATE TABLE IF NOT EXISTS nutrition_meals (
 CREATE INDEX IF NOT EXISTS idx_nutrition_meals_user
     ON nutrition_meals(user_id, created_at DESC);
 
--- Optional photo/illustration for a dish: a data URL from upload or an external URL.
+-- Необязательное фото/иллюстрация блюда: data URL из загрузки или внешний URL.
 ALTER TABLE dishes ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '';
 
--- Give the global seed catalog real photos (idempotent; only fills empty values).
 UPDATE dishes AS d
 SET image_url = v.image_url
 FROM (VALUES
@@ -776,12 +657,9 @@ WHERE d.owner_user_id IS NULL
   AND d.name = v.name
   AND d.image_url = '';
 
--- ----------------------------------------------------------------------------
--- Social: leaderboard + friend requests
--- ----------------------------------------------------------------------------
--- Public scoreboard row per user (client upserts its own name/points).
+-- Социальные функции: таблица лидеров и заявки в друзья
 CREATE TABLE IF NOT EXISTS leaderboard (
-    user_id      TEXT PRIMARY KEY,
+    user_id      UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     display_name TEXT NOT NULL DEFAULT '',
     points       INTEGER NOT NULL DEFAULT 0,
     xp           INTEGER NOT NULL DEFAULT 0,
@@ -791,11 +669,11 @@ CREATE TABLE IF NOT EXISTS leaderboard (
 
 CREATE INDEX IF NOT EXISTS idx_leaderboard_points ON leaderboard(points DESC, xp DESC);
 
--- Pending/accepted friend requests between users.
+-- Ожидающие/принятые заявки в друзья между пользователями.
 CREATE TABLE IF NOT EXISTS friend_requests (
     id           SERIAL PRIMARY KEY,
-    from_user_id TEXT NOT NULL,
-    to_user_id   TEXT NOT NULL,
+    from_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_user_id   UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     status       TEXT NOT NULL DEFAULT 'pending'
                  CHECK (status IN ('pending', 'accepted', 'declined')),
     created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -808,20 +686,17 @@ CREATE INDEX IF NOT EXISTS idx_friend_requests_to
 -- Жалобы пользователей (напр. на некорректное фото). Отправляются в oncall-bot.
 CREATE TABLE IF NOT EXISTS reports (
     id              SERIAL PRIMARY KEY,
-    reporter_id     TEXT NOT NULL,
-    reported_user_id TEXT NOT NULL,
+    reporter_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reported_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     reason          TEXT NOT NULL DEFAULT '',
     created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_reports_reported ON reports(reported_user_id, created_at DESC);
 
--- ===================== Classifier personal deltas =====================
--- Персональные дельты Delta_u (Sokolov et al.): обновляются из подтверждений
--- пользователя (/api/v1/ml/feedback -> classifier /classify/delta) и
--- сохраняются между рестартами пода.
+-- ===================== Персональные дельты классификатора =====================
 CREATE TABLE IF NOT EXISTS classifier_deltas (
-    user_id    TEXT PRIMARY KEY,
+    user_id    UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     delta      JSONB NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

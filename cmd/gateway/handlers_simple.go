@@ -2,15 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/MAMUER/project/internal/middleware"
+	"github.com/go-chi/chi/v5"
+	"go.uber.org/zap"
 	"net/http"
 	"strconv"
 	"sync"
 	"time"
-
-	"github.com/go-chi/chi/v5"
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/middleware"
 )
 
 const msgMealNotFound = "Блюдо не найдено"
@@ -55,7 +53,6 @@ type meal struct {
 	Time      string    `json:"time"`
 	CreatedAt time.Time `json:"created_at"`
 }
-
 type calendarEvent struct {
 	ID          string    `json:"id"`
 	Title       string    `json:"title"`
@@ -64,7 +61,6 @@ type calendarEvent struct {
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
 }
-
 type video struct {
 	ID       string `json:"id"`
 	Title    string `json:"title"`
@@ -73,7 +69,6 @@ type video struct {
 	Type     string `json:"type"`
 	VideoURL string `json:"video_url"`
 }
-
 type simpleStore struct {
 	meals     map[string][]meal
 	events    map[string][]calendarEvent
@@ -88,7 +83,6 @@ func newSimpleStore() *simpleStore {
 		events: make(map[string][]calendarEvent),
 	}
 }
-
 func (s *simpleStore) addMeal(userID, name string, calories int) meal {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -103,13 +97,11 @@ func (s *simpleStore) addMeal(userID, name string, calories int) meal {
 	s.meals[userID] = append(s.meals[userID], m)
 	return m
 }
-
 func (s *simpleStore) getMeals(userID string) []meal {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return append([]meal{}, s.meals[userID]...)
 }
-
 func (s *simpleStore) deleteMeal(userID, mealID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -125,7 +117,6 @@ func (s *simpleStore) deleteMeal(userID, mealID string) bool {
 	}
 	return false
 }
-
 func (s *simpleStore) addEvent(userID, title, date, eventType, description string) calendarEvent {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -141,13 +132,11 @@ func (s *simpleStore) addEvent(userID, title, date, eventType, description strin
 	s.events[userID] = append(s.events[userID], e)
 	return e
 }
-
 func (s *simpleStore) getEvents(userID string) []calendarEvent {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return append([]calendarEvent{}, s.events[userID]...)
 }
-
 func (s *simpleStore) updateEvent(userID, eventID, title, date, eventType, description string) *calendarEvent {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -167,7 +156,6 @@ func (s *simpleStore) updateEvent(userID, eventID, title, date, eventType, descr
 	}
 	return nil
 }
-
 func (s *simpleStore) deleteEvent(userID, eventID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -366,7 +354,6 @@ func (g *gateway) deleteMealHandler(w http.ResponseWriter, r *http.Request) {
 		"status": "success",
 	})
 }
-
 func (g *gateway) listCalendarEventsHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -379,7 +366,6 @@ func (g *gateway) listCalendarEventsHandler(w http.ResponseWriter, r *http.Reque
 		"events": events,
 	})
 }
-
 func (g *gateway) createCalendarEventHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -407,7 +393,6 @@ func (g *gateway) createCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 		"event":  event,
 	})
 }
-
 func (g *gateway) updateCalendarEventHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -439,7 +424,6 @@ func (g *gateway) updateCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 		"event":  event,
 	})
 }
-
 func (g *gateway) deleteCalendarEventHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {
@@ -459,7 +443,6 @@ func (g *gateway) deleteCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 		"status": "success",
 	})
 }
-
 func (g *gateway) listVideosHandler(w http.ResponseWriter, r *http.Request) {
 	videos := []video{
 		{ID: "v1", Title: "Кардио", Minutes: 20, Kcal: 180, Type: "cardio", VideoURL: "https://example.com/cardio.mp4"},

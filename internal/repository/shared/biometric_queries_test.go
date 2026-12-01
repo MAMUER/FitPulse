@@ -1,13 +1,11 @@
 package shared
 
 import (
-	"testing"
-	"time"
-
+	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/MAMUER/project/internal/domain/entity"
+	"testing"
+	"time"
 )
 
 func TestBuildBiometricQuery(t *testing.T) {
@@ -18,7 +16,6 @@ func TestBuildBiometricQuery(t *testing.T) {
 		assert.NotContains(t, query, "OFFSET")
 		assert.Equal(t, []interface{}{"user-1", 10}, args)
 	})
-
 	t.Run("userID with offset", func(t *testing.T) {
 		query, args := BuildBiometricQuery("user-1", "", 10, 20)
 		assert.Contains(t, query, "WHERE user_id = $1")
@@ -26,7 +23,6 @@ func TestBuildBiometricQuery(t *testing.T) {
 		assert.Contains(t, query, "OFFSET $3")
 		assert.Equal(t, []interface{}{"user-1", 10, 20}, args)
 	})
-
 	t.Run("userID with metricType", func(t *testing.T) {
 		query, args := BuildBiometricQuery("user-1", "heart_rate", 10, 0)
 		assert.Contains(t, query, "WHERE user_id = $1")
@@ -34,7 +30,6 @@ func TestBuildBiometricQuery(t *testing.T) {
 		assert.Contains(t, query, "LIMIT $3")
 		assert.Equal(t, []interface{}{"user-1", "heart_rate", 10}, args)
 	})
-
 	t.Run("userID with metricType and offset", func(t *testing.T) {
 		query, args := BuildBiometricQuery("user-1", "heart_rate", 10, 20)
 		assert.Contains(t, query, "WHERE user_id = $1")
@@ -44,7 +39,6 @@ func TestBuildBiometricQuery(t *testing.T) {
 		assert.Equal(t, []interface{}{"user-1", "heart_rate", 10, 20}, args)
 	})
 }
-
 func TestScanBiometricRows(t *testing.T) {
 	t.Run("scans rows successfully", func(t *testing.T) {
 		now := time.Now()
@@ -59,7 +53,6 @@ func TestScanBiometricRows(t *testing.T) {
 		assert.Equal(t, "heart_rate", records[0].MetricType)
 		assert.Equal(t, 70.0, records[0].Value)
 	})
-
 	t.Run("returns error on scan failure", func(t *testing.T) {
 		rows := newMockBiometricRows([]*entity.BiometricRecord{{}})
 		rows.scanErr = assert.AnError
@@ -67,7 +60,6 @@ func TestScanBiometricRows(t *testing.T) {
 		assert.Nil(t, records)
 		assert.Error(t, err)
 	})
-
 	t.Run("returns error on rows iteration failure", func(t *testing.T) {
 		rows := newMockBiometricRows(nil)
 		rows.iterErr = assert.AnError
@@ -87,7 +79,6 @@ type mockBiometricRows struct {
 func newMockBiometricRows(records []*entity.BiometricRecord) *mockBiometricRows {
 	return &mockBiometricRows{records: records}
 }
-
 func (m *mockBiometricRows) Next() bool {
 	if m.idx < len(m.records) {
 		m.idx++
@@ -95,7 +86,6 @@ func (m *mockBiometricRows) Next() bool {
 	}
 	return false
 }
-
 func (m *mockBiometricRows) Scan(dest ...interface{}) error {
 	if m.scanErr != nil {
 		return m.scanErr
@@ -121,13 +111,10 @@ func (m *mockBiometricRows) Scan(dest ...interface{}) error {
 	}
 	return nil
 }
-
 func (m *mockBiometricRows) Err() error {
 	return m.iterErr
 }
-
 func (m *mockBiometricRows) Close() {}
-
 func TestArgPlaceholder(t *testing.T) {
 	assert.Equal(t, "1", argPlaceholder(0))
 	assert.Equal(t, "$2", argPlaceholder(2))

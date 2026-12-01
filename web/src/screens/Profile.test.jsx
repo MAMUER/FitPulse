@@ -193,8 +193,6 @@ describe('Profile', () => {
 
   it('saves the password and closes the modal', async () => {
     const context = baseContext();
-    // changePassword теперь асинхронный (реальный запрос к бэкенду) и
-    // возвращает true при успехе — модалка закрывается только тогда.
     context.changePassword = vi.fn(() => Promise.resolve(true));
     renderProfile(context);
 

@@ -6,18 +6,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
-
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/redis/go-redis/v9"
+	"time"
 )
 
 var (
 	ErrKeyNotFound = errors.New("cache key not found")
 	ErrInvalidKey  = errors.New("cache key cannot be empty")
 )
-
 var (
 	cacheRequests = promauto.NewCounterVec(
 		prometheus.CounterOpts{
@@ -66,7 +64,6 @@ type Config struct {
 	WriteTimeout time.Duration
 	PoolTimeout  time.Duration
 }
-
 type Client struct {
 	rdb *redis.Client
 }
@@ -88,7 +85,6 @@ func NewClientWithConfig(ctx context.Context, cfg Config) (*Client, error) {
 	}
 	return &Client{rdb: rdb}, nil
 }
-
 func NewClient(addr, password string, db int) (*Client, error) {
 	return NewClientWithConfig(context.Background(), Config{
 		Addr:     addr,
@@ -96,26 +92,21 @@ func NewClient(addr, password string, db int) (*Client, error) {
 		DB:       db,
 	})
 }
-
 func FromRedisClient(rdb *redis.Client) *Client {
 	return &Client{rdb: rdb}
 }
-
 func NewClientFromValkey(rdb *redis.Client) *Client {
 	return FromRedisClient(rdb)
 }
-
 func (c *Client) validateKey(key string) error {
 	if key == "" {
 		return ErrInvalidKey
 	}
 	return nil
 }
-
 func observeLatency(operation string, start time.Time) {
 	cacheLatency.WithLabelValues(operation).Observe(time.Since(start).Seconds())
 }
-
 func (c *Client) Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -130,7 +121,6 @@ func (c *Client) Set(ctx context.Context, key string, value interface{}, expirat
 	cacheRequests.WithLabelValues("set").Inc()
 	return nil
 }
-
 func (c *Client) Get(ctx context.Context, key string) (string, error) {
 	if err := c.validateKey(key); err != nil {
 		return "", err
@@ -152,7 +142,6 @@ func (c *Client) Get(ctx context.Context, key string) (string, error) {
 	cacheHits.Inc()
 	return val, nil
 }
-
 func (c *Client) GetDecoded(ctx context.Context, key string, v interface{}) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -174,7 +163,6 @@ func (c *Client) GetDecoded(ctx context.Context, key string, v interface{}) erro
 	cacheHits.Inc()
 	return json.Unmarshal([]byte(val), v)
 }
-
 func (c *Client) SetDecoded(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -195,12 +183,10 @@ func (c *Client) SetDecoded(ctx context.Context, key string, value interface{}, 
 	cacheRequests.WithLabelValues("set_decoded").Inc()
 	return nil
 }
-
 func (c *Client) GetOrSetDecoded(ctx context.Context, key string, expiration time.Duration, fetchFn func() (interface{}, error), v interface{}) error {
 	if err := c.validateKey(key); err != nil {
 		return err
 	}
-
 	err := c.GetDecoded(ctx, key, v)
 	if err == nil {
 		return nil
@@ -208,19 +194,15 @@ func (c *Client) GetOrSetDecoded(ctx context.Context, key string, expiration tim
 	if !errors.Is(err, ErrKeyNotFound) {
 		return err
 	}
-
 	value, err := fetchFn()
 	if err != nil {
 		return err
 	}
-
 	if err := c.SetDecoded(ctx, key, value, expiration); err != nil {
 		return err
 	}
-
 	return json.Unmarshal(mustMarshal(value), v)
 }
-
 func mustMarshal(v interface{}) []byte {
 	data, err := json.Marshal(v)
 	if err != nil {
@@ -228,7 +210,6 @@ func mustMarshal(v interface{}) []byte {
 	}
 	return data
 }
-
 func (c *Client) Del(ctx context.Context, keys ...string) error {
 	if len(keys) == 0 {
 		return nil
@@ -248,7 +229,6 @@ func (c *Client) Del(ctx context.Context, keys ...string) error {
 	cacheRequests.WithLabelValues("del").Inc()
 	return nil
 }
-
 func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
 	if err := c.validateKey(key); err != nil {
 		return false, err
@@ -264,7 +244,6 @@ func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
 	cacheRequests.WithLabelValues("exists").Inc()
 	return n > 0, nil
 }
-
 func (c *Client) TTL(ctx context.Context, key string) (time.Duration, error) {
 	if err := c.validateKey(key); err != nil {
 		return 0, err
@@ -280,7 +259,6 @@ func (c *Client) TTL(ctx context.Context, key string) (time.Duration, error) {
 	cacheRequests.WithLabelValues("ttl").Inc()
 	return duration, nil
 }
-
 func (c *Client) RefreshTTL(ctx context.Context, key string, expiration time.Duration) error {
 	if err := c.validateKey(key); err != nil {
 		return err
@@ -295,7 +273,6 @@ func (c *Client) RefreshTTL(ctx context.Context, key string, expiration time.Dur
 	cacheRequests.WithLabelValues("refresh_ttl").Inc()
 	return nil
 }
-
 func (c *Client) Close() error {
 	if c.rdb != nil {
 		if err := c.rdb.Close(); err != nil {

@@ -2,16 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	userpb "github.com/MAMUER/project/api/gen/user"
+	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
-	"net/http"
-	"time"
-
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
-
-	userpb "github.com/MAMUER/project/api/gen/user"
-	"github.com/MAMUER/project/internal/middleware"
+	"net/http"
+	"time"
 )
 
 // @Summary      Сохранить анкету
@@ -29,25 +27,20 @@ func (g *gateway) saveSurveyHandler(w http.ResponseWriter, r *http.Request) {
 		Survey          map[string]interface{} `json:"survey"`
 		SurveyCompleted bool                   `json:"survey_completed"`
 	}
-
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return
 	}
-
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	ctx := r.Context()
-
 	completedAt := time.Now()
 	if !req.SurveyCompleted {
 		completedAt = time.Time{}
 	}
-
 	_, err := g.userClient.SaveSurvey(ctx, &userpb.SaveSurveyRequest{
 		UserId:            userID,
 		Survey:            mustStruct(req.Survey),
@@ -59,7 +52,6 @@ func (g *gateway) saveSurveyHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to save survey", http.StatusInternalServerError)
 		return
 	}
-
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok"})
 }
 
@@ -78,7 +70,6 @@ func (g *gateway) loadSurveyHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	ctx := r.Context()
 	resp, err := g.userClient.LoadSurvey(ctx, &userpb.LoadSurveyRequest{
 		UserId: userID,
@@ -88,12 +79,10 @@ func (g *gateway) loadSurveyHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to load survey", http.StatusInternalServerError)
 		return
 	}
-
 	survey := map[string]interface{}{}
 	if resp.Survey != nil {
 		survey = resp.Survey.AsMap()
 	}
-
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{
 		"status":              resp.Status,
 		"survey":              survey,
@@ -101,7 +90,6 @@ func (g *gateway) loadSurveyHandler(w http.ResponseWriter, r *http.Request) {
 		"survey_completed_at": resp.SurveyCompletedAt.AsTime().Format(time.RFC3339),
 	})
 }
-
 func mustStruct(m map[string]interface{}) *structpb.Struct {
 	s, err := structpb.NewStruct(m)
 	if err != nil {
@@ -109,7 +97,6 @@ func mustStruct(m map[string]interface{}) *structpb.Struct {
 	}
 	return s
 }
-
 func mustTimestamp(t time.Time) *timestamppb.Timestamp {
 	if t.IsZero() {
 		return nil

@@ -91,7 +91,6 @@ describe('App', () => {
 
   it('renders login screen by default', () => {
     renderApp();
-    // На логине теперь логотип-картинка с alt="FitPulse", а не текст.
     expect(screen.getByAltText('FitPulse')).toBeInTheDocument();
     expect(screen.getByLabelText('Электронная почта')).toBeInTheDocument();
   });

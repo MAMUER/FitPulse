@@ -1,14 +1,13 @@
 package main
 
 import (
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestSPAFileHandler(t *testing.T) {
@@ -16,9 +15,7 @@ func TestSPAFileHandler(t *testing.T) {
 	indexBody := []byte("<html><body><div id=\"app\"></div></body></html>")
 	require.NoError(t, os.WriteFile(filepath.Join(distDir, "index.html"), indexBody, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(distDir, "app.js"), []byte("console.log('ok')"), 0o600))
-
 	handler := spaFileHandler(distDir)
-
 	tests := []struct {
 		name        string
 		path        string
@@ -36,14 +33,11 @@ func TestSPAFileHandler(t *testing.T) {
 		{name: "api root", path: "/api", wantStatus: http.StatusNotFound, notFoundAPI: true},
 		{name: "double slash route", path: "//login", wantStatus: http.StatusOK, wantIndex: true},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, tt.path, nil)
 			rec := httptest.NewRecorder()
-
 			handler(rec, req)
-
 			assert.Equal(t, tt.wantStatus, rec.Code)
 			if tt.wantIndex {
 				assert.Equal(t, string(indexBody), rec.Body.String())
@@ -57,18 +51,14 @@ func TestSPAFileHandler(t *testing.T) {
 		})
 	}
 }
-
 func TestSPAFileHandlerRejectsTraversal(t *testing.T) {
 	distDir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(distDir, "index.html"), []byte("index"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(distDir, "app.js"), []byte("console.log('ok')"), 0o600))
-
 	outsideDir := t.TempDir()
 	secret := filepath.Join(outsideDir, "secret.js")
 	require.NoError(t, os.WriteFile(secret, []byte("SECRET"), 0o600))
-
 	handler := spaFileHandler(distDir)
-
 	paths := []string{
 		"/../secret.js",
 		"/..%2fsecret.js",
@@ -81,14 +71,11 @@ func TestSPAFileHandlerRejectsTraversal(t *testing.T) {
 		"/../..",
 		"//../secret.js",
 	}
-
 	for _, p := range paths {
 		t.Run(p, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, p, nil)
 			rec := httptest.NewRecorder()
-
 			handler(rec, req)
-
 			assert.NotContains(t, rec.Body.String(), "SECRET",
 				"response leaked content outside distDir for path %q", p)
 			assert.NotEqual(t, http.StatusOK, rec.Code,

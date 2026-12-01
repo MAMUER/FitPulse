@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+﻿import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../contexts/AppContext';
 import Training from './Training';
@@ -117,8 +117,6 @@ function makeContext(overrides = {}) {
       },
       ...stateOverrides,
     },
-    // useTraining exposes customExercises at the top level of the context
-    // value, not inside state — Training.jsx reads it from useApp().
     customExercises: [{ name: 'Становая тяга', sets: '3 × 5' }],
     t: (ru, _en) => ru,
     canEdit: true,
@@ -147,7 +145,6 @@ describe('Training', () => {
     expect(context.loadTrainingPlans).toHaveBeenCalled();
     expect(screen.getByText('План тренировок')).toBeInTheDocument();
     expect(screen.getByText('1/3')).toBeInTheDocument();
-    // "Силовая база" is rendered both in the plan summary and in the workout card.
     expect(screen.getAllByText('Силовая база').length).toBeGreaterThan(0);
     expect(
       screen.getAllByText('Мобильность и восстановление').length
@@ -183,7 +180,6 @@ describe('Training', () => {
     render(<Training />);
     fireEvent.click(screen.getAllByText('Начать')[0]);
 
-    // Открывается сессия с таймером и кнопкой завершения.
     const finish = screen.getByText('Завершить тренировку');
     expect(finish).toBeInTheDocument();
     fireEvent.click(finish);
@@ -199,7 +195,6 @@ describe('Training', () => {
 
     render(<Training />);
 
-    // "Выполнено" appears both as a status label and as the disabled button.
     const completed = screen.getByRole('button', { name: 'Выполнено' });
     expect(completed).toBeDisabled();
   });
@@ -252,7 +247,6 @@ describe('Training', () => {
     render(<Training />);
 
     expect(screen.getByText('Планы FitPulse')).toBeInTheDocument();
-    // План виден и в карточке «Мой план», и в списке «Планы FitPulse».
     expect(screen.getAllByText('Силовая база').length).toBeGreaterThan(1);
     fireEvent.click(screen.getByText('Сгенерировать план'));
 
@@ -372,9 +366,7 @@ describe('Training', () => {
 
     render(<Training />);
 
-    // Без видео раздел «Видео-уроки» не показываем.
     expect(screen.queryByText('Видео-уроки')).not.toBeInTheDocument();
-    // Кнопка генерации доступна всегда, даже если планов ещё нет.
     expect(screen.getByText('Планы FitPulse')).toBeInTheDocument();
     expect(screen.getByText('Сгенерировать план')).toBeInTheDocument();
   });

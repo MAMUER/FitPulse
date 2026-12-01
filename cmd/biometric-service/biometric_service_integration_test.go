@@ -2,19 +2,6 @@ package main
 
 import (
 	"context"
-	"os/exec"
-	"strconv"
-	"testing"
-	"time"
-
-	_ "github.com/lib/pq"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/zap"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/timestamppb"
-
 	pb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/domain/service"
@@ -22,21 +9,29 @@ import (
 	"github.com/MAMUER/project/internal/queue"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/testcontainers"
+	_ "github.com/lib/pq"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
+	"os/exec"
+	"strconv"
+	"testing"
+	"time"
 )
 
 func TestBiometricServiceIntegration(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration test")
 	}
-
 	if !isDockerAvailable() {
 		t.Skip("Docker is not available, skipping integration tests")
 	}
-
 	ctx := context.Background()
 	infra := testcontainers.StartInfrastructure(t)
 	require.NotNil(t, infra)
-
 	cfg := db.Config{
 		Host:     infra.PostgresHost,
 		Port:     strconv.Itoa(infra.PostgresPort),
@@ -45,7 +40,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		DBName:   "testdb",
 		SSLMode:  "disable",
 	}
-
 	database, err := db.NewConnection(cfg)
 	require.NoError(t, err)
 	defer func() {
@@ -53,7 +47,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 			t.Logf("Failed to close database: %v", closeErr)
 		}
 	}()
-
 	_, err = database.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS users (
 			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -75,16 +68,12 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		CREATE INDEX IF NOT EXISTS idx_biometric_user_metric_time ON biometric_data(user_id, metric_type, timestamp, source);
 	`)
 	require.NoError(t, err)
-
 	var userID string
 	err = database.QueryRowContext(ctx, `INSERT INTO users (email, role) VALUES ($1, $2) RETURNING id`, "test@example.com", "client").Scan(&userID)
 	require.NoError(t, err)
-
 	zapLog, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
 	log := &logger.Logger{Logger: zapLog}
-
 	rabbitURL := "amqp://testuser:testpass@" + infra.RabbitMQHost + ":" + strconv.Itoa(infra.RabbitMQPort) + "/"
 	rabbitQueue, err := queue.NewPublisher(rabbitURL, "biometric_events", log)
 	if err != nil {
@@ -95,7 +84,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		cleanUpQueue = func() { _ = rabbitQueue.Close() }
 		defer cleanUpQueue()
 	}
-
 	repo := pgrepo.NewBiometricRepository(database)
 	server := &biometricServer{
 		biometricSvc: service.NewBiometricService(repo),
@@ -103,7 +91,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		log:          log,
 		rabbitQueue:  rabbitQueue,
 	}
-
 	t.Run("AddRecord_Success", func(t *testing.T) {
 		resp, err := server.AddRecord(ctx, &pb.AddRecordRequest{
 			UserId:     userID,
@@ -115,7 +102,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEmpty(t, resp.Id)
 	})
-
 	t.Run("AddRecord_InvalidMetric", func(t *testing.T) {
 		_, err := server.AddRecord(ctx, &pb.AddRecordRequest{
 			UserId:     userID,
@@ -129,7 +115,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, codes.InvalidArgument, st.Code())
 	})
-
 	t.Run("AddRecord_UserNotFound", func(t *testing.T) {
 		_, err := server.AddRecord(ctx, &pb.AddRecordRequest{
 			UserId:     "00000000-0000-0000-0000-000000000000",
@@ -144,7 +129,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		// FK violation on biometric_data_user_id_fkey is surfaced as Internal
 		assert.Equal(t, codes.Internal, st.Code())
 	})
-
 	t.Run("AddRecord_Duplicate", func(t *testing.T) {
 		ts := time.Now().Truncate(time.Second)
 		_, err := server.AddRecord(ctx, &pb.AddRecordRequest{
@@ -155,7 +139,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 			DeviceType: "test-device",
 		})
 		require.NoError(t, err)
-
 		resp, err := server.AddRecord(ctx, &pb.AddRecordRequest{
 			UserId:     userID,
 			MetricType: "heart_rate",
@@ -166,7 +149,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEmpty(t, resp.Id)
 	})
-
 	t.Run("BatchAddRecords_Success", func(t *testing.T) {
 		ts1 := time.Now()
 		ts2 := ts1.Add(time.Millisecond)
@@ -180,7 +162,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, int32(2), resp.Count)
 	})
-
 	t.Run("GetRecords_Success", func(t *testing.T) {
 		var count int
 		if err := database.QueryRowContext(ctx, "SELECT COUNT(*) FROM biometric_data WHERE user_id = $1 AND metric_type = $2", userID, "heart_rate").Scan(&count); err != nil {
@@ -197,7 +178,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEmpty(t, resp.Records)
 	})
-
 	t.Run("GetLatest_Success", func(t *testing.T) {
 		record, err := server.GetLatest(ctx, &pb.GetLatestRequest{
 			UserId:     userID,
@@ -207,14 +187,12 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		assert.Equal(t, userID, record.UserId)
 		assert.Equal(t, "heart_rate", record.MetricType)
 	})
-
 	t.Run("UpdateRecord_Success", func(t *testing.T) {
 		record, err := server.GetLatest(ctx, &pb.GetLatestRequest{
 			UserId:     userID,
 			MetricType: "heart_rate",
 		})
 		require.NoError(t, err)
-
 		updated, err := server.UpdateRecord(ctx, &pb.UpdateRecordRequest{
 			Id:        record.Id,
 			Value:     80.0,
@@ -223,21 +201,18 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, 80.0, updated.Value)
 	})
-
 	t.Run("DeleteRecord_Success", func(t *testing.T) {
 		record, err := server.GetLatest(ctx, &pb.GetLatestRequest{
 			UserId:     userID,
 			MetricType: "heart_rate",
 		})
 		require.NoError(t, err)
-
 		delResp, err := server.DeleteRecord(ctx, &pb.DeleteRecordRequest{
 			Id: record.Id,
 		})
 		require.NoError(t, err)
 		assert.True(t, delResp.Deleted)
 	})
-
 	t.Run("DeleteRecord_Idempotent", func(t *testing.T) {
 		delResp, err := server.DeleteRecord(ctx, &pb.DeleteRecordRequest{
 			Id: "00000000-0000-0000-0000-000000000000",
@@ -246,7 +221,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.NoError(t, err)
 		assert.True(t, delResp.Deleted)
 	})
-
 	t.Run("AddRecord_NilRequest", func(t *testing.T) {
 		_, err := server.AddRecord(ctx, nil)
 		require.Error(t, err)
@@ -254,7 +228,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, codes.InvalidArgument, st.Code())
 	})
-
 	t.Run("BatchAddRecords_EmptyRecords", func(t *testing.T) {
 		_, err := server.BatchAddRecords(ctx, &pb.BatchAddRecordsRequest{
 			UserId:  userID,
@@ -266,7 +239,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		assert.Equal(t, codes.InvalidArgument, st.Code())
 	})
 }
-
 func isDockerAvailable() bool {
 	cmd := exec.Command("docker", "info")
 	cmd.Stdout = nil

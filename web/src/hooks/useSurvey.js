@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import * as api from '../services/api';
 import { t } from '../utils/i18n';
 
-// Exclusive options: selecting one clears all others in the same question.
 const EXCLUSIVE = new Set([
   'Нет аллергий',
   'Нет ограничений',
@@ -18,13 +17,11 @@ export function useSurvey({ state, update, notify }) {
         const arr = [...(survey[key] || [])];
         const idx = arr.indexOf(value);
         if (idx > -1) {
-          arr.splice(idx, 1); // deselect
+          arr.splice(idx, 1);
         } else if (EXCLUSIVE.has(value)) {
-          // "Нет X" — эксклюзивный: сбрасывает остальные.
           arr.length = 0;
           arr.push(value);
         } else {
-          // Обычный вариант — убираем эксклюзивный «Нет X».
           const exIdx = arr.findIndex((v) => EXCLUSIVE.has(v));
           if (exIdx > -1) arr.splice(exIdx, 1);
           arr.push(value);
@@ -42,7 +39,6 @@ export function useSurvey({ state, update, notify }) {
     try {
       await api.saveSurvey({ survey, survey_completed: true });
     } catch {
-      // ignore save errors, localStorage fallback
     }
   }, []);
 
@@ -53,7 +49,6 @@ export function useSurvey({ state, update, notify }) {
         update({ survey: data.survey, surveyCompleted: data.survey_completed });
       }
     } catch {
-      // ignore load errors
     }
   }, [update]);
 

@@ -14,7 +14,6 @@ var (
 		},
 		[]string{"method", "path", "status"},
 	)
-
 	RequestDuration = promauto.NewHistogramVec(
 		prometheus.HistogramOpts{
 			Name:    "http_request_duration_seconds",
@@ -23,14 +22,12 @@ var (
 		},
 		[]string{"method", "path"},
 	)
-
 	ActiveRequests = promauto.NewGauge(
 		prometheus.GaugeOpts{
 			Name: "http_requests_in_flight",
 			Help: "Current number of in-flight HTTP requests",
 		},
 	)
-
 	ErrorTotal = promauto.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "error_total",

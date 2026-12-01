@@ -1,134 +1,77 @@
 syntax = "proto3";
-
 package user.v1;
-
 option go_package = "github.com/MAMUER/project/api/gen/user";
-
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
-
-// Сервис пользователей.
 service UserService {
-    // Регистрация нового пользователя.
     rpc Register(RegisterRequest) returns (RegisterResponse);
-    // Регистрация по коду приглашения.
     rpc RegisterWithInvite(RegisterWithInviteRequest) returns (RegisterResponse);
-    // Подтверждение email.
     rpc ConfirmEmail(ConfirmEmailRequest) returns (ConfirmEmailResponse);
-    // Вход в систему.
     rpc Login(LoginRequest) returns (LoginResponse);
-    // Вход через Яндекс ID.
     rpc AuthenticateYandex(AuthenticateYandexRequest) returns (LoginResponse);
-    // Получение профиля.
     rpc GetProfile(GetProfileRequest) returns (UserProfile);
-    // Получение пользователя по email.
     rpc GetUserByEmail(GetUserByEmailRequest) returns (UserProfile);
-    // Обновление профиля.
     rpc UpdateProfile(UpdateProfileRequest) returns (UserProfile);
-    // Смена пароля.
     rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
-    // Смена email.
     rpc ChangeEmail(ChangeEmailRequest) returns (ChangeEmailResponse);
-    // Загрузка фото профиля.
     rpc UploadProfilePhoto(UploadProfilePhotoRequest) returns (UploadProfilePhotoResponse);
-    // Удаление фото профиля.
     rpc RemoveProfilePhoto(RemoveProfilePhotoRequest) returns (RemoveProfilePhotoResponse);
-    // Смена никнейма.
     rpc ChangeNickname(ChangeNicknameRequest) returns (ChangeNicknameResponse);
-    // Список устройств.
     rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
-    // Добавление устройства.
     rpc AddDevice(AddDeviceRequest) returns (AddDeviceResponse);
-    // Удаление устройства.
     rpc RemoveDevice(RemoveDeviceRequest) returns (RemoveDeviceResponse);
-    // Синхронизация данных устройства.
     rpc SyncDeviceData(SyncDeviceDataRequest) returns (SyncDeviceDataResponse);
-    // Статистика тренировок.
     rpc GetTrainingStats(GetTrainingStatsRequest) returns (GetTrainingStatsResponse);
-    // Достижения пользователя.
     rpc GetAchievements(GetAchievementsRequest) returns (GetAchievementsResponse);
-    // Список пользователей (админ).
     rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
-    // Проверка кода приглашения.
     rpc ValidateInviteCode(ValidateInviteCodeRequest) returns (ValidateInviteCodeResponse);
-    // Настройка TOTP.
     rpc SetupTOTP(SetupTOTPRequest) returns (SetupTOTPResponse);
-    // Подтверждение TOTP.
     rpc ConfirmTOTP(ConfirmTOTPRequest) returns (ConfirmTOTPResponse);
-    // Проверка TOTP.
     rpc VerifyTOTP(VerifyTOTPRequest) returns (VerifyTOTPResponse);
-    // Отключение TOTP.
     rpc DisableTOTP(DisableTOTPRequest) returns (DisableTOTPResponse);
-    // Обновление токена доступа.
     rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
-    // Список заболеваний.
     rpc ListHealthConditions(ListHealthConditionsRequest) returns (ListHealthConditionsResponse);
-    // Создание/обновление заболевания.
     rpc UpsertHealthCondition(UpsertHealthConditionRequest) returns (HealthCondition);
-    // Удаление заболевания.
     rpc DeleteHealthCondition(DeleteHealthConditionRequest) returns (DeleteHealthConditionResponse);
-    // Список записей body composition.
     rpc ListBodyComposition(ListBodyCompositionRequest) returns (ListBodyCompositionResponse);
-    // Создание записи body composition.
     rpc CreateBodyComposition(CreateBodyCompositionRequest) returns (BodyCompositionRecord);
-    // Список менструальных циклов.
     rpc ListMenstrualCycles(ListMenstrualCyclesRequest) returns (ListMenstrualCyclesResponse);
-    // Создание менструального цикла.
     rpc CreateMenstrualCycle(CreateMenstrualCycleRequest) returns (MenstrualCycle);
-    // Обновление менструального цикла.
     rpc UpdateMenstrualCycle(UpdateMenstrualCycleRequest) returns (MenstrualCycle);
-    // Удаление менструального цикла.
     rpc DeleteMenstrualCycle(DeleteMenstrualCycleRequest) returns (DeleteMenstrualCycleResponse);
-    // Получениеclaims пользователя.
     rpc GetUserClaims(GetUserClaimsRequest) returns (GetUserClaimsResponse);
-    // Удаление профиля.
     rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse);
-    // Экспорт данных пользователя.
     rpc ExportUserData(ExportUserDataRequest) returns (ExportUserDataResponse);
-    // Список инвайтов (админ).
     rpc AdminListInvites(AdminListInvitesRequest) returns (AdminListInvitesResponse);
-    // Создание инвайта (админ).
     rpc AdminCreateInvite(AdminCreateInviteRequest) returns (AdminCreateInviteResponse);
-    // Отзыв инвайта (админ).
     rpc AdminRevokeInvite(AdminRevokeInviteRequest) returns (AdminRevokeInviteResponse);
-    // Удаление пользователя (админ).
     rpc AdminDeleteUser(AdminDeleteUserRequest) returns (AdminDeleteUserResponse);
-    // Бан пользователя (админ).
     rpc AdminBanUser(AdminBanUserRequest) returns (AdminBanUserResponse);
-    // Разбан пользователя (админ).
     rpc AdminUnbanUser(AdminUnbanUserRequest) returns (AdminUnbanUserResponse);
-    // Сохранить анкету.
     rpc SaveSurvey(SaveSurveyRequest) returns (SaveSurveyResponse);
-    // Загрузить анкету.
     rpc LoadSurvey(LoadSurveyRequest) returns (LoadSurveyResponse);
 }
-
 message RegisterRequest {
     string email = 1;
     string password = 2;
     string full_name = 3;
     string role = 4;
 }
-
 message RegisterResponse {
     string user_id = 1;
     string message = 2;
 }
-
 message ConfirmEmailRequest {
     string token = 1;
 }
-
 message ConfirmEmailResponse {
     string user_id = 1;
     string message = 2;
 }
-
 message LoginRequest {
     string email = 1;
     string password = 2;
 }
-
 message LoginResponse {
     string access_token = 1;
     string token_type = 2;
@@ -137,7 +80,6 @@ message LoginResponse {
     string role = 5;
     string refresh_token = 6;
 }
-
 message AuthenticateYandexRequest {
     string yandex_id = 1;
     string email = 2;
@@ -145,19 +87,15 @@ message AuthenticateYandexRequest {
     string first_name = 4;
     string last_name = 5;
 }
-
 message GetProfileRequest {
     string user_id = 1;
 }
-
 message GetUserByEmailRequest {
     string email = 1;
 }
-
 message GetUserByEmailResponse {
     UserProfile user = 1;
 }
-
 message UpdateProfileRequest {
     string user_id = 1;
     optional string full_name = 11;
@@ -172,54 +110,43 @@ message UpdateProfileRequest {
     optional string nutrition = 9;
     optional float sleep_hours = 10;
 }
-
 message ChangePasswordRequest {
     string user_id = 1;
     string current_password = 2;
     string new_password = 3;
 }
-
 message ChangePasswordResponse {
     string message = 1;
 }
-
 message ChangeEmailRequest {
     string user_id = 1;
     string new_email = 2;
     string password = 3;
 }
-
 message ChangeEmailResponse {
     string message = 1;
 }
-
 message UploadProfilePhotoRequest {
     string user_id = 1;
     bytes photo_data = 2;
     string content_type = 3;
 }
-
 message UploadProfilePhotoResponse {
     string photo_url = 1;
 }
-
 message RemoveProfilePhotoRequest {
     string user_id = 1;
 }
-
 message RemoveProfilePhotoResponse {
     string message = 1;
 }
-
 message ChangeNicknameRequest {
     string user_id = 1;
     string new_nickname = 2;
 }
-
 message ChangeNicknameResponse {
     string message = 1;
 }
-
 message Device {
     string device_id = 1;
     string device_type = 2;
@@ -227,50 +154,40 @@ message Device {
     bool is_connected = 4;
     string last_sync = 5;
 }
-
 message ListDevicesRequest {
     string user_id = 1;
 }
-
 message ListDevicesResponse {
     repeated Device devices = 1;
 }
-
 message AddDeviceRequest {
     string user_id = 1;
     string device_type = 2;
     string device_name = 3;
 }
-
 message AddDeviceResponse {
     Device device = 1;
 }
-
 message RemoveDeviceRequest {
     string user_id = 1;
     string device_id = 2;
 }
-
 message RemoveDeviceResponse {
     string message = 1;
 }
-
 message SyncDeviceDataRequest {
     string user_id = 1;
     string device_id = 2;
 }
-
 message SyncDeviceDataResponse {
     string message = 1;
     int32 synced_samples = 2;
 }
-
 message GetTrainingStatsRequest {
     string user_id = 1;
     string from_date = 2;
     string to_date = 3;
 }
-
 message TrainingStats {
     int32 total_workouts = 1;
     int32 completed_workouts = 2;
@@ -278,11 +195,9 @@ message TrainingStats {
     double total_calories_burned = 4;
     string most_frequent_exercise = 5;
 }
-
 message GetTrainingStatsResponse {
     TrainingStats stats = 1;
 }
-
 message Achievement {
     string achievement_id = 1;
     string title = 2;
@@ -290,15 +205,12 @@ message Achievement {
     string earned_date = 4;
     string icon_url = 5;
 }
-
 message GetAchievementsRequest {
     string user_id = 1;
 }
-
 message GetAchievementsResponse {
     repeated Achievement achievements = 1;
 }
-
 message UserProfile {
     string user_id = 1;
     string email = 2;
@@ -320,84 +232,69 @@ message UserProfile {
     string profile_photo_url = 18;
     bool ai_assistant_enabled = 19;
 }
-
 message ListUsersRequest {
     string requester_user_id = 1;
     int32 page = 2;
     int32 page_size = 3;
     string role = 4;
 }
-
 message ListUsersResponse {
     repeated UserProfile users = 1;
     int32 total = 2;
 }
-
 message RegisterWithInviteRequest {
     string email = 1;
     string password = 2;
     string full_name = 3;
     string invite_code = 4;
 }
-
 message ValidateInviteCodeRequest {
     string code = 1;
 }
-
 message ValidateInviteCodeResponse {
     bool is_valid = 1;
     string role = 2;
     string specialty = 3;
     string error_message = 4;
 }
-
 message SetupTOTPRequest {
     string user_id = 1;
 }
-
 message SetupTOTPResponse {
     string qr_code_url = 1;
     string secret = 2;
     repeated string backup_codes = 3;
 }
-
 message ConfirmTOTPRequest {
     string user_id = 1;
     string passcode = 2;
     string temp_secret = 3;
     repeated string backup_codes = 4;
 }
-
 message ConfirmTOTPResponse {
     bool success = 1;
     string message = 2;
 }
-
 message VerifyTOTPRequest {
     string user_id = 1;
     string passcode = 2;
     bool is_backup_code = 3;
 }
-
 message VerifyTOTPResponse {
     bool valid = 1;
     int32 backup_codes_remaining = 2;
 }
-
 message DisableTOTPRequest {
     string user_id = 1;
     string passcode = 2;
 }
-
 message DisableTOTPResponse {
     bool success = 1;
     string message = 2;
 }
-
 message RefreshTokenRequest {
     string refresh_token = 1;
 }
-
 message RefreshTokenResponse {
     string access_token = 1;
     string token_type = 2;
@@ -406,7 +303,6 @@ message RefreshTokenResponse {
     string role = 5;
     string refresh_token = 6;
 }
-
 message HealthCondition {
     string id = 1;
     string user_id = 2;
@@ -419,17 +315,14 @@ message HealthCondition {
     string created_at = 9;
     string updated_at = 10;
 }
-
 message ListHealthConditionsRequest {
     string user_id = 1;
     string condition_type = 2;
 }
-
 message ListHealthConditionsResponse {
     repeated HealthCondition conditions = 1;
     int32 total = 2;
 }
-
 message UpsertHealthConditionRequest {
     string user_id = 1;
     string condition_type = 2;
@@ -439,17 +332,14 @@ message UpsertHealthConditionRequest {
     bool is_active = 6;
     string notes = 7;
 }
-
 message DeleteHealthConditionRequest {
     string user_id = 1;
     string condition_id = 2;
 }
-
 message DeleteHealthConditionResponse {
     bool success = 1;
     string message = 2;
 }
-
 message BodyCompositionRecord {
     string id = 1;
     string user_id = 2;
@@ -466,19 +356,16 @@ message BodyCompositionRecord {
     string source = 13;
     string created_at = 14;
 }
-
 message ListBodyCompositionRequest {
     string user_id = 1;
     string from = 2;
     string to = 3;
     int32 limit = 4;
 }
-
 message ListBodyCompositionResponse {
     repeated BodyCompositionRecord records = 1;
     int32 total = 2;
 }
-
 message CreateBodyCompositionRequest {
     string user_id = 1;
     string recorded_at = 2;
@@ -493,7 +380,6 @@ message CreateBodyCompositionRequest {
     int32 metabolic_age = 11;
     string source = 12;
 }
-
 message MenstrualCycle {
     string id = 1;
     string user_id = 2;
@@ -506,19 +392,16 @@ message MenstrualCycle {
     string created_at = 9;
     string updated_at = 10;
 }
-
 message ListMenstrualCyclesRequest {
     string user_id = 1;
     string from = 2;
     string to = 3;
     int32 limit = 4;
 }
-
 message ListMenstrualCyclesResponse {
     repeated MenstrualCycle cycles = 1;
     int32 total = 2;
 }
-
 message CreateMenstrualCycleRequest {
     string user_id = 1;
     string cycle_start_date = 2;
@@ -528,7 +411,6 @@ message CreateMenstrualCycleRequest {
     repeated string moods = 6;
     string notes = 7;
 }
-
 message UpdateMenstrualCycleRequest {
     string user_id = 1;
     string cycle_id = 2;
@@ -539,38 +421,31 @@ message UpdateMenstrualCycleRequest {
     repeated string moods = 7;
     string notes = 8;
 }
-
 message DeleteMenstrualCycleRequest {
     string user_id = 1;
     string cycle_id = 2;
 }
-
 message DeleteMenstrualCycleResponse {
     bool success = 1;
     string message = 2;
 }
-
 message GetUserClaimsRequest {
     string user_id = 1;
 }
-
 message GetUserClaimsResponse {
     string email = 1;
     string role = 2;
     bool totp_enabled = 3;
     int32 totp_backup_codes_remaining = 4;
 }
-
 message DeleteProfileRequest {
     string user_id = 1;
     string password = 2;
 }
-
 message DeleteProfileResponse {
     string status = 1;
     string message = 2;
 }
-
 message InviteInfo {
     string code = 1;
     string role = 2;
@@ -581,23 +456,19 @@ message InviteInfo {
     string created_at = 7;
     string invite_url = 8;
 }
-
 message AdminListInvitesRequest {
     int32 page = 1;
     int32 page_size = 2;
 }
-
 message AdminListInvitesResponse {
     repeated InviteInfo invites = 1;
     int32 total = 2;
 }
-
 message AdminCreateInviteRequest {
     string role = 1;
     string specialty = 2;
     int32 max_uses = 3;
 }
-
 message AdminCreateInviteResponse {
     string code = 1;
     string role = 2;
@@ -606,30 +477,24 @@ message AdminCreateInviteResponse {
     string invite_url = 5;
     string created_at = 6;
 }
-
 message AdminRevokeInviteRequest {
     string code = 1;
 }
-
 message AdminRevokeInviteResponse {
     bool success = 1;
     string message = 2;
 }
-
 message AdminDeleteUserRequest {
     string requester_user_id = 1;
     string user_id = 2;
 }
-
 message AdminDeleteUserResponse {
     bool success = 1;
     string message = 2;
 }
-
 message ExportUserDataRequest {
     string user_id = 1;
 }
-
 message ExportUserDataResponse {
     string user_id = 1;
     string email = 2;
@@ -654,42 +519,34 @@ message ExportUserDataResponse {
     repeated Device devices = 21;
     string exported_at = 22;
 }
-
 message AdminBanUserRequest {
     string requester_user_id = 1;
     string user_id = 2;
 }
-
 message AdminBanUserResponse {
     bool success = 1;
     string message = 2;
 }
-
 message AdminUnbanUserRequest {
     string requester_user_id = 1;
     string user_id = 2;
 }
-
 message AdminUnbanUserResponse {
     bool success = 1;
     string message = 2;
 }
-
 message SaveSurveyRequest {
     string user_id = 1;
     google.protobuf.Struct survey = 2;
     bool survey_completed = 3;
     google.protobuf.Timestamp survey_completed_at = 4;
 }
-
 message SaveSurveyResponse {
     string status = 1;
 }
-
 message LoadSurveyRequest {
     string user_id = 1;
 }
-
 message LoadSurveyResponse {
     string status = 1;
     google.protobuf.Struct survey = 2;

@@ -2,11 +2,10 @@ package middleware
 
 import (
 	"context"
-	"net/http"
-
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
+	"net/http"
 )
 
 const (
@@ -25,7 +24,6 @@ func CorrelationIDHTTP(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
-
 func CorrelationIDGRPC() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 		cid := ""
@@ -37,14 +35,11 @@ func CorrelationIDGRPC() grpc.UnaryServerInterceptor {
 		if cid == "" {
 			cid = uuid.New().String()
 		}
-
 		ctx = context.WithValue(ctx, CorrelationIDKey, cid)
 		ctx = metadata.AppendToOutgoingContext(ctx, correlationIDHeader, cid)
-
 		return handler(ctx, req)
 	}
 }
-
 func CorrelationIDGRPCClient() grpc.UnaryClientInterceptor {
 	return func(ctx context.Context, method string, req, reply interface{}, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 		cid := GetCorrelationID(ctx)
@@ -54,7 +49,6 @@ func CorrelationIDGRPCClient() grpc.UnaryClientInterceptor {
 		return invoker(ctx, method, req, reply, cc, opts...)
 	}
 }
-
 func GetCorrelationID(ctx context.Context) string {
 	if ctx == nil {
 		return correlationIDUnknown
@@ -64,7 +58,6 @@ func GetCorrelationID(ctx context.Context) string {
 	}
 	return correlationIDUnknown
 }
-
 func GetUserID(ctx context.Context) string {
 	if uid, ok := ctx.Value(UserIDKey).(string); ok {
 		return uid

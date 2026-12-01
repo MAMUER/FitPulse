@@ -4,18 +4,16 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
-	"math"
-	"testing"
-	"time"
-
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/MAMUER/project/internal/domain/entity"
+	"math"
+	"testing"
+	"time"
 )
 
 func TestScanTrainingProgress(t *testing.T) {
@@ -25,20 +23,17 @@ func TestScanTrainingProgress(t *testing.T) {
 		assert.Equal(t, 5, progress.CompletedWorkouts)
 		assert.Equal(t, 50.0, progress.CompletionRate)
 	})
-
 	t.Run("zero plans returns zero rate", func(t *testing.T) {
 		progress := ScanTrainingProgress(0, 0)
 		assert.Equal(t, 0, progress.TotalPlans)
 		assert.Equal(t, 0, progress.CompletedWorkouts)
 		assert.True(t, math.IsNaN(progress.CompletionRate), "NaN expected for 0/0")
 	})
-
 	t.Run("full completion returns 100 percent", func(t *testing.T) {
 		progress := ScanTrainingProgress(7, 7)
 		assert.Equal(t, 100.0, progress.CompletionRate)
 	})
 }
-
 func TestScanTrainingPlanRows(t *testing.T) {
 	t.Run("scans rows successfully", func(t *testing.T) {
 		rows := newMockTrainingRows([]*entity.TrainingPlan{
@@ -50,7 +45,6 @@ func TestScanTrainingPlanRows(t *testing.T) {
 		assert.Equal(t, "plan-1", plans[0].ID)
 		assert.Equal(t, 1, totalCount)
 	})
-
 	t.Run("returns error on scan failure", func(t *testing.T) {
 		rows := newMockTrainingRows([]*entity.TrainingPlan{{}}, 0)
 		rows.scanErr = assert.AnError
@@ -58,7 +52,6 @@ func TestScanTrainingPlanRows(t *testing.T) {
 		assert.Nil(t, plans)
 		assert.Error(t, err)
 	})
-
 	t.Run("returns error on rows iteration failure", func(t *testing.T) {
 		rows := newMockTrainingRows(nil, 0)
 		rows.iterErr = assert.AnError
@@ -67,7 +60,6 @@ func TestScanTrainingPlanRows(t *testing.T) {
 		assert.Error(t, err)
 	})
 }
-
 func TestScanAchievementRows(t *testing.T) {
 	t.Run("scans rows successfully", func(t *testing.T) {
 		rows := newMockAchievementRows([]*entity.Achievement{
@@ -79,7 +71,6 @@ func TestScanAchievementRows(t *testing.T) {
 		assert.Equal(t, "ach-1", achievements[0].ID)
 		assert.Equal(t, "First Workout", achievements[0].Title)
 	})
-
 	t.Run("returns error on scan failure", func(t *testing.T) {
 		rows := newMockAchievementRows([]*entity.Achievement{{}})
 		rows.scanErr = assert.AnError
@@ -87,7 +78,6 @@ func TestScanAchievementRows(t *testing.T) {
 		assert.Nil(t, achievements)
 		assert.Error(t, err)
 	})
-
 	t.Run("returns error on rows iteration failure", func(t *testing.T) {
 		rows := newMockAchievementRows(nil)
 		rows.iterErr = assert.AnError
@@ -108,7 +98,6 @@ type mockTrainingRows struct {
 func newMockTrainingRows(plans []*entity.TrainingPlan, total int) *mockTrainingRows {
 	return &mockTrainingRows{plans: plans, total: total}
 }
-
 func (m *mockTrainingRows) Next() bool {
 	if m.idx < len(m.plans) {
 		m.idx++
@@ -116,7 +105,6 @@ func (m *mockTrainingRows) Next() bool {
 	}
 	return false
 }
-
 func (m *mockTrainingRows) Scan(dest ...interface{}) error {
 	if m.scanErr != nil {
 		return m.scanErr
@@ -150,11 +138,9 @@ func (m *mockTrainingRows) Scan(dest ...interface{}) error {
 	}
 	return nil
 }
-
 func (m *mockTrainingRows) Err() error {
 	return m.iterErr
 }
-
 func (m *mockTrainingRows) Close() {}
 
 type mockAchievementRows struct {
@@ -167,7 +153,6 @@ type mockAchievementRows struct {
 func newMockAchievementRows(achievements []*entity.Achievement) *mockAchievementRows {
 	return &mockAchievementRows{achievements: achievements}
 }
-
 func (m *mockAchievementRows) Next() bool {
 	if m.idx < len(m.achievements) {
 		m.idx++
@@ -175,7 +160,6 @@ func (m *mockAchievementRows) Next() bool {
 	}
 	return false
 }
-
 func (m *mockAchievementRows) Scan(dest ...interface{}) error {
 	if m.scanErr != nil {
 		return m.scanErr
@@ -197,13 +181,10 @@ func (m *mockAchievementRows) Scan(dest ...interface{}) error {
 	}
 	return nil
 }
-
 func (m *mockAchievementRows) Err() error {
 	return m.iterErr
 }
-
 func (m *mockAchievementRows) Close() {}
-
 func TestScanTrainingPlans(t *testing.T) {
 	t.Run("scans rows successfully", func(t *testing.T) {
 		now := time.Now()
@@ -221,7 +202,6 @@ func TestScanTrainingPlans(t *testing.T) {
 		assert.Equal(t, float64(4), plans[0].PlanData["weeks"])
 		assert.Equal(t, 1, totalCount)
 	})
-
 	t.Run("returns nil plans for empty result", func(t *testing.T) {
 		rows := newTrainingPlansSQLRows(t, nil, nil)
 		plans, totalCount, err := ScanTrainingPlans(rows)
@@ -229,7 +209,6 @@ func TestScanTrainingPlans(t *testing.T) {
 		assert.Nil(t, plans)
 		assert.Equal(t, 0, totalCount)
 	})
-
 	t.Run("returns nil plans for empty plan data", func(t *testing.T) {
 		now := time.Now()
 		rows := newTrainingPlansSQLRows(t, [][]interface{}{
@@ -241,7 +220,6 @@ func TestScanTrainingPlans(t *testing.T) {
 		assert.Nil(t, plans[0].PlanData)
 		assert.Equal(t, 3, totalCount)
 	})
-
 	t.Run("returns error on scan failure", func(t *testing.T) {
 		rows := newTrainingPlansSQLRows(t, [][]interface{}{
 			{"plan-1", "user-1", "strength", "four", nil, []byte(`{}`), time.Now(), time.Now(), 1},
@@ -251,7 +229,6 @@ func TestScanTrainingPlans(t *testing.T) {
 		assert.Nil(t, plans)
 		assert.Equal(t, 0, totalCount)
 	})
-
 	t.Run("returns error on rows iteration failure", func(t *testing.T) {
 		now := time.Now()
 		rows := newTrainingPlansSQLRows(t, [][]interface{}{
@@ -263,7 +240,6 @@ func TestScanTrainingPlans(t *testing.T) {
 		assert.Equal(t, 0, totalCount)
 	})
 }
-
 func TestScanTrainingPlansPGX(t *testing.T) {
 	t.Run("scans rows successfully", func(t *testing.T) {
 		now := time.Now()
@@ -278,14 +254,12 @@ func TestScanTrainingPlansPGX(t *testing.T) {
 		assert.Equal(t, float64(4), plans[0].PlanData["weeks"])
 		assert.Equal(t, 1, totalCount)
 	})
-
 	t.Run("returns nil plans for empty result", func(t *testing.T) {
 		plans, totalCount, err := ScanTrainingPlansPGX(newMockPGXTrainingRows(nil))
 		require.NoError(t, err)
 		assert.Nil(t, plans)
 		assert.Equal(t, 0, totalCount)
 	})
-
 	t.Run("returns error on rows iteration failure", func(t *testing.T) {
 		rows := newMockPGXTrainingRows(nil)
 		rows.iterErr = assert.AnError
@@ -294,7 +268,6 @@ func TestScanTrainingPlansPGX(t *testing.T) {
 		assert.Nil(t, plans)
 	})
 }
-
 func TestScanTrainingPlanRows_UnmarshalError(t *testing.T) {
 	rows := newRawTrainingPlanRows([]byte(`{"weeks":`))
 	plans, totalCount, err := scanTrainingPlanRows(rows)
@@ -302,7 +275,6 @@ func TestScanTrainingPlanRows_UnmarshalError(t *testing.T) {
 	assert.Nil(t, plans)
 	assert.Equal(t, 0, totalCount)
 }
-
 func TestScanAchievements(t *testing.T) {
 	t.Run("scans rows successfully", func(t *testing.T) {
 		now := time.Now()
@@ -319,14 +291,12 @@ func TestScanAchievements(t *testing.T) {
 		assert.Equal(t, "Complete first workout", achievements[0].Description)
 		assert.Equal(t, now, achievements[0].EarnedAt)
 	})
-
 	t.Run("returns nil achievements for empty result", func(t *testing.T) {
 		rows := newAchievementsSQLRows(t, nil, nil)
 		achievements, err := ScanAchievements(rows)
 		require.NoError(t, err)
 		assert.Nil(t, achievements)
 	})
-
 	t.Run("returns error on scan failure", func(t *testing.T) {
 		rows := newAchievementsSQLRows(t, [][]interface{}{
 			{"ach-1", "user-1", "milestone", "First Workout", "Complete first workout", "not-a-time"},
@@ -335,7 +305,6 @@ func TestScanAchievements(t *testing.T) {
 		require.Error(t, err)
 		assert.Nil(t, achievements)
 	})
-
 	t.Run("returns error on rows iteration failure", func(t *testing.T) {
 		now := time.Now()
 		rows := newAchievementsSQLRows(t, [][]interface{}{
@@ -346,7 +315,6 @@ func TestScanAchievements(t *testing.T) {
 		assert.Nil(t, achievements)
 	})
 }
-
 func TestScanAchievementsPGX(t *testing.T) {
 	t.Run("scans rows successfully", func(t *testing.T) {
 		now := time.Now()
@@ -360,13 +328,11 @@ func TestScanAchievementsPGX(t *testing.T) {
 		assert.Equal(t, "First Workout", achievements[0].Title)
 		assert.Equal(t, now, achievements[0].EarnedAt)
 	})
-
 	t.Run("returns nil achievements for empty result", func(t *testing.T) {
 		achievements, err := ScanAchievementsPGX(newMockPGXAchievementRows(nil))
 		require.NoError(t, err)
 		assert.Nil(t, achievements)
 	})
-
 	t.Run("returns error on rows iteration failure", func(t *testing.T) {
 		rows := newMockPGXAchievementRows(nil)
 		rows.iterErr = assert.AnError
@@ -384,7 +350,6 @@ func (intSliceValueConverter) ConvertValue(v interface{}) (driver.Value, error) 
 	}
 	return driver.DefaultParameterConverter.ConvertValue(v)
 }
-
 func newTrainingPlansSQLRows(t *testing.T, values [][]interface{}, rowErr error) *sql.Rows {
 	t.Helper()
 	db, mock, err := sqlmock.New(sqlmock.ValueConverterOption(intSliceValueConverter{}))
@@ -408,7 +373,6 @@ func newTrainingPlansSQLRows(t *testing.T, values [][]interface{}, rowErr error)
 	require.NoError(t, err)
 	return result
 }
-
 func newAchievementsSQLRows(t *testing.T, values [][]interface{}, rowErr error) *sql.Rows {
 	t.Helper()
 	db, mock, err := sqlmock.New()
@@ -441,7 +405,6 @@ type rawTrainingPlanRows struct {
 func newRawTrainingPlanRows(planData []byte) *rawTrainingPlanRows {
 	return &rawTrainingPlanRows{planData: planData}
 }
-
 func (m *rawTrainingPlanRows) Next() bool {
 	if m.consumed {
 		return false
@@ -449,7 +412,6 @@ func (m *rawTrainingPlanRows) Next() bool {
 	m.consumed = true
 	return true
 }
-
 func (m *rawTrainingPlanRows) Scan(dest ...interface{}) error {
 	*dest[0].(*string) = "plan-1"
 	*dest[1].(*string) = "user-1"
@@ -462,7 +424,6 @@ func (m *rawTrainingPlanRows) Scan(dest ...interface{}) error {
 	*dest[8].(*int) = 1
 	return nil
 }
-
 func (m *rawTrainingPlanRows) Err() error {
 	return nil
 }
@@ -477,7 +438,6 @@ type mockPGXTrainingRows struct {
 func newMockPGXTrainingRows(values [][]interface{}) *mockPGXTrainingRows {
 	return &mockPGXTrainingRows{values: values}
 }
-
 func (m *mockPGXTrainingRows) Next() bool {
 	if m.idx < len(m.values) {
 		m.idx++
@@ -485,7 +445,6 @@ func (m *mockPGXTrainingRows) Next() bool {
 	}
 	return false
 }
-
 func (m *mockPGXTrainingRows) Scan(dest ...interface{}) error {
 	if m.scanErr != nil {
 		return m.scanErr
@@ -498,33 +457,25 @@ func (m *mockPGXTrainingRows) Scan(dest ...interface{}) error {
 	}
 	return nil
 }
-
 func (m *mockPGXTrainingRows) Err() error {
 	return m.iterErr
 }
-
 func (m *mockPGXTrainingRows) Close() {}
-
 func (m *mockPGXTrainingRows) CommandTag() pgconn.CommandTag {
 	return pgconn.CommandTag{}
 }
-
 func (m *mockPGXTrainingRows) FieldDescriptions() []pgconn.FieldDescription {
 	return nil
 }
-
 func (m *mockPGXTrainingRows) Values() ([]interface{}, error) {
 	return nil, assert.AnError
 }
-
 func (m *mockPGXTrainingRows) RawValues() [][]byte {
 	return nil
 }
-
 func (m *mockPGXTrainingRows) Conn() *pgx.Conn {
 	return nil
 }
-
 func (m *mockPGXTrainingRows) TypeMap() *pgtype.Map {
 	return nil
 }
@@ -539,7 +490,6 @@ type mockPGXAchievementRows struct {
 func newMockPGXAchievementRows(values [][]interface{}) *mockPGXAchievementRows {
 	return &mockPGXAchievementRows{values: values}
 }
-
 func (m *mockPGXAchievementRows) Next() bool {
 	if m.idx < len(m.values) {
 		m.idx++
@@ -547,7 +497,6 @@ func (m *mockPGXAchievementRows) Next() bool {
 	}
 	return false
 }
-
 func (m *mockPGXAchievementRows) Scan(dest ...interface{}) error {
 	if m.scanErr != nil {
 		return m.scanErr
@@ -560,37 +509,28 @@ func (m *mockPGXAchievementRows) Scan(dest ...interface{}) error {
 	}
 	return nil
 }
-
 func (m *mockPGXAchievementRows) Err() error {
 	return m.iterErr
 }
-
 func (m *mockPGXAchievementRows) Close() {}
-
 func (m *mockPGXAchievementRows) CommandTag() pgconn.CommandTag {
 	return pgconn.CommandTag{}
 }
-
 func (m *mockPGXAchievementRows) FieldDescriptions() []pgconn.FieldDescription {
 	return nil
 }
-
 func (m *mockPGXAchievementRows) Values() ([]interface{}, error) {
 	return nil, assert.AnError
 }
-
 func (m *mockPGXAchievementRows) RawValues() [][]byte {
 	return nil
 }
-
 func (m *mockPGXAchievementRows) Conn() *pgx.Conn {
 	return nil
 }
-
 func (m *mockPGXAchievementRows) TypeMap() *pgtype.Map {
 	return nil
 }
-
 func assignScanValue(dest, value interface{}) error {
 	switch ptr := dest.(type) {
 	case *string:

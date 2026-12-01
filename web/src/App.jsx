@@ -36,9 +36,6 @@ function TabBar() {
     navItem('ai', 'AI', 'AI', 'fas fa-robot'),
     navItem('calendar', 'Календарь', 'Calendar', 'fas fa-calendar-alt'),
   ];
-  // Дополнительные экраны, которые не помещаются в нижнюю панель, доступны
-  // через меню «Ещё». Раньше их не было в навигации вообще — до менструации и
-  // интеграций (OpenWearables) нельзя было дойти.
   const moreItems = [
     navItem('leaderboard', 'Лидеры', 'Leaders', 'fas fa-trophy'),
     navItem('body', 'Тело', 'Body', 'fas fa-heart-pulse'),
@@ -106,10 +103,6 @@ function TabBar() {
 export default function App() {
   const { state, t, closeMetric, closeAchievement, update } = useApp();
   const { pathname } = useLocation();
-
-  // Держим state.screen в синхроне с реальным маршрутом. Иначе при переходе
-  // кнопкой «назад» в браузере нижняя панель подсвечивала старую вкладку, а
-  // go() мог не срабатывать из-за устаревшего state.screen.
   useEffect(() => {
     const screen = pathname.replace(/^\//, '').split('/')[0] || 'home';
     if (state.screen !== screen) {

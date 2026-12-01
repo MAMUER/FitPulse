@@ -4,8 +4,6 @@ import Modal from './Modal';
 const WORK_SEC = 45;
 const REST_SEC = 20;
 
-// WorkoutSession — экран активной тренировки: таймер «работа/отдых» по
-// упражнениям, пауза, пропуск и завершение (начисляет XP через onFinish).
 export default function WorkoutSession({ workout, t, onClose, onFinish }) {
   const exercises = workout?.exercises || [];
   const total = exercises.length;
@@ -22,14 +20,12 @@ export default function WorkoutSession({ workout, t, onClose, onFinish }) {
     onClose();
   }, [onFinish, onClose]);
 
-  // Автопереход между фазами и упражнениями.
   useEffect(() => {
     if (paused || total === 0) return undefined;
     if (remaining > 0) {
       const id = setTimeout(() => setRemaining((value) => value - 1), 1000);
       return () => clearTimeout(id);
     }
-    // Фаза завершилась — переключаем.
     if (phase === 'work') {
       setPhase('rest');
       setRemaining(REST_SEC);
@@ -41,7 +37,6 @@ export default function WorkoutSession({ workout, t, onClose, onFinish }) {
       setRemaining(WORK_SEC);
       return undefined;
     }
-    // Тренировка завершена автоматически.
     finish();
     return undefined;
   }, [remaining, phase, paused, index, total, finish]);

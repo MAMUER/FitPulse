@@ -2,9 +2,8 @@ package main
 
 import (
 	"database/sql"
-	"testing"
-
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestDayNameToIndex(t *testing.T) {
@@ -24,7 +23,6 @@ func TestDayNameToIndex(t *testing.T) {
 		{"invalid", "funday", -1},
 		{"empty", "", -1},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := dayNameToIndex(tt.day)
@@ -32,7 +30,6 @@ func TestDayNameToIndex(t *testing.T) {
 		})
 	}
 }
-
 func TestGenerateBasicWeeklyWorkouts(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -70,7 +67,6 @@ func TestGenerateBasicWeeklyWorkouts(t *testing.T) {
 			wantType:      "recovery",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := generateBasicWeeklyWorkouts(tt.trainingClass, tt.availableDays)
@@ -83,7 +79,6 @@ func TestGenerateBasicWeeklyWorkouts(t *testing.T) {
 		})
 	}
 }
-
 func TestStringValue(t *testing.T) {
 	tests := []struct {
 		name string
@@ -94,7 +89,6 @@ func TestStringValue(t *testing.T) {
 		{"invalid null", sql.NullString{Valid: false}, ""},
 		{"empty valid", sql.NullString{String: "", Valid: true}, ""},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := stringValue(tt.ns)
@@ -102,7 +96,6 @@ func TestStringValue(t *testing.T) {
 		})
 	}
 }
-
 func TestInt32Value(t *testing.T) {
 	tests := []struct {
 		name string
@@ -113,7 +106,6 @@ func TestInt32Value(t *testing.T) {
 		{"invalid null", sql.NullInt32{Valid: false}, 0},
 		{"zero valid", sql.NullInt32{Int32: 0, Valid: true}, 0},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := int32Value(tt.ni)
@@ -121,7 +113,6 @@ func TestInt32Value(t *testing.T) {
 		})
 	}
 }
-
 func TestFloat64Value(t *testing.T) {
 	tests := []struct {
 		name string
@@ -132,7 +123,6 @@ func TestFloat64Value(t *testing.T) {
 		{"invalid null", sql.NullFloat64{Valid: false}, 0},
 		{"zero valid", sql.NullFloat64{Float64: 0, Valid: true}, 0},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := float64Value(tt.nf)
@@ -140,7 +130,6 @@ func TestFloat64Value(t *testing.T) {
 		})
 	}
 }
-
 func TestExtractExercises(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -174,7 +163,6 @@ func TestExtractExercises(t *testing.T) {
 			want: []string{"бег"},
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := extractExercises(tt.planData)
@@ -182,7 +170,6 @@ func TestExtractExercises(t *testing.T) {
 		})
 	}
 }
-
 func TestExtractDuration(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -216,7 +203,6 @@ func TestExtractDuration(t *testing.T) {
 			want: 30,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := extractDuration(tt.planData)
@@ -224,7 +210,6 @@ func TestExtractDuration(t *testing.T) {
 		})
 	}
 }
-
 func TestExtractTrainingType(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -251,7 +236,6 @@ func TestExtractTrainingType(t *testing.T) {
 			want: "general",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := extractTrainingType(tt.planData)
@@ -259,7 +243,6 @@ func TestExtractTrainingType(t *testing.T) {
 		})
 	}
 }
-
 func TestBuildWeeklyWorkouts(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -309,7 +292,6 @@ func TestBuildWeeklyWorkouts(t *testing.T) {
 			wantType:      "general",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := buildWeeklyWorkouts(tt.planData, tt.availableDays)

@@ -155,7 +155,6 @@ export default function Nutrition() {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      // reader.result — string | ArrayBuffer | null; берём только строку (data URL).
       const result = reader.result;
       const image = typeof result === 'string' ? result : '';
       setDishForm((prev) => ({ ...prev, image }));

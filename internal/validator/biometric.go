@@ -3,11 +3,9 @@ package validator
 
 import (
 	"errors"
-
+	pb "github.com/MAMUER/project/api/gen/biometric"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	pb "github.com/MAMUER/project/api/gen/biometric"
 )
 
 var (
@@ -52,36 +50,29 @@ func GetMetricRules(metricType string) (MetricRules, bool) {
 	r, ok := rules[metricType]
 	return r, ok
 }
-
 func ValidateBiometricRequest(req *pb.AddRecordRequest) error {
 	if req == nil {
 		return NilRequestError()
 	}
-
 	if err := RequireString(req.UserId, "user_id", ErrUserIDRequired); err != nil {
 		return err
 	}
-
 	return ValidateBiometricRecord(req)
 }
-
 func ValidateBiometricRecord(req *pb.AddRecordRequest) error {
 	if req == nil {
 		return NilRequestError()
 	}
-
 	if err := RequireString(req.MetricType, "metric_type", ErrMetricTypeRequired); err != nil {
 		return err
 	}
 	if req.Value < 0 {
 		return status.Error(codes.InvalidArgument, ErrValueNegative.Error())
 	}
-
 	if rules, ok := GetMetricRules(req.MetricType); ok {
 		if req.Value < rules.Min || req.Value > rules.Max {
 			return status.Error(codes.InvalidArgument, rules.Name+" out of valid range")
 		}
 	}
-
 	return nil
 }

@@ -6,14 +6,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"sync"
-	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
-	_ "github.com/lib/pq" // регистрирует драйвер postgres для database/sql (sql.Open("postgres", ...))
-
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/metrics"
+	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/lib/pq" // регистрирует драйвер postgres для database/sql (sql.Open("postgres", ...))
+	"sync"
+	"time"
 )
 
 type Config struct {
@@ -29,7 +27,6 @@ func (c Config) ConnectionString() string {
 	return fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
 		c.Host, c.Port, c.User, c.Password, c.DBName, c.SSLMode)
 }
-
 func (c Config) Validate() error {
 	if c.Host == "" {
 		return errors.New("db host is required")
@@ -48,7 +45,6 @@ func (c Config) Validate() error {
 	}
 	return nil
 }
-
 func LoadConfig() Config {
 	return Config{
 		Host:     config.GetEnv("DB_HOST", "localhost"),
@@ -72,25 +68,20 @@ func NewConnection(cfg Config) (*sql.DB, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid db config: %w", err)
 	}
-
 	connStr := cfg.ConnectionString()
-
 	db, err := sql.Open("postgres", connStr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
-
 	db.SetMaxOpenConns(25)
 	db.SetMaxIdleConns(10)
 	db.SetConnMaxLifetime(5 * time.Minute)
-
 	pingCtx, cancel := context.WithTimeout(context.Background(), databasePingTimeout)
 	defer cancel()
 	if err := pingWithRetry(pingCtx, db.PingContext, databasePingAttempts, databasePingInterval); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
-
 	poolMetricOnce.Do(func() {
 		go func(dbName string) {
 			ticker := time.NewTicker(15 * time.Second)
@@ -105,10 +96,8 @@ func NewConnection(cfg Config) (*sql.DB, error) {
 			}
 		}(cfg.DBName)
 	})
-
 	return db, nil
 }
-
 func pingWithRetry(ctx context.Context, ping func(context.Context) error, attempts int, interval time.Duration) error {
 	var lastErr error
 	for attempt := 1; attempt <= attempts; attempt++ {
@@ -117,11 +106,9 @@ func pingWithRetry(ctx context.Context, ping func(context.Context) error, attemp
 		} else {
 			lastErr = err
 		}
-
 		if attempt == attempts {
 			break
 		}
-
 		timer := time.NewTimer(interval)
 		select {
 		case <-ctx.Done():
@@ -130,32 +117,25 @@ func pingWithRetry(ctx context.Context, ping func(context.Context) error, attemp
 		case <-timer.C:
 		}
 	}
-
 	return fmt.Errorf("database ping failed after %d attempts: %w", attempts, lastErr)
 }
-
 func (c Config) PgxConfig() string {
 	return fmt.Sprintf("postgresql://%s:%s@%s:%s/%s?sslmode=%s",
 		c.User, c.Password, c.Host, c.Port, c.DBName, c.SSLMode)
 }
-
 func NewPgxPool(cfg Config) (*pgxpool.Pool, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid db config: %w", err)
 	}
-
 	connStr := cfg.PgxConfig()
-
 	pool, err := pgxpool.New(context.Background(), connStr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create pgx pool: %w", err)
 	}
-
 	if err := pool.Ping(context.Background()); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
-
 	poolMetricOnce.Do(func() {
 		go func(dbName string) {
 			ticker := time.NewTicker(15 * time.Second)
@@ -170,6 +150,5 @@ func NewPgxPool(cfg Config) (*pgxpool.Pool, error) {
 			}
 		}(cfg.DBName)
 	})
-
 	return pool, nil
 }

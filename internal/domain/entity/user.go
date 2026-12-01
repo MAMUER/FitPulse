@@ -27,7 +27,6 @@ type User struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
-
 type BiometricRecord struct {
 	ID         string
 	UserID     string
@@ -38,7 +37,6 @@ type BiometricRecord struct {
 	Source     string
 	CreatedAt  time.Time
 }
-
 type TrainingPlan struct {
 	ID              string
 	UserID          string
@@ -50,7 +48,6 @@ type TrainingPlan struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }
-
 type HealthCondition struct {
 	ID            string
 	UserID        string
@@ -58,7 +55,6 @@ type HealthCondition struct {
 	Description   string
 	CreatedAt     time.Time
 }
-
 type BodyComposition struct {
 	ID         string
 	UserID     string
@@ -67,7 +63,6 @@ type BodyComposition struct {
 	BMI        float64
 	RecordedAt time.Time
 }
-
 type MenstrualCycle struct {
 	ID        string
 	UserID    string
@@ -77,7 +72,6 @@ type MenstrualCycle struct {
 	Notes     string
 	CreatedAt time.Time
 }
-
 type Achievement struct {
 	ID          string
 	UserID      string
@@ -86,7 +80,6 @@ type Achievement struct {
 	Description string
 	EarnedAt    time.Time
 }
-
 type PlanWeek struct {
 	ID                   string
 	TrainingPlanID       string
@@ -95,7 +88,6 @@ type PlanWeek struct {
 	TotalDurationMinutes int32
 	Days                 []*PlanDay
 }
-
 type PlanDay struct {
 	ID                   string
 	WeekID               string
@@ -107,7 +99,6 @@ type PlanDay struct {
 	Notes                string
 	Exercises            []*PlanExercise
 }
-
 type PlanExercise struct {
 	ID              string
 	DayID           string
@@ -120,7 +111,6 @@ type PlanExercise struct {
 	Description     string
 	SortOrder       int32
 }
-
 type Device struct {
 	ID          string
 	UserID      string
@@ -130,7 +120,6 @@ type Device struct {
 	IsConnected bool
 	LastSync    time.Time
 }
-
 type EmailVerification struct {
 	ID        string
 	UserID    string
@@ -141,7 +130,6 @@ type EmailVerification struct {
 	ExpiresAt time.Time
 	CreatedAt time.Time
 }
-
 type RefreshToken struct {
 	ID        string
 	UserID    string
@@ -150,7 +138,6 @@ type RefreshToken struct {
 	ExpiresAt time.Time
 	CreatedAt time.Time
 }
-
 type UserHealthCondition struct {
 	ID            string
 	UserID        string
@@ -163,7 +150,6 @@ type UserHealthCondition struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 }
-
 type UserBodyComposition struct {
 	ID                   string
 	UserID               string
@@ -180,19 +166,16 @@ type UserBodyComposition struct {
 	Source               string
 	CreatedAt            time.Time
 }
-
 type MenstrualSymptom struct {
 	ID      string
 	CycleID string
 	Symptom string
 }
-
 type MenstrualMood struct {
 	ID      string
 	CycleID string
 	Mood    string
 }
-
 type UserMenstrualCycle struct {
 	ID             string
 	UserID         string
@@ -203,7 +186,6 @@ type UserMenstrualCycle struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
-
 type InviteCode struct {
 	Code      string
 	Role      string

@@ -2,18 +2,16 @@ package server
 
 import (
 	"context"
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 	"io"
 	"net"
 	"net/http"
 	"strconv"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/logger"
 )
 
 func TestDefaultConfig(t *testing.T) {
@@ -22,7 +20,6 @@ func TestDefaultConfig(t *testing.T) {
 		assert.Equal(t, "8080", cfg.Port)
 		assert.Equal(t, "9090", cfg.MetricsPort)
 	})
-
 	t.Run("returns default timeouts", func(t *testing.T) {
 		cfg := DefaultConfig("8080", "9090")
 		assert.Equal(t, 15*time.Second, cfg.ReadTimeout)
@@ -31,14 +28,12 @@ func TestDefaultConfig(t *testing.T) {
 		assert.Equal(t, 10*time.Second, cfg.ShutdownTimeout)
 	})
 }
-
 func TestConfigValidation(t *testing.T) {
 	t.Run("empty ports are accepted", func(t *testing.T) {
 		cfg := DefaultConfig("", "")
 		assert.Equal(t, "", cfg.Port)
 		assert.Equal(t, "", cfg.MetricsPort)
 	})
-
 	t.Run("custom timeouts are preserved", func(t *testing.T) {
 		cfg := Config{
 			Port:            "8080",
@@ -54,11 +49,9 @@ func TestConfigValidation(t *testing.T) {
 		assert.Equal(t, 3*time.Second, cfg.ShutdownTimeout)
 	})
 }
-
 func silentLogger() *logger.Logger {
 	return &logger.Logger{Logger: zap.NewNop()}
 }
-
 func freePort(t *testing.T) string {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -67,7 +60,6 @@ func freePort(t *testing.T) string {
 	require.NoError(t, ln.Close())
 	return port
 }
-
 func serveConfig(mainPort, metricsPort string) Config {
 	return Config{
 		Port:            mainPort,
@@ -78,7 +70,6 @@ func serveConfig(mainPort, metricsPort string) Config {
 		ShutdownTimeout: 5 * time.Second,
 	}
 }
-
 func healthMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {
@@ -86,7 +77,6 @@ func healthMux() *http.ServeMux {
 	})
 	return mux
 }
-
 func metricsMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, _ *http.Request) {
@@ -94,7 +84,6 @@ func metricsMux() *http.ServeMux {
 	})
 	return mux
 }
-
 func getBody(t *testing.T, port, path string) (int, string, error) {
 	t.Helper()
 	client := &http.Client{Timeout: 500 * time.Millisecond}
@@ -109,7 +98,6 @@ func getBody(t *testing.T, port, path string) (int, string, error) {
 	}
 	return resp.StatusCode, string(body), nil
 }
-
 func waitForEndpoint(t *testing.T, port, path string) {
 	t.Helper()
 	require.Eventually(t, func() bool {
@@ -117,14 +105,12 @@ func waitForEndpoint(t *testing.T, port, path string) {
 		return err == nil && status == http.StatusOK
 	}, 10*time.Second, 25*time.Millisecond)
 }
-
 func fetchBody(t *testing.T, port, path string) (int, string) {
 	t.Helper()
 	status, body, err := getBody(t, port, path)
 	require.NoError(t, err)
 	return status, body
 }
-
 func serveInBackground(cfg Config) chan struct{} {
 	done := make(chan struct{})
 	go func() {
@@ -133,7 +119,6 @@ func serveInBackground(cfg Config) chan struct{} {
 	}()
 	return done
 }
-
 func serveUntilCancel(cfg Config) (chan struct{}, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -143,25 +128,19 @@ func serveUntilCancel(cfg Config) (chan struct{}, context.CancelFunc) {
 	}()
 	return done, cancel
 }
-
 func TestServeServesMainAndMetricsEndpoints(t *testing.T) {
 	mainPort := freePort(t)
 	metricsPort := freePort(t)
 	done := serveInBackground(serveConfig(mainPort, metricsPort))
-
 	time.Sleep(200 * time.Millisecond)
-
 	status, body := fetchBody(t, mainPort, "/health")
 	assert.Equal(t, http.StatusOK, status)
 	assert.Equal(t, "ok", body)
-
 	status, body = fetchBody(t, metricsPort, "/metrics")
 	assert.Equal(t, http.StatusOK, status)
 	assert.Equal(t, "metrics", body)
-
 	status, _ = fetchBody(t, mainPort, "/metrics")
 	assert.Equal(t, http.StatusNotFound, status)
-
 	select {
 	case <-done:
 		t.Fatal("Serve returned before a termination signal was received")
@@ -171,15 +150,11 @@ func TestServeServesMainAndMetricsEndpoints(t *testing.T) {
 func TestServeShutsDownOnContextCancellation(t *testing.T) {
 	mainPort := freePort(t)
 	metricsPort := freePort(t)
-
 	done, cancel := serveUntilCancel(serveConfig(mainPort, metricsPort))
 	defer cancel()
-
 	time.Sleep(200 * time.Millisecond)
 	waitForEndpoint(t, metricsPort, "/metrics")
-
 	cancel()
-
 	select {
 	case <-done:
 	case <-time.After(15 * time.Second):
@@ -195,17 +170,14 @@ func TestCreateMetricsServer(t *testing.T) {
 func TestServeWithContextShutdownTimeout(t *testing.T) {
 	mainPort := freePort(t)
 	metricsPort := freePort(t)
-
 	block := make(chan struct{})
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		<-block
 		w.WriteHeader(http.StatusOK)
 	})
-
 	log := silentLogger()
 	cfg := serveConfig(mainPort, metricsPort)
 	cfg.ShutdownTimeout = 1 * time.Millisecond
-
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -217,7 +189,6 @@ func TestServeWithContextShutdownTimeout(t *testing.T) {
 		})
 		serveWithContext(ctx, log, cfg, blockingMux, handler)
 	}()
-
 	time.Sleep(200 * time.Millisecond)
 	go func() {
 		client := &http.Client{Timeout: 5 * time.Second}
@@ -226,7 +197,6 @@ func TestServeWithContextShutdownTimeout(t *testing.T) {
 			_ = resp.Body.Close()
 		}
 	}()
-
 	time.Sleep(100 * time.Millisecond)
 	go func() {
 		client := &http.Client{Timeout: 5 * time.Second}
@@ -237,7 +207,6 @@ func TestServeWithContextShutdownTimeout(t *testing.T) {
 	}()
 	time.Sleep(50 * time.Millisecond)
 	cancel()
-
 	select {
 	case <-done:
 	case <-time.After(15 * time.Second):

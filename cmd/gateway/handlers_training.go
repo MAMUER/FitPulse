@@ -3,17 +3,15 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"net/http"
-	"strings"
-
-	"github.com/go-chi/chi/v5"
-	"go.uber.org/zap"
-	"google.golang.org/protobuf/encoding/protojson"
-
 	trainingpb "github.com/MAMUER/project/api/gen/training"
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/middleware"
+	"github.com/go-chi/chi/v5"
+	"go.uber.org/zap"
+	"google.golang.org/protobuf/encoding/protojson"
+	"io"
+	"net/http"
+	"strings"
 )
 
 const (
@@ -50,7 +48,6 @@ type completeWorkoutRequest struct {
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/training/generate [post]
-
 type generatePlanPayload struct {
 	DurationWeeks int     `json:"duration_weeks"`
 	AvailableDays []int   `json:"available_days"`
@@ -70,21 +67,17 @@ func (g *gateway) generatePlanHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	req, writeErr := parseGeneratePlanRequest(w, r) // nolint:bodyclose
 	if writeErr != nil {
 		return
 	}
-
 	resp, err := g.executeGeneratePlan(r.Context(), userID, req)
 	if err != nil {
 		writeGeneratePlanError(g, w, err, userID, req.Class)
 		return
 	}
-
 	writeGeneratePlanResponse(g, w, resp, req)
 }
-
 func parseGeneratePlanRequest(w http.ResponseWriter, r *http.Request) (generatePlanPayload, *http.Response) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -98,18 +91,15 @@ func parseGeneratePlanRequest(w http.ResponseWriter, r *http.Request) (generateP
 	}
 	return req, nil
 }
-
 func (g *gateway) executeGeneratePlan(ctx context.Context, userID string, req generatePlanPayload) (*trainingpb.GeneratePlanResponse, error) {
 	client, err := g.getTrainingClient()
 	if err != nil {
 		return nil, err
 	}
-
 	availableDays := make([]int32, len(req.AvailableDays))
 	for i, d := range req.AvailableDays {
 		availableDays[i] = safeIntToInt32(d)
 	}
-
 	return client.GeneratePlan(ctx, &trainingpb.GeneratePlanRequest{
 		UserId:         userID,
 		Classification: req.Class,
@@ -118,7 +108,6 @@ func (g *gateway) executeGeneratePlan(ctx context.Context, userID string, req ge
 		AvailableDays:  availableDays,
 	})
 }
-
 func writeGeneratePlanResponse(g *gateway, w http.ResponseWriter, resp *trainingpb.GeneratePlanResponse, req generatePlanPayload) {
 	planDataJSON, err := json.Marshal(resp.PlanData)
 	if err != nil {
@@ -138,17 +127,14 @@ func writeGeneratePlanResponse(g *gateway, w http.ResponseWriter, resp *training
 	if _, ok := planData["training_goal"]; !ok {
 		planData["training_goal"] = req.Class
 	}
-
 	response := map[string]interface{}{
 		"status":        "ok",
 		"plan_id":       resp.PlanId,
 		"plan_data":     planData,
 		"training_type": req.Class,
 	}
-
 	writeJSON(w, response)
 }
-
 func writeGeneratePlanError(g *gateway, w http.ResponseWriter, err error, userID, class string) {
 	sanitize := func(s string) string {
 		return strings.ReplaceAll(strings.ReplaceAll(s, "\n", ""), "\r", "")
@@ -185,7 +171,6 @@ func writeGeneratePlanError(g *gateway, w http.ResponseWriter, err error, userID
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/training/plans [get]
-
 func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -193,16 +178,13 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	page, pageSize := parsePagination(r)
-
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
 		http.Error(w, serviceTrainingUnavailable, http.StatusServiceUnavailable)
 		return
 	}
-
 	resp, err := client.ListPlans(r.Context(), &trainingpb.ListPlansRequest{
 		UserId:   userID,
 		Page:     safeIntToInt32(page),
@@ -214,7 +196,6 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	plans := make([]map[string]interface{}, len(resp.Plans))
 	for i, plan := range resp.Plans {
 		planData, err := unmarshalPlanData(plan.PlanData)
@@ -223,17 +204,14 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, encodeResponseError, http.StatusInternalServerError)
 			return
 		}
-
 		var durationWeeks float64
 		if weeks, ok := planData["duration_weeks"].(float64); ok {
 			durationWeeks = weeks
 		}
-
 		var trainingGoal string
 		if goal, ok := planData["training_goal"].(string); ok {
 			trainingGoal = goal
 		}
-
 		plans[i] = map[string]interface{}{
 			"plan_id":        plan.Id,
 			"user_id":        plan.UserId,
@@ -245,16 +223,13 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 			"end_date":       plan.EndDate.AsTime().Format(dateFormat),
 		}
 	}
-
 	response := map[string]interface{}{
 		"status": "ok",
 		"plans":  plans,
 		"total":  resp.Total,
 	}
-
 	writeJSON(w, response)
 }
-
 func unmarshalPlanData(planDataProto *trainingpb.PlanData) (map[string]interface{}, error) {
 	if planDataProto == nil {
 		return map[string]interface{}{}, nil
@@ -284,7 +259,6 @@ func unmarshalPlanData(planDataProto *trainingpb.PlanData) (map[string]interface
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/training/complete [post]
-
 func (g *gateway) completeWorkoutHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -292,21 +266,18 @@ func (g *gateway) completeWorkoutHandler(w http.ResponseWriter, r *http.Request)
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	var req completeWorkoutRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode complete workout request", zap.Error(err))
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return
 	}
-
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
 		http.Error(w, serviceTrainingUnavailable, http.StatusServiceUnavailable)
 		return
 	}
-
 	_, err = client.CompleteWorkout(r.Context(), &trainingpb.CompleteWorkoutRequest{
 		UserId:    userID,
 		PlanId:    req.PlanID,
@@ -320,7 +291,6 @@ func (g *gateway) completeWorkoutHandler(w http.ResponseWriter, r *http.Request)
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	writeJSON(w, map[string]interface{}{"status": "ok"})
 }
 
@@ -334,7 +304,6 @@ func (g *gateway) completeWorkoutHandler(w http.ResponseWriter, r *http.Request)
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/training/progress [get]
-
 func (g *gateway) getProgressHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -342,14 +311,12 @@ func (g *gateway) getProgressHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
 		http.Error(w, serviceTrainingUnavailable, http.StatusServiceUnavailable)
 		return
 	}
-
 	_, err = client.GetProgress(r.Context(), &trainingpb.GetProgressRequest{
 		UserId: userID,
 	})
@@ -359,7 +326,6 @@ func (g *gateway) getProgressHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	writeJSON(w, map[string]interface{}{"status": "ok"})
 }
 
@@ -375,7 +341,6 @@ func (g *gateway) getProgressHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/training/plans/{plan_id} [get]
-
 func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 	planID := chi.URLParam(r, "plan_id")
 	if planID == "" {
@@ -383,14 +348,12 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "plan_id required", http.StatusBadRequest)
 		return
 	}
-
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
 		http.Error(w, serviceTrainingUnavailable, http.StatusServiceUnavailable)
 		return
 	}
-
 	resp, err := client.GetPlan(r.Context(), &trainingpb.GetPlanRequest{
 		PlanId: planID,
 	})
@@ -400,7 +363,6 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	planDataMap, err := unmarshalPlanData(resp.GetPlanData())
 	if err != nil {
 		g.log.Error(msgUnmarshalPlanData, zap.Error(err))
@@ -416,7 +378,6 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 	if resp.GetEndDate() != nil {
 		planDataMap["end_date"] = resp.GetEndDate().AsTime().Format(dateFormat)
 	}
-
 	writeJSON(w, map[string]interface{}{
 		"status":    "ok",
 		"plan_id":   resp.GetId(),
@@ -434,7 +395,6 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure      500  {object}  map[string]interface{}
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/achievements [get]
-
 func (g *gateway) getAchievementsHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
@@ -442,7 +402,6 @@ func (g *gateway) getAchievementsHandler(w http.ResponseWriter, r *http.Request)
 		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
-
 	resp, err := g.userClient.GetAchievements(r.Context(), &userpb.GetAchievementsRequest{
 		UserId: userID,
 	})
@@ -452,6 +411,5 @@ func (g *gateway) getAchievementsHandler(w http.ResponseWriter, r *http.Request)
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-
 	writeJSON(w, resp)
 }

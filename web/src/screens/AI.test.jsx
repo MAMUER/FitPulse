@@ -34,7 +34,6 @@ describe('AI', () => {
     });
 
     render(<Ai />);
-    // The composer has no <label>; it is identified by id/placeholder.
     const input = screen.getByPlaceholderText('Например: у меня мало времени');
     fireEvent.change(input, { target: { value: 'test' } });
     fireEvent.keyDown(input, { key: 'Enter' });

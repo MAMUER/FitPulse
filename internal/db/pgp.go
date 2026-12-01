@@ -3,10 +3,9 @@ package db
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"strings"
-
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/sanitize"
+	"strings"
 )
 
 var encryptionKey = func() []byte {
@@ -35,14 +34,12 @@ func isHex(s string) bool {
 	}
 	return true
 }
-
 func EncryptionKey() []byte {
 	if testEncryptionKey != nil {
 		return testEncryptionKey
 	}
 	return encryptionKey
 }
-
 func EmailHash(email string) string {
 	s := strings.ToLower(sanitize.String(email))
 	if s == "" {

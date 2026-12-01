@@ -8,17 +8,15 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 	"io"
 	"net/http"
 	"os"
 	"strconv"
 	"strings"
 	"time"
-
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/logger"
-	"github.com/MAMUER/project/internal/sanitize"
 )
 
 const biometricWebhookPath = "/api/v1/integrations/open-wearables/webhook"
@@ -35,18 +33,15 @@ func openWearablesWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		return fields
 	})
 }
-
 func handleAggregatorWebhook(w http.ResponseWriter, r *http.Request, extractFields func(map[string]interface{}) map[string]string) {
 	const source = "open_wearables"
 	log := logger.New("device-aggregator-webhook")
-
 	if r.Method != http.MethodPost {
 		log.Error("Method not allowed", zap.String("method", sanitize.LogString(r.Method)), zap.String("path", sanitize.LogString(r.URL.Path)))
 		webhookRequestsTotal.WithLabelValues(source, "method_not_allowed").Inc()
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-
 	body, err := readBody(r)
 	if err != nil {
 		log.Error("Failed to read webhook body", zap.Error(err))
@@ -54,7 +49,6 @@ func handleAggregatorWebhook(w http.ResponseWriter, r *http.Request, extractFiel
 		http.Error(w, "Invalid body", http.StatusBadRequest)
 		return
 	}
-
 	var notification map[string]interface{}
 	if err := json.Unmarshal(body, &notification); err != nil {
 		log.Error("Failed to parse webhook JSON", zap.Error(err))
@@ -62,15 +56,12 @@ func handleAggregatorWebhook(w http.ResponseWriter, r *http.Request, extractFiel
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
-
 	fields := extractFields(notification)
 	fields["source"] = source
-
 	log.Info("Webhook received",
 		zap.String("source", sanitize.LogString(source)),
 		zap.Any("fields", sanitize.MapStringString(fields)),
 	)
-
 	forwarded, forwardErr := forwardToBiometricService(r.Context(), body)
 	if forwardErr != nil {
 		log.Warn("Не удалось переслать вебхук в biometric-service", zap.Error(forwardErr))
@@ -78,7 +69,6 @@ func handleAggregatorWebhook(w http.ResponseWriter, r *http.Request, extractFiel
 	} else {
 		log.Info("Webhook forwarded", zap.String("status", sanitize.LogString(forwarded)))
 	}
-
 	webhookRequestsTotal.WithLabelValues(source, "success").Inc()
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -89,16 +79,13 @@ func handleAggregatorWebhook(w http.ResponseWriter, r *http.Request, extractFiel
 		log.Warn("failed to write webhook response", zap.Error(err))
 	}
 }
-
 func forwardToBiometricService(ctx context.Context, body []byte) (string, error) {
 	target := strings.TrimRight(os.Getenv("BIOMETRIC_SERVICE_URL"), "/")
 	if target == "" {
 		target = "http://biometric-service:8085"
 	}
-
 	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
 	signature := signPayload([]byte(os.Getenv("OPEN_WEARABLES_WEBHOOK_SECRET")), timestamp, body)
-
 	// #nosec G704 -- target задаётся env-переменной BIOMETRIC_SERVICE_URL
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target+biometricWebhookPath, bytes.NewReader(body))
 	if err != nil {
@@ -108,22 +95,18 @@ func forwardToBiometricService(ctx context.Context, body []byte) (string, error)
 	req.Header.Set("X-Webhook-Signature", "sha256="+signature)
 	req.Header.Set("X-Webhook-Timestamp", timestamp)
 	req.Header.Set("X-Webhook-Id", "device-aggregator-"+timestamp)
-
 	client := &http.Client{Timeout: 5 * time.Second}
-
 	// #nosec G704 -- target из env, не из пользовательского ввода
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("forward request failed: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-
 	if resp.StatusCode >= 300 {
 		return "", fmt.Errorf("biometric-service returned status %d", resp.StatusCode)
 	}
 	return resp.Status, nil
 }
-
 func signPayload(secret []byte, timestamp string, body []byte) string {
 	mac := hmac.New(sha256.New, secret)
 	mac.Write([]byte(timestamp))
@@ -131,7 +114,6 @@ func signPayload(secret []byte, timestamp string, body []byte) string {
 	mac.Write(body)
 	return hex.EncodeToString(mac.Sum(nil))
 }
-
 func readBody(r *http.Request) ([]byte, error) {
 	defer func() {
 		if closeErr := r.Body.Close(); closeErr != nil {

@@ -5,9 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
-
 	"github.com/MAMUER/project/internal/apperrors"
+	"time"
 )
 
 var ErrDeviceNotFound = apperrors.NotFound("device not found")
@@ -21,7 +20,6 @@ type Device struct {
 	IsConnected bool
 	LastSync    interface{}
 }
-
 type DeviceClient struct {
 	db *sql.DB
 }
@@ -29,7 +27,6 @@ type DeviceClient struct {
 func NewDeviceClient(db *sql.DB) *DeviceClient {
 	return &DeviceClient{db: db}
 }
-
 func (c *DeviceClient) CreateOrUpdateDevice(ctx context.Context, userID, deviceType, deviceName, token string) (string, error) {
 	id := fmt.Sprintf("dev_%d_%d", time.Now().UnixNano(), len(userID))
 	_, err := c.db.ExecContext(ctx,
@@ -42,7 +39,6 @@ func (c *DeviceClient) CreateOrUpdateDevice(ctx context.Context, userID, deviceT
 	}
 	return id, nil
 }
-
 func (c *DeviceClient) GetByType(ctx context.Context, userID, deviceType string) (*Device, error) {
 	device := &Device{}
 	err := c.db.QueryRowContext(ctx,
@@ -61,7 +57,6 @@ func (c *DeviceClient) GetByType(ctx context.Context, userID, deviceType string)
 	}
 	return device, nil
 }
-
 func (c *DeviceClient) UpdateLastSync(ctx context.Context, deviceID string) error {
 	_, err := c.db.ExecContext(ctx, `UPDATE devices SET last_sync = NOW() WHERE id = $1`, deviceID)
 	if err != nil {

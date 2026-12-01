@@ -4,12 +4,11 @@ package logger
 import (
 	"context"
 	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 	"log"
 	"os"
 	"time"
-
-	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 )
 
 type ContextKey string
@@ -27,7 +26,6 @@ type Logger struct {
 func New(service string) *Logger {
 	return newLogger(service, false, nil)
 }
-
 func Development(service string) *Logger {
 	return newLogger(service, true, nil)
 }
@@ -53,53 +51,43 @@ func newLogger(service string, development bool, configOverride *zap.Config) *Lo
 	}
 	cfg.OutputPaths = []string{"stdout"}
 	cfg.ErrorOutputPaths = []string{"stderr"}
-
 	if lvl := os.Getenv("LOG_LEVEL"); lvl != "" {
 		var level zapcore.Level
 		if err := level.UnmarshalText([]byte(lvl)); err == nil {
 			cfg.Level = zap.NewAtomicLevelAt(level)
 		}
 	}
-
 	logger, err := cfg.Build(zap.AddCaller(), zap.AddCallerSkip(1))
 	if err != nil {
 		fatal("failed to initialize logger", zap.Error(err))
 		return nil
 	}
-
 	return &Logger{
 		Logger:  logger.With(zap.String("service", sanitize.LogString(service))),
 		service: service,
 	}
 }
-
 func (l *Logger) Service() string {
 	return l.service
 }
-
 func (l *Logger) withFields(fields ...zap.Field) *Logger {
 	return &Logger{
 		Logger:  l.With(fields...),
 		service: l.service,
 	}
 }
-
 func (l *Logger) WithRequestID(correlationID string) *Logger {
 	return l.withFields(zap.String("correlationId", sanitize.LogString(correlationID)))
 }
-
 func (l *Logger) WithUserID(userID string) *Logger {
 	return l.withFields(zap.String("userId", sanitize.LogString(userID)))
 }
-
 func (l *Logger) WithAction(action string) *Logger {
 	return l.withFields(zap.String("action", sanitize.LogString(action)))
 }
-
 func (l *Logger) WithDuration(duration time.Duration) *Logger {
 	return l.withFields(zap.Int64("durationMs", duration.Milliseconds()))
 }
-
 func (l *Logger) WithMetadata(metadata map[string]interface{}) *Logger {
 	fields := make([]zap.Field, 0, len(metadata))
 	for k, v := range metadata {
@@ -120,42 +108,34 @@ func (l *Logger) WithMetadata(metadata map[string]interface{}) *Logger {
 	}
 	return l.withFields(fields...)
 }
-
 func (l *Logger) WithFields(fields ...zap.Field) *Logger {
 	return l.withFields(fields...)
 }
-
 func (l *Logger) WithCallerSkip(skip int) *Logger {
 	return &Logger{
 		Logger:  l.WithOptions(zap.AddCallerSkip(skip)),
 		service: l.service,
 	}
 }
-
 func FromContext(ctx context.Context, base *Logger) *Logger {
 	logger := base
-
 	if cid, ok := ctx.Value(CorrelationIDKey).(string); ok && cid != "" {
 		logger = logger.WithRequestID(cid)
 	}
 	if uid, ok := ctx.Value(userIDKey).(string); ok && uid != "" {
 		logger = logger.WithUserID(uid)
 	}
-
 	return logger
 }
-
 func WithTraceID(ctx context.Context, traceID string) context.Context {
 	return context.WithValue(ctx, CorrelationIDKey, traceID)
 }
-
 func (l *Logger) Errorw(msg string, err error, fields ...zap.Field) {
 	if err != nil {
 		fields = append(fields, zap.Error(err))
 	}
 	l.Error(msg, fields...)
 }
-
 func (l *Logger) Sync() error {
 	return l.Logger.Sync()
 }

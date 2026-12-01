@@ -4,7 +4,6 @@ import Captcha from '../components/Captcha';
 import { useApp } from '../contexts/AppContext';
 import { setCaptchaToken } from '../utils/backendRequest';
 
-// Глазик: absolute-позиционирование, чтобы не зависеть от CSS.
 const eyeButtonStyle = {
   position: 'absolute',
   right: 8,

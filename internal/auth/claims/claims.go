@@ -11,7 +11,6 @@ type Claims struct {
 	Role   string `json:"role"`
 	jwt.RegisteredClaims
 }
-
 type JWKSKey struct {
 	KTY string `json:"kty"`
 	CRV string `json:"crv"`
@@ -19,7 +18,6 @@ type JWKSKey struct {
 	Y   string `json:"y"`
 	KID string `json:"kid,omitempty"`
 }
-
 type JWKSResponse struct {
 	Keys []JWKSKey `json:"keys"`
 }

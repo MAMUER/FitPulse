@@ -234,11 +234,11 @@ describe('useUI', () => {
     setup();
     window.prompt = vi
       .fn()
-      .mockReturnValueOnce('Парк') // name
-      .mockReturnValueOnce('') // icon
-      .mockReturnValueOnce('') // color
-      .mockReturnValueOnce('') // x
-      .mockReturnValueOnce(''); // y
+      .mockReturnValueOnce('Парк')
+      .mockReturnValueOnce('')
+      .mockReturnValueOnce('')
+      .mockReturnValueOnce('')
+      .mockReturnValueOnce('');
 
     result.current.addPlace();
 
@@ -264,10 +264,10 @@ describe('useUI', () => {
     setup({ pinnedPlaces: [{ name: 'Дом', color: '#19d8da', x: 20, y: 30 }] });
     window.prompt = vi
       .fn()
-      .mockReturnValueOnce('Дом 2') // name
-      .mockReturnValueOnce('') // color -> keeps
-      .mockReturnValueOnce('') // x -> keeps
-      .mockReturnValueOnce(''); // y -> keeps
+      .mockReturnValueOnce('Дом 2')
+      .mockReturnValueOnce('')
+      .mockReturnValueOnce('')
+      .mockReturnValueOnce('');
 
     result.current.editPlace(0);
 
@@ -302,7 +302,7 @@ describe('useUI', () => {
     window.prompt = vi
       .fn()
       .mockReturnValueOnce('Дом 2')
-      .mockReturnValueOnce('') // color: place.color undefined -> default
+      .mockReturnValueOnce('')
       .mockReturnValueOnce('10')
       .mockReturnValueOnce('20');
 
@@ -319,7 +319,7 @@ describe('useUI', () => {
     setup({ pinnedPlaces: [{ name: 'Дом', color: '#19d8da', x: 20, y: 30 }] });
     window.prompt = vi
       .fn()
-      .mockReturnValueOnce('') // name -> keeps item.name
+      .mockReturnValueOnce('')
       .mockReturnValueOnce('#fff')
       .mockReturnValueOnce('10')
       .mockReturnValueOnce('20');

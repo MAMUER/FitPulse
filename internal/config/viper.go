@@ -3,12 +3,11 @@ package config
 import (
 	"errors"
 	"fmt"
+	"github.com/spf13/viper"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
-
-	"github.com/spf13/viper"
 )
 
 func LoadViper(appName string) (*viper.Viper, error) {
@@ -18,10 +17,8 @@ func LoadViper(appName string) (*viper.Viper, error) {
 	v.AddConfigPath(".")
 	v.AddConfigPath("./configs")
 	v.AddConfigPath(filepath.Join("/etc", appName))
-
 	v.SetEnvPrefix(appName)
 	v.AutomaticEnv()
-
 	if err := v.ReadInConfig(); err != nil {
 		var notFoundErr viper.ConfigFileNotFoundError
 		if !errors.As(err, &notFoundErr) {
@@ -30,10 +27,8 @@ func LoadViper(appName string) (*viper.Viper, error) {
 			}
 		}
 	}
-
 	return v, nil
 }
-
 func MustLoadViper(appName string) *viper.Viper {
 	v, err := LoadViper(appName)
 	if err != nil {
@@ -41,28 +36,24 @@ func MustLoadViper(appName string) *viper.Viper {
 	}
 	return v
 }
-
 func GetString(v *viper.Viper, key, defaultVal string) string {
 	if !v.IsSet(key) {
 		return defaultVal
 	}
 	return v.GetString(key)
 }
-
 func GetInt(v *viper.Viper, key string, defaultVal int) int {
 	if !v.IsSet(key) {
 		return defaultVal
 	}
 	return v.GetInt(key)
 }
-
 func GetBool(v *viper.Viper, key string, defaultVal bool) bool {
 	if !v.IsSet(key) {
 		return defaultVal
 	}
 	return v.GetBool(key)
 }
-
 func GetDuration(v *viper.Viper, key, defaultVal string) time.Duration {
 	val := GetString(v, key, defaultVal)
 	d, err := time.ParseDuration(val)
@@ -71,21 +62,18 @@ func GetDuration(v *viper.Viper, key, defaultVal string) time.Duration {
 	}
 	return d
 }
-
 func GetFloat64(v *viper.Viper, key string, defaultVal float64) float64 {
 	if !v.IsSet(key) {
 		return defaultVal
 	}
 	return v.GetFloat64(key)
 }
-
 func GetEnvViper(key, defaultVal string) string {
 	if val := os.Getenv(key); val != "" {
 		return val
 	}
 	return defaultVal
 }
-
 func GetEnvRequiredViper(key string) string {
 	val := os.Getenv(key)
 	if val == "" {

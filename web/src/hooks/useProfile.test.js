@@ -224,7 +224,6 @@ describe('useProfile', () => {
       'newpass',
       'newpass'
     );
-    // Пароль в state не храним — только сбрасываем поле.
     expect(update).toHaveBeenCalledWith({
       profile: { ...state.profile, password: '' },
     });
@@ -581,8 +580,6 @@ describe('useProfile', () => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     }
-    // Явный мок: vi.clearAllMocks() не сбрасывает реализации,
-    // а предыдущий тест мог оставить mockImplementation с throw.
     api.changePassword.mockResolvedValue({ status: 'ok' });
 
     await result.current.changePassword();

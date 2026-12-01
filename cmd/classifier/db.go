@@ -4,11 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"time"
-
-	_ "github.com/jackc/pgx/v5/stdlib" // регистрирует драйвер pgx для database/sql
-
 	"github.com/MAMUER/project/internal/config"
+	_ "github.com/jackc/pgx/v5/stdlib" // регистрирует драйвер pgx для database/sql
+	"time"
 )
 
 func connectClassifierDB() *sql.DB {
@@ -22,7 +20,6 @@ func connectClassifierDB() *sql.DB {
 	if user == "" || pass == "" || name == "" {
 		return nil
 	}
-
 	dsn := fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
 		host,
@@ -32,7 +29,6 @@ func connectClassifierDB() *sql.DB {
 		name,
 		config.GetEnv("DB_SSLMODE", "disable"),
 	)
-
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return nil
@@ -40,7 +36,6 @@ func connectClassifierDB() *sql.DB {
 	db.SetMaxOpenConns(5)
 	db.SetMaxIdleConns(2)
 	db.SetConnMaxLifetime(5 * time.Minute)
-
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {

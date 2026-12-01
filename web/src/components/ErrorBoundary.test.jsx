@@ -18,7 +18,6 @@ describe('ErrorBoundary', () => {
   });
 
   it('renders fallback UI when a child throws', () => {
-    // React logs the caught error; silence it for this assertion.
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     render(
       <ErrorBoundary>

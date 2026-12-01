@@ -2,24 +2,20 @@ package main
 
 import (
 	"context"
-	"testing"
-
+	pb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
-
-	pb "github.com/MAMUER/project/api/gen/biometric"
+	"testing"
 )
 
 func TestBiometricServer_BatchAddRecords_Empty(t *testing.T) {
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
 	s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
-
 	_, err = s.BatchAddRecords(context.Background(), &pb.BatchAddRecordsRequest{
 		UserId: "user-123",
 	})
@@ -28,14 +24,11 @@ func TestBiometricServer_BatchAddRecords_Empty(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, codes.InvalidArgument, st.Code())
 }
-
 func TestBiometricServer_UpdateRecord_Validation(t *testing.T) {
 	t.Run("empty id", func(t *testing.T) {
 		log, err := zap.NewDevelopment()
-
 		require.NoError(t, err)
 		s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
-
 		_, err = s.UpdateRecord(context.Background(), &pb.UpdateRecordRequest{
 			Id:    "",
 			Value: 75.0,
@@ -45,13 +38,10 @@ func TestBiometricServer_UpdateRecord_Validation(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, codes.InvalidArgument, st.Code())
 	})
-
 	t.Run("negative value", func(t *testing.T) {
 		log, err := zap.NewDevelopment()
-
 		require.NoError(t, err)
 		s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
-
 		_, err = s.UpdateRecord(context.Background(), &pb.UpdateRecordRequest{
 			Id:    "record-1",
 			Value: -10.0,
@@ -62,13 +52,10 @@ func TestBiometricServer_UpdateRecord_Validation(t *testing.T) {
 		assert.Equal(t, codes.InvalidArgument, st.Code())
 	})
 }
-
 func TestBiometricServer_DeleteRecord_EmptyID(t *testing.T) {
 	log, err := zap.NewDevelopment()
-
 	require.NoError(t, err)
 	s := newTestServer(&mockBiometricRepo{}, &mockProfileRepo{exists: true}, log)
-
 	_, err = s.DeleteRecord(context.Background(), &pb.DeleteRecordRequest{
 		Id: "",
 	})
@@ -77,10 +64,8 @@ func TestBiometricServer_DeleteRecord_EmptyID(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, codes.InvalidArgument, st.Code())
 }
-
 func TestBuildGetRecordsQuery(t *testing.T) {
 	server := &biometricServer{}
-
 	t.Run("no date range", func(t *testing.T) {
 		req := &pb.GetRecordsRequest{
 			UserId:     "user-123",
@@ -92,7 +77,6 @@ func TestBuildGetRecordsQuery(t *testing.T) {
 		assert.Contains(t, q.query, "WHERE user_id = $1 AND metric_type = $2")
 		assert.Contains(t, q.query, "ORDER BY timestamp DESC")
 	})
-
 	t.Run("both dates", func(t *testing.T) {
 		req := &pb.GetRecordsRequest{
 			UserId:     "user-123",
@@ -106,7 +90,6 @@ func TestBuildGetRecordsQuery(t *testing.T) {
 		assert.Contains(t, q.query, "timestamp >= $3 AND timestamp <= $4")
 	})
 }
-
 func TestSafeIntToInt32_AllCases(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -121,7 +104,6 @@ func TestSafeIntToInt32_AllCases(t *testing.T) {
 		{"overflow positive", 2147483648, 2147483647},
 		{"overflow negative", -2147483649, -2147483648},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := safeIntToInt32(tt.input)

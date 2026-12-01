@@ -22,7 +22,6 @@ func (s *SMTPClient) SendPasswordResetEmail(ctx context.Context, toEmail, code, 
 	body := buildPasswordResetHTML(toEmail, code)
 	return s.deliverMessage(ctx, toEmail, subject, body)
 }
-
 func buildPasswordResetHTML(emailAddr, code string) string {
 	style := "<style>" + emailCSS + "</style>"
 	return fmt.Sprintf(

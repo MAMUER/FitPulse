@@ -18,7 +18,6 @@ export function useNutrition({
 
     try {
       const payload = await api.loadMeals();
-      // Бэкенд отдаёт { status, meals: [...] }; старые версии — просто массив.
       let list = null;
       if (Array.isArray(payload)) {
         list = payload;
@@ -91,14 +90,11 @@ export function useNutrition({
         const data = await api.loadDishes(slot, q);
         if (data?.dishes) update({ dishes: data.dishes });
       } catch {
-        // ignore — dish catalog stays as-is when backend is unavailable
       }
     },
     [state.guest, update]
   );
 
-  // addDishToCatalog добавляет блюдо в каталог пользователя (виден только ему)
-  // и обновляет список. Возвращает true при успехе.
   const addDishToCatalog = useCallback(
     async (dish) => {
       if (state.guest) {
@@ -118,7 +114,6 @@ export function useNutrition({
     [state.guest, loadDishes, notify]
   );
 
-  // saveNutritionGoals сохраняет цели по калориям и БЖУ (локально, для сводки).
   const saveNutritionGoals = useCallback(
     (goals) => {
       update({ nutritionGoals: goals });

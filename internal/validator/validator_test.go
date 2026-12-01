@@ -1,16 +1,14 @@
 package validator
 
 import (
-	"strings"
-	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	trainingpb "github.com/MAMUER/project/api/gen/training"
 	userpb "github.com/MAMUER/project/api/gen/user"
+	"github.com/stretchr/testify/assert"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"strings"
+	"testing"
 )
 
 func TestValidateBiometricRequest(t *testing.T) {
@@ -148,7 +146,6 @@ func TestValidateBiometricRequest(t *testing.T) {
 			wantCode: codes.OK,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateBiometricRequest(tt.req)
@@ -164,7 +161,6 @@ func TestValidateBiometricRequest(t *testing.T) {
 		})
 	}
 }
-
 func TestValidateBiometricRecord(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -195,7 +191,6 @@ func TestValidateBiometricRecord(t *testing.T) {
 			errMsg:   "metric_type is required",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateBiometricRecord(tt.req)
@@ -211,7 +206,6 @@ func TestValidateBiometricRecord(t *testing.T) {
 		})
 	}
 }
-
 func TestValidateRegisterRequest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -333,7 +327,6 @@ func TestValidateRegisterRequest(t *testing.T) {
 			wantCode: codes.OK,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateRegisterRequest(tt.req)
@@ -349,7 +342,6 @@ func TestValidateRegisterRequest(t *testing.T) {
 		})
 	}
 }
-
 func TestValidateLoginRequest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -390,7 +382,6 @@ func TestValidateLoginRequest(t *testing.T) {
 			errMsg:   "password is required",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateLoginRequest(tt.req)
@@ -406,14 +397,12 @@ func TestValidateLoginRequest(t *testing.T) {
 		})
 	}
 }
-
 func TestValidateProfileUpdate(t *testing.T) {
 	age := int32(30)
 	gender := "male"
 	height := int32(180)
 	weight := 75.0
 	fitness := "intermediate"
-
 	tests := []struct {
 		name     string
 		req      *userpb.UpdateProfileRequest
@@ -560,7 +549,6 @@ func TestValidateProfileUpdate(t *testing.T) {
 			wantCode: codes.OK,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateProfileUpdate(tt.req)
@@ -576,7 +564,6 @@ func TestValidateProfileUpdate(t *testing.T) {
 		})
 	}
 }
-
 func TestValidateGeneratePlanRequest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -669,7 +656,6 @@ func TestValidateGeneratePlanRequest(t *testing.T) {
 			errMsg:   "available_days must not exceed 7",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateGeneratePlanRequest(tt.req)
@@ -685,7 +671,6 @@ func TestValidateGeneratePlanRequest(t *testing.T) {
 		})
 	}
 }
-
 func TestValidateCompleteWorkoutRequest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -736,7 +721,6 @@ func TestValidateCompleteWorkoutRequest(t *testing.T) {
 			errMsg:   "workout_id is required",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateCompleteWorkoutRequest(tt.req)
@@ -752,7 +736,6 @@ func TestValidateCompleteWorkoutRequest(t *testing.T) {
 		})
 	}
 }
-
 func TestValidateListPlansRequest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -805,7 +788,6 @@ func TestValidateListPlansRequest(t *testing.T) {
 			errMsg:   "page must be non-negative",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateListPlansRequest(tt.req)
@@ -821,7 +803,6 @@ func TestValidateListPlansRequest(t *testing.T) {
 		})
 	}
 }
-
 func TestValidateGetProgressRequest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -851,7 +832,6 @@ func TestValidateGetProgressRequest(t *testing.T) {
 			errMsg:   "user_id is required",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := ValidateGetProgressRequest(tt.req)
@@ -867,11 +847,9 @@ func TestValidateGetProgressRequest(t *testing.T) {
 		})
 	}
 }
-
 func ptrInt32(v int32) *int32       { return &v }
 func ptrString(v string) *string    { return &v }
 func ptrFloat64(v float64) *float64 { return &v }
-
 func TestGetMetricRules_TemperatureRange(t *testing.T) {
 	for _, metric := range []string{"temperature", "body_temperature"} {
 		rules, ok := GetMetricRules(metric)
@@ -880,13 +858,11 @@ func TestGetMetricRules_TemperatureRange(t *testing.T) {
 		assert.InDelta(t, 38.5, rules.Max, 1e-9, metric)
 	}
 }
-
 func TestValidateBiometricRecord_WristTemperature(t *testing.T) {
 	for _, value := range []float64{31.0, 33.5, 34.5} {
 		req := &biometricpb.AddRecordRequest{UserId: "user-1", MetricType: "temperature", Value: value}
 		assert.NoError(t, ValidateBiometricRecord(req), "temperature=%v", value)
 	}
-
 	tooCold := &biometricpb.AddRecordRequest{UserId: "user-1", MetricType: "temperature", Value: 29.9}
 	err := ValidateBiometricRecord(tooCold)
 	assert.Error(t, err)

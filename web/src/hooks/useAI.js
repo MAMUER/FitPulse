@@ -6,8 +6,6 @@ const AI_GUEST_NOTICE = 'AI-чат доступен только после вх
 const AI_SESSION_EXPIRED = 'Сессия истекла. Войдите снова, чтобы продолжить.';
 
 function aiErrorMessage(error) {
-  // AuthMiddleware hides protected routes behind 404, so 404 here means the
-  // session could not be refreshed rather than that the chat does not exist.
   if (error?.status === 401 || error?.status === 403 || error?.status === 404) {
     return AI_SESSION_EXPIRED;
   }
@@ -113,7 +111,6 @@ export function useAI({ state, update }) {
     [askAIRequest]
   );
 
-  // clearChat очищает историю чата и черновики планов/диеты.
   const clearChat = useCallback(() => {
     update({
       messages: [],

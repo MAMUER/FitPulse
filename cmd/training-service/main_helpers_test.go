@@ -1,12 +1,11 @@
 package main
 
 import (
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"math"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestTrainingToInt32(t *testing.T) {
@@ -16,7 +15,6 @@ func TestTrainingToInt32(t *testing.T) {
 	assert.Equal(t, int32(0), toInt32(math.MaxInt32+1))
 	assert.Equal(t, int32(0), toInt32(math.MinInt32-1))
 }
-
 func TestMapClassToTrainingGoal(t *testing.T) {
 	cases := map[string]string{
 		"recovery":            "recovery",
@@ -30,21 +28,16 @@ func TestMapClassToTrainingGoal(t *testing.T) {
 	for class, want := range cases {
 		assert.Equal(t, want, mapClassToTrainingGoal(class), "класс %s", class)
 	}
-
 	assert.Equal(t, "general_fitness", mapClassToTrainingGoal("nonexistent_class"))
 	assert.Equal(t, "general_fitness", mapClassToTrainingGoal(""))
 }
-
 func TestCalculatePlanDates(t *testing.T) {
 	s := &trainingServer{}
-
 	start, end := s.calculatePlanDates(4)
-
 	require.WithinDuration(t, time.Now(), start, time.Minute)
 	expectedEnd := start.AddDate(0, 0, 4*7)
 	assert.Equal(t, expectedEnd, end)
 	assert.True(t, end.After(start))
-
 	_, zeroEnd := s.calculatePlanDates(0)
 	assert.WithinDuration(t, start, zeroEnd, time.Minute)
 	assert.False(t, zeroEnd.Before(start))

@@ -9,7 +9,6 @@ export function useHealth({ state, update, notify, t }) {
         update({ biometrics: data.records });
       }
     } catch {
-      // ignore
     }
   }, [update]);
 
@@ -33,7 +32,6 @@ export function useHealth({ state, update, notify, t }) {
         update({ bodyComposition: data.records });
       }
     } catch {
-      // ignore
     }
   }, [update]);
 
@@ -62,7 +60,6 @@ export function useHealth({ state, update, notify, t }) {
         update({ conditions: data.conditions });
       }
     } catch {
-      // ignore
     }
   }, [update]);
 
@@ -107,7 +104,6 @@ export function useHealth({ state, update, notify, t }) {
         update({ menstrualCycles: data.cycles });
       }
     } catch {
-      // ignore
     }
   }, [update]);
 
@@ -180,7 +176,6 @@ export function useHealth({ state, update, notify, t }) {
             recorded_at: new Date().toISOString(),
           });
         } catch {
-          // ignore
         }
       }
     },
@@ -217,7 +212,6 @@ export function useHealth({ state, update, notify, t }) {
     }
   }, [state, update, notify]);
 
-  // removeWater — уменьшает счётчик стаканов (на случай случайного нажатия).
   const removeWater = useCallback(() => {
     if (state.waterIntake > 0) {
       update({

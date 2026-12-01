@@ -2,14 +2,12 @@ package middleware
 
 import (
 	"bytes"
+	"github.com/MAMUER/project/internal/logger"
+	"go.uber.org/zap"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
-
-	"go.uber.org/zap"
-
-	"github.com/MAMUER/project/internal/logger"
 )
 
 var errorPagesLog = logger.New("middleware")
@@ -28,7 +26,6 @@ func (r *errorPageRecorder) Header() http.Header {
 	}
 	return r.headers
 }
-
 func (r *errorPageRecorder) Write(b []byte) (int, error) {
 	if !r.wrote {
 		if r.statusCode == 0 {
@@ -38,13 +35,11 @@ func (r *errorPageRecorder) Write(b []byte) (int, error) {
 	}
 	return r.body.Write(b)
 }
-
 func (r *errorPageRecorder) WriteHeader(code int) {
 	if !r.wrote {
 		r.statusCode = code
 	}
 }
-
 func (r *errorPageRecorder) replay(code int, body []byte) {
 	if r.headers != nil {
 		for k, v := range r.headers {
@@ -88,7 +83,6 @@ func serveErrorPage(w http.ResponseWriter, recorder *errorPageRecorder, status i
 		errorPagesLog.Warn("Failed to write error page", zap.Error(writeErr))
 	}
 }
-
 func ErrorPages(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		recorder := &errorPageRecorder{
@@ -96,24 +90,19 @@ func ErrorPages(next http.Handler) http.Handler {
 			body:           &bytes.Buffer{},
 		}
 		next.ServeHTTP(recorder, r)
-
 		status := recorder.statusCode
 		if status == 0 {
 			status = http.StatusOK
 		}
-
 		accept := r.Header.Get("Accept")
 		wantsHTML := strings.Contains(accept, "text/html")
-
 		if wantsHTML && (status == http.StatusNotFound || status == http.StatusInternalServerError || status == http.StatusForbidden) {
 			serveErrorPage(w, recorder, status)
 			return
 		}
-
 		recorder.replay(status, recorder.body.Bytes())
 	})
 }
-
 func errorPageFileForStatus(status int) string {
 	if status == http.StatusForbidden {
 		return filepath.Clean(errorPageDir + "/403.html")

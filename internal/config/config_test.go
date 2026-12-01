@@ -1,15 +1,13 @@
 package config
 
 import (
-	"os"
-	"testing"
-	"time"
-
+	"github.com/MAMUER/project/internal/logger"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/MAMUER/project/internal/logger"
+	"os"
+	"testing"
+	"time"
 )
 
 func TestCacheConfig_Validate(t *testing.T) {
@@ -34,7 +32,6 @@ func TestCacheConfig_Validate(t *testing.T) {
 			wantError: false,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.config.Validate()
@@ -46,7 +43,6 @@ func TestCacheConfig_Validate(t *testing.T) {
 		})
 	}
 }
-
 func TestJWTConfig_Validate(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -74,7 +70,6 @@ func TestJWTConfig_Validate(t *testing.T) {
 			wantError: true,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.config.Validate()
@@ -86,7 +81,6 @@ func TestJWTConfig_Validate(t *testing.T) {
 		})
 	}
 }
-
 func TestServerConfig_Validate(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -104,7 +98,6 @@ func TestServerConfig_Validate(t *testing.T) {
 			wantError: true,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.config.Validate()
@@ -116,19 +109,16 @@ func TestServerConfig_Validate(t *testing.T) {
 		})
 	}
 }
-
 func TestLoadCacheConfig(t *testing.T) {
 	t.Run("default values", func(t *testing.T) {
 		require.NoError(t, os.Unsetenv("VALKEY_ADDR"))
 		require.NoError(t, os.Unsetenv("VALKEY_PASSWORD"))
 		require.NoError(t, os.Unsetenv("VALKEY_DB"))
-
 		cfg := LoadCacheConfig()
 		assert.Equal(t, "localhost:6379", cfg.Addr)
 		assert.Empty(t, cfg.Password)
 		assert.Equal(t, 0, cfg.DB)
 	})
-
 	t.Run("custom values", func(t *testing.T) {
 		require.NoError(t, os.Setenv("VALKEY_ADDR", "valkey:6379"))
 		require.NoError(t, os.Setenv("VALKEY_PASSWORD", "secret"))
@@ -138,14 +128,12 @@ func TestLoadCacheConfig(t *testing.T) {
 			require.NoError(t, os.Unsetenv("VALKEY_PASSWORD"))
 			require.NoError(t, os.Unsetenv("VALKEY_DB"))
 		})
-
 		cfg := LoadCacheConfig()
 		assert.Equal(t, "valkey:6379", cfg.Addr)
 		assert.Equal(t, "secret", cfg.Password)
 		assert.Equal(t, 1, cfg.DB)
 	})
 }
-
 func TestLoadJWTConfig(t *testing.T) {
 	t.Run("valid config", func(t *testing.T) {
 		require.NoError(t, os.Setenv("JWT_PRIVATE_KEY_PEM", "private-key"))
@@ -154,12 +142,10 @@ func TestLoadJWTConfig(t *testing.T) {
 			require.NoError(t, os.Unsetenv("JWT_PRIVATE_KEY_PEM"))
 			require.NoError(t, os.Unsetenv("JWT_PUBLIC_KEY_PEM"))
 		})
-
 		cfg := LoadJWTConfig()
 		assert.Equal(t, "private-key", cfg.PrivateKeyPEM)
 		assert.Equal(t, "public-key", cfg.PublicKeyPEM)
 	})
-
 	t.Run("panics on missing private key", func(t *testing.T) {
 		require.NoError(t, os.Unsetenv("JWT_PRIVATE_KEY_PEM"))
 		require.NoError(t, os.Unsetenv("JWT_PUBLIC_KEY_PEM"))
@@ -168,23 +154,19 @@ func TestLoadJWTConfig(t *testing.T) {
 		})
 	})
 }
-
 func TestLoadServerConfig(t *testing.T) {
 	t.Run("default value", func(t *testing.T) {
 		require.NoError(t, os.Unsetenv("TEST_SERVER_ADDR"))
 		cfg := LoadServerConfig("TEST_SERVER_ADDR", ":8080")
 		assert.Equal(t, ":8080", cfg.Addr)
 	})
-
 	t.Run("custom value", func(t *testing.T) {
 		require.NoError(t, os.Setenv("TEST_SERVER_ADDR", ":9090"))
 		t.Cleanup(func() { require.NoError(t, os.Unsetenv("TEST_SERVER_ADDR")) })
-
 		cfg := LoadServerConfig("TEST_SERVER_ADDR", ":8080")
 		assert.Equal(t, ":9090", cfg.Addr)
 	})
 }
-
 func TestRedactSecrets(t *testing.T) {
 	t.Run("redacts cache password", func(t *testing.T) {
 		cfg := CacheConfig{Addr: "localhost:6379", Password: "secret", DB: 0}
@@ -199,7 +181,6 @@ func TestRedactSecrets(t *testing.T) {
 		assert.Equal(t, "[REDACTED]", cacheCfg.Password)
 		assert.Equal(t, 0, cacheCfg.DB)
 	})
-
 	t.Run("redacts JWT keys", func(t *testing.T) {
 		cfg := JWTConfig{PrivateKeyPEM: "private", PublicKeyPEM: "public"}
 		redacted := redactSecrets(cfg)
@@ -211,7 +192,6 @@ func TestRedactSecrets(t *testing.T) {
 		assert.Equal(t, "[REDACTED]", jwtCfg.PrivateKeyPEM)
 		assert.Equal(t, "[REDACTED]", jwtCfg.PublicKeyPEM)
 	})
-
 	t.Run("returns config as-is for unknown type", func(t *testing.T) {
 		type CustomConfig struct {
 			Value string
@@ -221,7 +201,6 @@ func TestRedactSecrets(t *testing.T) {
 		assert.Equal(t, cfg, redacted)
 	})
 }
-
 func TestDatabaseConfig_Validate(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -244,7 +223,6 @@ func TestDatabaseConfig_Validate(t *testing.T) {
 			wantError: true,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.config.Validate()
@@ -256,7 +234,6 @@ func TestDatabaseConfig_Validate(t *testing.T) {
 		})
 	}
 }
-
 func TestConfig_Validate(t *testing.T) {
 	t.Run("valid config", func(t *testing.T) {
 		cfg := Config{
@@ -275,18 +252,15 @@ func TestConfig_Validate(t *testing.T) {
 		}
 		require.NoError(t, cfg.Validate())
 	})
-
 	t.Run("invalid server", func(t *testing.T) {
 		cfg := Config{Server: ServerConfig{Addr: ""}}
 		require.Error(t, cfg.Validate())
 	})
-
 	t.Run("invalid database", func(t *testing.T) {
 		cfg := Config{Database: DatabaseConfig{}}
 		require.Error(t, cfg.Validate())
 	})
 }
-
 func TestLoadConfigFromViper(t *testing.T) {
 	v := viper.New()
 	v.Set("app.name", "testapp")
@@ -302,7 +276,6 @@ func TestLoadConfigFromViper(t *testing.T) {
 	v.Set("cache.db", 2)
 	v.Set("jwt.private_key_pem", "priv")
 	v.Set("jwt.public_key_pem", "pub")
-
 	cfg := LoadConfig(v)
 	assert.Equal(t, "testapp", cfg.App)
 	assert.Equal(t, ":9090", cfg.Server.Addr)
@@ -310,7 +283,6 @@ func TestLoadConfigFromViper(t *testing.T) {
 	assert.Equal(t, "redis:6379", cfg.Cache.Addr)
 	assert.Equal(t, 2, cfg.Cache.DB)
 }
-
 func TestViperHelpers(t *testing.T) {
 	v := viper.New()
 	v.Set("existing_str", "hello")
@@ -318,7 +290,6 @@ func TestViperHelpers(t *testing.T) {
 	v.Set("existing_bool", true)
 	v.Set("existing_duration", "5s")
 	v.Set("existing_float", 3.14)
-
 	assert.Equal(t, "hello", GetViperString(v, "existing_str", "default"))
 	assert.Equal(t, "default", GetViperString(v, "missing_str", "default"))
 	assert.Equal(t, 42, GetViperInt(v, "existing_int", 0))
@@ -330,14 +301,11 @@ func TestViperHelpers(t *testing.T) {
 	assert.Equal(t, 3.14, GetViperFloat64(v, "existing_float", 0.0))
 	assert.Equal(t, 0.0, GetViperFloat64(v, "missing_float", 0.0))
 }
-
 func TestGetViperDurationInvalidValue(t *testing.T) {
 	v := viper.New()
 	v.Set("invalid_duration", "not-a-duration")
-
 	assert.Equal(t, time.Duration(0), GetViperDuration(v, "invalid_duration", "1s"))
 }
-
 func TestDatabaseConfigValidateMissingFields(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -370,7 +338,6 @@ func TestDatabaseConfigValidateMissingFields(t *testing.T) {
 			wantErr: "db name is required",
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := DatabaseConfig{
@@ -382,14 +349,12 @@ func TestDatabaseConfigValidateMissingFields(t *testing.T) {
 				SSLMode:  "disable",
 			}
 			tt.mutate(&cfg)
-
 			err := cfg.Validate()
 			require.Error(t, err)
 			assert.Equal(t, tt.wantErr, err.Error())
 		})
 	}
 }
-
 func TestConfigValidateNestedErrors(t *testing.T) {
 	validConfig := func() Config {
 		return Config{
@@ -407,39 +372,31 @@ func TestConfigValidateNestedErrors(t *testing.T) {
 			JWT:   JWTConfig{PrivateKeyPEM: "private", PublicKeyPEM: "public"},
 		}
 	}
-
 	t.Run("invalid cache", func(t *testing.T) {
 		cfg := validConfig()
 		cfg.Cache.Addr = ""
-
 		err := cfg.Validate()
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "cache: cache addr is required")
 	})
-
 	t.Run("invalid jwt", func(t *testing.T) {
 		cfg := validConfig()
 		cfg.JWT.PrivateKeyPEM = ""
-
 		err := cfg.Validate()
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "jwt: JWT private key is required")
 	})
-
 	t.Run("invalid database", func(t *testing.T) {
 		cfg := validConfig()
 		cfg.Database.DBName = ""
-
 		err := cfg.Validate()
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "database: db name is required")
 	})
-
 	t.Run("valid config", func(t *testing.T) {
 		require.NoError(t, validConfig().Validate())
 	})
 }
-
 func TestRedactSecretsDatabaseConfig(t *testing.T) {
 	cfg := DatabaseConfig{
 		Host:     "localhost",
@@ -449,7 +406,6 @@ func TestRedactSecretsDatabaseConfig(t *testing.T) {
 		DBName:   "mydb",
 		SSLMode:  "disable",
 	}
-
 	redacted := redactSecrets(cfg)
 	dbCfg, ok := redacted.(struct {
 		Host     string
@@ -467,7 +423,6 @@ func TestRedactSecretsDatabaseConfig(t *testing.T) {
 	assert.Equal(t, "disable", dbCfg.SSLMode)
 	assert.Equal(t, "[REDACTED]", dbCfg.Password)
 }
-
 func TestRedactSecretsFullConfig(t *testing.T) {
 	cfg := Config{
 		App:    "fitpulse",
@@ -483,7 +438,6 @@ func TestRedactSecretsFullConfig(t *testing.T) {
 		Cache: CacheConfig{Addr: "localhost:6379", Password: "redissecret", DB: 1},
 		JWT:   JWTConfig{PrivateKeyPEM: "private", PublicKeyPEM: "public"},
 	}
-
 	redacted := redactSecrets(cfg)
 	redactedCfg, ok := redacted.(struct {
 		App      string
@@ -495,7 +449,6 @@ func TestRedactSecretsFullConfig(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "fitpulse", redactedCfg.App)
 	assert.Equal(t, ":8080", redactedCfg.Server.Addr)
-
 	database, ok := redactedCfg.Database.(struct {
 		Host     string
 		Port     string
@@ -506,7 +459,6 @@ func TestRedactSecretsFullConfig(t *testing.T) {
 	})
 	require.True(t, ok)
 	assert.Equal(t, "[REDACTED]", database.Password)
-
 	cache, ok := redactedCfg.Cache.(struct {
 		Addr     string
 		Password string
@@ -516,7 +468,6 @@ func TestRedactSecretsFullConfig(t *testing.T) {
 	assert.Equal(t, "localhost:6379", cache.Addr)
 	assert.Equal(t, "[REDACTED]", cache.Password)
 	assert.Equal(t, 1, cache.DB)
-
 	jwt, ok := redactedCfg.JWT.(struct {
 		PrivateKeyPEM string
 		PublicKeyPEM  string
@@ -525,10 +476,8 @@ func TestRedactSecretsFullConfig(t *testing.T) {
 	assert.Equal(t, "[REDACTED]", jwt.PrivateKeyPEM)
 	assert.Equal(t, "[REDACTED]", jwt.PublicKeyPEM)
 }
-
 func TestLoadConfigDefaultsFromEmptyViper(t *testing.T) {
 	cfg := LoadConfig(viper.New())
-
 	assert.Equal(t, "fitpulse", cfg.App)
 	assert.Equal(t, ":8080", cfg.Server.Addr)
 	assert.Equal(t, "localhost", cfg.Database.Host)
@@ -543,7 +492,6 @@ func TestLoadConfigDefaultsFromEmptyViper(t *testing.T) {
 	assert.Empty(t, cfg.JWT.PrivateKeyPEM)
 	assert.Empty(t, cfg.JWT.PublicKeyPEM)
 }
-
 func TestMustLoadConfig(t *testing.T) {
 	t.Run("returns valid config", func(t *testing.T) {
 		v := viper.New()
@@ -556,34 +504,28 @@ func TestMustLoadConfig(t *testing.T) {
 		v.Set("cache.addr", "localhost:6379")
 		v.Set("jwt.private_key_pem", "private")
 		v.Set("jwt.public_key_pem", "public")
-
 		cfg := MustLoadConfig(v)
 		require.NoError(t, cfg.Validate())
 		assert.Equal(t, ":8080", cfg.Server.Addr)
 	})
-
 	t.Run("panics on invalid config", func(t *testing.T) {
 		assert.Panics(t, func() {
 			_ = MustLoadConfig(viper.New())
 		})
 	})
 }
-
 func TestGetViperWithoutInit(t *testing.T) {
 	previous := globalViper
 	globalViper = nil
 	t.Cleanup(func() { globalViper = previous })
-
 	v := GetViper()
 	require.NotNil(t, v)
 }
-
 func TestInitViperSetsGlobalViper(t *testing.T) {
 	InitViper("app")
 	require.NotNil(t, globalViper)
 	assert.Same(t, globalViper, GetViper())
 }
-
 func TestLogConfig(t *testing.T) {
 	cfg := Config{
 		App:    "fitpulse",
@@ -599,23 +541,18 @@ func TestLogConfig(t *testing.T) {
 		Cache: CacheConfig{Addr: "localhost:6379", Password: "redissecret", DB: 0},
 		JWT:   JWTConfig{PrivateKeyPEM: "private", PublicKeyPEM: "public"},
 	}
-
 	t.Run("logs full config", func(t *testing.T) {
 		LogConfig(logger.New("test"), cfg)
 	})
-
 	t.Run("logs cache config", func(t *testing.T) {
 		LogConfig(logger.New("test"), cfg.Cache)
 	})
-
 	t.Run("logs jwt config", func(t *testing.T) {
 		LogConfig(logger.New("test"), cfg.JWT)
 	})
-
 	t.Run("logs database config", func(t *testing.T) {
 		LogConfig(logger.New("test"), cfg.Database)
 	})
-
 	t.Run("logs unknown config", func(t *testing.T) {
 		LogConfig(logger.New("test"), "not-a-config")
 	})

@@ -5,13 +5,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"net/http"
-	"strconv"
-	"strings"
-
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
+	"net/http"
+	"strconv"
+	"strings"
 )
 
 const (
@@ -70,7 +69,6 @@ func (g *gateway) syncLeaderboardHandler(w http.ResponseWriter, r *http.Request)
 		http.Error(w, msgDBUnavailable, http.StatusServiceUnavailable)
 		return
 	}
-
 	var req struct {
 		DisplayName string `json:"display_name"`
 		Points      int    `json:"points"`
@@ -94,7 +92,6 @@ func (g *gateway) syncLeaderboardHandler(w http.ResponseWriter, r *http.Request)
 	if req.Workouts < 0 {
 		req.Workouts = 0
 	}
-
 	err := g.repo.UpsertLeaderboard(r.Context(), userID, name, req.Points, req.XP, req.Workouts)
 	if err != nil {
 		g.log.Error("Failed to sync leaderboard", zap.Error(err))
@@ -121,7 +118,6 @@ func (g *gateway) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "users": []interface{}{}})
 		return
 	}
-
 	users, err := g.repo.SearchUsers(r.Context(), q, userID)
 	if err != nil {
 		g.log.Error("Failed to search users", zap.Error(err))
@@ -147,7 +143,6 @@ func (g *gateway) sendFriendRequestHandler(w http.ResponseWriter, r *http.Reques
 		http.Error(w, msgDBUnavailable, http.StatusServiceUnavailable)
 		return
 	}
-
 	var req struct {
 		ToUserID string `json:"to_user_id"`
 	}
@@ -160,7 +155,6 @@ func (g *gateway) sendFriendRequestHandler(w http.ResponseWriter, r *http.Reques
 		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
 		return
 	}
-
 	err := g.repo.CreateFriendRequest(r.Context(), userID, to)
 	if err != nil {
 		g.log.Error("Failed to send friend request", zap.Error(err))
@@ -185,7 +179,6 @@ func (g *gateway) listFriendRequestsHandler(w http.ResponseWriter, r *http.Reque
 		writeJSON(w, map[string]interface{}{"status": "ok", "requests": []interface{}{}})
 		return
 	}
-
 	requests, err := g.repo.ListFriendRequests(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to list friend requests", zap.Error(err))
@@ -217,7 +210,6 @@ func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Req
 		http.Error(w, msgDBUnavailable, http.StatusServiceUnavailable)
 		return
 	}
-
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil || id <= 0 {
 		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
@@ -228,7 +220,6 @@ func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Req
 		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
 		return
 	}
-
 	fromID, currentStatus, err := g.repo.GetFriendRequest(r.Context(), id, userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "заявка не найдена", http.StatusNotFound)
@@ -243,7 +234,6 @@ func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Req
 		writeJSON(w, map[string]interface{}{"status": "ok"})
 		return
 	}
-
 	newStatus := "declined"
 	if action == "accept" {
 		newStatus = "accepted"
@@ -253,14 +243,12 @@ func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Req
 		http.Error(w, "failed to update friend request", http.StatusInternalServerError)
 		return
 	}
-
 	if action == "accept" {
 		g.linkFriends(fromID, userID)
 		g.linkFriends(userID, fromID)
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok"})
 }
-
 func (g *gateway) linkFriends(userID, friendID string) {
 	if userID == "" || friendID == "" || userID == friendID {
 		return

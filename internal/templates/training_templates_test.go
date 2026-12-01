@@ -1,9 +1,8 @@
 package templates
 
 import (
-	"testing"
-
 	"github.com/stretchr/testify/assert"
+	"testing"
 )
 
 func TestGetTemplate_Existing(t *testing.T) {
@@ -15,13 +14,11 @@ func TestGetTemplate_Existing(t *testing.T) {
 	assert.Equal(t, 0.7, tpl.RestRatio)
 	assert.Equal(t, []string{"лёгкая разминка", "растяжка", "дыхательные упражнения", "йога"}, tpl.Exercises)
 }
-
 func TestGetTemplate_NonExisting(t *testing.T) {
 	tpl, ok := GetTemplate("unknown_class")
 	assert.False(t, ok)
 	assert.Equal(t, TrainingTemplate{}, tpl)
 }
-
 func TestTrainingTemplates_AllPresent(t *testing.T) {
 	expectedKeys := []string{
 		"recovery",
@@ -36,7 +33,6 @@ func TestTrainingTemplates_AllPresent(t *testing.T) {
 		assert.True(t, ok, "template %s should exist", key)
 	}
 }
-
 func TestTrainingTemplates_Values(t *testing.T) {
 	tests := []struct {
 		key           string
@@ -55,7 +51,6 @@ func TestTrainingTemplates_Values(t *testing.T) {
 		{"overtraining", "Перетренированность", 0, 20, 0.0, 0.3, 0.8, 4},
 		{"illness", "Заболевание", 0, 0, 0.0, 0.0, 1.0, 1},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.key, func(t *testing.T) {
 			tpl, ok := TrainingTemplates[tt.key]

@@ -2,15 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
-	"github.com/MAMUER/project/internal/logger"
 )
 
 func newFeedbackGateway(t *testing.T, handler http.HandlerFunc) *gateway {
@@ -19,7 +17,6 @@ func newFeedbackGateway(t *testing.T, handler http.HandlerFunc) *gateway {
 	t.Cleanup(srv.Close)
 	return &gateway{log: logger.New("test"), classifierURL: srv.URL}
 }
-
 func postFeedback(t *testing.T, g *gateway, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/ml/feedback", strings.NewReader(body))
@@ -28,28 +25,23 @@ func postFeedback(t *testing.T, g *gateway, body string) *httptest.ResponseRecor
 	g.handleMLFeedback(rec, req)
 	return rec
 }
-
 func TestHandleMLFeedback_Success(t *testing.T) {
 	g := newFeedbackGateway(t, func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"status": "ok", "applied": true, "target_used": 1.0,
 		})
 	})
-
 	rec := postFeedback(t, g, `{"prediction_id":"p1","feedback":"correct","user_id":"u1","class_index":2}`)
 	assert.Equal(t, http.StatusOK, rec.Code)
-
 	var resp mlFeedbackResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.True(t, resp.DeltaApplied)
 	assert.NotEmpty(t, resp.FeedbackID)
 }
-
 func TestHandleMLFeedback_ClassifierError(t *testing.T) {
 	g := newFeedbackGateway(t, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	})
-
 	rec := postFeedback(t, g, `{"prediction_id":"p1","feedback":"correct","user_id":"u1","class_index":2}`)
 	assert.Equal(t, http.StatusOK, rec.Code)
 	var resp mlFeedbackResponse
@@ -57,23 +49,19 @@ func TestHandleMLFeedback_ClassifierError(t *testing.T) {
 	assert.False(t, resp.DeltaApplied)
 	assert.NotEmpty(t, resp.DeltaReason)
 }
-
 func TestHandleMLFeedback_NotApplied(t *testing.T) {
 	g := newFeedbackGateway(t, func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"applied": false})
 	})
-
 	rec := postFeedback(t, g, `{"prediction_id":"p1","feedback":"correct","user_id":"u1","class_index":2}`)
 	var resp mlFeedbackResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.False(t, resp.DeltaApplied)
 }
-
 func TestHandleMLFeedback_BadRequests(t *testing.T) {
 	g := newFeedbackGateway(t, func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"applied": true})
 	})
-
 	cases := []struct {
 		name string
 		body string
@@ -89,12 +77,10 @@ func TestHandleMLFeedback_BadRequests(t *testing.T) {
 		})
 	}
 }
-
 func TestHandleMLFeedback_NoUser(t *testing.T) {
 	g := newFeedbackGateway(t, func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"applied": true})
 	})
-
 	rec := postFeedback(t, g, `{"prediction_id":"p1","feedback":"correct"}`)
 	assert.Equal(t, http.StatusOK, rec.Code)
 	var resp mlFeedbackResponse
@@ -102,19 +88,16 @@ func TestHandleMLFeedback_NoUser(t *testing.T) {
 	assert.False(t, resp.DeltaApplied)
 	assert.Contains(t, resp.DeltaReason, "user_id")
 }
-
 func TestHandleMLFeedback_NoClass(t *testing.T) {
 	g := newFeedbackGateway(t, func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"applied": true})
 	})
-
 	rec := postFeedback(t, g, `{"prediction_id":"p1","feedback":"correct","user_id":"u1"}`)
 	var resp mlFeedbackResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	assert.False(t, resp.DeltaApplied)
 	assert.Contains(t, resp.DeltaReason, "class")
 }
-
 func TestHandleMLFeedback_MethodNotAllowed(t *testing.T) {
 	g := &gateway{log: logger.New("test")}
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/ml/feedback", nil)
@@ -122,7 +105,6 @@ func TestHandleMLFeedback_MethodNotAllowed(t *testing.T) {
 	g.handleMLFeedback(rec, req)
 	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
 }
-
 func TestResolveFeedbackClassIndex(t *testing.T) {
 	g := &gateway{}
 	idx := 3
@@ -130,17 +112,14 @@ func TestResolveFeedbackClassIndex(t *testing.T) {
 	got, ok := g.resolveFeedbackClassIndex(req)
 	assert.True(t, ok)
 	assert.Equal(t, 3, got)
-
 	req = &mlFeedbackRequest{ClassifierState: "power_hiit"}
 	got, ok = g.resolveFeedbackClassIndex(req)
 	assert.True(t, ok)
 	assert.Equal(t, 3, got)
-
 	req = &mlFeedbackRequest{Metadata: map[string]interface{}{"predicted_class": "recovery"}}
 	got, ok = g.resolveFeedbackClassIndex(req)
 	assert.True(t, ok)
 	assert.Equal(t, 0, got)
-
 	req = &mlFeedbackRequest{}
 	_, ok = g.resolveFeedbackClassIndex(req)
 	assert.False(t, ok)

@@ -198,8 +198,6 @@ describe('Nutrition', () => {
     useApp.mockReturnValue(context);
 
     render(<Nutrition />);
-    // "Название"/"Калории" exist twice: once in the custom-dish card and once
-    // in the diary form. Scope the queries to the diary card.
     const diary = screen.getByText('Добавить в дневник').closest('section');
     fireEvent.change(within(diary).getByLabelText('Название'), {
       target: { value: 'Рис' },

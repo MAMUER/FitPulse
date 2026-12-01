@@ -3,18 +3,16 @@ package planner
 
 import (
 	"fmt"
-	"math"
-	"sort"
-
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/MAMUER/project/internal/templates"
+	"math"
+	"sort"
 )
 
 type PlanConstraints struct {
 	DurationWeeks int
 	AvailableDays []int
 }
-
 type Biometrics struct {
 	HRV         float64
 	HeartRate   float64
@@ -31,7 +29,6 @@ func toInt32(v int) int32 {
 	}
 	return int32(v)
 }
-
 func GeneratePlanFromTemplate(
 	classification string,
 	user *entity.User,
@@ -45,7 +42,6 @@ func GeneratePlanFromTemplate(
 		classification = "endurance_basic"
 		tpl, _ = templates.GetTemplate(classification)
 	}
-
 	personalization := PersonalizationFromUser(user, survey, biometrics)
 	if len(extras) > 0 {
 		personalization = extras[0]
@@ -56,12 +52,10 @@ func GeneratePlanFromTemplate(
 	if constraints.DurationWeeks > 0 {
 		duration = constraints.DurationWeeks * 7
 	}
-
 	availableDays := constraints.AvailableDays
 	if len(availableDays) == 0 {
 		availableDays = []int{1, 3, 5}
 	}
-
 	sort.Ints(availableDays)
 	weeks := make([]*entity.PlanWeek, 0, constraints.DurationWeeks)
 	for week := 1; week <= constraints.DurationWeeks; week++ {
@@ -98,7 +92,6 @@ func GeneratePlanFromTemplate(
 			Days:                 days,
 		})
 	}
-
 	plan := &entity.TrainingPlan{
 		Classification: classification,
 		DurationWeeks:  constraints.DurationWeeks,
@@ -113,7 +106,6 @@ func GeneratePlanFromTemplate(
 	}
 	return plan, weeks, nil
 }
-
 func applyModifiers(baseIntensity float64, adj Adjustment) float64 {
 	intensity := baseIntensity * adj.IntensityFactor
 	if adj.IntensityCap > 0 && intensity > adj.IntensityCap {

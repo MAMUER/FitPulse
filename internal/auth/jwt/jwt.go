@@ -13,12 +13,10 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"time"
-
+	"github.com/MAMUER/project/internal/auth/claims"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-
-	"github.com/MAMUER/project/internal/auth/claims"
+	"time"
 )
 
 func GenerateES256KeyPair() (string, string, error) {
@@ -34,7 +32,6 @@ func GenerateES256KeyPair() (string, string, error) {
 		Type:  "EC PRIVATE KEY",
 		Bytes: privateKeyBytes,
 	})
-
 	publicKeyBytes, err := x509.MarshalPKIXPublicKey(&privateKey.PublicKey)
 	if err != nil {
 		return "", "", fmt.Errorf("marshal PKIX public key: %w", err)
@@ -43,10 +40,8 @@ func GenerateES256KeyPair() (string, string, error) {
 		Type:  "PUBLIC KEY",
 		Bytes: publicKeyBytes,
 	})
-
 	return string(privateKeyPEM), string(publicKeyPEM), nil
 }
-
 func decodeFirstPEMBlock(data []byte) *pem.Block {
 	block, rest := pem.Decode(data)
 	if block == nil || len(bytes.TrimSpace(rest)) != 0 {
@@ -54,7 +49,6 @@ func decodeFirstPEMBlock(data []byte) *pem.Block {
 	}
 	return block
 }
-
 func ParseECPrivateKey(privateKeyPEM string) (*ecdsa.PrivateKey, error) {
 	block := decodeFirstPEMBlock([]byte(privateKeyPEM))
 	if block == nil {
@@ -66,7 +60,6 @@ func ParseECPrivateKey(privateKeyPEM string) (*ecdsa.PrivateKey, error) {
 	}
 	return privKey, nil
 }
-
 func ParseECPublicKey(publicKeyPEM string) (*ecdsa.PublicKey, error) {
 	block := decodeFirstPEMBlock([]byte(publicKeyPEM))
 	if block == nil {
@@ -82,7 +75,6 @@ func ParseECPublicKey(publicKeyPEM string) (*ecdsa.PublicKey, error) {
 	}
 	return ecdsaPub, nil
 }
-
 func GenerateAccessToken(userID, email, role, privateKeyPEM string, ttl time.Duration) (string, error) {
 	if privateKeyPEM == "" {
 		return "", errors.New("private key PEM cannot be empty")
@@ -91,7 +83,6 @@ func GenerateAccessToken(userID, email, role, privateKeyPEM string, ttl time.Dur
 	if err != nil {
 		return "", err
 	}
-
 	now := time.Now()
 	c := claims.Claims{
 		UserID: userID,
@@ -103,7 +94,6 @@ func GenerateAccessToken(userID, email, role, privateKeyPEM string, ttl time.Dur
 			ID:        uuid.New().String(),
 		},
 	}
-
 	token := jwt.NewWithClaims(jwt.SigningMethodES256, c)
 	signedToken, signErr := token.SignedString(privateKey)
 	if signErr != nil {
@@ -111,7 +101,6 @@ func GenerateAccessToken(userID, email, role, privateKeyPEM string, ttl time.Dur
 	}
 	return signedToken, nil
 }
-
 func GenerateRefreshToken() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
@@ -119,7 +108,6 @@ func GenerateRefreshToken() string {
 	}
 	return base64.RawURLEncoding.EncodeToString(b)
 }
-
 func ValidateAccessToken(tokenString, publicKeyPEM string) (*claims.Claims, error) {
 	if tokenString == "" {
 		return nil, errors.New("token is empty")
@@ -127,12 +115,10 @@ func ValidateAccessToken(tokenString, publicKeyPEM string) (*claims.Claims, erro
 	if publicKeyPEM == "" {
 		return nil, errors.New("public key PEM cannot be empty")
 	}
-
 	publicKey, err := ParseECPublicKey(publicKeyPEM)
 	if err != nil {
 		return nil, fmt.Errorf("parse EC public key: %w", err)
 	}
-
 	token, parseErr := jwt.ParseWithClaims(tokenString, &claims.Claims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodECDSA); !ok {
 			return nil, errors.New("unexpected signing method")
@@ -147,26 +133,21 @@ func ValidateAccessToken(tokenString, publicKeyPEM string) (*claims.Claims, erro
 	}
 	return nil, errors.New("invalid token")
 }
-
 func ComputeTokenFingerprint(tokenString string) string {
 	hash := sha256.Sum256([]byte(tokenString))
 	return base64.RawURLEncoding.EncodeToString(hash[:])
 }
-
 func PublicKeyPEMToJWKS(publicKeyPEM string) ([]byte, error) {
 	if publicKeyPEM == "" {
 		return nil, errors.New("public key PEM cannot be empty")
 	}
-
 	publicKey, err := ParseECPublicKey(publicKeyPEM)
 	if err != nil {
 		return nil, fmt.Errorf("parse EC public key for JWKS: %w", err)
 	}
-
 	if publicKey.Curve != elliptic.P256() {
 		return nil, fmt.Errorf("unsupported curve: %v", publicKey.Curve)
 	}
-
 	pubBytes, err := publicKey.Bytes()
 	if err != nil {
 		return nil, fmt.Errorf("encode public key: %w", err)
@@ -176,14 +157,12 @@ func PublicKeyPEMToJWKS(publicKeyPEM string) ([]byte, error) {
 	}
 	xBytes := pubBytes[1:33]
 	yBytes := pubBytes[33:65]
-
 	key := claims.JWKSKey{
 		KTY: "EC",
 		CRV: "P-256",
 		X:   base64.RawURLEncoding.EncodeToString(xBytes),
 		Y:   base64.RawURLEncoding.EncodeToString(yBytes),
 	}
-
 	resp := claims.JWKSResponse{Keys: []claims.JWKSKey{key}}
 	return json.Marshal(resp)
 }

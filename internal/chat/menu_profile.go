@@ -10,7 +10,6 @@ type stableRNG struct{ state uint64 }
 func newStableRNG(seed int64) *stableRNG {
 	return &stableRNG{state: uint64(seed)} // #nosec G115 -- seed is a 64-bit hash, wraparound is intended
 }
-
 func (r *stableRNG) Intn(n int) int {
 	if n <= 0 {
 		return 0
@@ -36,7 +35,6 @@ type DietProfile struct {
 	MenstrualPhase string
 	StressLevel    float64
 }
-
 type safeMeal struct {
 	breakfast Meal
 	lunch     Meal
@@ -50,7 +48,6 @@ var allergenSafeMeals = safeMeal{
 	snack:     meal(mealSnack, "16:30", "Яблоко и горсть тыквенных семечек", 8, 28, 8),
 	dinner:    meal(mealDinner, "19:30", "Запечённая индейка с овощами и оливковым маслом", 40, 18, 20),
 }
-
 var allergenPatterns = []struct {
 	names    []string
 	patterns []string
@@ -90,7 +87,6 @@ func conflictsWithAllergens(text string, allergies []string) string {
 	}
 	return ""
 }
-
 func conflictForAllergy(lower, allergy string) string {
 	a := strings.ToLower(strings.TrimSpace(allergy))
 	if a == "" || a == "нет аллергий" || a == "no allergies" {
@@ -103,7 +99,6 @@ func conflictForAllergy(lower, allergy string) string {
 	}
 	return ""
 }
-
 func matchesAny(text string, patterns []string) bool {
 	for _, pattern := range patterns {
 		if strings.Contains(text, pattern) {
@@ -112,7 +107,6 @@ func matchesAny(text string, patterns []string) bool {
 	}
 	return false
 }
-
 func estimateCalories(p DietProfile) int {
 	if p.WeightKg <= 0 || p.HeightCm <= 0 || p.Age <= 0 {
 		return 0
@@ -120,7 +114,6 @@ func estimateCalories(p DietProfile) int {
 	weight := p.WeightKg
 	height := p.HeightCm
 	age := float64(p.Age)
-
 	bmr := 10*weight + 6.25*height - 5*age
 	if isFemaleProfile(p.Gender) {
 		bmr -= 161
@@ -130,7 +123,6 @@ func estimateCalories(p DietProfile) int {
 	if bmr <= 0 {
 		return 0
 	}
-
 	activity := 1.2
 	switch strings.ToLower(strings.TrimSpace(p.Activity)) {
 	case "light", "лёгкий", "легкий":
@@ -142,7 +134,6 @@ func estimateCalories(p DietProfile) int {
 	case "athlete", "профессиональный":
 		activity = 1.9
 	}
-
 	target := bmr * activity
 	switch strings.ToLower(strings.TrimSpace(p.Goal)) {
 	case "weight_loss", "loss", "похуд", "снижение веса":
@@ -152,7 +143,6 @@ func estimateCalories(p DietProfile) int {
 	}
 	return int(target / 50 * 50)
 }
-
 func isFemaleProfile(gender string) bool {
 	switch strings.ToLower(strings.TrimSpace(gender)) {
 	case "female", "f", "жен", "женский":
@@ -161,14 +151,12 @@ func isFemaleProfile(gender string) bool {
 		return false
 	}
 }
-
 func buildFoodMenu(goal string, p DietProfile) (DayMenu, bool) {
 	rng := newStableRNG(hashString(goal + "|" + p.Goal + "|" + p.Diet))
 	menu, ok := buildMenuFromFoodDB(goal, p, rng)
 	if !ok {
 		return DayMenu{}, false
 	}
-
 	notes := make([]string, 0, 4)
 	if len(p.Allergies) > 0 {
 		notes = append(notes, "аллергии: "+strings.Join(p.Allergies, ", "))
@@ -187,14 +175,12 @@ func buildFoodMenu(goal string, p DietProfile) (DayMenu, bool) {
 	}
 	return menu, true
 }
-
 func BuildDayMenuForProfile(goal string, p DietProfile) DayMenu {
 	if hasProfileExtrasForFood(p) {
 		if menu, ok := buildFoodMenu(goal, p); ok {
 			return menu
 		}
 	}
-
 	menu := BuildDayMenu(goal)
 	if len(menu.Meals) < 4 {
 		return menu
@@ -202,19 +188,16 @@ func BuildDayMenuForProfile(goal string, p DietProfile) DayMenu {
 	if !hasProfileExtras(p) {
 		return menu
 	}
-
 	notes := make([]string, 0, 6)
 	notes = append(notes, replaceAllergens(&menu, p)...)
 	notes = append(notes, applyRestrictionsAndPhase(&menu, p)...)
 	menu = recalculateMacros(menu)
 	notes = append(notes, scaleToCalories(&menu, p)...)
-
 	if len(notes) > 0 {
 		menu.Note = menu.Note + " Персонализация: " + strings.Join(notes, "; ") + "."
 	}
 	return menu
 }
-
 func replaceAllergens(menu *DayMenu, p DietProfile) []string {
 	if len(p.Allergies) == 0 {
 		return nil
@@ -238,10 +221,8 @@ func replaceAllergens(menu *DayMenu, p DietProfile) []string {
 	}
 	return notes
 }
-
 func applyRestrictionsAndPhase(menu *DayMenu, p DietProfile) []string {
 	var notes []string
-
 	snack, note := applyHealthRestrictions(p.Restrictions, menu.Meals[2])
 	if note != "" {
 		menu.Meals[2] = snack
@@ -255,7 +236,6 @@ func applyRestrictionsAndPhase(menu *DayMenu, p DietProfile) []string {
 	}
 	return notes
 }
-
 func scaleToCalories(menu *DayMenu, p DietProfile) []string {
 	target := estimateCalories(p)
 	if target <= 0 {
@@ -268,12 +248,10 @@ func scaleToCalories(menu *DayMenu, p DietProfile) []string {
 	*menu = scaleMenu(*menu, scale)
 	return []string{fmt.Sprintf("Калорийность подстроена под профиль: ~%d ккал", target)}
 }
-
 func hasProfileExtras(p DietProfile) bool {
 	return len(p.Allergies) > 0 || estimateCalories(p) > 0 ||
 		p.MenstrualPhase != "" || p.StressLevel > 0 || len(p.Restrictions) > 0
 }
-
 func applyHealthRestrictions(restrictions []string, snack Meal) (Meal, string) {
 	for _, raw := range restrictions {
 		r := strings.ToLower(raw)
@@ -284,7 +262,6 @@ func applyHealthRestrictions(restrictions []string, snack Meal) (Meal, string) {
 	}
 	return snack, ""
 }
-
 func applyMenstrualNotes(p DietProfile, lunch *Meal) string {
 	if !isFemaleProfile(p.Gender) {
 		return ""
@@ -301,7 +278,6 @@ func applyMenstrualNotes(p DietProfile, lunch *Meal) string {
 		return ""
 	}
 }
-
 func applyStressNotes(stress float64, snack *Meal) string {
 	if stress < 7 {
 		return ""
@@ -309,7 +285,6 @@ func applyStressNotes(stress float64, snack *Meal) string {
 	snack.Description = snack.Description + " + тёмный шоколад (магний)"
 	return fmt.Sprintf("высокий стресс %.0f/10: меньше кофеина, больше магния", stress)
 }
-
 func recalculateMacros(menu DayMenu) DayMenu {
 	var kcal, protein, carbs, fat int
 	for _, m := range menu.Meals {
@@ -324,7 +299,6 @@ func recalculateMacros(menu DayMenu) DayMenu {
 	menu.FatG = fat
 	return menu
 }
-
 func scaleMenu(menu DayMenu, scale float64) DayMenu {
 	for i := range menu.Meals {
 		menu.Meals[i].ProteinG = int(float64(menu.Meals[i].ProteinG) * scale)
@@ -334,7 +308,6 @@ func scaleMenu(menu DayMenu, scale float64) DayMenu {
 	}
 	return recalculateMacros(menu)
 }
-
 func RespondWithProfile(question string, profile DietProfile) (answer string, menu *DayMenu) {
 	if IsMenuRequest(question) {
 		goal := DetectGoal(question)
