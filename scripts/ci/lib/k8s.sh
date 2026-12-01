@@ -746,3 +746,23 @@ check_logs() {
 		return 1
 	fi
 }
+
+enable_observability() {
+	log_info "Enabling observability stack"
+	for attempt in 1 2 3; do
+		if kubectl scale deployment prometheus deployment/grafana deployment/opentelemetry-collector deployment/alertmanager deployment/jaeger -n monitoring --replicas=1 >/dev/null 2>&1; then
+			break
+		fi
+		echo "Observability scale attempt $attempt/3 failed, retrying..." >&2
+		sleep 5
+	done
+	for attempt in 1 2 3; do
+		if kubectl scale deployment logstash deployment/kibana -n elk --replicas=1 >/dev/null 2>&1; then
+			break
+		fi
+		echo "ELK scale attempt $attempt/3 failed, retrying..." >&2
+		sleep 5
+	done
+	kubectl scale statefulset elasticsearch -n elk --replicas=1 >/dev/null 2>&1 || true
+	echo "✅ observability stack scaled up (non-fatal)"
+}

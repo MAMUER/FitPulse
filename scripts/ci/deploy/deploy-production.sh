@@ -11,6 +11,7 @@ source "$SCRIPT_DIR/../lib/secrets.sh"
 source "$SCRIPT_DIR/../lib/images.sh"
 source "$SCRIPT_DIR/../lib/k8s.sh"
 source "$SCRIPT_DIR/../lib/network.sh"
+
 deploy_all() {
 	log_info "Starting production deployment"
 	ensure_service_account
@@ -22,6 +23,7 @@ deploy_all() {
 	install_ingress_nginx 2>/dev/null || true
 	cleanup_traefik 2>/dev/null || true
 	apply_manifests
+	enable_observability
 	restart_rabbitmq_pod
 	wait_for_rabbitmq
 	verify_postgres
@@ -58,6 +60,7 @@ main() {
 	create_image_pull_secret) create_image_pull_secret ;;
 	wait_for_rabbitmq) wait_for_rabbitmq ;;
 	verify_postgres) verify_postgres ;;
+	enable_observability) enable_observability ;;
 	run_seed_admin) run_seed_admin ;;
 	restart_app_deployments) restart_app_deployments ;;
 	check_logs) check_logs ;;

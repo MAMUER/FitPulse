@@ -15,12 +15,25 @@ flowchart TB
     MG["Генератор планов<br/>Python: условная ГАН"]
     DA["Агрегатор устройств<br/>Go: приём вебхуков"]
     DP["Обработчик данных<br/>Python"]
+    EW["Сервис писем<br/>Go: email-worker"]
+    BOT["Бот уведомлений<br/>Python: oncall-bot"]
   end
 
   subgraph Данные
     PG[(PostgreSQL)]
     VK[(Valkey)]
     MQ[(RabbitMQ)]
+    MIN[(MinIO)]
+  end
+
+  subgraph Наблюдаемость
+    OTEL["OpenTelemetry<br/>Collector"]
+    PROM["Prometheus"]
+    GRAF["Grafana"]
+    FLU["Fluent Bit"]
+    LS["Logstash"]
+    ES[(Elasticsearch)]
+    KIB["Kibana"]
   end
 
   OW[[OpenWearables]]
@@ -45,3 +58,14 @@ flowchart TB
   CL -->|"запросы и запись"| PG
   GW -->|"кэш и rate limit"| VK
   US -->|"сессии и кэш"| VK
+  GW -->|"письма"| EW
+  GW -->|"события дежурным"| BOT
+  BOT -->|"уведомления администратору"| A
+  Platform -->|"трейсы и метрики"| OTEL
+  Platform -->|"логи"| FLU
+  OTEL -->|"экспорт метрик"| PROM
+  PROM -->|"дашборды"| GRAF
+  FLU -->|"логи"| LS
+  LS -->|"индексация"| ES
+  ES -->|"поиск и визуализация"| KIB
+  DP -->|"архив WAL"| MIN
