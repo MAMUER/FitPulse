@@ -109,13 +109,27 @@ echo "-> Configuring k3s systemd watchdog..."
 sudo mkdir -p /etc/systemd/system/k3s.service.d
 cat <<EOT | sudo tee /etc/systemd/system/k3s.service.d/99-performance.conf
 [Service]
-CPUQuota=180%
+CPUQuota=800%
+MemoryHigh=7G
+MemoryMax=8G
 WatchdogSec=30s
 Restart=always
 RestartSec=10s
 EOT
 sudo systemctl daemon-reload
-echo "✅ k3s watchdog and CPU quota configured"
+echo "✅ k3s watchdog, CPU quota and memory limits configured"
+if systemctl is-active --quiet k3s; then
+	echo "-> k3s is running, restarting to apply resource limits..."
+	sudo systemctl restart k3s
+	for i in $(seq 1 60); do
+		if sudo /usr/local/bin/k3s kubectl cluster-info &>/dev/null; then
+			echo "k3s ready after ${i}s"
+			break
+		fi
+		[[ "$i" -eq 60 ]] && { echo '⚠️ k3s did not become ready after restart'; exit 1; }
+		sleep 2
+	done
+fi
 EOF
 }
 

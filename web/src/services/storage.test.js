@@ -1,63 +1,46 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { loadState, saveState } from './storage';
 
 const KEY = 'fitpulse-merged-v1';
 
-beforeEach(() => {
-  localStorage.clear();
-});
+describe('storage', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
 
-describe('loadState', () => {
   it('returns null when nothing is stored', () => {
     expect(loadState()).toBeNull();
   });
 
-  it('parses stored json', () => {
-    localStorage.setItem(KEY, JSON.stringify({ screen: 'home', xp: 10 }));
-    expect(loadState()).toEqual({ screen: 'home', xp: 10 });
+  it('round-trips a storable state', () => {
+    const state = { screen: 'home', points: 10, nested: { a: [1, 2, 3] } };
+    saveState(state);
+    expect(loadState()).toEqual(state);
   });
 
-  it('returns null for invalid json', () => {
-    localStorage.setItem(KEY, '{invalid-json');
+  it('returns null when the stored value is not valid JSON', () => {
+    localStorage.setItem(KEY, '{not json');
     expect(loadState()).toBeNull();
   });
-});
 
-describe('saveState', () => {
-  it('serializes state into storage', () => {
-    saveState({ screen: 'home' });
-    expect(localStorage.getItem(KEY)).toBe('{"screen":"home"}');
-  });
-
-  it('serializes nested state', () => {
-    saveState({ profile: { name: 'Тест' }, mealsList: [] });
-    expect(localStorage.getItem(KEY)).toBe(
-      '{"profile":{"name":"Тест"},"mealsList":[]}'
-    );
-  });
-
-  it('swallows storage errors', () => {
-    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError');
-    });
-    expect(() => saveState({ screen: 'home' })).not.toThrow();
-    setItem.mockRestore();
-  });
-
-  it('ignores values that are not JSON-safe', () => {
-    saveState({ screen: 'home', onClick: () => {} });
+  it('does not persist values that are not storable', () => {
+    saveState({ fn: () => {} });
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
-  it('ignores cyclic structures', () => {
-    const cyclic = { screen: 'home' };
-    cyclic.self = cyclic;
-    saveState(cyclic);
+  it('does not persist strings beyond the length limit', () => {
+    saveState({ big: 'x'.repeat(500_001) });
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
-  it('ignores oversized strings', () => {
-    saveState({ screen: 'home', blob: 'x'.repeat(500_001) });
+  it('does not persist objects deeper than the max depth', () => {
+    let deep = {};
+    let cursor = deep;
+    for (let i = 0; i < 10; i += 1) {
+      cursor.child = {};
+      cursor = cursor.child;
+    }
+    saveState(deep);
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 });

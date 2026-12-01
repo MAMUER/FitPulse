@@ -1,6 +1,8 @@
 # FitPulse — Интеллектуальная платформа персонализированных тренировок
 
 [![Build Status](https://github.com/MAMUER/fitpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/MAMUER/fitpulse/actions)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=fitness-platform&metric=alert_status)](https://sonarcloud.io/project/overview?id=fitness-platform)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=fitness-platform&metric=coverage)](https://sonarcloud.io/project/overview?id=fitness-platform)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-1.37+-326CE5.svg)](https://kubernetes.io/)
 [![Security](https://img.shields.io/badge/Security-Hardened-green.svg)](SECURITY.md)
 [![Go Version](https://img.shields.io/badge/Go-1.27+-00ADD8.svg)](https://go.dev/)
@@ -9,6 +11,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 **FitPulse** — микросервисная платформа для персонализированных тренировок, ML-анализа биометрии и интеграции с носимыми устройствами.
+
+| Ресурс | Ссылка |
+| --- | --- |
+| Production | <https://fitpulse.tail6f5dca.ts.net/> |
+| SonarCloud (качество и покрытие) | <https://sonarcloud.io/project/overview?id=fitness-platform> |
 
 ---
 

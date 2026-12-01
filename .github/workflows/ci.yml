@@ -1126,6 +1126,12 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: bash scripts/ci/deploy/vps-provision.sh prepare_k3s_config
+      - name: Configure k3s CPU/memory limits (systemd drop-in)
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: bash scripts/ci/deploy/vps-provision.sh configure_cpu_governor
       - name: Restart k3s if config changed
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
