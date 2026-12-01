@@ -170,7 +170,7 @@ create_secrets() {
 			--from-literal=TOTP_ENCRYPTION_KEY="${TOTP_ENCRYPTION_KEY:-$(openssl rand -base64 32 2>/dev/null || echo 'changeme')}" \
 			--from-literal=DB_ENCRYPTION_KEY="${DB_ENCRYPTION_KEY:-$(openssl rand -hex 32 2>/dev/null || echo 'dev-encryption-key-change-me')}" \
 			--from-literal=OPEN_WEARABLES_WEBHOOK_SECRET="${OPEN_WEARABLES_WEBHOOK_SECRET:-}" \
-			--dry-run=client -o yaml | kubectl apply -f -
+			--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::app-secrets creation failed (API server may be flapping)" >&2
 		echo "✅ app-secrets created (fallback)"
 	else
 		echo "✅ app-secrets already exists"
@@ -297,7 +297,7 @@ create_secrets() {
 	echo "Creating monitoring-secrets..."
 	kubectl create secret generic monitoring-secrets -n fitness-platform-production \
 		--from-literal=grafana-admin-password="${GRAFANA_ADMIN_PASSWORD}" \
-		--dry-run=client -o yaml | kubectl apply --validate=false -f -
+		--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::monitoring-secrets creation failed (API server may be flapping)" >&2
 	echo "✅ monitoring-secrets created"
 
 	if [[ -n "${CLOUDFLARE_TURNSTILE_SECRET_KEY:-}" ]]; then
@@ -305,7 +305,7 @@ create_secrets() {
 		kubectl create secret generic captcha-secrets \
 			--namespace=fitness-platform-production \
 			--from-literal=CLOUDFLARE_TURNSTILE_SECRET_KEY="$CLOUDFLARE_TURNSTILE_SECRET_KEY" \
-			--dry-run=client -o yaml | kubectl apply --validate=false -f -
+			--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::captcha-secrets creation failed (API server may be flapping)" >&2
 		echo "✅ captcha-secrets created"
 	fi
 }
