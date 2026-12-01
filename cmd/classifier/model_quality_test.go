@@ -149,3 +149,22 @@ func TestRuleBasedClassifierHandlesKnownStates(t *testing.T) {
 		})
 	}
 }
+
+func TestGoldenConfusionMatrixDump(t *testing.T) {
+	model, err := NewTreeModel(defaultTreeModelPath())
+	require.NoError(t, err)
+	golden := loadGoldenSet(t)
+	cm := make([][]int, 7)
+	for i := range cm {
+		cm[i] = make([]int, 7)
+	}
+	for _, tc := range golden.Cases {
+		got, _, predErr := model.Predict(tc.Features)
+		require.NoError(t, predErr)
+		if tc.Class >= 0 && tc.Class < 7 && got >= 0 && got < 7 {
+			cm[tc.Class][got]++
+		}
+	}
+	out, _ := json.MarshalIndent(cm, "", "  ")
+	require.NoError(t, os.WriteFile(filepath.Join("..", "..", "docs", "diagrams", "confmat.json"), out, 0o644))
+}

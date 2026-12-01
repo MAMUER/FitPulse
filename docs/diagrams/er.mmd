@@ -41,21 +41,21 @@ erDiagram
   }
   refresh_tokens {
     uuid id PK
-    uuid user_id FK
     text token_hash
     bytes token_encrypted
     bytes token_nonce
+    uuid user_id FK
     timestamp expires_at
     bool revoked
     timestamp created_at
   }
   invite_codes {
     uuid id PK
-    uuid created_by FK
     text code
     text role
     text specialty
     int max_uses
+    uuid created_by FK
     timestamp expires_at
     bool is_active
     timestamp created_at
@@ -262,15 +262,15 @@ erDiagram
   }
   friends {
     serial id PK
-    text user_id
+    uuid user_id FK
     text friend_name
-    text friend_user_id
+    uuid friend_user_id FK
     text status
     timestamp added_at
   }
   dishes {
     serial id PK
-    text owner_user_id
+    uuid owner_user_id FK
     text name
     text meal_slot
     int kcal
@@ -281,14 +281,14 @@ erDiagram
   }
   nutrition_meals {
     serial id PK
-    text user_id
+    uuid user_id FK
     text name
     int calories
     text meal_time
     timestamp created_at
   }
   leaderboard {
-    text user_id PK
+    uuid user_id PK
     text display_name
     int points
     int xp
@@ -297,20 +297,20 @@ erDiagram
   }
   friend_requests {
     serial id PK
-    text from_user_id
-    text to_user_id
+    uuid from_user_id FK
+    uuid to_user_id FK
     text status
     timestamp created_at
   }
   reports {
     serial id PK
-    text reporter_id
-    text reported_user_id
+    uuid reporter_id FK
+    uuid reported_user_id FK
     text reason
     timestamp created_at
   }
   classifier_deltas {
-    text user_id PK
+    uuid user_id PK
     json delta
     timestamp updated_at
   }
@@ -340,3 +340,10 @@ erDiagram
   user_menstrual_cycles ||--o{ user_menstrual_moods : ""
   users ||--o{ classifier_logs : ""
   users ||--o{ webhook_nonces : ""
+  users ||--o{ friends : ""
+  users ||--o{ dishes : ""
+  users ||--o{ nutrition_meals : ""
+  users ||--o{ leaderboard : ""
+  users ||--o{ friend_requests : ""
+  users ||--o{ reports : ""
+  users ||--o{ classifier_deltas : ""
