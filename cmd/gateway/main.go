@@ -896,8 +896,15 @@ func newPrefixProxy(target *url.URL) *httputil.ReverseProxy {
 			req.Out.URL.Path = singleJoiningSlash(target.Path, req.Out.URL.Path)
 
 			req.Out.Host = target.Host
-
 			req.Out.Header.Set(headerCorrelationID, middleware.GetCorrelationID(req.In.Context()))
+
+		},
+
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+
+			zap.L().Error("proxy error", zap.Error(err), zap.String("target", target.String()), zap.String("path", r.URL.Path))
+
+			w.WriteHeader(http.StatusBadGateway)
 
 		},
 	}
