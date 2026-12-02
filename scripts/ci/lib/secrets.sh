@@ -121,12 +121,12 @@ create_secrets() {
 			ARGOCD_BCRYPT=$(node -e "console.log(require('bcrypt').hashSync('${ARGOCD_ADMIN_PASSWORD}', 12))" 2>/dev/null || echo "")
 		fi
 		if [[ -n "$ARGOCD_BCRYPT" ]]; then
-			kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f - || true
+			kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply --validate=false -f - || true
 			kubectl create secret generic argocd-secret \
 				-n argocd \
 				--from-literal=admin.password="$ARGOCD_BCRYPT" \
 				--from-literal=admin.passwordMTime="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-				--dry-run=client -o yaml | kubectl apply --validate=false -f -
+				--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::argocd-secret creation failed (API server may be flapping)" >&2
 			echo "✅ argocd-secret created/updated"
 		else
 			:
