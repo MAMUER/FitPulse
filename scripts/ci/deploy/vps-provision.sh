@@ -109,9 +109,9 @@ echo "-> Configuring k3s systemd watchdog..."
 sudo mkdir -p /etc/systemd/system/k3s.service.d
 cat <<EOT | sudo tee /etc/systemd/system/k3s.service.d/99-performance.conf
 [Service]
-CPUQuota=800%
-MemoryHigh=7G
-MemoryMax=8G
+CPUQuota=500%
+MemoryHigh=5G
+MemoryMax=6G
 WatchdogSec=30s
 Restart=always
 RestartSec=10s
