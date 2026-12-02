@@ -1,0 +1,24 @@
+flowchart LR
+    Z["Latent-вектор z ~ N(0, I)<br/>размер 100"] --> G
+    C["Условие c (размер 12)<br/>one-hot класса (7) +<br/>возраст, пол, вес, рост, цель"] --> G
+
+    subgraph G["Генератор G"]
+        direction TB
+        G1["Linear 112 → 512<br/>LeakyReLU(0.2) + BatchNorm"] --> G2["Linear 512 → 512<br/>LeakyReLU(0.2) + BatchNorm"]
+        G2 --> G3["Linear 512 → 256<br/>LeakyReLU(0.2) + BatchNorm"]
+        G3 --> G4["Linear 256 → 19<br/>Tanh"]
+    end
+
+    G --> FP["Сгенерированный план<br/>(19 параметров)"]
+
+    RP["Реальный план<br/>(19 параметров)"] --> D
+    FP --> D
+    C --> D
+
+    subgraph D["Дискриминатор D"]
+        direction TB
+        D1["Linear 31 → 512<br/>LeakyReLU(0.2) + Dropout(0.3)"] --> D2["Linear 512 → 256<br/>LeakyReLU(0.2) + Dropout(0.3)"]
+        D2 --> D3["Linear 256 → 1<br/>Sigmoid"]
+    end
+
+    D --> OUT["Оценка: реальный / сгенерированный"]

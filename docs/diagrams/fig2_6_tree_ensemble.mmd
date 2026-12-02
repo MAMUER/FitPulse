@@ -1,0 +1,28 @@
+flowchart TD
+    IN["Входные признаки<br/>heart_rate, hrv, spo2, temperature"] --> NORM["min-max нормализация<br/>feature_max = [210.47, 390.61, 100.0, 37.43]"]
+    NORM --> ENS["Ансамбль HistGradientBoosting<br/>700 деревьев / 39 800 узлов"]
+
+    subgraph TREES["Деревья (histgb-v1)"]
+        T1[Дерево 1]
+        T2[Дерево 2]
+        T3[Дерево ...]
+        T7[Дерево 700]
+    end
+
+    ENS --> T1
+    ENS --> T2
+    ENS --> T3
+    ENS --> T7
+
+    T1 --> SUM["Сумма по классам:<br/>score_c = base_c + Σ h_m(x)"]
+    T2 --> SUM
+    T3 --> SUM
+    T7 --> SUM
+
+    SUM --> ARG["argmax_c score_c"]
+    ARG --> OUT["Класс состояния (7 классов)"]
+
+    DELTA["Персональные дельты Δ_u"] --> SUM
+
+    RULES["Rule-based (первичный)"] -.->|"если правила дают класс"| OUT
+    RULES -.->|"только unknown"| ENS

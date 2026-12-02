@@ -89,8 +89,8 @@ rm -f /etc/systemd/system/k3s.service.env 2>/dev/null || sudo rm -f /etc/systemd
 rm -f /etc/systemd/system/k3s-agent.service 2>/dev/null || sudo rm -f /etc/systemd/system/k3s-agent.service
 rm -f /etc/systemd/system/multi-user.target.wants/k3s.service 2>/dev/null || sudo rm -f /etc/systemd/system/multi-user.target.wants/k3s.service
 rm -f /etc/systemd/system/multi-user.target.wants/k3s-agent.service 2>/dev/null || sudo rm -f /etc/systemd/system/multi-user.target.wants/k3s-agent.service
-systemctl daemon-reload
-systemctl reset-failed
+sudo systemctl daemon-reload
+sudo systemctl reset-failed
 rm -rf /opt/local-path-provisioner 2>/dev/null || sudo rm -rf /opt/local-path-provisioner
 echo '✅ Full k3s cleanup completed successfully'
 "
