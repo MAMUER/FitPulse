@@ -71,6 +71,9 @@ if [ -f /usr/local/bin/k3s-killall.sh ]; then
 	echo '-> Running k3s-killall.sh to clean network interfaces...'
 	/usr/local/bin/k3s-killall.sh || true
 fi
+sudo umount -R /var/lib/kubelet 2>/dev/null || true
+sudo umount -R /var/lib/rancher/k3s 2>/dev/null || true
+sudo umount -R /run/k3s 2>/dev/null || true
 rm -rf /var/lib/rancher/k3s 2>/dev/null || sudo rm -rf /var/lib/rancher/k3s
 rm -rf /etc/rancher/k3s 2>/dev/null || sudo rm -rf /etc/rancher/k3s
 rm -rf /var/lib/cni 2>/dev/null || sudo rm -rf /var/lib/cni
