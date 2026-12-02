@@ -100,7 +100,10 @@ create_secrets() {
 			echo "✅ cert-manager CRDs are ready"
 			break
 		fi
-		[[ "$i" -eq 60 ]] && { echo "❌ cert-manager CRDs not found after 120s"; exit 1; }
+		[[ "$i" -eq 60 ]] && {
+			echo "❌ cert-manager CRDs not found after 120s"
+			exit 1
+		}
 		sleep 2
 	done
 	kubectl apply -f configs/k8s/base/cert-manager/grpc-selfsigned-ca.yaml
