@@ -71,24 +71,24 @@ if [ -f /usr/local/bin/k3s-killall.sh ]; then
 	echo '-> Running k3s-killall.sh to clean network interfaces...'
 	/usr/local/bin/k3s-killall.sh || true
 fi
-rm -rf /var/lib/rancher/k3s
-rm -rf /etc/rancher/k3s
-rm -rf /var/lib/cni
-rm -rf /var/lib/kubelet
-rm -rf /run/k3s
-rm -rf /run/flannel
-rm -f /usr/local/bin/k3s
-rm -f /usr/local/bin/kubectl
-rm -f /usr/local/bin/crictl
-rm -f /usr/local/bin/ctr
-rm -f /etc/systemd/system/k3s.service
-rm -f /etc/systemd/system/k3s.service.env
-rm -f /etc/systemd/system/k3s-agent.service
-rm -f /etc/systemd/system/multi-user.target.wants/k3s.service
-rm -f /etc/systemd/system/multi-user.target.wants/k3s-agent.service
+rm -rf /var/lib/rancher/k3s 2>/dev/null || sudo rm -rf /var/lib/rancher/k3s
+rm -rf /etc/rancher/k3s 2>/dev/null || sudo rm -rf /etc/rancher/k3s
+rm -rf /var/lib/cni 2>/dev/null || sudo rm -rf /var/lib/cni
+rm -rf /var/lib/kubelet 2>/dev/null || sudo rm -rf /var/lib/kubelet
+rm -rf /run/k3s 2>/dev/null || sudo rm -rf /run/k3s
+rm -rf /run/flannel 2>/dev/null || sudo rm -rf /run/flannel
+rm -f /usr/local/bin/k3s 2>/dev/null || sudo rm -f /usr/local/bin/k3s
+rm -f /usr/local/bin/kubectl 2>/dev/null || sudo rm -f /usr/local/bin/kubectl
+rm -f /usr/local/bin/crictl 2>/dev/null || sudo rm -f /usr/local/bin/crictl
+rm -f /usr/local/bin/ctr 2>/dev/null || sudo rm -f /usr/local/bin/ctr
+rm -f /etc/systemd/system/k3s.service 2>/dev/null || sudo rm -f /etc/systemd/system/k3s.service
+rm -f /etc/systemd/system/k3s.service.env 2>/dev/null || sudo rm -f /etc/systemd/system/k3s.service.env
+rm -f /etc/systemd/system/k3s-agent.service 2>/dev/null || sudo rm -f /etc/systemd/system/k3s-agent.service
+rm -f /etc/systemd/system/multi-user.target.wants/k3s.service 2>/dev/null || sudo rm -f /etc/systemd/system/multi-user.target.wants/k3s.service
+rm -f /etc/systemd/system/multi-user.target.wants/k3s-agent.service 2>/dev/null || sudo rm -f /etc/systemd/system/multi-user.target.wants/k3s-agent.service
 systemctl daemon-reload
 systemctl reset-failed
-rm -rf /opt/local-path-provisioner
+rm -rf /opt/local-path-provisioner 2>/dev/null || sudo rm -rf /opt/local-path-provisioner
 echo '✅ Full k3s cleanup completed successfully'
 "
 }
