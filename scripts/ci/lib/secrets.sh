@@ -206,6 +206,9 @@ create_secrets() {
 	echo "Ensuring app-secrets contains OPEN_WEARABLES_WEBHOOK_SECRET..."
 	kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"OPEN_WEARABLES_WEBHOOK_SECRET\":\"${OPEN_WEARABLES_WEBHOOK_SECRET:-}\"}}" >/dev/null 2>&1 || true
 
+	echo "Ensuring app-secrets contains OPEN_WEARABLES_SECRET_KEY..."
+	kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"OPEN_WEARABLES_SECRET_KEY\":\"${OPEN_WEARABLES_SECRET_KEY:-$(openssl rand -hex 32 2>/dev/null || echo 'change-me-open-wearables-key')}\"}}" >/dev/null 2>&1 || true
+
 	kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"TELEGRAM_BOT_TOKEN\":\"${TELEGRAM_BOT_TOKEN:-}\",\"TELEGRAM_CHAT_ID\":\"${TELEGRAM_CHAT_ID:-}\"}}" >/dev/null 2>&1 || true
 
 	if [[ -n "${SEED_ADMIN_EMAIL}" && -n "${SEED_ADMIN_PASSWORD}" ]]; then
