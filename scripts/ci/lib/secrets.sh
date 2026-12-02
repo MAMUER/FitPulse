@@ -94,6 +94,15 @@ read_stored_jwt_secret() {
 
 create_secrets() {
 	echo "Creating gRPC mTLS certificates via cert-manager..."
+	echo "Waiting for cert-manager CRDs to be established..."
+	for i in $(seq 1 60); do
+		if kubectl get crd clusterissuers.cert-manager.io >/dev/null 2>&1; then
+			echo "✅ cert-manager CRDs are ready"
+			break
+		fi
+		[[ "$i" -eq 60 ]] && { echo "❌ cert-manager CRDs not found after 120s"; exit 1; }
+		sleep 2
+	done
 	kubectl apply -f configs/k8s/base/cert-manager/grpc-selfsigned-ca.yaml
 	kubectl apply -f configs/k8s/base/deployments/grpc-server-cert.yaml -n fitness-platform-production
 	kubectl apply -f configs/k8s/base/cert-manager/rabbitmq-cert.yaml
