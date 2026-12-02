@@ -1,0 +1,15 @@
+flowchart TB
+    PUSH["push в main / workflow_dispatch"] --> DC["detect-changes"]
+    DC --> PAR["Параллельные проверки"]
+    PAR --> LINT["Линтеры и статический анализ<br/>Hadolint, Super Linter, CodeQL, Semgrep, gosec, SonarQube"]
+    PAR --> TEST["Тесты<br/>Go unit/integration, Frontend, Make Check"]
+    PAR --> SEC["Сканеры безопасности<br/>Trivy FS, Secrets, Kubescape, Kube-Bench/Hunter"]
+    PAR --> BUILD["Сборка и публикация образов<br/>Docker multi-stage → GHCR (тег по SHA) + подпись cosign"]
+
+    BUILD --> PROV["Provision k3s на VPS<br/>k3s, Kustomize base+overlays, cert-manager, ingress-nginx, local-path"]
+    PROV --> DEPLOY["Deploy Full Stack<br/>secrets → manifests → migrations → seed-admin"]
+    DEPLOY --> E2E["E2E-проверки<br/>API, Playwright, ML, Health Check"]
+    E2E --> OK["Готово: https://fitpulse.tail6f5dca.ts.net"]
+    E2E -.->|ошибка| ROLLBACK["Откат / диагностика"]
+
+    BUILD -.->|pre-pull образов на узел| PROV

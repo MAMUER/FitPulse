@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph IN["Вход оператора Π (PersonalizationInput)"]
+        A["Возраст, пол"]
+        B["ИМТ (вес / рост)"]
+        C["Менструальная фаза, выделения"]
+        D["Стресс, длительность сна"]
+        E["Биометрия: HRV, ЧСС покоя, SpO2, температура"]
+        F["Цель, фитнес-уровень"]
+        G["Ограничения по здоровью, аллергии"]
+    end
+
+    A --> P
+    B --> P
+    C --> P
+    D --> P
+    E --> P
+    F --> P
+    G --> P
+
+    P["Оператор персонализации Π<br/>applyAge / BMI / Menstrual / Stress /<br/>Sleep / Biometrics / Restrictions / Goal"] --> ADJ["Adjustment:<br/>IntensityFactor, IntensityCap,<br/>DurationFactor, SessionsDelta,<br/>SetsFactor, Notes"]
+
+    ADJ --> VEC["PersonalizeVector<br/>применение множителей к вектору плана"]
+    VEC --> OUT["Персонализированный план<br/>(интенсивность / объём / подходы)"]

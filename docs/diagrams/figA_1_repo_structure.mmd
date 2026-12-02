@@ -1,0 +1,36 @@
+flowchart TB
+    ROOT["FitPulse / (корень репозитория)"]
+
+    ROOT --> CMD["cmd/ — сервисы (Go)"]
+    ROOT --> INTERNAL["internal/ — доменная логика (Go)"]
+    ROOT --> WEB["web/ — фронтенд (React)"]
+    ROOT --> ML["ML: обучение и модели"]
+    ROOT --> CONFIGS["configs/ — Kubernetes"]
+    ROOT --> SCRIPTS["scripts/ — CI/CD и утилиты"]
+    ROOT --> DATA["данные и документация"]
+
+    CMD --> CMD1["gateway"]
+    CMD --> CMD2["user-service, training-service,<br/>biometric-service, device-aggregator"]
+    CMD --> CMD3["classifier, data-processor"]
+    CMD --> CMD4["ml-generator, gan-service"]
+
+    INTERNAL --> IN1["planner (Π, GAN)"]
+    INTERNAL --> IN2["chat, repository, domain"]
+    INTERNAL --> IN3["auth, email, templates, server"]
+
+    WEB --> W1["src/screens, components"]
+    WEB --> W2["hooks, services, utils, contexts"]
+
+    ML --> M1["cmd/ml_generator<br/>gan_model.py, gan_train.py"]
+    ML --> M2["models/<br/>classifier.pkl, classifier_trees.json,<br/>gan_generator.pt, *_history.json"]
+    ML --> M3["datasets/processed/<br/>classifier_dataset.csv, training_plans.csv"]
+
+    CONFIGS --> C1["k8s/base + overlays/production"]
+    CONFIGS --> C2["deployments, services,<br/>network-policies, jobs, cert-manager"]
+
+    SCRIPTS --> S1["ci/deploy, ci/lib, ci/build"]
+    SCRIPTS --> S2["ci/steps, ci/test, security"]
+    SCRIPTS --> S3[".github/workflows/ci.yml"]
+
+    DATA --> D1["db/migrations — V1__full_schema.sql"]
+    DATA --> D2["docs/ — diagrams/"]

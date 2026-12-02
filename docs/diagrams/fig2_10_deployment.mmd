@@ -1,0 +1,27 @@
+flowchart TB
+    DEV["Разработчик / GitHub Actions"] -->|push| CI["CI/CD Pipeline"]
+    CI -->|сборка и push по SHA| GHCR["GHCR<br/>ghcr.io/*** /project/*"]
+    CI -->|SSH + kubeconfig| VPS
+
+    subgraph VPS["VPS: k3s (Ubuntu, WSL2)"]
+        KS["Kustomize<br/>base + overlays/production"] --> NS
+
+        subgraph NS["Namespaces"]
+            APP["fitness-platform-production<br/>gateway, user-, training-, biometric-,<br/>device-aggregator, classifier, data-processor,<br/>ml-generator, open-wearables, postgres, rabbitmq, valkey"]
+            ING["ingress-nginx<br/>(dmz)"]
+            MON["monitoring<br/>prometheus, grafana, alertmanager, jaeger, otel"]
+            ELK["elk<br/>elasticsearch, logstash, kibana, fluent-bit"]
+            DATA["database / minio"]
+            CM["cert-manager"]
+        end
+
+        JOBS["Jobs: migrate-db, seed-admin<br/>CronJobs: postgres-backup, wal-archive-to-minio"]
+    end
+
+    CM -->|TLS-сертификаты| ING
+    GHCR -->|imagePullSecret| APP
+    EXT["Внешний контур"] -->|Tailscale Funnel| ING
+    ING --> APP
+    APP --> DATA
+    MON -.scrape.-> APP
+    ELK -.logs.-> APP

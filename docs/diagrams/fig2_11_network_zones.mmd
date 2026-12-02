@@ -1,0 +1,69 @@
+flowchart TB
+    EXT["Внешний контур (Tailscale Funnel)"] --> DMZ
+
+    subgraph DMZ["Зона dmz"]
+        ING["ingress-nginx"]
+    end
+
+    subgraph FE["Зона frontend"]
+        FE1["open-wearables-frontend"]
+    end
+
+    subgraph BE["Зона backend / internal"]
+        GW["gateway"]
+        US["user-service"]
+        TS["training-service"]
+        BS["biometric-service"]
+        DA["device-aggregator"]
+        CL["classifier"]
+        DP["data-processor"]
+        OW["open-wearables"]
+        ML["ml-generator (зона ml)"]
+        EW["email-worker"]
+    end
+
+    subgraph DATA["Зона data"]
+        PG["postgres"]
+        RAB["rabbitmq"]
+        VAL["valkey (cache)"]
+        MINIO["minio"]
+    end
+
+    subgraph MON["Зона monitoring"]
+        PROM["prometheus"]
+    end
+
+    ING -->|allow-ingress-nginx-to-frontend| FE1
+    ING -->|allow-ingress-nginx-to-gateway| GW
+    ING -.->|allow-ingress-nginx-to-acme-solver| ACME["acme solver"]
+
+    GW -->|allow-gateway-to-backends| US
+    GW -->|allow-gateway-to-backends| TS
+    GW -->|allow-gateway-to-backends| BS
+    GW -->|allow-gateway-to-ml-generator| ML
+    DA -->|allow-device-aggregator-to-biometric| BS
+    CL -->|allow-classifier-to-postgres| PG
+
+    GW -->|allow-backends-to-infrastructure| PG
+    US -->|allow-backends-to-infrastructure| PG
+    TS -->|allow-backends-to-infrastructure| PG
+    BS -->|allow-backends-to-infrastructure| PG
+    GW -->|allow-backends-to-infrastructure| RAB
+
+    GW -->|allow-gateway-to-backends /<br/>allow-backends-to-infrastructure| VAL
+    US -->|allow-backends-to-infrastructure| VAL
+    TS -->|allow-backends-to-infrastructure| VAL
+    BS -->|allow-backends-to-infrastructure| VAL
+    DP -->|allow-backends-to-infrastructure| VAL
+    DA -->|allow-backends-to-infrastructure| VAL
+    OW -->|allow-backends-to-infrastructure| VAL
+    ML -->|allow-ml-generator-egress| VAL
+
+    PROM -->|allow-prometheus-to-rabbitmq| RAB
+    BACKUP["backup / wal-archive"] -->|allow-backup-to-postgres| PG
+    BACKUP -->|allow-backup-to-minio| MINIO
+    EW -->|allow-email-worker-smtp-egress| SMTP["SMTP (egress, 25/465/587)"]
+    ML -->|allow-ml-generator-egress| NET["Внешняя сеть (egress)"]
+
+    DEFAULT["default-deny-all<br/>все прочие потоки запрещены"]:::deny
+    classDef deny fill:#fdd,stroke:#c00;

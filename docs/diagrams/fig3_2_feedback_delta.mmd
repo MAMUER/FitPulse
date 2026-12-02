@@ -1,0 +1,13 @@
+flowchart LR
+    RULE["Система: класс по правилам<br/>ruleClass"] --> CMP["Сверка правил и ML<br/>ruleClass vs mlClass"]
+    ML["ML-класс mlClass"] --> CMP
+    CMP -->|совпали| T1["target = 1.0"]
+    CMP -->|разошлись| T0["target = 0.0"]
+    T1 --> ERR["errorTerm = target − sigmoid(current)"]
+    T0 --> ERR
+    X["Признаки пользователя x<br/>(ЧСС, HRV, SpO2, t, сон)"] --> ERR
+    ERR --> GRAD["Градиентный шаг (lr = 0.005)<br/>Δ_u += lr · errorTerm · x"]
+    GRAD --> CLAMP["clamp Δ_u ∈ [−5, 5]"]
+    CLAMP --> STORE[("DeltaStore (PostgreSQL)<br/>накапливается, переживает перезапуск")]
+    STORE --> PRED["PredictWithDelta<br/>scores = model + Δ_u → argmax"]
+    PRED --> OUT["Скорректированный класс / план"]
