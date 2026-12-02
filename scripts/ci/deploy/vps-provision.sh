@@ -65,7 +65,8 @@ cleanup_old_k3s() {
 set -euo pipefail
 echo '-> Performing full k3s cleanup...'
 systemctl stop k3s k3s-agent 2>/dev/null || true
-pkill -9 -f 'k3s' 2>/dev/null || true
+pkill -9 -x k3s 2>/dev/null || true
+pkill -9 -x k3s-agent 2>/dev/null || true
 if [ -f /usr/local/bin/k3s-killall.sh ]; then
 	echo '-> Running k3s-killall.sh to clean network interfaces...'
 	/usr/local/bin/k3s-killall.sh || true
