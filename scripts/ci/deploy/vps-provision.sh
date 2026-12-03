@@ -306,7 +306,7 @@ if ! grep -q 'TCPMSS' /etc/rc.local 2>/dev/null; then
 	sudo chmod +x /etc/network/if-pre-up.d/mss-clamp
 fi
 
-PINNED_K3S_VERSION='v1.37.2+k3s1'
+PINNED_K3S_VERSION='v1.32.3+k3s1'
 K3S_EXISTING_VERSION=\$(/usr/local/bin/k3s --version 2>/dev/null | head -1 | awk '{print \$3}' || true)
 if [[ -x /usr/local/bin/k3s ]] && [[ \"\$K3S_EXISTING_VERSION\" == \"\$PINNED_K3S_VERSION\" ]]; then
 	echo \"-> k3s already installed: \$K3S_EXISTING_VERSION (pinned \$PINNED_K3S_VERSION)\"
