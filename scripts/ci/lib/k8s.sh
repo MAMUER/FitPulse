@@ -3,6 +3,8 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/utils.sh"
 
+readonly GH_GROUP_END="::endgroup::"
+
 cleanup_cluster_resources() {
 	echo "=== Cleaning up stale cluster resources ==="
 	local ns="fitness-platform-production"
@@ -590,7 +592,16 @@ collect_cluster_diagnostics() {
 		--prefix --timestamps --previous --tail=200 2>&1 || true
 	kubectl -n kube-system get events --field-selector=type=Warning \
 		--sort-by=.metadata.creationTimestamp 2>&1 | tail -n 100 || true
-	echo "::endgroup::"
+	echo "$GH_GROUP_END"
+
+	echo "::group::Postgres service DNS resolution"
+	kubectl get endpointslice -n "$namespace" \
+		-l kubernetes.io/service-name=postgres-service -o wide 2>&1 || true
+	kubectl get endpoints postgres-service -n "$namespace" -o wide 2>&1 || true
+	kubectl run dns-check-"$(date +%s)" --rm -i --restart=Never \
+		-n "$namespace" --image=docker.io/rancher/mirrored-library-busybox:1.37.0 \
+		-- nslookup postgres-service."$namespace".svc.cluster.local 2>&1 || true
+	echo "$GH_GROUP_END"
 
 	echo "::group::cert-manager and ACME resources"
 	kubectl -n cert-manager get pods,deployments,services,endpoints -o wide 2>&1 || true
@@ -600,7 +611,7 @@ collect_cluster_diagnostics() {
 		--prefix --timestamps --since=30m --tail=200 2>&1 || true
 	kubectl -n cert-manager get events --field-selector=type=Warning \
 		--sort-by=.metadata.creationTimestamp 2>&1 | tail -n 100 || true
-	echo "::endgroup::"
+	echo "$GH_GROUP_END"
 
 	echo "::group::Recent application DNS errors"
 	kubectl -n "$namespace" get pods -o wide 2>&1 || true
@@ -629,7 +640,7 @@ collect_cluster_diagnostics() {
 			echo "No DNS-related errors found in available previous-container logs."
 		fi
 	done
-	echo "::endgroup::"
+	echo "$GH_GROUP_END"
 }
 
 collect_vps_diagnostics() {
@@ -686,7 +697,7 @@ REMOTE
 		bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "$remote_command" 2>&1; then
 		echo "::warning::Could not collect VPS diagnostics over SSH"
 	fi
-	echo "::endgroup::"
+	echo "$GH_GROUP_END"
 }
 
 debug_pod_status() {
