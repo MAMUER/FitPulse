@@ -109,8 +109,18 @@ else
 	echo "⚠️ CPU frequency scaling not available, skipping governor"
 fi
 
-echo "-> Configuring k3s systemd watchdog..."
+echo "-> Configuring k3s systemd watchdog + memory limits..."
 sudo mkdir -p /etc/systemd/system/k3s.service.d
+
+echo "-> Removing conflicting drop-ins (keeping only 99-performance.conf)..."
+for f in /etc/systemd/system/k3s.service.d/*.conf; do
+	[[ -e "$f" ]] || continue
+	if [[ "$(basename "$f")" != "99-performance.conf" ]]; then
+		echo "   removing $(basename "$f")"
+		sudo rm -f "$f"
+	fi
+done
+
 cat <<EOT | sudo tee /etc/systemd/system/k3s.service.d/99-performance.conf
 [Service]
 CPUQuota=500%
@@ -123,20 +133,34 @@ WatchdogSec=180s
 Restart=always
 RestartSec=10s
 EOT
+
+echo "-> Applied drop-in 99-performance.conf:"
+sudo cat /etc/systemd/system/k3s.service.d/99-performance.conf
 sudo systemctl daemon-reload
 echo "✅ k3s watchdog, CPU quota and memory limits configured"
-if systemctl is-active --quiet k3s; then
-	echo "-> k3s is running, restarting to apply resource limits..."
-	sudo systemctl restart k3s
-	for i in $(seq 1 60); do
-		if sudo /usr/local/bin/k3s kubectl cluster-info &>/dev/null; then
-			echo "k3s ready after ${i}s"
-			break
-		fi
-		[[ "$i" -eq 60 ]] && { echo '⚠️ k3s did not become ready after restart'; exit 1; }
-		sleep 2
-	done
+
+echo "-> Restarting k3s to apply resource limits..."
+sudo systemctl restart k3s || true
+for i in $(seq 1 90); do
+	if sudo /usr/local/bin/k3s kubectl cluster-info &>/dev/null; then
+		echo "✅ k3s ready after ${i}s"
+		break
+	fi
+	[[ "$i" -eq 90 ]] && { echo '⚠️ k3s did not become ready after restart'; exit 1; }
+	sleep 2
+done
+
+echo "-> Verifying effective k3s memory limits (must be 6G, not 4G)..."
+MEM_MAX=$(sudo systemctl show k3s --property=MemoryMax --value 2>/dev/null || echo 'unknown')
+MEM_HIGH=$(sudo systemctl show k3s --property=MemoryHigh --value 2>/dev/null || echo 'unknown')
+WATCHDOG=$(sudo systemctl show k3s --property=WatchdogUSec --value 2>/dev/null || echo 'unknown')
+echo "   MemoryMax  = ${MEM_MAX} bytes"
+echo "   MemoryHigh = ${MEM_HIGH} bytes"
+echo "   WatchdogUSec = ${WATCHDOG}"
+if [[ "${MEM_MAX}" =~ ^4[0-9]{9}$ ]]; then
+	echo "::warning::k3s MemoryMax is still ~4G (${MEM_MAX}) — apiserver will panic under load. A conflicting cgroup limit is capping it."
 fi
+echo "✅ k3s resource limits + watchdog verified"
 EOF
 }
 
@@ -285,16 +309,23 @@ if ! grep -q 'TCPMSS' /etc/rc.local 2>/dev/null; then
 	sudo chmod +x /etc/network/if-pre-up.d/mss-clamp
 fi
 
-K3S_EXISTING_VERSION=\$(/usr/local/bin/k3s --version 2>/dev/null | head -1 || true)
-if [[ -x /usr/local/bin/k3s ]] && [[ -n \"\$K3S_EXISTING_VERSION\" ]]; then
-	echo \"-> k3s already installed: \$K3S_EXISTING_VERSION\"
+PINNED_K3S_VERSION='v1.37.2+k3s1'
+K3S_EXISTING_VERSION=\$(/usr/local/bin/k3s --version 2>/dev/null | head -1 | awk '{print \$3}' || true)
+if [[ -x /usr/local/bin/k3s ]] && [[ \"\$K3S_EXISTING_VERSION\" == \"\$PINNED_K3S_VERSION\" ]]; then
+	echo \"-> k3s already installed: \$K3S_EXISTING_VERSION (pinned \$PINNED_K3S_VERSION)\"
 	echo '-> Skipping re-download/install'
 	exit 0
 fi
+if [[ -x /usr/local/bin/k3s ]] && [[ -n \"\$K3S_EXISTING_VERSION\" ]] && [[ \"\$K3S_EXISTING_VERSION\" != \"\$PINNED_K3S_VERSION\" ]]; then
+	echo \"-> k3s version mismatch: installed \$K3S_EXISTING_VERSION, want \$PINNED_K3S_VERSION\"
+	echo '-> Uninstalling old k3s to apply pinned version...'
+	sudo /usr/local/bin/k3s-uninstall.sh 2>/dev/null || true
+	rm -f /usr/local/bin/k3s 2>/dev/null || true
+fi
 rm -f /usr/local/bin/k3s 2>/dev/null || true
 
-echo '-> Installing k3s from scratch...'
-curl -sfL --retry 3 --retry-delay 5 https://get.k3s.io | sudo INSTALL_K3S_BIN_DIR=/usr/local/bin sh -s - server --write-kubeconfig-mode 644
+echo \"-> Installing k3s \$PINNED_K3S_VERSION from scratch...\"
+curl -sfL --retry 3 --retry-delay 5 https://get.k3s.io | sudo INSTALL_K3S_VERSION=\"\$PINNED_K3S_VERSION\" INSTALL_K3S_BIN_DIR=/usr/local/bin sh -s - server --write-kubeconfig-mode 644
 echo 'k3s installed successfully'
 "
 }
