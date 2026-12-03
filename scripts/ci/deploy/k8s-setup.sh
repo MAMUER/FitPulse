@@ -112,9 +112,10 @@ echo '-> Cleaning up Traefik from kube-system...'
 sudo k3s kubectl -n kube-system delete deployment traefik --ignore-not-found=true || true
 sudo k3s kubectl -n kube-system delete svc traefik --ignore-not-found=true || true
 sudo k3s kubectl -n kube-system get pods,svc,deploy | grep -i traefik || echo 'Traefik already removed or not found'
-echo '-> Removing stale DuckDNS APIService (no longer used)...'
+echo '-> Removing stale DuckDNS Helm release + APIService (no longer used)...'
 sudo k3s kubectl delete apiservice v1alpha1.acme.duckdns.org --ignore-not-found=true || true
-echo '✅ Traefik + stale DuckDNS APIService cleanup complete (non-fatal)'
+sudo /usr/local/bin/helm uninstall cert-manager-webhook-duckdns -n cert-manager 2>/dev/null || true
+echo '✅ Traefik + stale DuckDNS cleanup complete (non-fatal)'
 EOF
 }
 main() {
