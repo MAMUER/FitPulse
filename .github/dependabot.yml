@@ -184,7 +184,7 @@ updates:
     labels: ["dependencies", "docker", "kubernetes"]
     assignees: ["MAMUER"]
     ignore:
-      - dependency-name: "ghcr.io/mamuer/project/crs-updater"
+      - dependency-name: "mamuer/project/crs-updater"
 
   - package-ecosystem: "docker"
     directory: "/scripts/oncall-bot"
