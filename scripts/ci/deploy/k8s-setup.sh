@@ -112,7 +112,9 @@ echo '-> Cleaning up Traefik from kube-system...'
 sudo k3s kubectl -n kube-system delete deployment traefik --ignore-not-found=true || true
 sudo k3s kubectl -n kube-system delete svc traefik --ignore-not-found=true || true
 sudo k3s kubectl -n kube-system get pods,svc,deploy | grep -i traefik || echo 'Traefik already removed or not found'
-echo '✅ Traefik cleanup complete (non-fatal)'
+echo '-> Removing stale DuckDNS APIService (no longer used)...'
+sudo k3s kubectl delete apiservice v1alpha1.acme.duckdns.org --ignore-not-found=true || true
+echo '✅ Traefik + stale DuckDNS APIService cleanup complete (non-fatal)'
 EOF
 }
 main() {
