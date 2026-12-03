@@ -126,9 +126,6 @@ cat <<EOT | sudo tee /etc/systemd/system/k3s.service.d/99-performance.conf
 CPUQuota=500%
 MemoryHigh=5G
 MemoryMax=6G
-# WSL2 disk is slow: the apiserver can take >30s to answer under load, so a
-# short watchdog makes systemd kill k3s mid-request (14+ restarts observed).
-# 180s gives the apiserver enough headroom while still catching a true hang.
 WatchdogSec=180s
 Restart=always
 RestartSec=10s

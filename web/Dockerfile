@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1
-# ========== Builder stage ==========
 FROM node:26 AS builder
 WORKDIR /app
 COPY package.json package-lock.json* ./
@@ -7,7 +6,6 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# ========== Runtime stage ==========
 FROM nginx:1.27-alpine AS runtime
 # hadolint ignore=DL3009
 RUN apk upgrade --no-cache && \

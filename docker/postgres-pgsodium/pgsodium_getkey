@@ -1,11 +1,4 @@
 #!/bin/sh
-# FitPulse pgsodium root key provider.
-#
-# pgsodium executes this script at server start (shared_preload_libraries) and
-# expects exactly 64 hexadecimal characters on stdout. The key is stored in the
-# app-secrets Secret and mounted into the postgres pod at /etc/secrets.
-#
-# Override the location with PGSODIUM_KEY_FILE if the mount path ever changes.
 set -eu
 
 key_file="${PGSODIUM_KEY_FILE:-/etc/secrets/DB_ENCRYPTION_KEY}"
@@ -28,7 +21,6 @@ case "$key" in
 	exit 1
 	;;
 *)
-	# Key contains only hex characters, proceed
 	;;
 esac
 

@@ -1,12 +1,7 @@
 #!/bin/bash
-# scripts/check-server-health.sh
-# Server Health Check Script with Telegram Notifications
-# Usage: ./check-server-health.sh [--silent]
-#   --silent: Only send notifications on critical issues
 
 set -euo pipefail
 
-# Configuration
 SILENT_MODE=false
 THRESHOLD_MEM_CRITICAL=90
 THRESHOLD_MEM_WARNING=75
@@ -14,29 +9,21 @@ THRESHOLD_DISK_CRITICAL=90
 THRESHOLD_DISK_WARNING=80
 THRESHOLD_SWAP_ENTRIES=1
 
-# Telegram configuration (from environment or secrets)
 TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-$(sudo cat /etc/fitpulse/telegram-bot-token 2>/dev/null || true)}"
 TELEGRAM_CHAT_ID="${TELEGRAM_CHAT_ID:-$(sudo cat /etc/fitpulse/telegram-chat-id 2>/dev/null || true)}"
 
-# Parse arguments
 if [[ "${1:-}" == "--silent" ]]; then
 	SILENT_MODE=true
 fi
-# Colors for output
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
 GREEN='\033[0;32m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Logging function
-# ВАЖНО: log() пишет в stderr. Проверки вызываются через $(check_xxx), и запись
-# логов в stdout смешивалась с результатом ("OK_MEM:42:..."), из-за чего в отчёте
-# появлялись ANSI-коды и обрезанные таймстемпы.
 log() {
 	echo -e "${2:-}[$(date '+%Y-%m-%d %H:%M:%S')] $1${NC}" >&2
 }
 
-# Форматирует результат проверки STATUS_NAME:detail[:detail] в строку для отчёта.
 format_result() {
 	local raw="$1"
 	local token="${raw%%:*}"
@@ -47,7 +34,7 @@ format_result() {
 		printf '%s (%s)' "$token" "${rest%%:*}"
 	fi
 }
-# Send Telegram notification
+
 send_telegram() {
 	local message="$1"
 	local parse_mode="${2:-HTML}"
@@ -69,7 +56,7 @@ send_telegram() {
 		log "Failed to send Telegram notification: $response" "$RED"
 	fi
 }
-# Check /etc/fstab for duplicate swap entries
+
 check_fstab_swap() {
 	local swap_count
 	swap_count=$(grep -c "/swapfile none swap" /etc/fstab 2>/dev/null || echo "0")
@@ -87,7 +74,7 @@ check_fstab_swap() {
 		return 0
 	fi
 }
-# Check memory usage
+
 check_memory() {
 	local mem_info
 	mem_info=$(free | grep Mem)
@@ -111,7 +98,7 @@ check_memory() {
 		return 0
 	fi
 }
-# Check disk usage
+
 check_disk() {
 	local disk_usage
 	disk_usage=$(df / | tail -1 | awk '{print $5}' | sed 's/%//')
@@ -131,7 +118,7 @@ check_disk() {
 		return 0
 	fi
 }
-# Check k3s status
+
 check_k3s() {
 	if ! command -v k3s &>/dev/null; then
 		log "k3s not installed, skipping k3s check" "$YELLOW"
@@ -161,7 +148,7 @@ check_k3s() {
 	echo "OK_K3S:${ready_nodes}:${node_count}"
 	return 0
 }
-# Check systemd failed units
+
 check_systemd() {
 	local failed_count
 	failed_count=$(systemctl --failed --no-legend 2>/dev/null | wc -l)
@@ -177,7 +164,7 @@ check_systemd() {
 		return 0
 	fi
 }
-# Check swap usage
+
 check_swap() {
 	local swap_info
 	swap_info=$(free | grep Swap)
@@ -201,13 +188,12 @@ check_swap() {
 		return 0
 	fi
 }
-# Main health check
+
 main() {
 	log "Starting server health check..."
 	local critical_issues=()
 	local warnings=()
 	local status="HEALTHY"
-	# Run all checks
 	local fstab_result mem_result disk_result k3s_result systemd_result swap_result
 	fstab_result=$(check_fstab_swap) || critical_issues+=("fstab:$fstab_result")
 	mem_result=$(check_memory) || {

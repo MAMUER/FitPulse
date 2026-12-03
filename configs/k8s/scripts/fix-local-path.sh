@@ -27,7 +27,6 @@ if ! k3s kubectl -n local-path-storage wait --for=condition=Ready pod -l app=loc
 fi
 echo "✅ local-path provisioner is Ready"
 
-# 🔥 КРИТИЧЕСКИЙ ФИКС: Принудительный рестарт для сброса зависших watch-каналов
 echo '-> Restarting provisioner deployment to clear potential stale watches...'
 k3s kubectl rollout restart deployment/local-path-provisioner -n local-path-storage
 k3s kubectl rollout status deployment/local-path-provisioner -n local-path-storage --timeout=120s
@@ -37,8 +36,6 @@ echo '-> Smoke-testing PVC provisioning...'
 SMOKE_NAME="lp-smoke-$(date +%s)"
 BOUND=false
 
-# Создаём PVC и Pod АТОДАРНО, но без cleanup trap.
-# Cleanup будет выполнен явно после проверки.
 cat <<EOF | k3s kubectl apply -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -78,7 +75,6 @@ EOF
 
 echo "-> Created PVC '${SMOKE_NAME}' and consumer pod. Waiting for Bound..."
 
-# Ждём до 180 секунд, проверяя phase напрямую
 for i in $(seq 1 60); do
 	phase=$(k3s kubectl get pvc "${SMOKE_NAME}" -n local-path-storage -o jsonpath='{.status.phase}' 2>/dev/null || echo "")
 	if [[ "$phase" == "Bound" ]]; then
@@ -88,14 +84,12 @@ for i in $(seq 1 60); do
 	fi
 	if ((i % 10 == 0)); then
 		echo "  Still waiting... attempt $i/60, phase=${phase:-NotFound}"
-		# Диагностика каждые 30 секунд
 		k3s kubectl get pods -n local-path-storage -l app.kubernetes.io/name=lp-smoke -o wide || true
 		k3s kubectl get events -n local-path-storage --sort-by='.lastTimestamp' | tail -5 || true
 	fi
 	sleep 3
 done
 
-# Явная очистка — ТОЛЬКО после завершения ожидания
 echo "-> Cleaning up smoke resources..."
 k3s kubectl delete pod "${SMOKE_NAME}-consumer" -n local-path-storage --ignore-not-found --wait=false >/dev/null 2>&1 || true
 k3s kubectl delete pvc "${SMOKE_NAME}" -n local-path-storage --ignore-not-found --wait=false >/dev/null 2>&1 || true

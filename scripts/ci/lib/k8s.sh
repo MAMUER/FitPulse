@@ -650,6 +650,10 @@ echo '=== k3s restart and OOM evidence ==='
 sudo systemctl show k3s --property=NRestarts,ExecMainStartTimestamp,MemoryCurrent,MemoryMax --no-pager 2>&1 || true
 sudo journalctl -u k3s --since '6 hours ago' --no-pager 2>&1 |
 	grep -Ei 'killed process|out of memory|oom|panic|restarting' | tail -n 30 || true
+echo '=== ACTUAL apiserver panic cause (not the WithPanicRecovery handler) ==='
+sudo journalctl -u k3s --since '6 hours ago' --no-pager 2>&1 |
+	grep -Ei -B2 -A2 'panic:|runtime error:|fatal error:|concurrent map|nil pointer|invalid memory' |
+	grep -v 'WithPanicRecovery' | tail -n 40 || true
 echo '=== Node memory pressure ==='
 free -h 2>&1 || true
 cat /proc/pressure/memory 2>&1 || true

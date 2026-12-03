@@ -1,12 +1,10 @@
 name: "CodeQL Configuration"
-# Пути для анализа
 paths:
     - cmd
     - internal
     - pkg
     - api
     - scripts
-# Пути для игнорирования (полное исключение из анализа)
 paths-ignore:
     - "**/*.pb.go"
     - "**/*_test.go"
@@ -23,15 +21,12 @@ paths-ignore:
     - "coverage/**"
     - "datasets/**"
     - "models/**"
-# Дополнительные запросы для расширенного анализа
 queries:
   - name: security-extended
     uses: security-extended
   - name: security-and-quality
     uses: security-and-quality
-# Фильтры для запросов
 query-filters:
-    # Исключаем предупреждения о тестовом коде
     - exclude:
           problem.severity: warning
           tags: test

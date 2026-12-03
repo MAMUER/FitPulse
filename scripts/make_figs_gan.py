@@ -37,11 +37,9 @@ def main():
     plan_max = plans.max(axis=0)
     scale = np.where(plan_max - plan_min == 0, 1.0, plan_max - plan_min)
 
-    # Статический шаблон: средний план по классу
     static_tpl = {int(c): plans[classes == c].mean(axis=0) for c in np.unique(classes)}
     static_pred = np.stack([static_tpl[int(c)] for c in classes])
 
-    # Адаптивная генерация: по одному плану на строку через ГАН
     device = "cuda" if torch.cuda.is_available() else "cpu"
     gan = ConditionalGAN(device=device)
     gan.load(Path(MODEL))
@@ -55,21 +53,18 @@ def main():
         adaptive_norm[i] = gan.generate(
             torch.tensor(cond, dtype=torch.float32), num_samples=1
         )[0]
-    # Денормализация из [-1, 1] в сырой диапазон (без клипа к [0,1])
     adaptive_pred = (adaptive_norm + 1.0) / 2.0 * (nmax - nmin) + nmin
 
     def norm_err(pred):
-        return np.abs(pred - plans) / scale  # (N, PLAN_DIM)
+        return np.abs(pred - plans) / scale
 
     err_static = norm_err(static_pred).mean(axis=1)
     err_adaptive = norm_err(adaptive_pred).mean(axis=1)
 
-    # Точность = доля строк со средней нормированной ошибкой < 0.2
     TOL = 0.2
     acc_static = (err_static < TOL).astype(float)
     acc_adaptive = (err_adaptive < TOL).astype(float)
 
-    # ---- Рис. 2.12: точность по классам ----
     cls_names = sorted(static_tpl.keys())
     overall_static = acc_static.mean()
     overall_adaptive = acc_adaptive.mean()
@@ -91,7 +86,6 @@ def main():
     fig.savefig(OUT_DIR / "fig2_12_accuracy_comparison.png", dpi=150)
     plt.close(fig)
 
-    # ---- Рис. 2.13: распределение ошибок (адаптивная) ----
     fig, ax = plt.subplots(figsize=(8, 4.5))
     ax.hist(err_adaptive, bins=30, color="#4C78A8", edgecolor="white")
     ax.set_xlabel("Нормированная абсолютная ошибка плана (MAE)")

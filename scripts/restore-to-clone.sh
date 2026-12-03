@@ -64,7 +64,6 @@ mkdir -p "$WAL_RECOVERY_DIR"
 
 if [[ -n "$RECOVERY_TARGET" ]]; then
 	echo "Downloading WAL files for recovery target: $RECOVERY_TARGET"
-	# Download all WAL files from S3
 	aws --endpoint-url "$S3_ENDPOINT" s3 sync "s3://${S3_BUCKET}/${S3_WAL_PATH}/" "$WAL_RECOVERY_DIR" --exclude "*" --include "*.wal.gz" --include "*.wal" || true
 fi
 

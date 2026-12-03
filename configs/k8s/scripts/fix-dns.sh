@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# configs/k8s/scripts/fix-dns.sh
-# Упрощенный и максимально надежный скрипт фиксации DNS
 set -euo pipefail
 
 K3S_CONFIG_DIR="/etc/rancher/k3s"
@@ -24,9 +22,6 @@ echo "============================================"
 echo "  VPS DNS Fix Script"
 echo "============================================"
 
-# CoreDNS forwards through the resolver file inherited by kubelet-managed pods.
-# Keep systemd-resolved's loopback stub out of that file; CoreDNS sees 127.0.0.53
-# as its own loopback and exits with plugin/loop.
 if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet systemd-resolved; then
 	mkdir -p "$(dirname "$SYSTEMD_RESOLVED_DROPIN")"
 	cat >"$SYSTEMD_RESOLVED_DROPIN" <<'EOF'
