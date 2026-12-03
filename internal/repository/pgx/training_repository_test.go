@@ -449,3 +449,181 @@ func TestTrainingRepositoryPGX_UpdatePlan_Error(t *testing.T) {
 	assert.Nil(t, result)
 	assert.True(t, apperrors.Code(err) == "INTERNAL")
 }
+func TestTrainingRepositoryPGX_GetProfile_Success(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	callCount := 0
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			callCount++
+			if callCount == 1 {
+				*(dest[0].(*int32)) = 30
+				*(dest[1].(*string)) = "male"
+				*(dest[2].(*int32)) = 180
+				*(dest[3].(*float64)) = 75.0
+				return nil
+			}
+			*(dest[0].(*string)) = "strength"
+			return nil
+		}}
+	}
+	profile, err := repo.GetProfile(ctx, "user-1")
+	require.NoError(t, err)
+	assert.Equal(t, int32(30), profile.Age)
+	assert.Equal(t, "male", profile.Gender)
+	assert.Equal(t, int32(180), profile.HeightCm)
+	assert.Equal(t, 75.0, profile.WeightKg)
+	assert.Equal(t, "strength", profile.Goal)
+}
+func TestTrainingRepositoryPGX_GetProfile_ProfileNotFound(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			return pgx.ErrNoRows
+		}}
+	}
+	profile, err := repo.GetProfile(ctx, "user-1")
+	require.Error(t, err)
+	assert.Nil(t, profile)
+	assert.True(t, apperrors.IsNotFound(err))
+}
+func TestTrainingRepositoryPGX_GetProfile_NoGoal(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	callCount := 0
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			callCount++
+			if callCount == 1 {
+				*(dest[0].(*int32)) = 25
+				*(dest[1].(*string)) = "female"
+				*(dest[2].(*int32)) = 165
+				*(dest[3].(*float64)) = 60.0
+				return nil
+			}
+			return pgx.ErrNoRows
+		}}
+	}
+	profile, err := repo.GetProfile(ctx, "user-1")
+	require.NoError(t, err)
+	assert.Equal(t, "", profile.Goal)
+}
+func TestTrainingRepositoryPGX_AvgTemperature_Success(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			*(dest[0].(*float64)) = 36.6
+			return nil
+		}}
+	}
+	avg, err := repo.AvgTemperature(ctx, "user-1")
+	require.NoError(t, err)
+	assert.Equal(t, 36.6, avg)
+}
+func TestTrainingRepositoryPGX_AvgTemperature_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			return assert.AnError
+		}}
+	}
+	avg, err := repo.AvgTemperature(ctx, "user-1")
+	require.Error(t, err)
+	assert.Equal(t, 0.0, avg)
+	assert.True(t, apperrors.Code(err) == "INTERNAL")
+}
+func TestTrainingRepositoryPGX_WorkoutExists_Success(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			*(dest[0].(*bool)) = true
+			return nil
+		}}
+	}
+	exists, err := repo.WorkoutExists(ctx, "user-1", "plan-1", "workout-1")
+	require.NoError(t, err)
+	assert.True(t, exists)
+}
+func TestTrainingRepositoryPGX_WorkoutExists_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			return assert.AnError
+		}}
+	}
+	exists, err := repo.WorkoutExists(ctx, "user-1", "plan-1", "workout-1")
+	require.Error(t, err)
+	assert.False(t, exists)
+	assert.True(t, apperrors.Code(err) == "INTERNAL")
+}
+func TestTrainingRepositoryPGX_AddWorkoutCompletion_Success(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.execFunc = func(ctx context.Context, query string, args ...interface{}) (pgconn.CommandTag, error) {
+		assert.Contains(t, query, "INSERT INTO workout_completions")
+		return pgconn.NewCommandTag("INSERT 0 1"), nil
+	}
+	err := repo.AddWorkoutCompletion(ctx, "user-1", "plan-1", "workout-1", "great")
+	require.NoError(t, err)
+}
+func TestTrainingRepositoryPGX_AddWorkoutCompletion_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.execFunc = func(ctx context.Context, query string, args ...interface{}) (pgconn.CommandTag, error) {
+		return pgconn.CommandTag{}, assert.AnError
+	}
+	err := repo.AddWorkoutCompletion(ctx, "user-1", "plan-1", "workout-1", "great")
+	require.Error(t, err)
+	assert.True(t, apperrors.Code(err) == "INTERNAL")
+}
+func TestTrainingRepositoryPGX_CountCompletedWorkouts_Success(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			*(dest[0].(*int)) = 5
+			return nil
+		}}
+	}
+	count, err := repo.CountCompletedWorkouts(ctx, "user-1")
+	require.NoError(t, err)
+	assert.Equal(t, 5, count)
+}
+func TestTrainingRepositoryPGX_CountCompletedWorkouts_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.queryRowFunc = func(ctx context.Context, query string, args ...interface{}) pgx.Row {
+		return &mockRow{scanFunc: func(dest ...interface{}) error {
+			return assert.AnError
+		}}
+	}
+	count, err := repo.CountCompletedWorkouts(ctx, "user-1")
+	require.Error(t, err)
+	assert.Equal(t, 0, count)
+	assert.True(t, apperrors.Code(err) == "INTERNAL")
+}
+func TestTrainingRepositoryPGX_AddAchievement_Success(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.execFunc = func(ctx context.Context, query string, args ...interface{}) (pgconn.CommandTag, error) {
+		assert.Contains(t, query, "INSERT INTO user_achievements")
+		return pgconn.NewCommandTag("INSERT 0 1"), nil
+	}
+	err := repo.AddAchievement(ctx, "user-1", "achievement-1")
+	require.NoError(t, err)
+}
+func TestTrainingRepositoryPGX_AddAchievement_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	ctx := context.Background()
+	mock.execFunc = func(ctx context.Context, query string, args ...interface{}) (pgconn.CommandTag, error) {
+		return pgconn.CommandTag{}, assert.AnError
+	}
+	err := repo.AddAchievement(ctx, "user-1", "achievement-1")
+	require.Error(t, err)
+	assert.True(t, apperrors.Code(err) == "INTERNAL")
+}

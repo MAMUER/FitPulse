@@ -5,14 +5,25 @@ import (
 	"database/sql"
 	"errors"
 	"github.com/DATA-DOG/go-sqlmock"
+	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/password"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
+
+type mockUserClient struct {
+	userpb.UserServiceClient
+	changeEmailFunc func(ctx context.Context, in *userpb.ChangeEmailRequest, opts ...grpc.CallOption) (*userpb.ChangeEmailResponse, error)
+}
+
+func (m *mockUserClient) ChangeEmail(ctx context.Context, in *userpb.ChangeEmailRequest, opts ...grpc.CallOption) (*userpb.ChangeEmailResponse, error) {
+	return m.changeEmailFunc(ctx, in, opts...)
+}
 
 func TestChangePassword_Unauthorized(t *testing.T) {
 	g := newTestGateway()
@@ -178,4 +189,49 @@ func TestChangeEmail_Validation(t *testing.T) {
 			assert.Equal(t, http.StatusBadRequest, w.Code)
 		})
 	}
+}
+func TestChangeEmail_GRPCError(t *testing.T) {
+	g := newTestGateway()
+	g.userClient = &mockUserClient{
+		changeEmailFunc: func(ctx context.Context, in *userpb.ChangeEmailRequest, opts ...grpc.CallOption) (*userpb.ChangeEmailResponse, error) {
+			return nil, errors.New("grpc error")
+		},
+	}
+	w := httptest.NewRecorder()
+	body := `{"new_email":"new@example.com","password":"secret123"}`
+	g.changeEmailHandler(w, catalogReq(catalogCtx(), "PUT", "/api/v1/auth/email", body))
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+}
+func TestChangeEmail_Success(t *testing.T) {
+	db, mock := newCatalogMockDB(t)
+	g := newTestGateway()
+	g.repo = pgrepo.NewGatewayRepository(db)
+	g.userClient = &mockUserClient{
+		changeEmailFunc: func(ctx context.Context, in *userpb.ChangeEmailRequest, opts ...grpc.CallOption) (*userpb.ChangeEmailResponse, error) {
+			return &userpb.ChangeEmailResponse{Message: "email changed"}, nil
+		},
+	}
+	mock.ExpectExec("DELETE FROM refresh_tokens").
+		WithArgs("u1").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	w := httptest.NewRecorder()
+	body := `{"new_email":"new@example.com","password":"secret123"}`
+	g.changeEmailHandler(w, catalogReq(catalogCtx(), "PUT", "/api/v1/auth/email", body))
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), "email changed")
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+func TestChangeEmail_SuccessNoRepo(t *testing.T) {
+	g := newTestGateway()
+	g.repo = nil
+	g.userClient = &mockUserClient{
+		changeEmailFunc: func(ctx context.Context, in *userpb.ChangeEmailRequest, opts ...grpc.CallOption) (*userpb.ChangeEmailResponse, error) {
+			return &userpb.ChangeEmailResponse{Message: "email changed"}, nil
+		},
+	}
+	w := httptest.NewRecorder()
+	body := `{"new_email":"new@example.com","password":"secret123"}`
+	g.changeEmailHandler(w, catalogReq(catalogCtx(), "PUT", "/api/v1/auth/email", body))
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), "email changed")
 }

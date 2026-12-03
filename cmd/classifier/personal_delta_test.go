@@ -379,3 +379,54 @@ func TestPersonalDeltaClassifier_UpdateDelta_ClippingNeg(t *testing.T) {
 		assert.Equal(t, -5.0, delta[j])
 	}
 }
+func TestInMemoryDeltaStore_GetAllDeltas(t *testing.T) {
+	store := NewInMemoryDeltaStore(4)
+	store.SetDelta("user-1", []float64{1.0, 2.0, 3.0, 4.0})
+	store.SetDelta("user-2", []float64{5.0, 6.0, 7.0, 8.0})
+	all := store.GetAllDeltas()
+	assert.Len(t, all, 2)
+	assert.Equal(t, []float64{1.0, 2.0, 3.0, 4.0}, all["user-1"])
+	assert.Equal(t, []float64{5.0, 6.0, 7.0, 8.0}, all["user-2"])
+}
+func TestApplyGradient_OutOfBounds(t *testing.T) {
+	delta := make([]float64, 2)
+	x := []float64{1.0, 2.0, 3.0}
+	applyGradient(delta, 1, x, 0.1)
+	assert.Equal(t, 0.1, delta[1])
+}
+func TestClampDelta_OutOfBounds(t *testing.T) {
+	delta := make([]float64, 2)
+	delta[0] = 10.0
+	delta[1] = -10.0
+	clampDelta(delta, 1, 4)
+	assert.Equal(t, 10.0, delta[0])
+	assert.Equal(t, -5.0, delta[1])
+}
+func TestPredictWithModel_NilModel(t *testing.T) {
+	_, _, err := predictWithModel(nil, testFeatures())
+	assert.Error(t, err)
+	assert.Equal(t, "classifier not initialized", err.Error())
+}
+func TestPredictWithModel_WrongScoresLen(t *testing.T) {
+	classifier := &ONNXClassifier{
+		Labels:      []int{0, 1},
+		Weights:     make([]float64, 8),
+		MultiClass:  1,
+		featureKeys: []string{"heart_rate", "hrv", "spo2", "temperature"},
+	}
+	classifier.Weights = []float64{0.1, 0.2, 0.3}
+	_, _, err := predictWithModel(classifier, testFeatures())
+	assert.Error(t, err)
+	assert.Equal(t, "unsupported model configuration", err.Error())
+}
+func TestPredictWithModel_InvalidPredictionIndex(t *testing.T) {
+	classifier := &ONNXClassifier{
+		Labels:      []int{},
+		Weights:     make([]float64, 8),
+		MultiClass:  1,
+		featureKeys: []string{"heart_rate", "hrv", "spo2", "temperature"},
+	}
+	_, _, err := predictWithModel(classifier, testFeatures())
+	assert.Error(t, err)
+	assert.Equal(t, "invalid prediction index", err.Error())
+}

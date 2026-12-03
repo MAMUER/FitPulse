@@ -39,6 +39,7 @@ func TestVerifyArgon2idRejectsMalformedHashes(t *testing.T) {
 		"$argon2id$v=19$m=65536,t=3,p=1$!!!$AAAA",
 		"$argon2id$v=19$m=65536,t=3,p=1$c2FsdA$",
 		"$bcrypt$v=19$m=65536,t=3,p=1$c2FsdA$AAAA",
+		"$argon2id$v=19$m=65536,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
 	}
 	for _, stored := range tests {
 		assert.False(t, VerifyArgon2id(stored, "password"), "stored=%q", stored)

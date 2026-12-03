@@ -78,3 +78,112 @@ func TestMenstrualPhaseFromCycle_Extra(t *testing.T) {
 	phase, _ := MenstrualPhaseFromCycle("", now)
 	assert.Empty(t, phase)
 }
+func TestClampUnit(t *testing.T) {
+	assert.Equal(t, 0.0, clampUnit(-0.5))
+	assert.Equal(t, 1.0, clampUnit(1.5))
+	assert.Equal(t, 0.5, clampUnit(0.5))
+}
+func TestApplyBMI_ExtraBranches(t *testing.T) {
+	t.Run("bmi 30-35", func(t *testing.T) {
+		adj := Personalize(PersonalizationInput{Age: 30, WeightKg: 95, HeightCm: 180})
+		assert.Less(t, adj.IntensityFactor, 1.0)
+	})
+	t.Run("bmi 25-30", func(t *testing.T) {
+		adj := Personalize(PersonalizationInput{Age: 30, WeightKg: 85, HeightCm: 180})
+		assert.Less(t, adj.IntensityFactor, 1.0)
+	})
+}
+func TestApplyMenstrualPhase_ExtraBranches(t *testing.T) {
+	base := PersonalizationInput{Age: 28, Gender: "female", WeightKg: 60, HeightCm: 168}
+	t.Run("follicular", func(t *testing.T) {
+		p := base
+		p.MenstrualPhase = "follicular"
+		adj := Personalize(p)
+		assert.Equal(t, 1.0, adj.IntensityFactor)
+	})
+	t.Run("heavy flow", func(t *testing.T) {
+		p := base
+		p.MenstrualPhase = "menstruation"
+		p.FlowIntensity = "heavy"
+		adj := Personalize(p)
+		assert.Less(t, adj.IntensityFactor, 0.8)
+	})
+}
+func TestStringSliceFromAny(t *testing.T) {
+	t.Run("nil", func(t *testing.T) {
+		assert.Nil(t, stringSliceFromAny(nil))
+	})
+	t.Run("string slice", func(t *testing.T) {
+		assert.Equal(t, []string{"a", "b"}, stringSliceFromAny([]string{"a", "b"}))
+	})
+	t.Run("interface slice", func(t *testing.T) {
+		out := stringSliceFromAny([]interface{}{"a", "b", ""})
+		assert.Equal(t, []string{"a", "b"}, out)
+	})
+	t.Run("comma string", func(t *testing.T) {
+		assert.Equal(t, []string{"a", "b"}, stringSliceFromAny("a,b"))
+	})
+	t.Run("semicolon string", func(t *testing.T) {
+		assert.Equal(t, []string{"a", "b"}, stringSliceFromAny("a;b"))
+	})
+	t.Run("pipe string", func(t *testing.T) {
+		assert.Equal(t, []string{"a", "b"}, stringSliceFromAny("a|b"))
+	})
+	t.Run("unsupported type", func(t *testing.T) {
+		assert.Nil(t, stringSliceFromAny(123))
+	})
+}
+func TestFirstNumberFromSurvey(t *testing.T) {
+	t.Run("string number", func(t *testing.T) {
+		assert.Equal(t, 42.0, firstNumberFromSurvey("42"))
+	})
+	t.Run("string with text", func(t *testing.T) {
+		assert.Equal(t, 42.0, firstNumberFromSurvey("age 42 years"))
+	})
+	t.Run("float64", func(t *testing.T) {
+		assert.Equal(t, 3.14, firstNumberFromSurvey(3.14))
+	})
+	t.Run("comma decimal", func(t *testing.T) {
+		assert.Equal(t, 7.0, firstNumberFromSurvey("7,5"))
+	})
+	t.Run("no number", func(t *testing.T) {
+		assert.Equal(t, 0.0, firstNumberFromSurvey("no numbers"))
+	})
+	t.Run("unsupported type", func(t *testing.T) {
+		assert.Equal(t, 0.0, firstNumberFromSurvey(true))
+	})
+}
+func TestSurveyString(t *testing.T) {
+	survey := map[string]interface{}{
+		"goal": "weight_loss",
+	}
+	t.Run("found", func(t *testing.T) {
+		assert.Equal(t, "weight_loss", surveyString(survey, "goal"))
+	})
+	t.Run("not found", func(t *testing.T) {
+		assert.Equal(t, "", surveyString(survey, "missing"))
+	})
+	t.Run("empty string", func(t *testing.T) {
+		s := map[string]interface{}{"key": "  "}
+		assert.Equal(t, "", surveyString(s, "key"))
+	})
+	t.Run("non string", func(t *testing.T) {
+		s := map[string]interface{}{"key": 123}
+		assert.Equal(t, "", surveyString(s, "key"))
+	})
+}
+func TestMenstrualPhaseFromCycle_EdgeCases(t *testing.T) {
+	now, _ := time.Parse("2006-01-02", "2026-11-22")
+	t.Run("invalid format", func(t *testing.T) {
+		phase, _ := MenstrualPhaseFromCycle("invalid", now)
+		assert.Empty(t, phase)
+	})
+	t.Run("short string", func(t *testing.T) {
+		phase, _ := MenstrualPhaseFromCycle("2026-1", now)
+		assert.Empty(t, phase)
+	})
+	t.Run("future date", func(t *testing.T) {
+		phase, _ := MenstrualPhaseFromCycle("2026-12-01", now)
+		assert.Empty(t, phase)
+	})
+}

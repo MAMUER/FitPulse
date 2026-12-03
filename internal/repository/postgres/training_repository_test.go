@@ -562,3 +562,27 @@ func TestTrainingRepository_PreparedStatements_GetProgress(t *testing.T) {
 	assert.Equal(t, 75.0, result["completion_rate"])
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+func TestTrainingRepository_GetProfile_NoGoal(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	mock.ExpectQuery(`(?s)SELECT age, gender, height_cm, weight_kg FROM user_profiles`).
+		WithArgs("u1").
+		WillReturnRows(sqlmock.NewRows([]string{"age", "gender", "height_cm", "weight_kg"}).
+			AddRow(30, "m", 180, 80.0))
+	mock.ExpectQuery(`(?s)SELECT goal FROM user_goals`).
+		WithArgs("u1").
+		WillReturnError(sql.ErrNoRows)
+	p, err := repo.GetProfile(context.Background(), "u1")
+	require.NoError(t, err)
+	assert.Equal(t, "", p.Goal)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+func TestTrainingRepository_GetProfile_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	mock.ExpectQuery(`(?s)SELECT age, gender, height_cm, weight_kg FROM user_profiles`).
+		WithArgs("u1").
+		WillReturnError(errors.New("db"))
+	p, err := repo.GetProfile(context.Background(), "u1")
+	require.Error(t, err)
+	assert.Nil(t, p)
+	require.NoError(t, mock.ExpectationsWereMet())
+}

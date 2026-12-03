@@ -71,3 +71,78 @@ func TestBuildDayMenuForProfile_MenstrualAndStress(t *testing.T) {
 	assert.NotEmpty(t, menu.Note)
 	assert.Len(t, menu.Meals, 4)
 }
+func TestScaleToCalories(t *testing.T) {
+	t.Run("zero target", func(t *testing.T) {
+		menu := &DayMenu{TotalKcal: 2000}
+		notes := scaleToCalories(menu, DietProfile{})
+		assert.Nil(t, notes)
+	})
+	t.Run("extreme scale up", func(t *testing.T) {
+		menu := &DayMenu{TotalKcal: 500}
+		p := DietProfile{Age: 30, Gender: "male", WeightKg: 100, HeightCm: 190}
+		notes := scaleToCalories(menu, p)
+		assert.Nil(t, notes)
+	})
+	t.Run("normal scale", func(t *testing.T) {
+		menu := &DayMenu{TotalKcal: 2000}
+		p := DietProfile{Age: 30, Gender: "male", WeightKg: 75, HeightCm: 180, Activity: "moderate"}
+		notes := scaleToCalories(menu, p)
+		assert.NotNil(t, notes)
+		assert.Contains(t, notes[0], "Калорийность")
+	})
+}
+func TestApplyRestrictionsAndPhase(t *testing.T) {
+	t.Run("with diabetes", func(t *testing.T) {
+		menu := &DayMenu{
+			Meals: []Meal{
+				meal(mealBreakfast, "08:00", "Овсянка", 10, 60, 3),
+				meal(mealLunch, "13:00", "Суп", 20, 40, 5),
+				meal(mealSnack, "16:30", "Йогурт", 10, 20, 5),
+				meal(mealDinner, "19:00", "Курица", 30, 10, 10),
+			},
+			TotalKcal: 2000,
+		}
+		p := DietProfile{Restrictions: []string{"Сахарный диабет 2 типа"}}
+		notes := applyRestrictionsAndPhase(menu, p)
+		assert.NotEmpty(t, notes)
+	})
+	t.Run("no restrictions", func(t *testing.T) {
+		menu := &DayMenu{
+			Meals: []Meal{
+				meal(mealBreakfast, "08:00", "Овсянка", 10, 60, 3),
+				meal(mealLunch, "13:00", "Суп", 20, 40, 5),
+				meal(mealSnack, "16:30", "Йогурт", 10, 20, 5),
+				meal(mealDinner, "19:00", "Курица", 30, 10, 10),
+			},
+			TotalKcal: 2000,
+		}
+		p := DietProfile{}
+		notes := applyRestrictionsAndPhase(menu, p)
+		assert.Empty(t, notes)
+	})
+}
+func TestReplaceAllergens(t *testing.T) {
+	t.Run("no allergies", func(t *testing.T) {
+		menu := &DayMenu{Meals: []Meal{
+			meal(mealBreakfast, "08:00", "Овсянка", 10, 60, 3),
+			meal(mealLunch, "13:00", "Суп", 20, 40, 5),
+			meal(mealSnack, "16:30", "Йогурт", 10, 20, 5),
+			meal(mealDinner, "19:00", "Курица", 30, 10, 10),
+		}}
+		notes := replaceAllergens(menu, DietProfile{})
+		assert.Nil(t, notes)
+	})
+	t.Run("with allergen conflict", func(t *testing.T) {
+		menu := &DayMenu{Meals: []Meal{
+			meal(mealBreakfast, "08:00", "Овсянка с йогуртом", 10, 60, 3),
+			meal(mealLunch, "13:00", "Суп", 20, 40, 5),
+			meal(mealSnack, "16:30", "Творог", 10, 20, 5),
+			meal(mealDinner, "19:00", "Курица", 30, 10, 10),
+		}}
+		p := DietProfile{Allergies: []string{"Молоко"}}
+		notes := replaceAllergens(menu, p)
+		assert.NotEmpty(t, notes)
+		assert.NotEqual(t, "Овсянка с йогуртом", menu.Meals[0].Description)
+		assert.NotEqual(t, "Творог", menu.Meals[2].Description)
+	})
+}
