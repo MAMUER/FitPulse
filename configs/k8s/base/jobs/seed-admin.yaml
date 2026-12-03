@@ -45,7 +45,7 @@ spec:
       containers:
         - name: seed-admin
           # checkov:skip=CKV_K8S_43: Известный публичный образ; digest закреплён для воспроизводимости
-          image: docker.io/library/postgres:18-alpine
+          image: docker.io/library/postgres:19-alpine
           imagePullPolicy: IfNotPresent
           resources:
             requests:
