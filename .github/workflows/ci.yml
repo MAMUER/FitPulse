@@ -1914,7 +1914,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/ci/steps/ci-17.sh
+        run: |
+          gh pr merge --auto --squash "$PR_URL" ||
+            echo "::warning::Auto-merge is not enabled for this repository (enablePullRequestAutoMerge); skipping"
       - name: Auto-approve minor/patch updates
         if: contains(github.event.pull_request.title, 'minor') || contains(github.event.pull_request.title, 'patch')
         env:
