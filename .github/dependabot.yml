@@ -17,13 +17,6 @@ version: 2
 #   (customManager, datasource github-tags). Пин проверяется в docs-check.yml.
 # - Для версий Ubuntu используйте docs-check.yml + ручное обновление при смене сервера
 
-registries:
-  ghcr:
-    type: docker-registry
-    url: https://ghcr.io
-    username: ${{ github.actor }}
-    password: ${{ secrets.GHCR_TOKEN }}
-
 updates:
   # ═══════════════════════════════════════════════════════════════
   # 1. GO МОДУЛИ (основной backend)
@@ -109,7 +102,6 @@ updates:
     commit-message: { prefix: "deps(docker/gateway)", include: "scope" }
     labels: ["dependencies", "docker", "gateway"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     allow:
       - dependency-type: "direct"
 
@@ -126,7 +118,6 @@ updates:
     commit-message: { prefix: "deps(docker/user-service)", include: "scope" }
     labels: ["dependencies", "docker", "user-service"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     allow:
       - dependency-type: "direct"
 
@@ -144,7 +135,6 @@ updates:
       { prefix: "deps(docker/biometric-service)", include: "scope" }
     labels: ["dependencies", "docker", "biometric-service"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     allow:
       - dependency-type: "direct"
 
@@ -162,7 +152,6 @@ updates:
       { prefix: "deps(docker/training-service)", include: "scope" }
     labels: ["dependencies", "docker", "training-service"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     allow:
       - dependency-type: "direct"
 
@@ -180,7 +169,6 @@ updates:
       { prefix: "deps(docker/device-aggregator)", include: "scope" }
     labels: ["dependencies", "docker", "device-aggregator"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
 
   - package-ecosystem: "docker"
     directory: "/cmd/classifier"
@@ -195,7 +183,6 @@ updates:
     commit-message: { prefix: "deps(docker/classifier)", include: "scope" }
     labels: ["dependencies", "docker", "classifier"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     allow:
       - dependency-type: "direct"
 
@@ -212,7 +199,6 @@ updates:
     commit-message: { prefix: "deps(docker/data-processor)", include: "scope" }
     labels: ["dependencies", "docker", "data-processor"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
 
     # ═══════════════════════════════════════════════════════════════
     # 4. KUBERNETES MANIFESTS — базовые deployment'ы + base + overlays
@@ -230,7 +216,6 @@ updates:
     commit-message: { prefix: "deps(k8s/base)", include: "scope" }
     labels: ["dependencies", "docker", "kubernetes"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     ignore:
       - dependency-name: "alpine"
       - dependency-name: "busybox"
@@ -262,7 +247,6 @@ updates:
     commit-message: { prefix: "deps(k8s/jobs)", include: "scope" }
     labels: ["dependencies", "docker", "kubernetes"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
 
   - package-ecosystem: "docker"
     directory: "/scripts/oncall-bot"
@@ -277,7 +261,6 @@ updates:
     commit-message: { prefix: "deps(docker/oncall-bot)", include: "scope" }
     labels: ["dependencies", "docker", "oncall"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     allow:
       - dependency-type: "direct"
 
@@ -297,7 +280,6 @@ updates:
     commit-message: { prefix: "deps(k8s/ingress-nginx)", include: "scope" }
     labels: ["dependencies", "docker", "kubernetes", "ingress-nginx"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     allow:
       - dependency-type: "direct"
 
@@ -317,7 +299,6 @@ updates:
     commit-message: { prefix: "deps(k8s/overlays)", include: "scope" }
     labels: ["dependencies", "docker", "kubernetes"]
     assignees: ["MAMUER"]
-    registries: ["ghcr"]
     allow:
       - dependency-type: "direct"
 
@@ -336,20 +317,6 @@ updates:
     open-pull-requests-limit: 5
     commit-message: { prefix: "deps(pip/gan-service)", include: "scope" }
     labels: ["dependencies", "python", "ml"]
-    assignees: ["MAMUER"]
-
-  - package-ecosystem: "pip"
-    directory: "/scripts/oncall-bot"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:00"
-      timezone: "Europe/Moscow"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 3
-    commit-message: { prefix: "deps(pip/oncall-bot)", include: "scope" }
-    labels: ["dependencies", "python", "oncall"]
     assignees: ["MAMUER"]
 
   # ═══════════════════════════════════════════════════════════════
