@@ -6,6 +6,72 @@
     {
       "customType": "regex",
       "fileMatch": [
+        "^scripts/ci/deploy/vps-provision\\.sh$"
+      ],
+      "matchStrings": [
+        "PINNED_K3S_VERSION='(?P<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+\\+k3s[0-9]+)'"
+      ],
+      "depName": "k3s-io/k3s",
+      "datasource": "github-releases",
+      "versioning": "loose",
+      "depType": "runtime"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
+        "(^|/)docker-compose\\.ya?ml$",
+        "^\\.github/workflows/.*\\.ya?ml$",
+        "^configs/k8s/.*\\.ya?ml$",
+        "^scripts/.*\\.sh$",
+        "^internal/.*\\.go$",
+        "^cmd/.*\\.go$",
+        "^docker/.*Dockerfile.*$",
+        "^configs/k8s/.*Dockerfile.*$"
+      ],
+      "matchStrings": [
+        "postgres:(?P<currentValue>[0-9]+)(?:-alpine)?"
+      ],
+      "depName": "postgres",
+      "datasource": "docker",
+      "versioning": "docker",
+      "depType": "runtime"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
+        "(^|/)docker-compose\\.ya?ml$",
+        "^\\.github/workflows/.*\\.ya?ml$",
+        "^configs/k8s/.*\\.ya?ml$",
+        "^scripts/.*\\.(sh|go)$",
+        "^docker/.*Dockerfile.*$",
+        "^configs/k8s/.*Dockerfile.*$"
+      ],
+      "matchStrings": [
+        "ghcr\\.io/mamuer/project/postgres-pgsodium:pg(?P<currentValue>[0-9]+)"
+      ],
+      "depName": "ghcr.io/mamuer/project/postgres-pgsodium",
+      "datasource": "docker",
+      "versioning": "docker",
+      "depType": "runtime"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
+        "^\\.github/workflows/.*\\.ya?ml$",
+        "^configs/k8s/.*\\.ya?ml$",
+        "^scripts/.*\\.(sh|go)$"
+      ],
+      "matchStrings": [
+        "ghcr\\.io/mamuer/project/backup-tools:pg(?P<currentValue>[0-9]+)"
+      ],
+      "depName": "ghcr.io/mamuer/project/backup-tools",
+      "datasource": "docker",
+      "versioning": "docker",
+      "depType": "runtime"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
         "\\.github/workflows/ci\\.yml$"
       ],
       "matchStrings": [
@@ -200,6 +266,14 @@
   "packageRules": [
     {
       "matchPackageNames": [
+        "k3s-io/k3s"
+      ],
+      "groupName": "k3s runtime",
+      "automerge": false,
+      "minimumReleaseAge": "14 days"
+    },
+    {
+      "matchPackageNames": [
         "golang"
       ],
       "groupName": "Go toolchain",
@@ -264,7 +338,9 @@
     },
     {
       "matchPackageNames": [
-        "postgres"
+        "postgres",
+        "ghcr.io/mamuer/project/postgres-pgsodium",
+        "ghcr.io/mamuer/project/backup-tools"
       ],
       "groupName": "Postgres base image (pgsodium)",
       "automerge": false,

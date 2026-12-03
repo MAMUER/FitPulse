@@ -38,7 +38,7 @@ spec:
             - name: backup
               # checkov:skip=CKV_K8S_43: Публичный тег определяется в рантайме; digest не закреплён для эфемерного Job
               # checkov:skip=CKV_K8S_35: Скрипту бэкапа нужны секреты в переменных окружения для аутентификации pg_dump
-              image: ghcr.io/mamuer/project/backup-tools:pg18
+              image: ghcr.io/mamuer/project/backup-tools:pg19
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh

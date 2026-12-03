@@ -519,7 +519,7 @@ jobs:
     if: needs.detect-changes.outputs.go == 'true' || github.event_name == 'workflow_dispatch'
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:19-alpine
         env:
           { POSTGRES_PASSWORD: test, POSTGRES_INITDB_ARGS: "--locale=C.UTF-8" }
         options: >-

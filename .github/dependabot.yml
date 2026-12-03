@@ -15,9 +15,48 @@ version: 2
 #   `git clone` сторонних проектов. Версия Open Wearables живёт в
 #   scripts/ci/build-push.sh (OPEN_WEARABLES_REF) и обновляется через renovate.json
 #   (customManager, datasource github-tags). Пин проверяется в docs-check.yml.
+# - Версия k3s также отслеживается через Renovate customManager в renovate.json:
+#   k3s-io/k3s v1.37.3+k3s1. Renovate обновляет PINNED_K3S_VERSION.
 # - Для версий Ubuntu используйте docs-check.yml + ручное обновление при смене сервера
 
 updates:
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Moscow"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message: { prefix: "deps(postgres)", include: "scope" }
+    labels: ["dependencies", "docker", "postgres"]
+    assignees: ["MAMUER"]
+    allow:
+      - dependency-type: "direct"
+    groups:
+      postgres-updates:
+        patterns:
+          - "postgres"
+          - "*postgres*"
+
+  - package-ecosystem: "docker"
+    directory: "/docker/postgres-pgsodium"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Moscow"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message: { prefix: "deps(postgres-pgsodium)", include: "scope" }
+    labels: ["dependencies", "docker", "postgres", "pgsodium"]
+    assignees: ["MAMUER"]
+    allow:
+      - dependency-type: "direct"
+
   # ═══════════════════════════════════════════════════════════════
   # 1. GO МОДУЛИ (основной backend)
   # ═══════════════════════════════════════════════════════════════
@@ -155,7 +194,6 @@ updates:
     ignore:
       - dependency-name: "alpine"
       - dependency-name: "busybox"
-      - dependency-name: "postgres"
       - dependency-name: "valkey/valkey"
       - dependency-name: "rabbitmq"
       - dependency-name: "grafana/grafana"

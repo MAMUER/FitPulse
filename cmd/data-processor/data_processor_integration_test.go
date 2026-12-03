@@ -101,7 +101,7 @@ func TestDataProcessorIntegration(t *testing.T) {
 }
 func setupPostgres(ctx context.Context, t *testing.T) (string, string) {
 	t.Helper()
-	pgContainer, err := postgres.Run(ctx, "postgres:18-alpine",
+	pgContainer, err := postgres.Run(ctx, "postgres:19-alpine",
 		testcontainers.WithEnv(map[string]string{
 			"POSTGRES_USER":     "testuser",
 			"POSTGRES_PASSWORD": "testpass",

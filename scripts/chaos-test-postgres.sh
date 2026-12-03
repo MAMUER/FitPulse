@@ -51,7 +51,7 @@ RECOVERY_TIME=$((END_TIME - START_TIME))
 echo ""
 echo "Step 3: Verifying service connectivity..."
 for i in $(seq 1 10); do
-	if kubectl run -i --tty --rm postgres-test --image=postgres:18-alpine \
+	if kubectl run -i --tty --rm postgres-test --image=postgres:19-alpine \
 		-n "$NAMESPACE" --restart=Never --rm -- \
 		psql -h "$SERVICE_NAME" -U postgres -d fitness -c "SELECT 1" >/dev/null 2>&1; then
 		echo "Service connectivity verified after ${i}s"
@@ -65,7 +65,7 @@ done
 
 echo ""
 echo "Step 4: Checking data integrity..."
-kubectl run -i --tty --rm postgres-test --image=postgres:18-alpine \
+kubectl run -i --tty --rm postgres-test --image=postgres:19-alpine \
 	-n "$NAMESPACE" --restart=Never --rm -- \
 	psql -h "$SERVICE_NAME" -U postgres -d fitness -c "SELECT COUNT(*) FROM users;" 2>/dev/null || echo "WARNING: Could not verify data integrity"
 

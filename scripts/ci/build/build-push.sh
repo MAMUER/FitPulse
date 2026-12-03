@@ -104,7 +104,7 @@ build_backup_tools() {
 	docker buildx build \
 		--cache-from=type=gha,scope=backup-tools \
 		--cache-to=type=gha,scope=backup-tools,mode=max \
-		-t "$REGISTRY/mamuer/project/backup-tools:pg18" \
+		-t "$REGISTRY/mamuer/project/backup-tools:pg19" \
 		-f "configs/k8s/base/jobs/Dockerfile.backup" configs/k8s/base/jobs \
 		--push
 }
@@ -241,7 +241,7 @@ build_pgsodium_image() {
 		--cache-to=type=gha,scope=pgsodium,mode=max \
 		-t "$REGISTRY/mamuer/project/postgres-pgsodium:$SHA" \
 		-t "$REGISTRY/mamuer/project/postgres-pgsodium:latest" \
-		-t "$REGISTRY/mamuer/project/postgres-pgsodium:pg18" \
+		-t "$REGISTRY/mamuer/project/postgres-pgsodium:pg19" \
 		-f docker/postgres-pgsodium/Dockerfile . \
 		--push
 }

@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/instance: postgres
     app.kubernetes.io/component: database
     app.kubernetes.io/part-of: fitness-platform
-    app.kubernetes.io/version: "18"
+    app.kubernetes.io/version: "19"
     app.kubernetes.io/managed-by: kustomize
 spec:
   revisionHistoryLimit: 3
@@ -32,7 +32,7 @@ spec:
         app.kubernetes.io/instance: postgres
         app.kubernetes.io/component: database
         app.kubernetes.io/part-of: fitness-platform
-        app.kubernetes.io/version: "18"
+        app.kubernetes.io/version: "19"
         app.kubernetes.io/managed-by: kustomize
     spec:
       automountServiceAccountToken: false
@@ -66,7 +66,7 @@ spec:
             name: postgres-config
       containers:
         - name: postgres
-          image: ghcr.io/mamuer/project/postgres-pgsodium:pg18
+          image: ghcr.io/mamuer/project/postgres-pgsodium:pg19
           imagePullPolicy: Always
           ports:
             - containerPort: 5432

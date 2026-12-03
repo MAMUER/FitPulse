@@ -18,7 +18,7 @@
 | **CI/CD** | GitHub Actions | — |
 | **Monitoring** | Prometheus + Grafana + Alertmanager | Apache-2.0 |
 | **Tracing** | Jaeger + OpenTelemetry | Apache-2.0 |
-| **Database** | PostgreSQL 18 + pgsodium | PostgreSQL License |
+| **Database** | PostgreSQL 19 + pgsodium | PostgreSQL License |
 | **Cache** | Valkey (Redis fork) | BSD-3-Clause |
 | **MQ** | RabbitMQ | MPL-2.0 |
 | **Container** | Docker / BuildKit | Apache-2.0 |
@@ -55,7 +55,7 @@
 │  │  │  - SecretStore для External Secrets Operator        │  │  │
 │  │  └─────────────────────────────────────────────────────┘  │  │
 │  │  ┌─────────────────────────────────────────────────────┐  │  │
-│  │  │  PostgreSQL 18 + pgsodium                           │  │  │
+│  │  │  PostgreSQL 19 + pgsodium                           │  │  │
 │  │  │  - Table: external_secrets (ESO backend)            │  │  │
 │  │  │  - Table: biometric_metrics, training_plans, etc.   │  │  │
 │  │  └─────────────────────────────────────────────────────┘  │  │

@@ -48,7 +48,7 @@ spec:
           emptyDir: {}
       initContainers:
         - name: wait-for-db
-          image: docker.io/library/postgres:18-alpine
+          image: docker.io/library/postgres:19-alpine
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh

@@ -14,7 +14,7 @@
 ### Инфраструктура
 
 - [x] Матрица окружений применена ко всем компонентам
-- [x] PostgreSQL 18 с pgsodium for at-rest columns, key management (envelope encryption, не двойное шифрование)
+- [x] PostgreSQL 19 с pgsodium for at-rest columns, key management (envelope encryption, не двойное шифрование)
 - [x] RabbitMQ 4 с persistent queues и DLQ
 - [x] Valkey 9
 - [x] Silo (MinIO drop-in fork) для хранения бэкапов (S3-compatible, в рамках free-stack)

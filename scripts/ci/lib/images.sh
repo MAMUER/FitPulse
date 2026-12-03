@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/utils.sh"
 PROBLEM_IMAGES=(
 	"registry.k8s.io/ingress-nginx/controller:v1.11.3"
 	"docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
-	"docker.io/library/postgres:18-alpine"
+	"docker.io/library/postgres:19-alpine"
 	"docker.io/library/rabbitmq:4-management-alpine"
 	"docker.io/valkey/valkey:9-alpine"
 	"docker.io/grafana/grafana:11.2.0"
@@ -17,9 +17,9 @@ PROBLEM_IMAGES=(
 	"docker.io/otel/opentelemetry-collector:0.91.0"
 	"docker.io/rancher/mirrored-pause:3.10.2"
 	"docker.io/library/busybox:1.37.0"
-	"docker.m.daocloud.io/library/postgres:18-alpine"
+	"docker.m.daocloud.io/library/postgres:19-alpine"
 	"docker.m.daocloud.io/library/rabbitmq:4-management-alpine"
-	"ghcr.io/mamuer/project/postgres-pgsodium:pg18"
+	"ghcr.io/mamuer/project/postgres-pgsodium:pg19"
 )
 
 pull_image_with_mirror_fallback() {
@@ -174,8 +174,8 @@ deploy_image_refs() {
 		"ghcr.io/mamuer/project/open-wearables-backend:${image_tag}" \
 		"ghcr.io/mamuer/project/open-wearables-frontend:${image_tag}" \
 		"ghcr.io/mamuer/project/data-processor:${image_tag}" \
-		"ghcr.io/mamuer/project/postgres-pgsodium:pg18" \
-		"ghcr.io/mamuer/project/backup-tools:pg18" \
+		"ghcr.io/mamuer/project/postgres-pgsodium:pg19" \
+		"ghcr.io/mamuer/project/backup-tools:pg19" \
 		"ghcr.io/mamuer/project/oncall-bot:${image_tag}"
 }
 

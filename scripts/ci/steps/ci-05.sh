@@ -3,7 +3,7 @@ set -e
 IMAGES=(
 	"docker.io/library/rabbitmq:4.3-management-alpine"
 	"docker.io/valkey/valkey:9-alpine"
-	"docker.io/library/postgres:18-alpine"
+	"docker.io/library/postgres:19-alpine"
 	"registry.k8s.io/ingress-nginx/controller:v1.11.3"
 	"docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
 	"docker.io/grafana/grafana:11.2.0"

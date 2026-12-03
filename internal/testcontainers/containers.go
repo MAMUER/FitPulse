@@ -48,7 +48,7 @@ func StartInfrastructure(t *testing.T) *Container {
 	t.Helper()
 	ctx := context.Background()
 	pgContainer, err := retryStart(t, 3, "postgres", func() (*postgres.PostgresContainer, error) {
-		return postgres.Run(ctx, "postgres:18-alpine",
+		return postgres.Run(ctx, "postgres:19-alpine",
 			testcontainers.WithEnv(map[string]string{
 				"POSTGRES_USER":     "testuser",
 				"POSTGRES_PASSWORD": "testpass",
