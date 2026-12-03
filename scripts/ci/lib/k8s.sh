@@ -651,9 +651,16 @@ sudo systemctl show k3s --property=NRestarts,ExecMainStartTimestamp,MemoryCurren
 sudo journalctl -u k3s --since '6 hours ago' --no-pager 2>&1 |
 	grep -Ei 'killed process|out of memory|oom|panic|restarting' | tail -n 30 || true
 echo '=== ACTUAL apiserver panic cause (not the WithPanicRecovery handler) ==='
+# The real panic is logged just BEFORE the WithPanicRecovery stack lines, but in
+# a different format (e.g. 'panic serving', 'http: panic', a Go runtime error,
+   # or an apiserver 'killed' / 'fatal' line). Capture a wide window around the
+# first WithPanicRecovery occurrence and drop the recovery-handler noise.
 sudo journalctl -u k3s --since '6 hours ago' --no-pager 2>&1 |
-	grep -Ei -B2 -A2 'panic:|runtime error:|fatal error:|concurrent map|nil pointer|invalid memory' |
-	grep -v 'WithPanicRecovery' | tail -n 40 || true
+	grep -Ei -B15 -A2 'WithPanicRecovery|panic serving|http: panic|runtime error:|fatal error:|concurrent map|nil pointer|invalid memory|apiserver.*(killed|crash|fatal)' |
+	grep -v 'WithPanicRecovery' | tail -n 60 || true
+echo '=== Raw panic/fatal lines (user-requested) ==='
+sudo journalctl -u k3s --since '30 min ago' --no-pager 2>&1 |
+	grep -i 'panic\|fatal\|runtime error' | head -n 20 || true
 echo '=== Node memory pressure ==='
 free -h 2>&1 || true
 cat /proc/pressure/memory 2>&1 || true
