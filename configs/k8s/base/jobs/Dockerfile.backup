@@ -1,4 +1,4 @@
-FROM docker.io/library/postgres:18-alpine
+FROM docker.io/library/postgres:19-alpine
 
 RUN apk upgrade --no-cache && \
   apk add --no-cache aws-cli bash openssl
