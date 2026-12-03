@@ -106,56 +106,6 @@ updates:
       - dependency-type: "direct"
 
   - package-ecosystem: "docker"
-    directory: "/cmd/user-service"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:00"
-      timezone: "Europe/Moscow"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 3
-    commit-message: { prefix: "deps(docker/user-service)", include: "scope" }
-    labels: ["dependencies", "docker", "user-service"]
-    assignees: ["MAMUER"]
-    allow:
-      - dependency-type: "direct"
-
-  - package-ecosystem: "docker"
-    directory: "/cmd/biometric-service"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:00"
-      timezone: "Europe/Moscow"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 3
-    commit-message:
-      { prefix: "deps(docker/biometric-service)", include: "scope" }
-    labels: ["dependencies", "docker", "biometric-service"]
-    assignees: ["MAMUER"]
-    allow:
-      - dependency-type: "direct"
-
-  - package-ecosystem: "docker"
-    directory: "/cmd/training-service"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:00"
-      timezone: "Europe/Moscow"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 3
-    commit-message:
-      { prefix: "deps(docker/training-service)", include: "scope" }
-    labels: ["dependencies", "docker", "training-service"]
-    assignees: ["MAMUER"]
-    allow:
-      - dependency-type: "direct"
-
-  - package-ecosystem: "docker"
     directory: "/cmd/device-aggregator"
     schedule:
       interval: "weekly"
@@ -185,20 +135,6 @@ updates:
     assignees: ["MAMUER"]
     allow:
       - dependency-type: "direct"
-
-  - package-ecosystem: "docker"
-    directory: "/cmd/data-processor"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "08:00"
-      timezone: "Europe/Moscow"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 3
-    commit-message: { prefix: "deps(docker/data-processor)", include: "scope" }
-    labels: ["dependencies", "docker", "data-processor"]
-    assignees: ["MAMUER"]
 
     # ═══════════════════════════════════════════════════════════════
     # 4. KUBERNETES MANIFESTS — базовые deployment'ы + base + overlays
@@ -247,6 +183,8 @@ updates:
     commit-message: { prefix: "deps(k8s/jobs)", include: "scope" }
     labels: ["dependencies", "docker", "kubernetes"]
     assignees: ["MAMUER"]
+    ignore:
+      - dependency-name: "ghcr.io/mamuer/project/crs-updater"
 
   - package-ecosystem: "docker"
     directory: "/scripts/oncall-bot"
