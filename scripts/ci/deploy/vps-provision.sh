@@ -109,7 +109,7 @@ else
 	echo "⚠️ CPU frequency scaling not available, skipping governor"
 fi
 
-echo "-> Configuring k3s systemd watchdog + memory limits..."
+echo "-> Configuring k3s systemd resource limits..."
 sudo mkdir -p /etc/systemd/system/k3s.service.d
 
 echo "-> Removing conflicting drop-ins (keeping only 99-performance.conf)..."
@@ -126,7 +126,7 @@ cat <<EOT | sudo tee /etc/systemd/system/k3s.service.d/99-performance.conf
 CPUQuota=500%
 MemoryHigh=5G
 MemoryMax=6G
-WatchdogSec=180s
+WatchdogSec=0
 Restart=always
 RestartSec=10s
 EOT
@@ -134,7 +134,7 @@ EOT
 echo "-> Applied drop-in 99-performance.conf:"
 sudo cat /etc/systemd/system/k3s.service.d/99-performance.conf
 sudo systemctl daemon-reload
-echo "✅ k3s watchdog, CPU quota and memory limits configured"
+echo "✅ k3s resource limits configured; systemd watchdog disabled"
 
 echo "-> Restarting k3s to apply resource limits..."
 sudo systemctl restart k3s || true
@@ -153,11 +153,14 @@ MEM_HIGH=$(sudo systemctl show k3s --property=MemoryHigh --value 2>/dev/null || 
 WATCHDOG=$(sudo systemctl show k3s --property=WatchdogUSec --value 2>/dev/null || echo 'unknown')
 echo "   MemoryMax  = ${MEM_MAX} bytes"
 echo "   MemoryHigh = ${MEM_HIGH} bytes"
-echo "   WatchdogUSec = ${WATCHDOG}"
 if [[ "${MEM_MAX}" =~ ^4[0-9]{9}$ ]]; then
 	echo "::warning::k3s MemoryMax is still ~4G (${MEM_MAX}) — apiserver will panic under load. A conflicting cgroup limit is capping it."
 fi
-echo "✅ k3s resource limits + watchdog verified"
+if [[ "${WATCHDOG}" != "0" ]]; then
+	echo "::error::systemd watchdog is still enabled for k3s (WatchdogUSec=${WATCHDOG})" >&2
+	exit 1
+fi
+echo "✅ k3s resource limits verified; systemd watchdog is disabled"
 EOF
 }
 
