@@ -7,6 +7,7 @@ resources:
   - allow-classifier-to-postgres.yaml
   - allow-device-aggregator-to-biometric.yaml
   - allow-email-worker-smtp-egress.yaml
+  - allow-migrate-to-postgres.yaml
   - allow-backup-to-minio.yaml
   - allow-backup-to-postgres.yaml
   - allow-frontend-egress.yaml
