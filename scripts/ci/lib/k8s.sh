@@ -181,48 +181,56 @@ run_migrations() {
 	local namespace="fitness-platform-production"
 	local job="migrate-db"
 	local job_conditions job_query_error
+	local outer_attempt
 
-	echo "Running database migrations (V1__full_schema.sql)..."
-	kubectl delete job "$job" -n "$namespace" --ignore-not-found=true --wait=true
-	kubectl apply -f configs/k8s/base/jobs/migrate-db.yaml -n "$namespace"
-	echo "Waiting for migrate-db job to complete or fail..."
-	for attempt in {1..60}; do
-		job_query_error=""
-		if job_conditions=$(kubectl get job "$job" -n "$namespace" \
-			-o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>&1); then
-			if grep -q '^Complete=True$' <<<"$job_conditions"; then
-				echo "✅ Database migrations completed successfully"
-				if ! kubectl logs "job/$job" -n "$namespace" --all-containers=true \
-					--timestamps --tail=200 2>&1; then
-					echo "::warning::Could not retrieve completed migration logs" >&2
+	for outer_attempt in {1..3}; do
+		echo "Running database migrations (V1__full_schema.sql)... attempt ${outer_attempt}/3"
+		kubectl delete job "$job" -n "$namespace" --ignore-not-found=true --wait=true
+		kubectl apply -f configs/k8s/base/jobs/migrate-db.yaml -n "$namespace"
+		echo "Waiting for migrate-db job to complete or fail..."
+		for attempt in {1..60}; do
+			job_query_error=""
+			if job_conditions=$(kubectl get job "$job" -n "$namespace" \
+				-o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>&1); then
+				if grep -q '^Complete=True$' <<<"$job_conditions"; then
+					echo "✅ Database migrations completed successfully"
+					if ! kubectl logs "job/$job" -n "$namespace" --all-containers=true \
+						--timestamps --tail=200 2>&1; then
+						echo "::warning::Could not retrieve completed migration logs" >&2
+					fi
+					echo "Verifying tables were created..."
+					kubectl exec -n "$namespace" postgres-0 -- \
+						psql -U "${POSTGRES_USER:-fitness_admin}" -d "${POSTGRES_DB:-fitness}" -c "SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;" || echo "::warning::table verification failed" >&2
+					return 0
 				fi
+				if grep -q '^Failed=True$' <<<"$job_conditions"; then
+					echo "::warning::migrate-db job failed on attempt ${outer_attempt}/3" >&2
+					diagnose_job "$namespace" "$job"
+					break
+				fi
+			else
+				job_query_error="$job_conditions"
+			fi
+			if ((attempt % 6 == 0)); then
+				if [[ -n "$job_query_error" ]]; then
+					echo "::warning::Unable to read migrate-db job status: $job_query_error" >&2
+				else
+					echo "  [$(date +%H:%M:%S)] Job still active after $((attempt * 5)) seconds"
+				fi
+			fi
+			if [[ "$attempt" -eq 60 ]]; then
+				echo "::warning::migrate-db job did not complete within 300 seconds on attempt ${outer_attempt}/3" >&2
+				diagnose_job "$namespace" "$job"
 				break
 			fi
-			if grep -q '^Failed=True$' <<<"$job_conditions"; then
-				echo "::error::migrate-db job failed; collecting diagnostics before pod TTL cleanup" >&2
-				diagnose_job "$namespace" "$job"
-				return 1
-			fi
-		else
-			job_query_error="$job_conditions"
-		fi
-		if ((attempt % 6 == 0)); then
-			if [[ -n "$job_query_error" ]]; then
-				echo "::warning::Unable to read migrate-db job status: $job_query_error" >&2
-			else
-				echo "  [$(date +%H:%M:%S)] Job still active after $((attempt * 5)) seconds"
-			fi
-		fi
-		if [[ "$attempt" -eq 60 ]]; then
-			echo "::error::migrate-db job did not complete within 300 seconds" >&2
-			diagnose_job "$namespace" "$job"
-			return 1
-		fi
-		sleep 5
+			sleep 5
+		done
+		echo "Retrying migrations in 10s..."
+		sleep 10
 	done
-	echo "Verifying tables were created..."
-	kubectl exec -n fitness-platform-production postgres-0 -- \
-		psql -U "${POSTGRES_USER:-fitness_admin}" -d "${POSTGRES_DB:-fitness}" -c "SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;" || echo "::warning::table verification failed" >&2
+
+	echo "::error::migrate-db job failed after 3 attempts" >&2
+	return 1
 }
 
 diagnose_job() {
