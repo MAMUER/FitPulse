@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   EN_TEXT,
+  getLanguage,
   getMonthName,
   MONTHS_EN,
   MONTHS_RU,
@@ -78,6 +79,13 @@ describe('setLanguage', () => {
     expect(localStorage.getItem('fitpulse_lang')).toBe('en');
     setLanguage('ru');
     expect(localStorage.getItem('fitpulse_lang')).toBe('ru');
+  });
+
+  it('getLanguage reflects the active language', () => {
+    setLanguage('en');
+    expect(getLanguage()).toBe('en');
+    setLanguage('ru');
+    expect(getLanguage()).toBe('ru');
   });
 });
 

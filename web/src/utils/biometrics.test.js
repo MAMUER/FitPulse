@@ -63,4 +63,13 @@ describe('createBiometrics', () => {
     const b = createBiometrics([{ value: 10 }]);
     expect(b.latestOf('heart_rate')).toBeNull();
   });
+
+  it('keeps the latest value when records arrive out of order', () => {
+    const b = createBiometrics([
+      { metric_type: 'heart_rate', value: 90, timestamp: '2026-01-03T00:00:00Z' },
+      { metric_type: 'heart_rate', value: 60, timestamp: '2026-01-01T00:00:00Z' },
+      { metric_type: 'heart_rate', value: 75, timestamp: '2026-01-02T00:00:00Z' },
+    ]);
+    expect(b.latestOf('heart_rate')).toBe(90);
+  });
 });

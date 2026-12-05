@@ -108,6 +108,15 @@ describe('useCalendar', () => {
     expect(update).toHaveBeenCalledWith({ calendarEventsList: events });
   });
 
+  it('ignores a non-array calendar events payload', async () => {
+    setup();
+    api.loadCalendarEvents.mockResolvedValue({ not: 'an array' });
+
+    await act(async () => result.current.loadCalendarEvents());
+
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('skips loading calendar events for guests', async () => {
     setup({ guest: true });
 

@@ -217,6 +217,15 @@ describe('useTraining', () => {
     });
   });
 
+  it('loadAchievements ignores a non-array payload', async () => {
+    setup();
+    api.loadAchievements.mockResolvedValue({ not: 'an array' });
+
+    await act(async () => result.current.loadAchievements());
+
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('skips loading achievements for guests', async () => {
     setup({ guest: true });
 

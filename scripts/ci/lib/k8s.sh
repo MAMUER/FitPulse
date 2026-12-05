@@ -205,6 +205,13 @@ run_migrations() {
 				fi
 				if grep -q '^Failed=True$' <<<"$job_conditions"; then
 					echo "::warning::migrate-db job failed on attempt ${outer_attempt}/3" >&2
+					echo "=== migrate-db pod logs (current + previous) ==="
+					for p in $(kubectl get pods -n "$namespace" -l "job-name=$job" -o name 2>/dev/null); do
+						echo "--- $p (current) ---"
+						kubectl logs "$p" -n "$namespace" --all-containers --tail=100 2>&1 || true
+						echo "--- $p (previous) ---"
+						kubectl logs "$p" -n "$namespace" --all-containers --previous --tail=100 2>&1 || true
+					done
 					diagnose_job "$namespace" "$job"
 					break
 				fi

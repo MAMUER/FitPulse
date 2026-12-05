@@ -168,6 +168,11 @@ describe('two factor', () => {
     });
   });
 
+  it('createCriticalSession returns empty string when token is missing', async () => {
+    mocked.mockResolvedValue({});
+    await expect(api.createCriticalSession()).resolves.toBe('');
+  });
+
   it('setup2FA posts and returns data with the critical-session header', async () => {
     mocked.mockResolvedValue({ secret: 's' });
     await expect(api.setup2FA('crit-1')).resolves.toEqual({ secret: 's' });

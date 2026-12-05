@@ -93,4 +93,26 @@ describe('Reset', () => {
     render(<Reset initialResetting={true} />);
     expect(screen.getByText('Сохранение...')).toBeInTheDocument();
   });
+
+  it('shows a mismatch warning when passwords differ', () => {
+    const submitNewPassword = vi.fn();
+    useApp.mockReturnValue({
+      state: { resetStep: 2 },
+      t: (ru, _en) => ru,
+      submitResetEmail: vi.fn(),
+      submitResetCode: vi.fn(),
+      submitNewPassword,
+      go: vi.fn(),
+    });
+    render(<Reset />);
+    fireEvent.change(screen.getByLabelText('Новый пароль'), {
+      target: { value: 'pass1' },
+    });
+    fireEvent.change(screen.getByLabelText('Подтверждение пароля'), {
+      target: { value: 'pass2' },
+    });
+    expect(screen.getByText('Пароли не совпадают')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Сохранить'));
+    expect(submitNewPassword).toHaveBeenCalled();
+  });
 });
