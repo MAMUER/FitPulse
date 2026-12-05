@@ -615,7 +615,9 @@ collect_cluster_diagnostics() {
 	kubectl get endpoints postgres-service -n "$namespace" -o wide 2>&1 || true
 	kubectl run dns-check-"$(date +%s)" --rm -i --restart=Never \
 		-n "$namespace" --image=docker.io/rancher/mirrored-library-busybox:1.37.0 \
-		-- nslookup postgres-service."$namespace".svc.cluster.local 2>&1 || true
+		--override-type=merge \
+		--overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"dns-check","image":"docker.io/rancher/mirrored-library-busybox:1.37.0","command":["nslookup","postgres-service.'"$namespace"'.svc.cluster.local"],"securityContext":{"allowPrivilegeEscalation":false,"runAsNonRoot":true,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}]}}' \
+		2>&1 || true
 	echo "$GH_GROUP_END"
 
 	echo "::group::cert-manager and ACME resources"
