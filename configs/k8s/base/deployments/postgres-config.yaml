@@ -7,6 +7,7 @@ metadata:
     app: postgres
 data:
   postgresql.conf: |
+    data_directory = '/var/lib/postgresql/data/pgdata'
     shared_preload_libraries = 'pgsodium'
     max_connections = 50
     shared_buffers = 48MB
