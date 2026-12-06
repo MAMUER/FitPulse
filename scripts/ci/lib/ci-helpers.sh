@@ -238,15 +238,22 @@ add_vps_to_known_hosts() {
 	local port="${VPS_PORT:-22}"
 	local scanned_keys=""
 	local attempt
-	for attempt in {1..10}; do
-		if scanned_keys=$(ssh-keyscan -T 5 -H -p "$port" "$VPS_HOST" 2>/dev/null) && [[ -n "$scanned_keys" ]]; then
+
+	if timeout 8 bash -c "</dev/tcp/${VPS_HOST}/${port}" 2>/dev/null; then
+		echo "TCP ${VPS_HOST}:${port} OPEN"
+	else
+		echo "::warning::TCP ${VPS_HOST}:${port} CLOSED/FILTERED — проверь portproxy ${port}, firewall (100.64.0.0/10) и что sshd в WSL слушает ${port}"
+	fi
+
+	for attempt in {1..30}; do
+		if scanned_keys=$(ssh-keyscan -T 10 -H -p "$port" "$VPS_HOST" 2>/dev/null) && [[ -n "$scanned_keys" ]]; then
 			break
 		fi
-		echo "Attempt ${attempt}/10: SSH host key not available yet for ${VPS_HOST}:${port}"
-		sleep 3
+		echo "Attempt ${attempt}/30: SSH host key not available yet for ${VPS_HOST}:${port}"
+		sleep 5
 	done
 	if [[ -z "$scanned_keys" ]]; then
-		echo "::error::Could not scan SSH host key for VPS_HOST on port ${port} after 10 attempts" >&2
+		echo "::error::Could not scan SSH host key for VPS_HOST on port ${port} after 30 attempts" >&2
 		return 1
 	fi
 
