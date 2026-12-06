@@ -207,14 +207,6 @@ func TestNewSessionStoreFromRedis(t *testing.T) {
 	store := NewSessionStoreFromRedis(rdb)
 	assert.NotNil(t, store)
 }
-func TestNewSessionStoreFromValkey(t *testing.T) {
-	mr, err := miniredis.Run()
-	require.NoError(t, err)
-	defer mr.Close()
-	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
-	store := NewSessionStoreFromValkey(rdb)
-	assert.NotNil(t, store)
-}
 
 type sessionErrorReader struct{}
 

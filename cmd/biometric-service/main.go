@@ -15,6 +15,7 @@ import (
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/metrics"
 	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/num"
 	"github.com/MAMUER/project/internal/queue"
 	"github.com/MAMUER/project/internal/repository/pgx"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
@@ -55,15 +56,7 @@ type biometricServer struct {
 	rabbitQueue  queue.Publisher
 }
 
-func safeIntToInt32(v int) int32 {
-	if v > 2147483647 {
-		return 2147483647
-	}
-	if v < -2147483648 {
-		return -2147483648
-	}
-	return int32(v)
-}
+func safeIntToInt32(v int) int32 { return num.ClampInt32(v) }
 func (s *biometricServer) AddRecord(ctx context.Context, req *pb.AddRecordRequest) (*pb.AddRecordResponse, error) {
 	if req == nil {
 		return nil, status.Error(codes.InvalidArgument, "request is nil")

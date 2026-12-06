@@ -14,6 +14,8 @@ on:
       - "web/package.json"
       - "Makefile"
       - "scripts/ci/build/build-push.sh"
+      - "scripts/ci/lib/images.sh"
+      - "renovate.json"
       - ".osv-scanner.toml"
       - "scripts/ci/security/osv_ignore_sync.py"
   pull_request:
@@ -29,6 +31,8 @@ on:
       - "web/package.json"
       - "Makefile"
       - "scripts/ci/build/build-push.sh"
+      - "scripts/ci/lib/images.sh"
+      - "renovate.json"
       - ".osv-scanner.toml"
       - "scripts/ci/security/osv_ignore_sync.py"
   schedule:

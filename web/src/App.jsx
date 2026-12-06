@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Modal from './components/Modal';
 import Toast from './components/Toast';
+import CookieConsent from './components/CookieConsent';
 import { useApp } from './contexts/AppContext';
 import Achievements from './screens/Achievements';
 import Ai from './screens/AI';
@@ -219,6 +220,7 @@ export default function App() {
         </Modal>
       )}
       <Toast />
+      <CookieConsent />
     </>
   );
 }

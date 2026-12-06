@@ -973,14 +973,11 @@ func (g *gateway) captchaVerifyHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid CAPTCHA token", http.StatusBadRequest)
 		return
 	}
-	resetRateLimersForIP(clientIP)
+	middleware.ResetRateLimiterForIP(clientIP)
 	g.log.Info("CAPTCHA verified, rate limit reset", zap.String("ip", sanitize.LogString(clientIP)))
 	w.Header().Set(headerContentType, contentTypeJSON)
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write([]byte(`{"success": true}`)); err != nil {
 		g.log.Warn("Failed to write CAPTCHA verify response", zap.Error(err))
 	}
-}
-func resetRateLimersForIP(ip string) {
-	middleware.ResetRateLimiterForIP(ip)
 }

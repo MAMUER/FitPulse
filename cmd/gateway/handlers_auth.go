@@ -404,14 +404,10 @@ func (g *gateway) registerHandler(w http.ResponseWriter, r *http.Request) {
 // @Router       /api/v1/register/invite [post]
 func (g *gateway) registerWithInviteHandler(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Email         string `json:"email"`
-		Password      string `json:"password"`
-		FullName      string `json:"full_name"`
-		InviteCode    string `json:"invite_code"`
-		LicenseNumber string `json:"license_number"`
-		Specialty     string `json:"specialty"`
-		Phone         string `json:"phone"`
-		Bio           string `json:"bio"`
+		Email      string `json:"email"`
+		Password   string `json:"password"`
+		FullName   string `json:"full_name"`
+		InviteCode string `json:"invite_code"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode register with invite request", zap.Error(err))

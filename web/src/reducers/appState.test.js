@@ -35,7 +35,6 @@ describe('getInitialState defaults', () => {
     expect(state.streak).toBe(0);
     expect(state.maxStreak).toBe(0);
     expect(state.friends).toEqual(defaultState.friends);
-    expect(state.pinnedPlaces).toEqual(defaultState.pinnedPlaces);
     expect(state.hackIndex).toBe(0);
     expect(state.nutritionPeriod).toBe('day');
     expect(state.trainingPeriod).toBe('day');
@@ -90,7 +89,6 @@ describe('getInitialState saved values', () => {
       streak: 5,
       maxStreak: 9,
       friends: [{ name: 'Анна' }],
-      pinnedPlaces: [{ name: 'Дом' }],
       hackIndex: 2,
       nutritionPeriod: 'week',
       trainingPeriod: 'month',
@@ -157,7 +155,6 @@ describe('getInitialState saved values', () => {
     expect(state.streak).toBe(5);
     expect(state.maxStreak).toBe(9);
     expect(state.friends).toEqual([{ name: 'Анна' }]);
-    expect(state.pinnedPlaces).toEqual([{ name: 'Дом' }]);
     expect(state.hackIndex).toBe(2);
     expect(state.nutritionPeriod).toBe('week');
     expect(state.trainingPeriod).toBe('month');

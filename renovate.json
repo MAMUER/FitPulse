@@ -261,6 +261,31 @@
       "datasource": "github-tags",
       "versioning": "semver",
       "depType": "upstream"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
+        "^scripts/ci/lib/images\\.sh$"
+      ],
+      "matchStrings": [
+        "\"(?P<depName>[a-z0-9][a-z0-9./_-]*):(?P<currentValue>[0-9][0-9A-Za-z._-]*)\""
+      ],
+      "datasource": "docker",
+      "versioning": "docker",
+      "depType": "runtime"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
+        "(^|/)\\.nvmrc$"
+      ],
+      "matchStrings": [
+        "(?P<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)"
+      ],
+      "depName": "node",
+      "datasource": "node",
+      "versioning": "node",
+      "depType": "toolchain"
     }
   ],
   "packageRules": [
@@ -346,6 +371,20 @@
       "automerge": false,
       "minimumReleaseAge": "7 days",
       "pinDigests": true
+    },
+    {
+      "description": "Авто-обновление безопасных minor/patch обновлений (кроме runtime-компонентов, требующих ручного ревью).",
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "matchPackageNames": [
+        "!k3s-io/k3s",
+        "!golang",
+        "!the-momentum/open-wearables"
+      ],
+      "automerge": true,
+      "minimumReleaseAge": "7 days"
     }
   ]
 }

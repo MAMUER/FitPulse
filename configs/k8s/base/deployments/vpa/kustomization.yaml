@@ -1,8 +1,0 @@
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - biometric-service-vpa.yaml
-  - classifier-vpa.yaml
-  - gateway-vpa.yaml
-  - training-service-vpa.yaml
-  - user-service-vpa.yaml

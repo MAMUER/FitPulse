@@ -295,6 +295,20 @@ updates:
     labels: ["dependencies", "python", "ml"]
     assignees: ["MAMUER"]
 
+  - package-ecosystem: "pip"
+    directory: "/scripts/oncall-bot"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Moscow"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message: { prefix: "deps(pip/oncall-bot)", include: "scope" }
+    labels: ["dependencies", "python", "oncall"]
+    assignees: ["MAMUER"]
+
   # ═══════════════════════════════════════════════════════════════
   # 8. NPM — Frontend (React + Vite)
   # ═══════════════════════════════════════════════════════════════

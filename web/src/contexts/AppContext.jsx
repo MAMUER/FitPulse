@@ -88,7 +88,6 @@ export function AppProvider({ children }) {
         streak: state.streak,
         maxStreak: state.maxStreak,
         friends: state.friends,
-        pinnedPlaces: state.pinnedPlaces,
         hackIndex: state.hackIndex,
         nutritionPeriod: state.nutritionPeriod,
         trainingPeriod: state.trainingPeriod,

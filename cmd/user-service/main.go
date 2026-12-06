@@ -23,6 +23,7 @@ import (
 	grpctls "github.com/MAMUER/project/internal/grpc"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/metrics"
+	"github.com/MAMUER/project/internal/num"
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/queue"
 	"github.com/MAMUER/project/internal/repository/postgres"
@@ -899,15 +900,7 @@ func extractLocalPart(email string) string {
 	}
 	return email
 }
-func safeInt32(v int) int32 {
-	if v > math.MaxInt32 {
-		return math.MaxInt32
-	}
-	if v < math.MinInt32 {
-		return math.MinInt32
-	}
-	return int32(v)
-}
+func safeInt32(v int) int32 { return num.ClampInt32(v) }
 func generateVerificationToken() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {

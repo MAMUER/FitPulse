@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/MAMUER/project/internal/num"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -26,15 +27,7 @@ func ptrInt32(v int32) *int32       { return &v }
 func ptrString(v string) *string    { return &v }
 func ptrFloat64(v float64) *float64 { return &v }
 func ptrFloat32(v float32) *float32 { return &v }
-func safeIntToInt32(v int) int32 {
-	if v > 2147483647 {
-		return 2147483647
-	}
-	if v < -2147483648 {
-		return -2147483648
-	}
-	return int32(v)
-}
+func safeIntToInt32(v int) int32 { return num.ClampInt32(v) }
 func (g *gateway) writeJSON(w http.ResponseWriter, status int, payload interface{}) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	w.WriteHeader(status)

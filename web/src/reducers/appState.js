@@ -10,7 +10,6 @@ export const defaultState = {
   selectedMeal: null,
   selectedMetric: null,
   selectedWorkout: null,
-  selectedPlace: 'Дом',
   nutritionView: 'День',
   calendarMonthIndex: new Date().getMonth(),
   calendarYear: new Date().getFullYear(),
@@ -211,25 +210,6 @@ export const defaultState = {
     '🌈',
     '🎯',
   ],
-  pinnedPlaces: [
-    { name: 'Дом', icon: 'fa-house', color: '#6fae20', x: 20, y: 28 },
-    { name: 'Зал', icon: 'fa-dumbbell', color: '#19d8da', x: 62, y: 62 },
-    {
-      name: 'Бассейн',
-      icon: 'fa-person-swimming',
-      color: '#19d8da',
-      x: 78,
-      y: 26,
-    },
-    { name: 'Работа', icon: 'fa-building', color: '#a78bfa', x: 42, y: 42 },
-    {
-      name: 'Учёба',
-      icon: 'fa-graduation-cap',
-      color: '#f5d45d',
-      x: 82,
-      y: 72,
-    },
-  ],
   hackIndex: 0,
   hackList: [
     [
@@ -399,7 +379,6 @@ export function getInitialState() {
       streak: saved.streak || 0,
       maxStreak: saved.maxStreak || 0,
       friends: saved.friends || defaultState.friends,
-      pinnedPlaces: saved.pinnedPlaces || defaultState.pinnedPlaces,
       hackIndex: saved.hackIndex || 0,
       nutritionPeriod: saved.nutritionPeriod || 'day',
       trainingPeriod: saved.trainingPeriod || 'day',

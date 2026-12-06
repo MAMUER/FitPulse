@@ -29,9 +29,6 @@ func NewSessionStore(client *Client) *SessionStore {
 func NewSessionStoreFromRedis(rdb *redis.Client) *SessionStore {
 	return &SessionStore{client: FromRedisClient(rdb)}
 }
-func NewSessionStoreFromValkey(rdb *redis.Client) *SessionStore {
-	return NewSessionStoreFromRedis(rdb)
-}
 func generateCode() (string, error) {
 	b := make([]byte, 32)
 	if _, err := io.ReadFull(rand.Reader, b); err != nil {

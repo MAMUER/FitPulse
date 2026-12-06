@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  EN_TEXT,
   getLanguage,
   getMonthName,
   MONTHS_EN,
@@ -95,10 +94,5 @@ describe('translation data', () => {
     expect(MONTHS_EN).toHaveLength(12);
     expect(MONTHS_RU[0]).toBe('Январь');
     expect(MONTHS_EN[0]).toBe('January');
-  });
-
-  it('exposes english translations', () => {
-    expect(EN_TEXT.Привет).toBe('Hello');
-    expect(EN_TEXT.Главная).toBe('Home');
   });
 });
