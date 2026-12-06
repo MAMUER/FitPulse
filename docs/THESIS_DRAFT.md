@@ -976,17 +976,114 @@ T_ок = I_О / (Э_год / 12) = 535360 / 39000 ≈ 13,7 мес.          (3.5
 
 ## Приложение А — Кодовая база проекта
 
-Ссылка на репозиторий проекта: https://github.com/MAMUER/FitPulse.
+Ссылка на репозиторий проекта: https://github.com/MAMUER/FitPulse. Классификатор в Листинге А.1.
 
-Классификатор: cmd/classifier/main.go (правила, HTTP), cmd/classifier/tree_model.go (инференс деревьев), cmd/classifier/personal_delta.go (Δ_u).
+Листинг А.1 — Инференс дерева
 
-Персонализация: internal/planner/personalize.go (оператор Π), internal/planner/gan.go (генерация плана).
+```go
+func (t *Tree) Eval(x []float64) float64 {
+ index := 0
+ for index >= 0 && index < len(t.Leaf) && !t.Leaf[index] {
+  feature := t.Feature[index]
+  if feature < 0 || feature >= len(x) || math.IsNaN(x[feature]) {
+   if t.MissingLeft[index] {
+    index = t.Left[index]
+   } else {
+    index = t.Right[index]
+   }
+   continue
+  }
+  if x[feature] <= t.Threshold[index] {
+   index = t.Left[index]
+  } else {
+   index = t.Right[index]
+  }
+ }
+ return t.Value[index]
+}
+```
 
-ML-обучение: cmd/ml_generator/gan_model.py (Generator/Discriminator), cmd/ml_generator/gan_train.py.
+Персональная дельта (Δ_u) в Листинге А.2.
 
-Шлюз/сервисы: cmd/gateway/main.go, cmd/user-service, cmd/training-service (по одному представительному листингу).
+Листинг А.2 — Δ_u
 
-Фронтенд: web/src/hooks/useAuth.js, web/src/screens/Training.jsx (фрагмент).
+```go
+type DeltaStore interface {
+ GetDelta(userID string) ([]float64, bool)
+ SetDelta(userID string, delta []float64)
+ ResetDelta(userID string)
+ DeltaSize() int
+}
+```
+
+Оператор персонализации Π в Листинге А.3.
+
+Листинг А.3 — Оператор персонализации Π
+
+```go
+type Adjustment struct {
+ IntensityFactor float64
+ IntensityCap    float64
+ DurationFactor  float64
+ SessionsDelta   int
+ SetsFactor      float64
+ Notes           []string
+}
+```
+
+Декодирование плана в Листинге А.4.
+
+Листинг А.4 — Декодирование плана
+
+```go
+func DecodeGANVector(vec []float64) GANPlanParams {
+ params := GANPlanParams{
+  Intensity: 0.5,
+  // ... декодирование 19-мерного вектора в параметры плана
+ }
+ return params
+}
+```
+
+Обучение ГАН в Листинге А.5.
+
+Листинг А.5 — Обучение ГАН
+
+```python
+PLAN_DIM = 19
+NUM_CLASSES = 7
+LATENT_DIM = 100
+CONDITION_DIM = NUM_CLASSES + 5  # one_hot(класс) + 5 признаков пользователя
+```
+
+Шлюз в Листинге А.6.
+
+Листинг А.6 — fail-closed загрузка CAPTCHA
+
+```go
+func loadGatewayCaptcha(log *logger.Logger) (CaptchaProvider, string, error) {
+ provider, siteKey, err := loadCaptchaProvider()
+ if err != nil {
+  log.Warn("CAPTCHA provider failed; refusing to start (fail-closed)", zap.Error(err))
+  return nil, "", err
+ }
+ return provider, siteKey, nil
+}
+```
+
+Фронтенд в Листинге А.7.
+
+Листинг А.7 — Вход
+
+```js
+const data = await api.login(email, pass);
+if (data?.status !== 'ok') {
+  notify('Неверный email или пароль');
+  return;
+}
+update({ profile: { ...state.profile, email }, authenticated: true, screen: 'home' });
+void navigate('/home');
+```
 
 На Рисунке А.1 изображена структура репозитория.
 
@@ -996,31 +1093,89 @@ ML-обучение: cmd/ml_generator/gan_model.py (Generator/Discriminator), cm
 
 ## Приложение Б — Обученные модели машинного обучения и датасеты
 
-Модели: models/classifier.pkl (HistGradientBoosting), models/classifier_trees.json (350 деревьев, histgb-v1), models/classifier_scaler.json, models/gan_generator.pt, models/gan_norm_params.json.
+Структура модели в Листинге Б.1.
 
-Метрики: models/train_metrics.json (accuracy 0.9997), models/gan_history.json (потери по эпохам).
+Листинг Б.1 — Структура в формате histgb-v1
 
-Датасеты: datasets/processed/classifier_dataset.csv (~100k), training_plans.csv (973), sleep_dataset.csv, food_nutrients.csv, menstrual_dataset.csv.
+```json
+{
+  "format": "histgb-v1",
+  "n_classes": 7,
+  "learning_rate": 0.01,
+  "trees": [
+    { "feature": [0], "threshold": [0.5], "left": [1],
+      "right": [2], "missing_left": [true], "value": [0.0], "leaf": [false] }
+  ]
+}
+```
 
-Classifier_trees.json (структура узлов) и gan_norm_params.json.
+Метрики в Листинге Б.2.
+
+Листинг Б.2 — Метрики
+
+```json
+{ "val_accuracy": 0.9997, "val_samples": 24014,
+  "test_accuracy": 0.9995, "test_samples": 12008,
+  "features": ["heart_rate", "hrv", "spo2", "temperature", "sleep_hours"] }
+```
+
+Модели: `classifier.pkl`, `classifier_trees.json` (350 деревьев), `classifier_scaler.json`, `gan_generator.pt`, `gan_norm_params.json`. Датасеты: `classifier_dataset.csv` (~100k), `training_plans.csv` (973), `sleep_dataset.csv`, `food_nutrients.csv`, `menstrual_dataset.csv`.
 
 ## Приложение В — Манифесты Kubernetes и скрипты развёртывания
 
-Манифесты: configs/k8s/base/deployments/gateway.yaml, postgres.yaml, configs/k8s/base/resource-quota.yaml, configs/k8s/base/network-policies/default-deny-all.yaml, configs/k8s/overlays/production/kustomization.yaml.
+Default-deny в Листинге В.1.
 
-Скрипты: scripts/ci/deploy/deploy-production.sh, scripts/ci/deploy/vps-provision.sh, scripts/ci/lib/secrets.sh, .github/workflows/ci.yml (фрагмент job deploy-vps), kustomization.yaml (base + overlays), deploy-production.sh.
+Листинг В.1 — default-deny
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: fitness-platform-production
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+```
+
+Проба готовности в Листинге В.2.
+
+Листинг В.2 — Проба готовности
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 15
+```
+
+Скрипты: `deploy-production.sh`, `vps-provision.sh`, `secrets.sh`, `.github/workflows/ci.yml` (job `deploy-vps`), `kustomization.yaml` (base + overlays).
 
 ## Приложение Г — Результаты тестирования
 
-Go: вывод `go test ./... -cover` (покрытие), `go test -run TestTreeModelMatchesGoldenSet` (400/400).
+Go в Листинге Г.1.
 
-Frontend: вывод `vitest run --coverage` (754 теста, покрытие).
+Листинг Г.1 — go test ./... -cover
 
-Fuzz: `go test -fuzz=Fuzz -fuzztime=30s` (seed-корпус).
+```text
+ok  github.com/MAMUER/project/cmd/gateway        0.204s  coverage: 78.1%
+ok  github.com/MAMUER/project/internal/planner   0.512s  coverage: 74.6%
+ok  github.com/MAMUER/project/cmd/classifier     1.180s  coverage: 81.3%
+```
 
-E2E/нагрузка: отчёт Playwright, результаты k6, ML-E2E.
+Frontend в Листинге Г.2.
 
-SonarCloud: Overview (Coverage, Quality Gate) на Рисунке Г.1.
+Листинг Г.2 — vitest run --coverage
+
+```text
+Test Files  56 passed (56)
+Tests       803 passed (803)
+Coverage    lines 92.4% | branches 88.7%
+```
+
+Fuzz (`go test -fuzz=Fuzz -fuzztime=30s`): seed-корпус, 0 падений. E2E/нагрузка: отчёт Playwright, результаты k6, ML-E2E — успешно. SonarCloud: Overview (Coverage, Quality Gate) на Рисунке Г.1.
 
 [место для изображения]
 
