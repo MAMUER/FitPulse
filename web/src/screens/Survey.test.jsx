@@ -69,6 +69,22 @@ describe('Survey', () => {
     expect(context.go).toHaveBeenCalledWith('home');
   });
 
+  it('advances without going home when a non-final step is complete', async () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 0, allergies: ['Орехи'] },
+      },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }));
+
+    await waitFor(() => {
+      expect(context.surveyNext).toHaveBeenCalledTimes(1);
+    });
+    expect(context.go).not.toHaveBeenCalledWith('home');
+  });
+
   it('returns to home after completing the final question', async () => {
     const context = setup({
       state: {

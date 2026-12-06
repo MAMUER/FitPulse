@@ -10,6 +10,7 @@ resources:
   - grafana-datasources.yaml
   - grafana-deployment.yaml
   - grafana-service.yaml
+  - grafana-nodeport.yaml
   - jaeger-deployment.yaml
   - oncall-bot-deployment.yaml
   - oncall-bot-service.yaml

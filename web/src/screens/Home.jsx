@@ -70,6 +70,7 @@ export default function Home() {
     respondFriendRequest,
   } = useApp();
   const storyStrip = useRef(null);
+  const [activeStory, setActiveStory] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
 
   useEffect(() => {
@@ -131,10 +132,8 @@ export default function Home() {
     stressVal != null ? Math.max(0, 100 - Number(stressVal)) : '—';
 
   const scrollStories = (direction) => {
-    storyStrip.current?.scrollBy({
-      left: direction * 180,
-      behavior: 'smooth',
-    });
+    if (stories.length === 0) return;
+    setActiveStory((i) => (i + direction + stories.length) % stories.length);
   };
 
   const openMonth = () => {
@@ -251,19 +250,18 @@ export default function Home() {
           <i className='fas fa-chevron-left' />
         </button>
         <div className='fp-story-strip' ref={storyStrip}>
-          {stories.map((story, index) => (
+          {stories[activeStory] && (
             <button
               type='button'
-              key={story.id || story.title}
-              className={`fp-story-card ${storySeen[index] ? 'seen' : ''}`}
-              style={{ backgroundImage: `url('${story.image}')` }}
-              onClick={() => openStory(index)}
+              key={stories[activeStory].id || stories[activeStory].title}
+              className={`fp-story-card ${storySeen[activeStory] ? 'seen' : ''}`}
+              style={{ backgroundImage: `url('${stories[activeStory].image}')` }}
+              onClick={() => openStory(activeStory)}
             >
-              <span className='fp-story-seen-dot' aria-hidden='true' />
-              <strong>{story.title}</strong>
-              <small>{story.description}</small>
+              <strong>{stories[activeStory].title}</strong>
+              <small>{stories[activeStory].description}</small>
             </button>
-          ))}
+          )}
         </div>
         <button
           type='button'

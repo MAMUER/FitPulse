@@ -117,6 +117,16 @@ var smtpSendMailFn = func(addr string, auth smtp.Auth, from string, to []string,
 	return smtp.SendMail(addr, auth, from, sanitizeRecipients(to), []byte(body)) // codeql[go/email-injection] -- body is built only from validated addresses and HTML-escaped values; CR/LF are stripped
 }
 
+var tlsDialContextFn = func(ctx context.Context, addr string, cfg *tls.Config) (net.Conn, error) {
+	dialer := &tls.Dialer{Config: cfg}
+	if deadline, ok := ctx.Deadline(); ok {
+		dialer.NetDialer = &net.Dialer{Timeout: time.Until(deadline)}
+	} else {
+		dialer.NetDialer = &net.Dialer{Timeout: 10 * time.Second}
+	}
+	return dialer.DialContext(ctx, "tcp", addr)
+}
+
 func sanitizeRecipients(to []string) []string {
 	safe := make([]string, 0, len(to))
 	for _, raw := range to {
@@ -134,15 +144,7 @@ var sendWithTLSImpl = func(ctx context.Context, cfg Config, addr, toEmail, msg s
 		ServerName: cfg.Host,
 		MinVersion: tls.VersionTLS12,
 	}
-	dialer := &tls.Dialer{
-		Config: tlsConfig,
-	}
-	if deadline, ok := ctx.Deadline(); ok {
-		dialer.NetDialer = &net.Dialer{Timeout: time.Until(deadline)}
-	} else {
-		dialer.NetDialer = &net.Dialer{Timeout: 10 * time.Second}
-	}
-	conn, err := dialer.DialContext(ctx, "tcp", addr)
+	conn, err := tlsDialContextFn(ctx, addr, tlsConfig)
 	if err != nil {
 		return fmt.Errorf("TLS connect to SMTP server (%s) failed: %w", addr, err)
 	}

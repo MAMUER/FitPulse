@@ -167,31 +167,21 @@ describe('Home', () => {
     expect(defaultContext.go).toHaveBeenCalledWith('survey');
   });
 
-  it('scrolls the story strip and opens the body screen', () => {
-    const scrollBy = vi.fn();
-    const original = Element.prototype.scrollBy;
-    Element.prototype.scrollBy = scrollBy;
+  it('switches the active story with arrows and opens the body screen', () => {
+    const s1 = { id: 's1', title: 'История 1', description: 'd1', image: '/1.jpg' };
+    const s2 = { id: 's2', title: 'История 2', description: 'd2', image: '/2.jpg' };
+    renderHome({ state: { stories: [s1, s2], storySeen: [] } });
 
-    try {
-      renderHome();
+    expect(document.querySelector('.fp-story-card strong').textContent).toBe('История 1');
 
-      fireEvent.click(screen.getByLabelText('Предыдущие истории'));
-      expect(scrollBy).toHaveBeenLastCalledWith({
-        left: -180,
-        behavior: 'smooth',
-      });
+    fireEvent.click(screen.getByLabelText('Следующие истории'));
+    expect(document.querySelector('.fp-story-card strong').textContent).toBe('История 2');
 
-      fireEvent.click(screen.getByLabelText('Следующие истории'));
-      expect(scrollBy).toHaveBeenLastCalledWith({
-        left: 180,
-        behavior: 'smooth',
-      });
+    fireEvent.click(screen.getByLabelText('Предыдущие истории'));
+    expect(document.querySelector('.fp-story-card strong').textContent).toBe('История 1');
 
-      fireEvent.click(screen.getByText('Открыть всё'));
-      expect(defaultContext.go).toHaveBeenCalledWith('body');
-    } finally {
-      Element.prototype.scrollBy = original;
-    }
+    fireEvent.click(screen.getByText('Открыть всё'));
+    expect(defaultContext.go).toHaveBeenCalledWith('body');
   });
 
   it('navigates months and renders the life hack card', () => {

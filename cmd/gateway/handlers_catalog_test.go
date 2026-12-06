@@ -161,6 +161,18 @@ func TestFriends_GetFriendsHandler_NilDB(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "friends")
 }
+func TestListFriendsFromDB_NilRepo(t *testing.T) {
+	g := &gateway{}
+	friends, err := g.listFriendsFromDB(context.Background(), "user-1")
+	require.NoError(t, err)
+	assert.Empty(t, friends)
+}
+func TestListDishesFromDB_NilRepo(t *testing.T) {
+	g := &gateway{}
+	dishes, err := g.listDishesFromDB(context.Background(), "user-1", "", "")
+	require.NoError(t, err)
+	assert.Empty(t, dishes)
+}
 func TestFriends_GetFriendsHandler_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()

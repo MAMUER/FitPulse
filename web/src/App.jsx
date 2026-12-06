@@ -40,7 +40,7 @@ function TabBar() {
     navItem('leaderboard', 'Лидеры', 'Leaders', 'fas fa-trophy'),
     navItem('body', 'Тело', 'Body', 'fas fa-heart-pulse'),
     navItem('menstrual', 'Цикл', 'Cycle', 'fas fa-droplet'),
-    navItem('integrations', 'Устройства', 'Devices', 'fas fa-watch'),
+    navItem('integrations', 'Устройства', 'Devices', 'fas fa-mobile-screen'),
     navItem('profile', 'Профиль', 'Profile', 'fas fa-user'),
   ];
   const isMoreActive = moreItems.some((item) => activeKey === item.key);

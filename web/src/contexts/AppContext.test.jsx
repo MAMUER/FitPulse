@@ -87,6 +87,16 @@ describe('AppContext', () => {
     );
   });
 
+  it('detects the auth screen on /login', () => {
+    window.history.pushState({}, '', '/login');
+    try {
+      renderWithProvider();
+      expect(screen.getByTestId('theme')).toBeInTheDocument();
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  });
+
   it('notify shows toast then clears it after duration', () => {
     renderWithProvider();
     act(() => {

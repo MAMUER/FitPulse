@@ -2146,3 +2146,46 @@ func TestPgsodiumUserRepo_UpdateProfilePhoto_EncryptedNonceError(t *testing.T) {
 	require.Error(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func TestPgsodiumUserRepo_EmailExists_Success(t *testing.T) {
+	repo, mock := setupPgsodiumUserRepo(t)
+	ctx := context.Background()
+	mock.ExpectQuery("SELECT EXISTS").WithArgs("hash", "user-1").
+		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
+	exists, err := repo.EmailExists(ctx, "hash", "user-1")
+	require.NoError(t, err)
+	assert.True(t, exists)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestPgsodiumUserRepo_EmailExists_Error(t *testing.T) {
+	repo, mock := setupPgsodiumUserRepo(t)
+	ctx := context.Background()
+	mock.ExpectQuery("SELECT EXISTS").WithArgs("hash", "user-1").WillReturnError(errors.New("boom"))
+	exists, err := repo.EmailExists(ctx, "hash", "user-1")
+	require.Error(t, err)
+	assert.False(t, exists)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestPgsodiumUserRepo_UpdateEmailWithPgsodium_Success(t *testing.T) {
+	repo, mock := setupPgsodiumUserRepo(t)
+	ctx := context.Background()
+	mock.ExpectExec("UPDATE users SET email_encrypted").
+		WithArgs("new@example.com", []byte("nonce"), "hash", "user-1").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	err := repo.UpdateEmailWithPgsodium(ctx, "user-1", "new@example.com", []byte("nonce"), "hash")
+	require.NoError(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestPgsodiumUserRepo_UpdateEmailWithPgsodium_Error(t *testing.T) {
+	repo, mock := setupPgsodiumUserRepo(t)
+	ctx := context.Background()
+	mock.ExpectExec("UPDATE users SET email_encrypted").
+		WithArgs("new@example.com", []byte("nonce"), "hash", "user-1").
+		WillReturnError(errors.New("boom"))
+	err := repo.UpdateEmailWithPgsodium(ctx, "user-1", "new@example.com", []byte("nonce"), "hash")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}

@@ -657,17 +657,6 @@ img {
   pointer-events: none;
 }
 
-.fp-story-seen-dot {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--muted);
-  border: 2px solid var(--card);
-}
-
 .fp-story-viewer.hold-paused .fp-story-view {
   animation-play-state: paused;
 }
@@ -4855,6 +4844,7 @@ button:focus-visible {
    =========================================== */
 .guest-banner {
   margin-top: 12px;
+  margin-bottom: 16px;
   padding: 13px 14px;
   border: 1px solid #ffc10755;
   border-radius: 16px;

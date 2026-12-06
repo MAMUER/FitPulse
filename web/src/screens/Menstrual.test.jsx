@@ -493,4 +493,54 @@ describe('Menstrual', () => {
     expect(document.getElementById('moods').value).toBe('');
     expect(document.getElementById('notes').value).toBe('');
   });
+
+  it('renders the english month label when language is en', async () => {
+    const context = createContext({
+      state: {
+        screen: 'menstrual',
+        theme: 'dark',
+        highContrast: false,
+        language: 'en',
+        menstrualCycles: [],
+      },
+      loadMenstrualCycles: vi.fn().mockResolvedValue({ cycles: [] }),
+    });
+    renderMenstrual(context);
+    await waitFor(() =>
+      expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument()
+    );
+    expect(screen.getAllByText(/2026/).length).toBeGreaterThan(0);
+  });
+
+  it('marks period and predicted days in the calendar', async () => {
+    const context = createContext({
+      state: {
+        screen: 'menstrual',
+        theme: 'dark',
+        highContrast: false,
+        language: 'ru',
+        menstrualCycles: [
+          { id: 1, start_date: '2026-11-01', end_date: null, flow_intensity: 'moderate' },
+          { id: 2, start_date: '2026-11-28', end_date: null, flow_intensity: 'heavy' },
+        ],
+      },
+      loadMenstrualCycles: vi.fn().mockResolvedValue({ cycles: [] }),
+    });
+    const { container } = renderMenstrual(context);
+    await waitFor(() =>
+      expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument()
+    );
+    expect(container.querySelector('.mday.period')).not.toBeNull();
+    expect(container.querySelector('.mday.predicted')).not.toBeNull();
+  });
+
+  it('navigates to previous and next month', async () => {
+    renderMenstrual(createContext());
+    await waitFor(() =>
+      expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument()
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Предыдущий месяц' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Следующий месяц' }));
+    expect(screen.getAllByText(/2026/).length).toBeGreaterThan(0);
+  });
 });

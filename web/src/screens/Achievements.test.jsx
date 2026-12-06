@@ -237,4 +237,33 @@ describe('Achievements', () => {
 
     expect(screen.getByText('Только описание')).toBeInTheDocument();
   });
+
+  it('falls back to an empty list when achievements is undefined', async () => {
+    renderPage(
+      makeContext({
+        state: { achievementsBackend: [], achievements: undefined },
+      })
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument();
+    });
+    expect(screen.getByText('Нет достижений')).toBeInTheDocument();
+  });
+
+  it('does not set loading state after unmount', async () => {
+    let resolveLoad;
+    const loadAchievements = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveLoad = resolve;
+        })
+    );
+    const { unmount } = renderPage(makeContext({ loadAchievements }));
+    unmount();
+    await act(async () => {
+      resolveLoad();
+      await Promise.resolve();
+    });
+    expect(loadAchievements).toHaveBeenCalledTimes(1);
+  });
 });

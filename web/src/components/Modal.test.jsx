@@ -1,6 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import Modal from './Modal';
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, useRef: vi.fn(actual.useRef) };
+});
 
 function setup(props = {}) {
   const onClose = vi.fn();
@@ -49,5 +55,15 @@ describe('Modal', () => {
     );
     unmount();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('returns undefined when the dialog ref is not attached', () => {
+    vi.mocked(useRef).mockReturnValueOnce({ current: null });
+    render(
+      <Modal label='Модалка' onClose={vi.fn()}>
+        <p>Содержимое</p>
+      </Modal>
+    );
+    expect(screen.getByText('Содержимое')).toBeInTheDocument();
   });
 });

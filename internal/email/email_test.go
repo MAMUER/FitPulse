@@ -916,3 +916,31 @@ func TestSendVerificationEmail_DryRun(t *testing.T) {
 	assert.False(t, called)
 	assert.Equal(t, 0, client.dailySent)
 }
+
+func TestSanitizeRecipientsSkipsInvalid(t *testing.T) {
+	got := sanitizeRecipients([]string{"user@example.com", "not-an-email", "a@b.com"})
+	assert.Equal(t, []string{"user@example.com", "a@b.com"}, got)
+}
+
+type fakeConnSetDeadlineErr struct{}
+
+func (fakeConnSetDeadlineErr) Read([]byte) (int, error)         { return 0, errors.New("read") }
+func (fakeConnSetDeadlineErr) Write([]byte) (int, error)        { return 0, errors.New("write") }
+func (fakeConnSetDeadlineErr) Close() error                     { return nil }
+func (fakeConnSetDeadlineErr) LocalAddr() net.Addr              { return nil }
+func (fakeConnSetDeadlineErr) RemoteAddr() net.Addr             { return nil }
+func (fakeConnSetDeadlineErr) SetDeadline(time.Time) error      { return errors.New("set deadline failed") }
+func (fakeConnSetDeadlineErr) SetReadDeadline(time.Time) error  { return nil }
+func (fakeConnSetDeadlineErr) SetWriteDeadline(time.Time) error { return nil }
+
+func TestSendWithTLSImplSetDeadlineError(t *testing.T) {
+	origDial := tlsDialContextFn
+	tlsDialContextFn = func(ctx context.Context, addr string, cfg *tls.Config) (net.Conn, error) {
+		return fakeConnSetDeadlineErr{}, nil
+	}
+	t.Cleanup(func() { tlsDialContextFn = origDial })
+
+	err := sendWithTLSImpl(context.Background(), Config{Host: "127.0.0.1"}, "127.0.0.1:465", "user@example.com", "msg")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "set SMTP connection deadline")
+}

@@ -226,6 +226,16 @@ describe('useAI', () => {
     });
   });
 
+  it('sendAI accepts a string argument and works without the input element', async () => {
+    setup();
+    document.getElementById('aiInput')?.remove();
+    api.sendAIMessage.mockResolvedValue({ answer: 'ok' });
+    await act(async () => {
+      await result.current.sendAI('вопрос');
+    });
+    expect(api.sendAIMessage).toHaveBeenCalledWith('вопрос');
+  });
+
   it('quickAI posts quick question', async () => {
     setup();
     api.quickAI.mockResolvedValue({ answer: 'Готово', classification: 'plan' });
