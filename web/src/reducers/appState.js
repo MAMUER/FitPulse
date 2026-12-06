@@ -85,7 +85,6 @@ export const defaultState = {
   calendarEvents: {},
   customExercises: [],
   customMeals: [],
-  trainingVideos: [],
   progressGoals: {
     week: {
       label: 'Неделя',
@@ -138,7 +137,6 @@ export const defaultState = {
   mealsList: [],
   calendarEventsList: [],
   achievementsBackend: [],
-  videos: [],
   conditions: [],
   menstrualCycles: [],
   profileLoaded: false,
@@ -353,7 +351,6 @@ export const defaultState = {
   nutritionPeriod: 'day',
   trainingPeriod: 'day',
   calendarOpen: false,
-  videoIndex: 0,
   resetStep: 0,
   resetEmail: '',
   legalReturnScreen: null,
@@ -420,7 +417,6 @@ export function getInitialState() {
       nutritionGoals: saved.nutritionGoals || defaultState.nutritionGoals,
       calendarEventsList: saved.calendarEventsList || [],
       achievementsBackend: saved.achievementsBackend || [],
-      videos: saved.videos || [],
       conditions: saved.conditions || [],
       menstrualCycles: saved.menstrualCycles || [],
       profileLoaded: false,

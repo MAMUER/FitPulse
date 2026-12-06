@@ -92,7 +92,6 @@ export function AppProvider({ children }) {
         mealsList: state.mealsList,
         calendarEventsList: state.calendarEventsList,
         achievementsBackend: state.achievementsBackend,
-        videos: state.videos,
         conditions: state.conditions,
         menstrualCycles: state.menstrualCycles,
         aiClassification: state.aiClassification,

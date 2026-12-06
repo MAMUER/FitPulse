@@ -76,7 +76,6 @@ const EN_TEXT = {
   'Начать тренировку': 'Start workout',
   Рекомендации: 'Recommendations',
   'На основе ваших данных': 'Based on your data',
-  'Видео-тренировки': 'Video workouts',
   Цели: 'Goals',
   'Персональные рекомендации': 'Personal recommendations',
   ИМТ: 'BMI',

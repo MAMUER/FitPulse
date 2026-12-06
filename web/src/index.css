@@ -408,7 +408,6 @@
   border-color: #ff4444;
 }
 
-/* High contrast follows the selected theme. */
 [data-theme="light"][data-highcontrast="on"] {
   --bg: #fff;
   --card: #fff;
@@ -1044,8 +1043,6 @@ h3,
   font-size: 14px;
 }
 
-/* Красная точка только когда есть непрочитанные уведомления (напр. заявки в
-   друзья). Клик по колокольчику открывает список. */
 .notification.has-unread::after {
   content: "";
   width: 6px;
@@ -2034,7 +2031,6 @@ h3,
   color: var(--muted);
 }
 
-/* Leaderboard */
 .leaderboard {
   min-width: 0;
   overflow-x: hidden;
@@ -2045,7 +2041,6 @@ h3,
   overflow: hidden;
 }
 
-/* Раньше длинные ники/очки не переносились и вылезали за карточку. */
 .leaderboard .body-row {
   flex-wrap: wrap;
   row-gap: 4px;
@@ -2083,7 +2078,6 @@ h3,
   padding-inline: 6px;
 }
 
-/* Menstrual calendar (fitness-scoped) */
 .menstrual-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -2331,70 +2325,6 @@ h3,
 .interval small {
   color: var(--muted);
   font-size: 8px;
-}
-
-/* ═══════════════════════════════════════════
-   VIDEO CARDS & EQUIPMENT
-   ═══════════════════════════════════════════ */
-.video-card {
-  height: 165px;
-  position: relative;
-  overflow: hidden;
-  margin-bottom: 10px;
-  padding: 14px;
-  display: flex;
-  align-items: flex-end;
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background-position: center;
-  background-size: cover;
-  color: #fff;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* ═══════════════════════════════════════════
-   VIDEO CARDS & EQUIPMENT
-   ═══════════════════════════════════════════ */
-  .video-card {
-    animation: none;
-    transition: none;
-  }
-}
-
-.video-card:hover {
-  transform: scale(1.01);
-}
-
-.video-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 20%, #000e);
-}
-
-.video-card .video-text {
-  position: relative;
-  z-index: 1;
-}
-
-.video-card .video-text strong {
-  display: block;
-  font-size: 16px;
-}
-
-.video-card .video-text small {
-  color: #bbb;
-  font-size: 9px;
-}
-
-.video-text strong,
-.video-text small {
-  color: #fff;
 }
 
 .play {
@@ -3276,10 +3206,8 @@ h3,
   top: 0;
   left: 50%;
   width: min(460px, 100vw);
-  /* Оставляем место снизу под нижнюю навигацию, иначе она перекрывается. */
   height: calc(100vh - 64px);
   transform: translateX(-50%);
-  /* Ниже нижней навигации (z-index 8), чтобы таб-бар оставался кликабельным. */
   z-index: 7;
   overflow-y: auto;
   padding: 24px 17px 35px;
@@ -3427,9 +3355,6 @@ h3,
 /* ═══════════════════════════════════════════
    FRIEND PROFILE MODAL
    ═══════════════════════════════════════════ */
-/* Click-catcher behind a modal panel. It is a real <button> so that closing by
-   clicking outside is a native interaction, not a click handler on a
-   non-interactive element. Hidden from the a11y tree and skipped by Tab. */
 .fp-modal-backdrop {
   position: absolute;
   inset: 0;
@@ -3441,8 +3366,6 @@ h3,
   cursor: default;
 }
 
-/* Native <dialog> already centres itself and paints the backdrop. Keep the
-   panel visuals on the box classes and only neutralise the UA defaults. */
 .fp-dialog {
   position: relative;
   margin: auto;
@@ -3458,8 +3381,6 @@ h3,
   background: transparent;
 }
 
-/* The story panel is itself the <dialog>, so it must keep its own opaque
-   background instead of the transparent reset above. */
 .fp-story-view.fp-dialog {
   background-color: #111;
 }
@@ -3657,10 +3578,6 @@ textarea:focus {
   gap: 8px;
 }
 
-/* Плитки статистики в профиле (Серия / Событий / Достижений / Друзей).
-   Класса .stat в CSS не было вообще — браузер рисовал дефолтную кнопку,
-   поэтому в тёмной теме они были белыми, а в светлой — чёрными.
-   Сетка .profile-stats уже описана выше — здесь только .stat. */
 .stat {
   display: flex;
   flex-direction: column;
@@ -3698,8 +3615,6 @@ textarea:focus {
   }
 }
 
-/* Карточки структурированных ответов AI (план питания / тренировок).
-   Раньше выводился <pre> с JSON — теперь это нормальный список. */
 .ai-meals {
   display: flex;
   flex-direction: column;
@@ -3891,7 +3806,6 @@ textarea:focus {
   text-shadow: 0 0 10px #19d8daaa;
 }
 
-/* Меню «Ещё» в нижней навигации: всплывающий список дополнительных экранов. */
 .fp-nav-backdrop {
   position: fixed;
   inset: 0;
@@ -3949,8 +3863,6 @@ textarea:focus {
   height: 100%;
   display: flex;
   flex-direction: column;
-  /* justify-content: flex-start (а не center) — иначе высокий контент
-   * регистрации обрезается по краям #app overflow:hidden. */
   justify-content: flex-start;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -4454,70 +4366,6 @@ textarea:focus {
 }
 
 /* ═══════════════════════════════════════════
-   VIDEO MODAL
-   ═══════════════════════════════════════════ */
-.fp-video-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  display: flex;
-  align-items: flex-end;
-  background: #000c;
-  backdrop-filter: blur(8px);
-}
-
-.fp-video-modal-box {
-  width: 100%;
-  max-height: 90%;
-  overflow-y: auto;
-  padding: 18px;
-  border-radius: 24px 24px 0 0;
-  background: var(--card);
-}
-
-.fp-video-modal-image {
-  width: 100%;
-  height: 190px;
-  object-fit: cover;
-  border-radius: 17px;
-}
-
-.fp-video-modal-box h2 {
-  margin-top: 14px;
-  font-size: 28px;
-}
-
-.fp-video-info {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-  margin-top: 12px;
-}
-
-.fp-video-info div {
-  padding: 9px 4px;
-  text-align: center;
-  border-radius: 11px;
-  background: var(--card-2);
-}
-
-.fp-video-info strong,
-.fp-video-info small {
-  display: block;
-}
-
-.fp-video-info strong {
-  color: var(--blue);
-  font-size: 11px;
-}
-
-.fp-video-info small {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 8px;
-}
-
-/* ═══════════════════════════════════════════
    NUTRITION & TRAINING PANELS
    ═══════════════════════════════════════════ */
 .fp-nutrition-panel,
@@ -4807,7 +4655,6 @@ textarea:focus {
   margin-top: 10px;
 }
 
-/* Final interaction cleanup */
 .fp-profile-box .setting {
   cursor: pointer;
 }
@@ -4977,7 +4824,6 @@ button:focus-visible {
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  /* Тёмный фон карточки вместо «серого» #fff3cd33. */
   background: var(--card-2);
   border: 1px solid var(--line);
   color: var(--muted);
@@ -4985,7 +4831,6 @@ button:focus-visible {
   line-height: 1.4;
 }
 
-/* Respect reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -5028,43 +4873,15 @@ button:focus-visible {
   line-height: 1.45;
 }
 
-.fp-video-modal .fp-dialog {
-  width: 100%;
-  max-height: 92vh;
-  margin: auto 0 0;
-}
-
-.fp-video-actions {
-  display: flex;
-  gap: 7px;
-  margin-top: 10px;
-}
-
-.fp-video-actions button {
-  flex: 1;
-  padding: 11px;
-  border-radius: 12px;
-  font-size: 16px;
-}
-
 /* ═══════════════════════════════════════════
    SCREEN SCROLL + AUTH LAYOUT FIXES
    ═══════════════════════════════════════════ */
-
-/*
- * Экраны приложения рендерятся как <section className='home|body|...'> внутри
- * #app (overflow:hidden, фиксированная высота). Раньше ни у одной из этих
- * секций не было своей прокрутки, поэтому контент выше высоты #app обрезался и
- * его нельзя было прокрутить колесом. Делаем каждую секцию-экран
- * скроллируемым контейнером на всю высоту #app.
- */
 .home,
 .body,
 .calendar,
 .nutrition,
 .training,
 .profile,
-.videos,
 .menstrual,
 .integrations,
 .ai,
@@ -5083,13 +4900,11 @@ button:focus-visible {
   padding: 24px 17px 108px;
 }
 
-/* Нижняя навигация не должна перекрывать последний контент экрана. */
 .body,
 .calendar,
 .nutrition,
 .training,
 .profile,
-.videos,
 .menstrual,
 .integrations,
 .ai,
@@ -5097,8 +4912,6 @@ button:focus-visible {
   padding-bottom: 108px;
 }
 
-/* Логотип в auth-брендинге: отдельный класс без обрезки (border-radius/padding
- * от .splash-logo квадратного формата обрезали неквадратное изображение). */
 .auth-logo {
   width: auto;
   max-width: 280px;
@@ -5109,8 +4922,6 @@ button:focus-visible {
   object-fit: contain;
 }
 
-/* Строки согласия: чекбокс + текст. Раньше .consent-row не имел стилей и текст
- * переносился криво. Делаем аккуратный flex-лейаут. */
 .consent-row {
   display: flex;
   align-items: flex-start;
@@ -5142,7 +4953,6 @@ button:focus-visible {
   font-weight: 700;
 }
 
-/* Текст соглашений не должен обрезаться по краям auth-блока. */
 .auth .consent-row span,
 .auth .medical-disclaimer,
 .auth .auth-link {
@@ -5152,15 +4962,12 @@ button:focus-visible {
 /* ═══════════════════════════════════════════
    SURVEY
    ═══════════════════════════════════════════ */
-
-/* Заголовок опроса — длинный, поэтому меньше, чем «FitPulse» на auth. */
 .survey .auth-brand h1 {
   font-size: 30px;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-/* Кнопки «Назад» / «Далее» / «Заполнить позже» — одинаковой ширины. */
 .survey .form-row button {
   flex: 1 1 0;
   min-width: 0;

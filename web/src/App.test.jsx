@@ -55,7 +55,6 @@ const renderApp = (overrides = {}, initialEntry) => {
     loadMeals: () => {},
     loadCalendarEvents: () => {},
     loadAchievements: () => {},
-    loadVideos: () => {},
     loadConditions: () => {},
     loadMenstrualCycles: () => {},
     loadBodyComposition: () => {},

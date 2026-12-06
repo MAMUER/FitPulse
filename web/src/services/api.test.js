@@ -474,12 +474,6 @@ describe('training', () => {
     await expect(api.loadAchievements()).resolves.toEqual([{ name: 'a' }]);
     expect(mocked).toHaveBeenCalledWith('/api/v1/achievements');
   });
-
-  it('loadVideos returns data', async () => {
-    mocked.mockResolvedValue([{ id: 1 }]);
-    await expect(api.loadVideos()).resolves.toEqual([{ id: 1 }]);
-    expect(mocked).toHaveBeenCalledWith('/api/v1/videos');
-  });
 });
 
 describe('nutrition', () => {

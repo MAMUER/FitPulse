@@ -1,4 +1,3 @@
-/* Barlow Condensed */
 @font-face {
   font-family: 'Barlow Condensed';
   font-style: normal;
@@ -35,7 +34,6 @@
   src: url('BarlowCondensed-900.ttf') format('truetype');
 }
 
-/* Manrope */
 @font-face {
   font-family: 'Manrope';
   font-style: normal;

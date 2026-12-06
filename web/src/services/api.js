@@ -424,11 +424,6 @@ export async function sendAIMessage(text) {
 
 export const quickAI = sendAIMessage;
 
-export async function loadVideos() {
-  const data = await backendRequest('/api/v1/videos');
-  return data;
-}
-
 export async function loadConditions() {
   const data = await backendRequest('/api/v1/health/conditions');
   return data;

@@ -106,7 +106,6 @@ describe('getInitialState saved values', () => {
       mealsList: [{ name: 'Овсянка' }],
       calendarEventsList: [{ id: 'e1' }],
       achievementsBackend: [{ id: 'a1' }],
-      videos: [{ id: 'v1' }],
       conditions: [{ id: 'c1' }],
       menstrualCycles: [{ id: 'm1' }],
       aiClassification: { class: 'endurance_basic' },
@@ -174,7 +173,6 @@ describe('getInitialState saved values', () => {
     expect(state.mealsList).toEqual([{ name: 'Овсянка' }]);
     expect(state.calendarEventsList).toEqual([{ id: 'e1' }]);
     expect(state.achievementsBackend).toEqual([{ id: 'a1' }]);
-    expect(state.videos).toEqual([{ id: 'v1' }]);
     expect(state.conditions).toEqual([{ id: 'c1' }]);
     expect(state.menstrualCycles).toEqual([{ id: 'm1' }]);
     expect(state.aiClassification).toEqual({ class: 'endurance_basic' });

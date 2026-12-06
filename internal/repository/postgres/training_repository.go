@@ -109,7 +109,7 @@ func (r *TrainingRepository) CompleteWorkout(ctx context.Context, userID, planID
 	return nil
 }
 func (r *TrainingRepository) DeletePlan(ctx context.Context, userID, planID string) error {
-	_, err := r.db.ExecContext(ctx, `DELETE FROM training_plans WHERE id = $1 AND user_id = $2`, planID, userID)
+	_, err := r.db.ExecContext(ctx, `DELETE FROM training_plans WHERE id = NULLIF($1,'')::uuid AND user_id = NULLIF($2,'')::uuid`, planID, userID)
 	if err != nil {
 		return apperrors.Internal("failed to delete training plan", err)
 	}
@@ -146,7 +146,7 @@ func (r *TrainingRepository) WorkoutExists(ctx context.Context, userID, planID, 
 	var exists bool
 	err := r.db.QueryRowContext(ctx, `
 		SELECT EXISTS(SELECT 1 FROM workout_completions
-			WHERE user_id = $1 AND training_plan_id = $2 AND workout_id = $3)
+			WHERE user_id = NULLIF($1,'')::uuid AND training_plan_id = NULLIF($2,'')::uuid AND workout_id = $3)
 	`, userID, planID, workoutID).Scan(&exists)
 	if err != nil {
 		return false, apperrors.Internal("failed to check workout completion", err)

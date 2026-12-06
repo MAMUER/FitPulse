@@ -7,27 +7,6 @@ vi.mock('../contexts/AppContext', () => ({
   useApp: vi.fn(),
 }));
 
-const videos = [
-  {
-    id: 'v1',
-    title: 'Утренняя зарядка',
-    description: 'Лёгкий комплекс для старта дня.',
-    image: '/video1.jpg',
-    duration: '12 мин',
-    level: 'Лёгкий',
-    equipment: ['Коврик'],
-  },
-  {
-    id: 'v2',
-    title: 'Силовая тренировка',
-    description: 'Базовые упражнения с гантелями.',
-    image: '/video2.jpg',
-    duration: '25 мин',
-    level: 'Средний',
-    equipment: ['Гантели', 'Коврик'],
-  },
-];
-
 const trainingPlans = [
   {
     id: 1,
@@ -107,7 +86,6 @@ function makeContext(overrides = {}) {
       },
       completedWorkouts: [],
       selectedWorkout: null,
-      trainingVideos: videos,
       trainingPlans,
       profile: { name: 'Тест', age: 30, gender: 'male', height_cm: 180, weight_kg: 75 },
       instructions: {
@@ -358,15 +336,14 @@ describe('Training', () => {
     expect(screen.queryByText('День ног')).not.toBeInTheDocument();
   });
 
-  it('renders without videos and plans', () => {
+  it('renders without plans', () => {
     const context = makeContext({
-      state: { trainingVideos: null, trainingPlans: null },
+      state: { trainingPlans: null },
     });
     useApp.mockReturnValue(context);
 
     render(<Training />);
 
-    expect(screen.queryByText('Видео-уроки')).not.toBeInTheDocument();
     expect(screen.getByText('Планы FitPulse')).toBeInTheDocument();
     expect(screen.getByText('Сгенерировать план')).toBeInTheDocument();
   });
