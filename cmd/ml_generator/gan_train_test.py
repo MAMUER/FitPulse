@@ -692,8 +692,35 @@ class TestTrainAndGenerate(TempModelsDirCase):
         self.assertTrue((self.models_dir / "gan_norm_params.json").exists())
         self.assertTrue((self.models_dir / "gan_history.json").exists())
 
+    def test_train_saves_periodically(self):
+        plans_row = [float(i) for i in range(PLAN_DIM)]
+        csv_path = os.path.join(self._tmp, "plans20.csv")
+        header = (
+            "c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12,c13,c14,c15,c16,c17,c18,"
+            "klass,age,gender,weight,height,goal\n"
+        )
+        with open(csv_path, "w") as f:
+            f.write(header)
+            for i in range(20):
+                row = plans_row + [i % 2, 30.0 + i, 1.0, 75.0, 180.0, 1.0]
+                f.write(",".join(str(v) for v in row) + "\n")
+        args = self._parse(
+            [
+                "train",
+                "--dataset",
+                csv_path,
+                "--epochs",
+                "1",
+                "--batch-size",
+                "1",
+                "--output",
+                str(self.models_dir / GENERATOR_FILENAME),
+            ]
+        )
+        train(args)
+        self.assertTrue((self.models_dir / GENERATOR_FILENAME).exists())
+
     def test_generate_plan(self):
-        # First train a model so we have files to load
         args_train = self._parse(
             [
                 "train",
@@ -709,7 +736,6 @@ class TestTrainAndGenerate(TempModelsDirCase):
         )
         train(args_train)
 
-        # Now test generate_plan
         args_gen = self._parse(
             [
                 "generate",

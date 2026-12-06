@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -267,5 +267,189 @@ describe('Profile', () => {
       screen.getByRole('button', { name: 'Персональные данные' })
     );
     expect(context.openLegal).toHaveBeenLastCalledWith('consent');
+  });
+
+  it('opens the edit-profile modal prefilled from state and saves the profile', async () => {
+    const saveProfile = vi.fn().mockResolvedValue(true);
+    const context = baseContext({
+      state: {
+        profile: {
+          name: 'Михаил',
+          email: 'mih@example.com',
+          gender: 'male',
+          age: 30,
+          height_cm: 180,
+          weight_kg: 75,
+          devices: [],
+        },
+      },
+      saveProfile,
+    });
+    renderProfile(context);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Редактировать профиль/ })
+    );
+    expect(screen.getByRole('dialog', { name: 'Редактировать профиль' })).toBeVisible();
+    expect(screen.getByLabelText('Имя')).toHaveValue('Михаил');
+
+    fireEvent.change(screen.getByLabelText('Имя'), {
+      target: { value: 'Михаил2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => {
+      expect(saveProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ full_name: 'Михаил2' })
+      );
+      expect(
+        screen.queryByRole('dialog', { name: 'Редактировать профиль' })
+      ).toBeNull();
+    });
+  });
+
+  it('changes the email from the edit-profile modal', async () => {
+    const changeEmail = vi.fn().mockResolvedValue(true);
+    const context = baseContext({ changeEmail });
+    renderProfile(context);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Редактировать профиль/ })
+    );
+    fireEvent.change(screen.getByLabelText('Новый email'), {
+      target: { value: 'new@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Текущий пароль'), {
+      target: { value: 'secret' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Сменить email' }));
+
+    await waitFor(() => {
+      expect(changeEmail).toHaveBeenCalledWith('new@example.com', 'secret');
+    });
+  });
+
+  it('shows the profile image and remove-photo action when a photo exists', () => {
+    const removePhoto = vi.fn();
+    renderProfile(
+      baseContext({ state: { profileImage: 'photo.png' }, removePhoto })
+    );
+
+    expect(screen.getByRole('img', { name: 'Фото профиля' })).toHaveAttribute(
+      'src',
+      'photo.png'
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Удалить фото/ }));
+    expect(removePhoto).toHaveBeenCalled();
+  });
+
+  it('prefers backend achievements when present', () => {
+    renderProfile(
+      baseContext({
+        state: {
+          achievementsBackend: [{ name: 'Backend Award', done: true }],
+          achievements: [{ name: 'Local Award', done: false }],
+        },
+      })
+    );
+    expect(screen.getByText('Backend Award')).toBeInTheDocument();
+    expect(screen.queryByText('Local Award')).toBeNull();
+  });
+
+  it('falls back to the default online label for an unknown friend status', () => {
+    renderProfile(
+      baseContext({
+        state: {
+          friends: [{ id: 9, name: 'Олег', online: true, status: 'weird' }],
+        },
+      })
+    );
+    expect(screen.getByText('В сети')).toBeInTheDocument();
+  });
+
+  it('does not navigate when account deletion is declined', () => {
+    const context = baseContext({ deleteAccount: vi.fn().mockReturnValue(false) });
+    renderProfile(context);
+    fireEvent.click(screen.getByRole('button', { name: /Удалить аккаунт/ }));
+    expect(context.go).not.toHaveBeenCalledWith('login');
+  });
+
+  it('hides the add-friend button when the user cannot edit', () => {
+    renderProfile(baseContext({ canEdit: false }));
+    expect(
+      screen.queryByRole('button', { name: /Добавить/ })
+    ).toBeNull();
+  });
+
+  it('navigates to nutrition and reflects high-contrast state', () => {
+    const context = baseContext({ state: { highContrast: true } });
+    renderProfile(context);
+    fireEvent.click(screen.getByRole('button', { name: /Питание/ }));
+    expect(context.go).toHaveBeenCalledWith('nutrition');
+    expect(screen.getByText('Вкл')).toBeInTheDocument();
+  });
+
+  it('searches friends, lists requests and sends a friend request', async () => {
+    const searchUsers = vi.fn();
+    const sendFriendRequest = vi.fn().mockResolvedValue(true);
+    const context = baseContext({
+      state: {
+        friendRequests: [{ id: 'req1', display_name: 'Анна' }],
+        userSearchResults: [{ user_id: 'u2', display_name: 'Иван', points: 50 }],
+      },
+      searchUsers,
+      sendFriendRequest,
+    });
+    renderProfile(context);
+
+    fireEvent.click(screen.getByRole('button', { name: /Добавить/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Друзья' });
+    expect(dialog).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText('Поиск по имени'), {
+      target: { value: 'Ив' },
+    });
+    expect(searchUsers).toHaveBeenCalledWith('Ив');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Добавить' }));
+    expect(sendFriendRequest).toHaveBeenCalledWith('u2');
+  });
+
+  it('shows search hints when there are no results', () => {
+    renderProfile(
+      baseContext({ state: { userSearchResults: [] } })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Добавить/ }));
+    expect(screen.getByText('Введите минимум 2 символа')).toBeInTheDocument();
+  });
+
+  it('edits every profile field and closes the modal via the close button', () => {
+    renderProfile(baseContext());
+    fireEvent.click(
+      screen.getByRole('button', { name: /Редактировать профиль/ })
+    );
+    fireEvent.change(screen.getByLabelText('Пол'), {
+      target: { value: 'female' },
+    });
+    fireEvent.change(screen.getByLabelText('Возраст'), {
+      target: { value: '25' },
+    });
+    fireEvent.change(screen.getByLabelText('Рост (см)'), {
+      target: { value: '170' },
+    });
+    fireEvent.change(screen.getByLabelText('Вес (кг)'), {
+      target: { value: '60' },
+    });
+    fireEvent.click(screen.getByLabelText('Закрыть'));
+    expect(
+      screen.queryByRole('dialog', { name: 'Редактировать профиль' })
+    ).toBeNull();
+  });
+
+  it('closes the friends modal via the close button', () => {
+    renderProfile(baseContext());
+    fireEvent.click(screen.getByRole('button', { name: /Добавить/ }));
+    fireEvent.click(screen.getByLabelText('Закрыть'));
+    expect(screen.queryByRole('dialog', { name: 'Друзья' })).toBeNull();
   });
 });
