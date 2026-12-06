@@ -8,19 +8,11 @@ RUN apt-get update \
     && useradd -r -u 1000 -g appgroup -d /app -s /sbin/nologin appuser
 
 WORKDIR /app
-COPY main.py .
-RUN pip install --no-cache-dir --only-binary :all: \
-    anyio==4.16.0 \
-    certifi==2026.10.23 \
-    fastapi==0.163.1 \
-    idna==3.20 \
-    python-telegram-bot==22.8 \
-    pyyaml==6.0.3 \
-    requests==2.34.2 \
-    starlette==1.10.0 \
-    uvicorn==0.54.0 \
+COPY requirements.txt .
+RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt \
     && python -c "from telegram.ext import Application; Application.builder().token('123456:BUILD_TEST').build()" \
     && chown -R appuser:appgroup /app
+COPY main.py .
 USER 1000
 
 EXPOSE 8000
