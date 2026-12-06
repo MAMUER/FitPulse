@@ -72,6 +72,7 @@ env:
   GO_VERSION: "1.27.4"
   REGISTRY: ghcr.io
   FITPULSE_DOMAIN: "fitpulse.tail6f5dca.ts.net"
+  CLOUDFLARE_TUNNEL_HOSTNAME: ${{ vars.CLOUDFLARE_TUNNEL_HOSTNAME }}
 
 jobs:
   # ============================================================================

@@ -235,6 +235,18 @@ add_vps_to_known_hosts() {
 	mkdir -p ~/.ssh
 	chmod 700 ~/.ssh
 
+	if [[ -n "${CLOUDFLARE_TUNNEL_HOSTNAME:-}" ]]; then
+		install_cloudflared
+		if ! grep -q "Host ${VPS_HOST}" ~/.ssh/config 2>/dev/null; then
+			cat >>~/.ssh/config <<EOF
+Host ${VPS_HOST}
+  ProxyCommand cloudflared access tcp --hostname ${CLOUDFLARE_TUNNEL_HOSTNAME}
+EOF
+			chmod 600 ~/.ssh/config
+		fi
+		echo "SSH via Cloudflare Tunnel: ${CLOUDFLARE_TUNNEL_HOSTNAME}"
+	fi
+
 	local port="${VPS_PORT:-22}"
 	local scanned_keys=""
 	local attempt
@@ -249,6 +261,11 @@ add_vps_to_known_hosts() {
 		if scanned_keys=$(ssh-keyscan -T 10 -H -p "$port" "$VPS_HOST" 2>/dev/null) && [[ -n "$scanned_keys" ]]; then
 			break
 		fi
+		if [[ -n "${CLOUDFLARE_TUNNEL_HOSTNAME:-}" ]] && \
+		   timeout 15 ssh -p "$port" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "${VPS_USER}@${VPS_HOST}" true 2>/dev/null; then
+			scanned_keys="added-via-ssh"
+			break
+		fi
 		echo "Attempt ${attempt}/30: SSH host key not available yet for ${VPS_HOST}:${port}"
 		sleep 5
 	done
@@ -257,9 +274,25 @@ add_vps_to_known_hosts() {
 		return 1
 	fi
 
-	printf '%s\n' "$scanned_keys" >>~/.ssh/known_hosts
+	if [[ "$scanned_keys" != "added-via-ssh" ]]; then
+		printf '%s\n' "$scanned_keys" >>~/.ssh/known_hosts
+	fi
 	chmod 600 ~/.ssh/known_hosts
 	echo "✅ SSH known_hosts configured"
+}
+
+install_cloudflared() {
+	if command -v cloudflared >/dev/null 2>&1; then
+		return 0
+	fi
+	echo "-> Installing cloudflared..."
+	local url="https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
+	if command -v sudo >/dev/null 2>&1; then
+		curl -fsSL --proto '=https' --tlsv1.2 "$url" -o /tmp/cloudflared && sudo install -m 755 /tmp/cloudflared /usr/local/bin/cloudflared
+	else
+		mkdir -p "$HOME/.local/bin"
+		curl -fsSL --proto '=https' --tlsv1.2 "$url" -o "$HOME/.local/bin/cloudflared" && chmod +x "$HOME/.local/bin/cloudflared"
+	fi
 }
 
 resolve_vps_hostname() {
