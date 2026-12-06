@@ -6,7 +6,7 @@ export default function Toast() {
   if (!message) return null;
 
   return (
-    <output className='fp-toast show' role='status' aria-live='polite'>
+    <output className='fp-toast show' aria-live='polite'>
       {message}
     </output>
   );

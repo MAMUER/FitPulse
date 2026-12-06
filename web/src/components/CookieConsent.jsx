@@ -39,7 +39,7 @@ export default function CookieConsent() {
   if (!visible) return null;
 
   return (
-    <div className='cookie-consent' role='dialog' aria-live='polite' aria-label={t('Согласие на cookie', 'Cookie consent')}>
+    <dialog open className='cookie-consent' aria-label={t('Согласие на cookie', 'Cookie consent')}>
       <div className='cookie-consent-body'>
         <p>
           {t(
@@ -64,6 +64,6 @@ export default function CookieConsent() {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
