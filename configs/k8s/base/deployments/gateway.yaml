@@ -173,6 +173,8 @@ spec:
                   name: app-config
                   key: APP_BASE_URL
                   optional: true
+            - name: TRUST_PROXY
+              value: "true"
             - name: TELEGRAM_BOT_TOKEN_FILE
               value: "/etc/secrets/TELEGRAM_BOT_TOKEN"
             - name: TELEGRAM_CHAT_ID_FILE
@@ -200,7 +202,7 @@ spec:
                 secretKeyRef:
                   name: captcha-secrets
                   key: CLOUDFLARE_TURNSTILE_SECRET_KEY
-                  optional: true
+                  # Mandatory: gateway fails closed without it (no silent CAPTCHA bypass).
             - name: HCAPTCHA_SITE_KEY
               valueFrom:
                 configMapKeyRef:

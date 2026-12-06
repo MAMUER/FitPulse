@@ -18,6 +18,7 @@ resources:
   - allow-ingress-nginx-to-acme-solver.yaml
   - allow-ml-generator-egress.yaml
   - allow-ml-generator-ingress.yaml
+  - allow-prometheus-to-app.yaml
   - allow-prometheus-to-rabbitmq.yaml
   - default-deny-all.yaml
   - security-zones.yaml

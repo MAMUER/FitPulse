@@ -130,7 +130,11 @@ func initGateway(ctx context.Context, log *logger.Logger, cfg gatewayConfig, met
 		closeUserServiceConn(log, userConn)
 		return nil, nil, err
 	}
-	captchaProvider, captchaSiteKey := loadGatewayCaptcha(log)
+	captchaProvider, captchaSiteKey, captchaErr := loadGatewayCaptcha(log)
+	if captchaErr != nil {
+		closeUserServiceConn(log, userConn)
+		return nil, nil, captchaErr
+	}
 	database := connectGatewayDatabase(log, cfg)
 	g := buildGateway(gatewayBuildOptions{
 		log:             log,
@@ -157,12 +161,13 @@ func newSessionStore(valkeyConnected bool, valkeyDB *redis.Client) *cache.Sessio
 	}
 	return cache.NewSessionStoreFromRedis(valkeyDB)
 }
-func loadGatewayCaptcha(log *logger.Logger) (CaptchaProvider, string) {
+func loadGatewayCaptcha(log *logger.Logger) (CaptchaProvider, string, error) {
 	captchaProvider, captchaSiteKey, err := loadCaptchaProvider()
 	if err != nil {
-		log.Warn("CAPTCHA provider not configured", zap.Error(err))
+		log.Warn("CAPTCHA provider failed to load; refusing to start (fail-closed)", zap.Error(err))
+		return nil, "", err
 	}
-	return captchaProvider, captchaSiteKey
+	return captchaProvider, captchaSiteKey, nil
 }
 func connectGatewayDatabase(log *logger.Logger, cfg gatewayConfig) *sql.DB {
 	if cfg.dbHost == "" || cfg.dbUser == "" || cfg.dbPassword == "" || cfg.dbName == "" {
