@@ -135,3 +135,24 @@ func TestSimpleDB_DeleteMeal_Error(t *testing.T) {
 	g.deleteMealHandler(w, simpleReqWithParam(catalogCtx(), "DELETE", "/api/v1/nutrition/meals/1", "", "1"))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
+
+func TestSimpleDB_UpdateMeal_NoUser(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	g.updateMealHandler(w, catalogReq(context.Background(), "PUT", "/api/v1/nutrition/meals/1", "{}"))
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func TestSimpleDB_UpdateMeal_BadID(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	g.updateMealHandler(w, simpleReqWithParam(catalogCtx(), "PUT", "/x", "{}", "abc"))
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
+
+func TestSimpleDB_UpdateMeal_BadBody(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	g.updateMealHandler(w, simpleReqWithParam(catalogCtx(), "PUT", "/x", "{bad", "1"))
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+}

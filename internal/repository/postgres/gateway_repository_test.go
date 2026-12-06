@@ -384,3 +384,65 @@ func TestGatewayRepository_Errors(t *testing.T) {
 	require.Error(t, repo.AddFriend(context.Background(), "u1", "n", "f"))
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func TestGatewayRepository_ListMeals_ScanError(t *testing.T) {
+	repo, mock := newGatewayRepoMock(t)
+	mock.ExpectQuery(`(?s)SELECT id, name.*FROM nutrition_meals`).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
+	_, err := repo.ListMeals(context.Background(), "u1")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGatewayRepository_ListDishes_ScanError(t *testing.T) {
+	repo, mock := newGatewayRepoMock(t)
+	mock.ExpectQuery(`(?s)SELECT.*FROM dishes`).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
+	_, err := repo.ListDishes(context.Background(), "u1", "", "")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGatewayRepository_ListFriends_ScanError(t *testing.T) {
+	repo, mock := newGatewayRepoMock(t)
+	mock.ExpectQuery(`(?s)SELECT.*FROM friends`).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
+	_, err := repo.ListFriends(context.Background(), "u1")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGatewayRepository_UpdatePasswordByEmail_Error(t *testing.T) {
+	repo, mock := newGatewayRepoMock(t)
+	mock.ExpectExec(`(?s)UPDATE users SET password_hash`).
+		WillReturnError(errors.New("db"))
+	require.Error(t, repo.UpdatePasswordByEmail(context.Background(), "h", "x"))
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGatewayRepository_ListLeaderboard_ScanError(t *testing.T) {
+	repo, mock := newGatewayRepoMock(t)
+	mock.ExpectQuery(`(?s)SELECT.*FROM leaderboard`).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
+	_, err := repo.ListLeaderboard(context.Background())
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGatewayRepository_SearchUsers_ScanError(t *testing.T) {
+	repo, mock := newGatewayRepoMock(t)
+	mock.ExpectQuery(`(?s)SELECT`).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
+	_, err := repo.SearchUsers(context.Background(), "q", "u1")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGatewayRepository_ListFriendRequests_ScanError(t *testing.T) {
+	repo, mock := newGatewayRepoMock(t)
+	mock.ExpectQuery(`(?s)SELECT.*FROM friend_requests`).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
+	_, err := repo.ListFriendRequests(context.Background(), "u1")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}

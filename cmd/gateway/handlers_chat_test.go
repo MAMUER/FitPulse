@@ -205,3 +205,48 @@ func TestLatestMenstrualPhase_Invalid(t *testing.T) {
 	assert.Equal(t, "", g.latestMenstrualPhase(context.Background(), "u1"))
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func TestChatHandler_MenuResponse(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	g.chatHandler(w, chatRequest(t, "user-1", `{"message":"Составь меню на сегодня"}`))
+	assert.Equal(t, http.StatusOK, w.Code)
+	resp := chatDecodeResponse(t, w)
+	assert.NotNil(t, resp["diet"])
+}
+
+func TestLatestMenstrualPhase_UnparsableLongDate(t *testing.T) {
+	db, mock := newCatalogMockDB(t)
+	g := newTestGateway()
+	g.repo = pgrepo.NewGatewayRepository(db)
+	mock.ExpectQuery(`(?s)SELECT cycle_start_date FROM user_menstrual_cycles`).
+		WithArgs("u1").
+		WillReturnRows(sqlmock.NewRows([]string{"cycle_start_date"}).AddRow("abcdefghij"))
+	assert.Equal(t, "", g.latestMenstrualPhase(context.Background(), "u1"))
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestLatestMenstrualPhase_Phases(t *testing.T) {
+	cases := []struct {
+		name string
+		days int
+		want string
+	}{
+		{"follicular", 8, "follicular"},
+		{"ovulation", 14, "ovulation"},
+		{"luteal", 20, "luteal"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			db, mock := newCatalogMockDB(t)
+			g := newTestGateway()
+			g.repo = pgrepo.NewGatewayRepository(db)
+			mock.ExpectQuery(`(?s)SELECT cycle_start_date FROM user_menstrual_cycles`).
+				WithArgs("u1").
+				WillReturnRows(sqlmock.NewRows([]string{"cycle_start_date"}).
+					AddRow(time.Now().AddDate(0, 0, -tc.days).Format("2006-01-02")))
+			assert.Equal(t, tc.want, g.latestMenstrualPhase(context.Background(), "u1"))
+			require.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
+}

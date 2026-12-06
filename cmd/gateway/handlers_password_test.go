@@ -221,6 +221,24 @@ func TestChangeEmail_Success(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "email changed")
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+func TestChangeEmail_RevokeTokensErrorStillSucceeds(t *testing.T) {
+	db, mock := newCatalogMockDB(t)
+	g := newTestGateway()
+	g.repo = pgrepo.NewGatewayRepository(db)
+	g.userClient = &mockUserClient{
+		changeEmailFunc: func(ctx context.Context, in *userpb.ChangeEmailRequest, opts ...grpc.CallOption) (*userpb.ChangeEmailResponse, error) {
+			return &userpb.ChangeEmailResponse{Message: "email changed"}, nil
+		},
+	}
+	mock.ExpectExec("DELETE FROM refresh_tokens").
+		WithArgs("u1").
+		WillReturnError(errors.New("revoke failed"))
+	w := httptest.NewRecorder()
+	body := `{"new_email":"new@example.com","password":"secret123"}`
+	g.changeEmailHandler(w, catalogReq(catalogCtx(), "PUT", "/api/v1/auth/email", body))
+	assert.Equal(t, http.StatusOK, w.Code)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
 func TestChangeEmail_SuccessNoRepo(t *testing.T) {
 	g := newTestGateway()
 	g.repo = nil

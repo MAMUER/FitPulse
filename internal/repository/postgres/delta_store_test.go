@@ -3,6 +3,7 @@ package postgres
 import (
 	"database/sql"
 	"errors"
+	"math"
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -95,4 +96,31 @@ func TestDeltaStore_EmptyUserID(t *testing.T) {
 	_, ok := store.GetDelta("")
 	assert.False(t, ok)
 	assert.NoError(t, mock.ExpectationsWereMet())
+}
+func TestDeltaStore_SetDeltaMarshalError(t *testing.T) {
+	store, _ := newMockStore(t)
+	store.SetDelta("u1", []float64{math.NaN()})
+	assert.Equal(t, 0, store.DeltaSize())
+}
+func TestDeltaStore_GetAllDeltasScanError(t *testing.T) {
+	store, mock := newMockStore(t)
+	mock.ExpectQuery("SELECT user_id, delta FROM classifier_deltas").
+		WillReturnRows(
+			sqlmock.NewRows([]string{"user_id", "delta"}).
+				AddRow(nil, []byte(`[1,2]`)).
+				AddRow("u2", []byte(`[3]`)),
+		)
+	out := store.GetAllDeltas()
+	assert.Equal(t, []float64{3}, out["u2"])
+	assert.NotContains(t, out, "")
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+func TestDeltaStore_GetAllDeltasRowsErr(t *testing.T) {
+	store, mock := newMockStore(t)
+	rows := sqlmock.NewRows([]string{"user_id", "delta"}).
+		AddRow("u1", []byte(`[1,2]`)).
+		RowError(0, errors.New("row boom"))
+	mock.ExpectQuery("SELECT user_id, delta FROM classifier_deltas").WillReturnRows(rows)
+	out := store.GetAllDeltas()
+	assert.Empty(t, out)
 }

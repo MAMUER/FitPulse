@@ -222,4 +222,23 @@ describe('AI', () => {
     expect(screen.getByText('nested')).toBeInTheDocument();
     expect(screen.getByText('empty')).toBeInTheDocument();
   });
+
+  it('ignores non-object data and uses meal fallbacks', () => {
+    useApp.mockReturnValue({
+      state: {
+        messages: [],
+        aiClassification: 'plain-string',
+        aiPlan: null,
+        aiDiet: { meals: [{}], note: '' },
+      },
+      t: (ru, _en) => ru,
+      sendAI: vi.fn(),
+      quickAI: vi.fn(),
+      go: vi.fn(),
+    });
+
+    render(<Ai />);
+    expect(screen.getByText('Классификация')).toBeInTheDocument();
+    expect(screen.getByText('Приём пищи')).toBeInTheDocument();
+  });
 });

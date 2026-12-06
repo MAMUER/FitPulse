@@ -172,3 +172,25 @@ func TestGeneratePlanFromTemplate_Personalized(t *testing.T) {
 	assert.Len(t, weeks, 1)
 	assert.NotEmpty(t, plan.PlanData["personalization"])
 }
+
+func TestPersonalize_BMIObesityClassI(t *testing.T) {
+	adj := Personalize(PersonalizationInput{WeightKg: 90, HeightCm: 170})
+	assert.Less(t, adj.IntensityFactor, 1.0)
+	assert.NotEmpty(t, adj.Notes)
+}
+
+func TestPersonalize_LowHRVBranch(t *testing.T) {
+	adj := Personalize(PersonalizationInput{Biometrics: &Biometrics{HRV: 20}})
+	assert.Less(t, adj.IntensityFactor, 1.0)
+}
+
+func TestApplyModifiers_IntensityCap(t *testing.T) {
+	intensity := applyModifiers(0.8, Adjustment{IntensityFactor: 1.0, IntensityCap: 0.5})
+	assert.InDelta(t, 0.5, intensity, 1e-9)
+}
+
+func TestPersonalizeVector_AppliesFactors(t *testing.T) {
+	out, notes := PersonalizeVector([]float64{0.8, 30, 3, 0, 0.8}, PersonalizationInput{Age: 30, WeightKg: 75, HeightCm: 180})
+	assert.Len(t, out, 5)
+	assert.Empty(t, notes)
+}

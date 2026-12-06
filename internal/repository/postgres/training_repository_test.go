@@ -586,3 +586,33 @@ func TestTrainingRepository_GetProfile_Error(t *testing.T) {
 	assert.Nil(t, p)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func TestTrainingRepository_WorkoutExists_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	mock.ExpectQuery(`(?s)SELECT EXISTS`).WillReturnError(errors.New("db"))
+	_, err := repo.WorkoutExists(context.Background(), "u1", "p1", "w1")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_AddWorkoutCompletion_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	mock.ExpectExec(`(?s)INSERT INTO workout_completions`).WillReturnError(errors.New("db"))
+	require.Error(t, repo.AddWorkoutCompletion(context.Background(), "u1", "p1", "w1", "ok"))
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_CountCompletedWorkouts_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	mock.ExpectQuery(`(?s)SELECT COUNT`).WillReturnError(errors.New("db"))
+	_, err := repo.CountCompletedWorkouts(context.Background(), "u1")
+	require.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestTrainingRepository_AddAchievement_Error(t *testing.T) {
+	repo, mock := setupTrainingRepo(t)
+	mock.ExpectExec(`(?s)INSERT INTO user_achievements`).WillReturnError(errors.New("db"))
+	require.Error(t, repo.AddAchievement(context.Background(), "u1", "a1"))
+	require.NoError(t, mock.ExpectationsWereMet())
+}

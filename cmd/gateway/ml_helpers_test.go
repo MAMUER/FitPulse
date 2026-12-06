@@ -103,3 +103,15 @@ func TestCallClassifier_BadJSON(t *testing.T) {
 	_, err := g.callClassifier(context.Background(), []byte(`{}`))
 	require.Error(t, err)
 }
+
+func TestCallClassifier_ReadBodyError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "100")
+		_, _ = w.Write([]byte(`short`))
+	}))
+	defer srv.Close()
+	g := newTestGateway()
+	g.classifierURL = srv.URL
+	_, err := g.callClassifier(context.Background(), []byte(`{}`))
+	require.Error(t, err)
+}

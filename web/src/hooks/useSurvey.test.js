@@ -93,6 +93,28 @@ describe('useSurvey', () => {
     });
   });
 
+  it('surveySelect selects an exclusive value and clears others', () => {
+    setup({
+      survey: { ...makeState().survey, allergies: ['глютен', 'лактоза'] },
+    });
+    result.current.surveySelect('allergies', 'Нет аллергий', true);
+    expect(update).toHaveBeenCalledWith({
+      survey: expect.objectContaining({ allergies: ['Нет аллергий'] }),
+      surveyDeferred: false,
+    });
+  });
+
+  it('surveySelect removes an exclusive value when a normal one is picked', () => {
+    setup({
+      survey: { ...makeState().survey, allergies: ['Нет аллергий'] },
+    });
+    result.current.surveySelect('allergies', 'глютен', true);
+    expect(update).toHaveBeenCalledWith({
+      survey: expect.objectContaining({ allergies: ['глютен'] }),
+      surveyDeferred: false,
+    });
+  });
+
   it('loadSurveyFromBackend restores answers', async () => {
     setup();
     api.loadSurvey.mockResolvedValue({

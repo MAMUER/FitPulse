@@ -9,9 +9,11 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -271,6 +273,60 @@ func TestTraining_WriteGeneratePlanError_NonServiceUnavailable(t *testing.T) {
 	err := grpcError(codes.NotFound, "plan not found")
 	writeGeneratePlanError(g, w, err, "user-123", "endurance_basic")
 	assert.Equal(t, http.StatusNotFound, w.Code)
+}
+
+func TestTraining_WriteGeneratePlanResponse_MarshalError(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	resp := &trainingpb.GeneratePlanResponse{
+		PlanId:   "plan-1",
+		PlanData: &trainingpb.PlanData{GanVector: []float64{math.NaN()}},
+	}
+	req := generatePlanPayload{DurationWeeks: 4, Class: "endurance_basic"}
+	writeGeneratePlanResponse(g, w, resp, req)
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+}
+
+func TestTraining_UnmarshalPlanData_InvalidUTF8(t *testing.T) {
+	bad := string([]byte{0xff, 0xfe, 0xfd})
+	_, err := unmarshalPlanData(&trainingpb.PlanData{Name: bad})
+	require.Error(t, err)
+}
+
+func TestTraining_ListPlansHandler_PlanDataError(t *testing.T) {
+	g := newTestGateway()
+	withTrainingClient(g)
+	tc := g.trainingClient.(*mockTrainingClient)
+	tc.listResp = &trainingpb.ListPlansResponse{
+		Plans: []*trainingpb.TrainingPlan{
+			{Id: "plan-1", PlanData: &trainingpb.PlanData{Name: string([]byte{0xff, 0xfe})}},
+		},
+		Total: 1,
+	}
+	w := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "user-123"), "GET", "/api/v1/training/plans", nil)
+	g.listPlansHandler(w, req)
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+}
+
+func TestTraining_GetPlanHandler_PlanDataError(t *testing.T) {
+	g := newTestGateway()
+	withTrainingClient(g)
+	tc := g.trainingClient.(*mockTrainingClient)
+	tc.plans["plan-1"] = &trainingpb.TrainingPlan{
+		Id:       "plan-1",
+		UserId:   "user-123",
+		Status:   "active",
+		PlanData: &trainingpb.PlanData{Name: string([]byte{0xff, 0xfe})},
+	}
+	w := httptest.NewRecorder()
+	rctx := chi.NewRouteContext()
+	rctx.URLParams.Add("plan_id", "plan-1")
+	ctx := context.WithValue(context.Background(), middleware.UserIDKey, "user-123")
+	req := httptest.NewRequestWithContext(ctx, "GET", "/api/v1/training/plans/plan-1", nil)
+	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+	g.getPlanHandler(w, req)
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 
 type errCloseReader struct {

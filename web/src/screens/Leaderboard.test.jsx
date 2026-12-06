@@ -67,4 +67,16 @@ describe('Leaderboard', () => {
 
     expect(screen.getByText('Участник')).toBeInTheDocument();
   });
+
+  it('handles a missing leaderboard and entries without user_id', () => {
+    setup({});
+    render(<Leaderboard />);
+    expect(screen.getByText('Пока нет участников')).toBeInTheDocument();
+  });
+
+  it('uses the row index as key for entries without user_id', () => {
+    setup({ leaderboard: [{ display_name: 'Без id', points: 1 }] });
+    render(<Leaderboard />);
+    expect(screen.getByText('Без id')).toBeInTheDocument();
+  });
 });

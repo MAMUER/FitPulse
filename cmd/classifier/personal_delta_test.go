@@ -430,3 +430,49 @@ func TestPredictWithModel_InvalidPredictionIndex(t *testing.T) {
 	assert.Error(t, err)
 	assert.Equal(t, "invalid prediction index", err.Error())
 }
+
+type stubScoreModel struct {
+	numClasses  int
+	numFeatures int
+	featureKeys []string
+	extract     []float64
+	rawScores   []float64
+	labels      []int
+}
+
+func (s *stubScoreModel) NumClasses() int                          { return s.numClasses }
+func (s *stubScoreModel) NumFeatures() int                         { return s.numFeatures }
+func (s *stubScoreModel) FeatureKeys() []string                    { return s.featureKeys }
+func (s *stubScoreModel) ExtractFeatures(map[string]float64) []float64 { return s.extract }
+func (s *stubScoreModel) RawScores([]float64) []float64            { return s.rawScores }
+func (s *stubScoreModel) Confidence([]float64) float64            { return 0.5 }
+func (s *stubScoreModel) LabelsList() []int                       { return s.labels }
+
+func TestPredictWithDelta_PicksBestIndex(t *testing.T) {
+	m := &stubScoreModel{numClasses: 2, numFeatures: 2, extract: []float64{1, 1}, rawScores: []float64{0.2, 0.8}, labels: []int{0, 1}}
+	p := NewPersonalDeltaClassifier(m, newMockDeltaStore(4))
+	idx, _, err := p.PredictWithDelta(map[string]float64{}, "u")
+	assert.NoError(t, err)
+	assert.Equal(t, 1, idx)
+}
+
+func TestPredictWithDelta_InvalidPredictionIndex(t *testing.T) {
+	m := &stubScoreModel{numClasses: 2, numFeatures: 2, extract: []float64{1, 1}, rawScores: []float64{0.2, 0.8}, labels: []int{0}}
+	p := NewPersonalDeltaClassifier(m, newMockDeltaStore(4))
+	_, _, err := p.PredictWithDelta(map[string]float64{}, "u")
+	assert.EqualError(t, err, "invalid prediction index")
+}
+
+func TestUpdateDelta_InvalidFeaturesLength(t *testing.T) {
+	m := &stubScoreModel{numClasses: 2, numFeatures: 2, featureKeys: []string{"a", "b"}, extract: []float64{1, 1, 1}, rawScores: []float64{0, 0}, labels: []int{0, 1}}
+	p := NewPersonalDeltaClassifier(m, newMockDeltaStore(4))
+	_, err := p.UpdateDelta("u", 0, 1.0, map[string]float64{"a": 1, "b": 1}, 0.01)
+	assert.EqualError(t, err, "invalid features length")
+}
+
+func TestUpdateDelta_UnsupportedModelConfig(t *testing.T) {
+	m := &stubScoreModel{numClasses: 2, numFeatures: 2, featureKeys: []string{"a", "b"}, extract: []float64{1, 1}, rawScores: []float64{0, 0, 0}, labels: []int{0, 1}}
+	p := NewPersonalDeltaClassifier(m, newMockDeltaStore(4))
+	_, err := p.UpdateDelta("u", 0, 1.0, map[string]float64{"a": 1, "b": 1}, 0.01)
+	assert.EqualError(t, err, "unsupported model configuration")
+}

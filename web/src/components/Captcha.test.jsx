@@ -1,6 +1,12 @@
 import { render, waitFor } from '@testing-library/react';
+import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Captcha, { CAPTCHA_SITE_KEY } from './Captcha';
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, useRef: vi.fn(actual.useRef) };
+});
 
 const SCRIPT_ID = 'cf-turnstile-script';
 
@@ -143,5 +149,11 @@ describe('Captcha', () => {
     );
     expect(container.querySelector('.custom-captcha')).toBeInTheDocument();
     expect(container.querySelector('.captcha')).toBeNull();
+  });
+
+  it('returns undefined when the container ref is not attached', () => {
+    vi.mocked(useRef).mockReturnValueOnce({ current: null });
+    render(<Captcha onToken={vi.fn()} />);
+    expect(document.querySelector('.captcha')).toBeInTheDocument();
   });
 });

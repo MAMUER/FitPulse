@@ -81,6 +81,26 @@ describe('WorkoutSession', () => {
     expect(screen.getByText('Завершить тренировку')).toBeInTheDocument();
   });
 
+  it('handles a missing workout and falls back to the default title', () => {
+    renderSession(undefined);
+
+    expect(screen.getByText('Тренировка')).toBeInTheDocument();
+    expect(screen.getByText('Завершить тренировку')).toBeInTheDocument();
+  });
+
+  it('finishes only once even if the finish button is clicked twice', () => {
+    const { onFinish, onClose } = renderSession({
+      title: 'W',
+      exercises: [['A', 'x']],
+    });
+
+    fireEvent.click(screen.getByText('Завершить тренировку'));
+    fireEvent.click(screen.getByText('Завершить тренировку'));
+
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('advances from rest to the next exercise via the Next button', () => {
     renderSession({
       title: 'W',
