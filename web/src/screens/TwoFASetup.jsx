@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 
-export default function TwoFASetup({ initialQrCode = '' }) {
-  const { confirm2FA, t } = useApp();
+export default function TwoFASetup() {
+  const { state, confirm2FA, t } = useApp();
+  const setup = state?.twoFactorSetup || {};
+  const secret = setup.secret || '';
+  const qrCodeBase64 = setup.qrCodeBase64 || '';
+  const backupCodes = setup.backupCodes || [];
   const [passcode, setPasscode] = useState('');
-  const [backupCodes] = useState([]);
-  const [secret, setSecret] = useState('');
-  const [qrCodeBase64] = useState(initialQrCode);
   const [loading, setLoading] = useState(false);
 
   const start = async () => {
@@ -37,7 +38,6 @@ export default function TwoFASetup({ initialQrCode = '' }) {
             <input
               id='secret'
               value={secret}
-              onChange={(e) => setSecret(e.target.value)}
               readOnly
             />
           </div>

@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	dateFormat                   = "dateFormat"
+	dateFormat                   = "2006-01-02"
 	errFailedToGetTrainingClient = "Failed to get training client"
 	msgUnmarshalPlanData         = "Failed to unmarshal plan data"
 )

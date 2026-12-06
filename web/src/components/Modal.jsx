@@ -7,12 +7,41 @@ export default function Modal({ label, onClose, className, children }) {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
 
+    const previouslyFocused = document.activeElement;
+    dialog.focus();
+
+    const focusableSelector =
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = dialog.querySelectorAll(focusableSelector);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
 
     dialog.addEventListener('keydown', onKeyDown);
-    return () => dialog.removeEventListener('keydown', onKeyDown);
+    return () => {
+      dialog.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused instanceof HTMLElement) {
+        previouslyFocused.focus();
+      }
+    };
   }, [onClose]);
 
   return (
@@ -24,7 +53,14 @@ export default function Modal({ label, onClose, className, children }) {
         className='fp-modal-backdrop'
         onClick={onClose}
       />
-      <dialog ref={dialogRef} open aria-label={label} className='fp-dialog'>
+      <dialog
+        ref={dialogRef}
+        open
+        tabIndex={-1}
+        aria-modal='true'
+        aria-label={label}
+        className='fp-dialog'
+      >
         {children}
       </dialog>
     </div>

@@ -8,10 +8,12 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func withUserID(ctx context.Context, userID string) context.Context {
@@ -51,7 +53,8 @@ func TestResetPasswordHandler_InvalidPayload(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestResetPasswordHandler_Success(t *testing.T) {
-	g := setupSimpleGateway()
+	g := authValkeyGateway(t)
+	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode("123456"), time.Minute).Err())
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/auth/reset", bytes.NewReader([]byte(`{"email":"test@example.com","code":"123456","new_password":"newpass123"}`)))
 	req.Header.Set("Content-Type", "application/json")

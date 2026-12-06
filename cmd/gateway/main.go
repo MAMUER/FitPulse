@@ -224,7 +224,7 @@ func loadGatewayConfig(log *logger.Logger) gatewayConfig {
 		yandexClientID:           config.GetEnv("YANDEX_CLIENT_ID"),
 		yandexClientSecret:       config.GetEnv("YANDEX_CLIENT_SECRET"),
 		emailSender:              emailpkg.NewSMTPClient(emailpkg.LoadConfig()),
-		corsOrigins:              strings.Split(config.GetEnv("CORS_ALLOWED_ORIGINS", "*"), ","),
+		corsOrigins:              splitAndTrim(config.GetEnv("CORS_ALLOWED_ORIGINS", ""), ","),
 		dbHost:                   config.GetEnv("DB_HOST", "postgres-service.fitness-platform-production.svc.cluster.local"),
 		dbPort:                   config.GetEnv("DB_PORT", "5432"),
 		dbUser:                   config.GetEnv("POSTGRES_USER", "fitpulse_app"),
@@ -246,6 +246,20 @@ func extractPublicHost(appBaseURL string) string {
 		return ""
 	}
 	return parsedAppURL.Host
+}
+
+func splitAndTrim(raw, sep string) []string {
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, sep)
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
 }
 func buildYandexOAuthConfig(log *logger.Logger, cfg gatewayConfig) *oauth2.Config {
 	if cfg.yandexClientID == "" || cfg.yandexClientSecret == "" {
@@ -844,9 +858,11 @@ func (g *gateway) getBiometricClient() (biometricpb.BiometricServiceClient, erro
 	}
 	var dialOpts []grpc.DialOption
 	dialOpts = append(dialOpts, grpc.WithDefaultCallOptions(grpc.WaitForReady(true), grpc.MaxCallRecvMsgSize(10<<20)))
-	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(resilience.UnaryClientInterceptor(g.log)))
-	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(middleware.CorrelationIDGRPCClient()))
-	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(middleware.GRPCAuthForwardClient()))
+	dialOpts = append(dialOpts, grpc.WithChainUnaryInterceptor(
+		resilience.UnaryClientInterceptor(g.log),
+		middleware.CorrelationIDGRPCClient(),
+		middleware.GRPCAuthForwardClient(),
+	))
 	conn, err := grpctls.NewClient(g.biometricAddr, dialOpts...)
 	if err != nil {
 		g.log.Warn("Failed to create biometric client on demand", zap.Error(err))
@@ -867,8 +883,10 @@ func (g *gateway) getTrainingClient() (trainingpb.TrainingServiceClient, error) 
 	}
 	var dialOpts []grpc.DialOption
 	dialOpts = append(dialOpts, grpc.WithDefaultCallOptions(grpc.WaitForReady(true)))
-	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(resilience.UnaryClientInterceptor(g.log)))
-	dialOpts = append(dialOpts, grpc.WithUnaryInterceptor(middleware.GRPCAuthForwardClient()))
+	dialOpts = append(dialOpts, grpc.WithChainUnaryInterceptor(
+		resilience.UnaryClientInterceptor(g.log),
+		middleware.GRPCAuthForwardClient(),
+	))
 	conn, err := grpctls.NewClient(g.trainingAddr, dialOpts...)
 	if err != nil {
 		g.log.Warn("Failed to create training client on demand", zap.Error(err))

@@ -40,13 +40,17 @@ func TestServerRoutesThroughMux(t *testing.T) {
 	})
 	t.Run("providers endpoint", func(t *testing.T) {
 		w := httptest.NewRecorder()
-		handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/integrations/providers?user_id=user-1", nil))
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/integrations/providers?user_id=user-1", nil)
+		req.Header.Set("X-Open-Wearables-Signature", string(server.secret))
+		handler.ServeHTTP(w, req)
 		assert.Equal(t, http.StatusOK, w.Code)
 		assert.Contains(t, w.Body.String(), "providers")
 	})
 	t.Run("disconnect endpoint", func(t *testing.T) {
 		w := httptest.NewRecorder()
-		handler.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/v1/integrations/open-wearables/disconnect?user_id=user-1&source=open_wearables", nil))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/integrations/open-wearables/disconnect?user_id=user-1&source=open_wearables", nil)
+		req.Header.Set("X-Open-Wearables-Signature", string(server.secret))
+		handler.ServeHTTP(w, req)
 		assert.Equal(t, http.StatusOK, w.Code)
 		assert.Contains(t, w.Body.String(), "disconnected")
 	})
@@ -196,6 +200,7 @@ func TestServerHandleListProvidersWriteError(t *testing.T) {
 	server := NewServer("8085", mockDB, log)
 	w := &failingProvidersWriter{ResponseWriter: httptest.NewRecorder()}
 	r := httptest.NewRequest(http.MethodGet, "/api/v1/integrations/providers?user_id=user-1", nil)
+	r.Header.Set("X-Open-Wearables-Signature", string(server.secret))
 	server.handleListProviders(w, r)
 	rec := w.ResponseWriter.(*httptest.ResponseRecorder)
 	assert.Equal(t, http.StatusOK, rec.Code)

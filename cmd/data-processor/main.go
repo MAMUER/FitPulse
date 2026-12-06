@@ -74,7 +74,7 @@ func run(ctx context.Context, log *logger.Logger) error {
 		User:     config.GetEnv("POSTGRES_USER"),
 		Password: config.GetEnv("POSTGRES_PASSWORD"),
 		DBName:   config.GetEnv("POSTGRES_DB"),
-		SSLMode:  config.GetEnv("DB_SSLMODE", "disable"),
+		SSLMode:  config.GetEnv("DB_SSLMODE", "require"),
 	}
 	database, err := db.NewConnection(dbCfg)
 	if err != nil {

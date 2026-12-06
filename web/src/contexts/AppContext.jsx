@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useAI } from '../hooks/useAI';
@@ -27,6 +28,7 @@ const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [state, setState] = useState(() => getInitialState());
+  const toastTimer = useRef(null);
 
   const update = useCallback((updates) => {
     setState((prev) => {
@@ -40,9 +42,21 @@ export function AppProvider({ children }) {
   const notify = useCallback(
     (message, duration = 2600) => {
       update({ __toast: message, __toastTimer: Date.now() });
-      setTimeout(() => update({ __toast: null }), duration);
+      if (toastTimer.current) {
+        clearTimeout(toastTimer.current);
+      }
+      toastTimer.current = setTimeout(() => update({ __toast: null }), duration);
     },
     [update]
+  );
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) {
+        clearTimeout(toastTimer.current);
+      }
+    },
+    []
   );
 
   const save = useCallback(() => {
@@ -104,8 +118,6 @@ export function AppProvider({ children }) {
         guest: state.guest,
         region: state.region,
         storySeen: state.storySeen,
-        twoFactorSetup: state.twoFactorSetup,
-        twoFactorTempToken: state.twoFactorTempToken,
       });
     } catch {
     }
@@ -115,14 +127,13 @@ export function AppProvider({ children }) {
     save();
   }, [save]);
 
-  setLanguage(state.language === 'en' ? 'en' : 'ru');
-
   useEffect(() => {
     document.documentElement.dataset.theme = state.theme;
     document.documentElement.dataset.highcontrast = state.highContrast
       ? 'on'
       : 'off';
     document.documentElement.lang = state.language === 'en' ? 'en' : 'ru';
+    setLanguage(state.language === 'en' ? 'en' : 'ru');
   }, [state.theme, state.language, state.highContrast]);
 
   const auth = useAuth({ state, update, notify });

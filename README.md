@@ -188,10 +188,8 @@ docker compose up --build
 - **Data Processor**: <http://localhost:8084>
 - **PostgreSQL**: localhost:5432
 - **Valkey**: localhost:6379
-- **RabbitMQ**: localhost:5672 (AMQPS), Management UI: <http://localhost:15672>
-- **Prometheus**: <http://localhost:9090>
-- **Grafana**: <http://localhost:3000>
-- **OpenTelemetry Collector**: OTLP `localhost:4317` (Jaeger/Tempo — опционально)
+- **RabbitMQ**: localhost:5672 (AMQP), Management UI: <http://localhost:15672>
+- **Jaeger**: UI <http://localhost:16686>, OTLP `localhost:4317` / `localhost:4318`
 
 Production домен: <https://fitpulse.tail6f5dca.ts.net>
 
@@ -199,7 +197,7 @@ Production домен: <https://fitpulse.tail6f5dca.ts.net>
 
 ### Стек фронтенда
 
-- **Framework**: React 19.2+ with Vite 8
+- **Framework**: React 19.3+ with Vite 8
 - **Routing**: React Router v7
 - **Styling**: Plain CSS with CSS Variables
 - **State**: React Context API

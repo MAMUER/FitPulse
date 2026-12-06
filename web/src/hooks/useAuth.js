@@ -208,11 +208,14 @@ export function useAuth({ state, update, notify }) {
         const data = await api.confirmEmail(token);
         if (data?.status === 'ok') {
           notify('Email подтверждён');
-        } else {
-          notify(data?.message || 'Ошибка подтверждения');
+          return { status: 'ok' };
         }
+        const message = data?.message || 'Ошибка подтверждения';
+        notify(message);
+        return { status: 'error', message };
       } catch {
         notify('Ошибка подтверждения email');
+        return { status: 'error' };
       }
     },
     [notify]

@@ -91,13 +91,7 @@ export default function Profile() {
     load2FAStatus();
     void loadAchievements();
     void loadFriendRequests();
-  }, [
-    loadProfile,
-    loadFriends,
-    load2FAStatus,
-    loadAchievements,
-    loadFriendRequests,
-  ]);
+  }, []);
 
   const name = state.profile?.name || state.profile?.email?.split('@')[0] || '';
   const friends = state.friends || [];
@@ -460,7 +454,14 @@ export default function Profile() {
                 : t('Отключить', 'Disable')}
             </button>
           ) : (
-            <button type='button' className='primary' onClick={setup2FA}>
+            <button
+              type='button'
+              className='primary'
+              onClick={async () => {
+                await setup2FA();
+                go('twofa-setup');
+              }}
+            >
               {t('Включить', 'Enable')}
             </button>
           )}

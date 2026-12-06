@@ -146,6 +146,10 @@ create_secrets() {
 	fi
 
 	echo "Creating app-secrets (direct fallback if ExternalSecrets missing)..."
+	if ! openssl rand -hex 16 >/dev/null 2>&1; then
+		echo "::error::openssl is required to generate secrets; refusing to use weak fallback keys" >&2
+		return 1
+	fi
 	kubectl create namespace fitness-platform-production --dry-run=client -o yaml | kubectl apply -f - || true
 	existing_jwt_private="$(read_stored_jwt_secret JWT_PRIVATE_KEY_PEM)"
 	existing_jwt_public="$(read_stored_jwt_secret JWT_PUBLIC_KEY_PEM)"

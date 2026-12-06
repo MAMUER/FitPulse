@@ -7,12 +7,14 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/password"
+	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/profanity"
 	"github.com/MAMUER/project/internal/sanitize"
@@ -60,6 +62,25 @@ var generateOAuthState = func() (string, error) {
 		return "", fmt.Errorf("generate oauth state: %w", err)
 	}
 	return hex.EncodeToString(b), nil
+}
+
+var generateResetCode = func() (string, error) {
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("generate reset code: %w", err)
+	}
+	n := binary.BigEndian.Uint64(b) % 1000000
+	return fmt.Sprintf("%06d", n), nil
+}
+
+func hashResetCode(code string) string {
+	sum := sha256.Sum256([]byte(code))
+	return hex.EncodeToString(sum[:])
+}
+
+func debugEndpointsEnabled() bool {
+	env := config.GetEnv("APP_ENV", "production")
+	return env != "" && env != "production"
 }
 
 func (g *gateway) userTOTPEnabled(ctx context.Context, userID string) bool {
@@ -1215,10 +1236,16 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "email обязателен", http.StatusBadRequest)
 		return
 	}
-	code := fmt.Sprintf("%06d", time.Now().UnixNano()%1000000)
+	code, codeErr := generateResetCode()
+	if codeErr != nil {
+		g.log.Error("Failed to generate password reset code", zap.Error(codeErr))
+		http.Error(w, "Не удалось сформировать код", http.StatusInternalServerError)
+		return
+	}
+	codeHash := hashResetCode(code)
 	if g.valkeyDB != nil {
 		key := "reset:" + strings.ToLower(strings.TrimSpace(req.Email))
-		if err := g.valkeyDB.Set(r.Context(), key, code, 15*time.Minute).Err(); err != nil {
+		if err := g.valkeyDB.Set(r.Context(), key, codeHash, 15*time.Minute).Err(); err != nil {
 			g.log.Warn("Failed to store password reset code", zap.Error(err))
 		}
 	}
@@ -1234,11 +1261,14 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 		}()
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
-	if err := json.NewEncoder(w).Encode(map[string]interface{}{
-		"status":     "ok",
-		"message":    "Код отправлен на email",
-		"debug_code": code,
-	}); err != nil {
+	resp := map[string]interface{}{
+		"status":  "ok",
+		"message": "Код отправлен на email",
+	}
+	if debugEndpointsEnabled() {
+		resp["debug_code"] = code
+	}
+	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		g.log.Error("Failed to encode password reset response", zap.Error(err))
 	}
 }
@@ -1266,21 +1296,31 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "email, code и new_password обязательны", http.StatusBadRequest)
 		return
 	}
-	if len(req.NewPassword) < 6 {
-		http.Error(w, "Пароль должен содержать минимум 6 символов", http.StatusBadRequest)
+	if len(req.NewPassword) < 8 {
+		http.Error(w, "Пароль должен содержать минимум 8 символов", http.StatusBadRequest)
 		return
 	}
-	if g.valkeyDB != nil {
-		key := "reset:" + strings.ToLower(strings.TrimSpace(req.Email))
-		stored, getErr := g.valkeyDB.Get(r.Context(), key).Result()
-		if getErr != nil || stored == "" || stored != strings.TrimSpace(req.Code) {
-			g.log.Warn("Invalid password reset code",
-				zap.String("email", sanitize.LogString(req.Email)))
-			http.Error(w, "Неверный или истёкший код", http.StatusBadRequest)
-			return
-		}
-		g.valkeyDB.Del(r.Context(), key)
+	if g.valkeyDB == nil {
+		g.log.Error("Password reset rejected: token store unavailable")
+		http.Error(w, "Сервис временно недоступен", http.StatusServiceUnavailable)
+		return
 	}
+	key := "reset:" + strings.ToLower(strings.TrimSpace(req.Email))
+	stored, getErr := g.valkeyDB.Get(r.Context(), key).Result()
+	if getErr != nil || stored == "" {
+		g.log.Warn("Invalid password reset code",
+			zap.String("email", sanitize.LogString(req.Email)))
+		http.Error(w, "Неверный или истёкший код", http.StatusBadRequest)
+		return
+	}
+	incomingHash := hashResetCode(strings.TrimSpace(req.Code))
+	if subtle.ConstantTimeCompare([]byte(stored), []byte(incomingHash)) != 1 {
+		g.log.Warn("Invalid password reset code",
+			zap.String("email", sanitize.LogString(req.Email)))
+		http.Error(w, "Неверный или истёкший код", http.StatusBadRequest)
+		return
+	}
+	g.valkeyDB.Del(r.Context(), key)
 	hash, hashErr := password.HashArgon2id(req.NewPassword)
 	if hashErr != nil {
 		g.log.Error("Failed to hash new password", zap.Error(hashErr))

@@ -85,11 +85,11 @@ jobs:
       contents: read
     if: github.event_name != 'release' && github.event_name != 'issues'
     outputs:
-      frontend: "true"
-      go: "true"
-      ci: "true"
-      ml: "true"
-      docker: "true"
+      frontend: ${{ steps.filter.outputs.frontend || 'true' }}
+      go: ${{ steps.filter.outputs.go || 'true' }}
+      ci: ${{ steps.filter.outputs.ci || 'true' }}
+      ml: ${{ steps.filter.outputs.ml || 'true' }}
+      docker: ${{ steps.filter.outputs.docker || 'true' }}
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -356,7 +356,7 @@ jobs:
       - name: Lint Code Base
         uses: super-linter/super-linter@2da136927bd4a73596db63044b504547c62cb854
         env:
-          GO_VERSION: 1.27.2
+          GO_VERSION: ${{ env.GO_VERSION }}
           REGISTRY: ghcr.io
           FITPULSE_DOMAIN: fitpulse.tail6f5dca.ts.net
           PYTHON_BLACK_VERSION: "26.5.1"
@@ -701,7 +701,7 @@ jobs:
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          version: v0.69.3
+          version: v0.73.0
           trivy-config: trivy.yaml
           trivyignores: .trivyignore
           scan-type: "fs"

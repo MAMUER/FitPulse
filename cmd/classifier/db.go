@@ -27,7 +27,7 @@ func connectClassifierDB() *sql.DB {
 		user,
 		pass,
 		name,
-		config.GetEnv("DB_SSLMODE", "disable"),
+		config.GetEnv("DB_SSLMODE", "require"),
 	)
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {

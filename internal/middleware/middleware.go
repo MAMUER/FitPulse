@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"github.com/MAMUER/project/internal/auth/jwt"
+	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
@@ -167,20 +168,26 @@ func LoggingMiddleware(log *zap.Logger, requestDuration *prometheus.HistogramVec
 	}
 }
 func getClientIP(r *http.Request) string {
-	xff := r.Header.Get("X-Forwarded-For")
-	if xff != "" {
-		ips := strings.Split(xff, ",")
-		return sanitizeLogValue(strings.TrimSpace(ips[0]))
-	}
-	xri := r.Header.Get("X-Real-IP")
-	if xri != "" {
-		return sanitizeLogValue(strings.TrimSpace(xri))
+	if trustProxyHeaders() {
+		xff := r.Header.Get("X-Forwarded-For")
+		if xff != "" {
+			ips := strings.Split(xff, ",")
+			return sanitizeLogValue(strings.TrimSpace(ips[0]))
+		}
+		xri := r.Header.Get("X-Real-IP")
+		if xri != "" {
+			return sanitizeLogValue(strings.TrimSpace(xri))
+		}
 	}
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return sanitizeLogValue(r.RemoteAddr)
 	}
 	return sanitizeLogValue(ip)
+}
+
+func trustProxyHeaders() bool {
+	return strings.EqualFold(config.GetEnv("TRUST_PROXY", "false"), "true")
 }
 func sanitizeLogValue(value string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(value, "\n", ""), "\r", "")

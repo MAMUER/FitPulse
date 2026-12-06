@@ -267,7 +267,7 @@ main() {
 	build_open_wearables) build_open_wearables ;;
 	build_pgsodium_image) build_pgsodium_image ;;
 	build_go_binaries) build_go_binaries ;;
-	list_deploy_images | list_images) list_deploy_images "${2:-}" ;;
+	list_deploy_images) list_deploy_images "${2:-}" ;;
 	*)
 		echo "Unknown function: $cmd"
 		exit 1

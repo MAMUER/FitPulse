@@ -102,6 +102,21 @@ func (s *simpleStore) getMeals(userID string) []meal {
 	defer s.mu.RUnlock()
 	return append([]meal{}, s.meals[userID]...)
 }
+func (s *simpleStore) updateMeal(userID, mealID, name string, calories int, mealTime string) (meal, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	meals := s.meals[userID]
+	for i := range meals {
+		if meals[i].ID == mealID {
+			meals[i].Name = name
+			meals[i].Calories = calories
+			meals[i].Time = mealTime
+			s.meals[userID] = meals
+			return meals[i], true
+		}
+	}
+	return meal{}, false
+}
 func (s *simpleStore) deleteMeal(userID, mealID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -298,12 +313,11 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok"})
 		return
 	}
-	if !globalStore.deleteMeal(userID, mealID) {
+	updated, ok := globalStore.updateMeal(userID, mealID, req.Name, req.Calories, req.Time)
+	if !ok {
 		http.Error(w, msgMealNotFound, http.StatusNotFound)
 		return
 	}
-	updated := globalStore.addMeal(userID, req.Name, req.Calories)
-	updated.Time = req.Time
 	writeJSON(w, map[string]interface{}{"status": "ok", "meal": updated})
 }
 

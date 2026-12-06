@@ -596,11 +596,20 @@ func TestAuth_ForgotPasswordHandler_MissingEmail(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestAuth_ForgotPasswordHandler_Success(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "debug_code")
+}
+func TestAuth_ForgotPasswordHandler_HidesDebugCodeInProd(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.NotContains(t, w.Body.String(), "debug_code")
 }
 func TestAuth_ForgotPasswordHandler_EncodeFailure(t *testing.T) {
 	g := newTestGateway()
@@ -627,11 +636,26 @@ func TestAuth_ResetPasswordHandler_ShortPassword(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestAuth_ResetPasswordHandler_Success(t *testing.T) {
-	g := newTestGateway()
+	g := authValkeyGateway(t)
+	code := "123456"
+	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode(code), time.Minute).Err())
 	w := httptest.NewRecorder()
 	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"newpassword"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "ok")
+}
+func TestAuth_ResetPasswordHandler_Unavailable(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"newpassword"}`))
+	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+}
+func TestAuth_ResetPasswordHandler_WrongCode(t *testing.T) {
+	g := authValkeyGateway(t)
+	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode("123456"), time.Minute).Err())
+	w := httptest.NewRecorder()
+	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"999999","new_password":"newpassword"}`))
+	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestAuth_EncodeQRCodeBase64_InvalidURL(t *testing.T) {
 	out, err := encodeQRCodeBase64("://bad-qr")

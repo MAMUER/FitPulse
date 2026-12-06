@@ -3,6 +3,7 @@ package webhook
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"github.com/MAMUER/project/internal/config"
@@ -128,6 +129,9 @@ func (s *Server) handleListProviders(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
 		return
 	}
+	if !s.authenticateInternal(w, r) {
+		return
+	}
 	userID := r.URL.Query().Get("user_id")
 	if userID == "" {
 		WriteResponse(w, http.StatusBadRequest, WebhookResponse{
@@ -159,6 +163,9 @@ func (s *Server) handleDisconnect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		s.log.Error("Method not allowed", zap.String("method", sanitize.LogString(r.Method)), zap.String("path", sanitize.LogString(r.URL.Path)))
 		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
+		return
+	}
+	if !s.authenticateInternal(w, r) {
 		return
 	}
 	userID := r.URL.Query().Get("user_id")
@@ -205,6 +212,27 @@ func (s *Server) authenticateWebhook(w http.ResponseWriter, r *http.Request) boo
 			})
 			return false
 		}
+	}
+	return true
+}
+
+func (s *Server) authenticateInternal(w http.ResponseWriter, r *http.Request) bool {
+	if len(s.secret) == 0 {
+		WriteResponse(w, http.StatusServiceUnavailable, WebhookResponse{
+			Status:  "error",
+			Message: "authentication unavailable",
+		})
+		return false
+	}
+	provided := r.Header.Get("X-Open-Wearables-Signature")
+	if subtle.ConstantTimeCompare([]byte(provided), s.secret) != 1 {
+		s.log.Warn("invalid internal signature", zap.String("path", sanitize.LogString(r.URL.Path)))
+		metrics.ErrorTotal.WithLabelValues("webhook", "invalid_internal_signature").Inc()
+		WriteResponse(w, http.StatusUnauthorized, WebhookResponse{
+			Status:  "error",
+			Message: "invalid signature",
+		})
+		return false
 	}
 	return true
 }

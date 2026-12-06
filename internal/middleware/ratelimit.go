@@ -10,14 +10,17 @@ import (
 )
 
 type visitor struct {
+	mu       sync.Mutex
 	limiter  *rate.Limiter
 	lastSeen time.Time
 }
 type userVisitor struct {
+	mu       sync.Mutex
 	limiter  *rate.Limiter
 	lastSeen time.Time
 }
 type authVisitor struct {
+	mu       sync.Mutex
 	limiter  *rate.Limiter
 	lastSeen time.Time
 }
@@ -42,21 +45,30 @@ func init() {
 		for range ticker.C {
 			RateLimiterInstance.visitors.Range(func(key, value interface{}) bool {
 				v := value.(*visitor)
-				if time.Since(v.lastSeen) > 10*time.Minute {
+				v.mu.Lock()
+				expired := time.Since(v.lastSeen) > 10*time.Minute
+				v.mu.Unlock()
+				if expired {
 					RateLimiterInstance.visitors.Delete(key)
 				}
 				return true
 			})
 			UserRateLimiterInstance.visitors.Range(func(key, value interface{}) bool {
 				v := value.(*userVisitor)
-				if time.Since(v.lastSeen) > 10*time.Minute {
+				v.mu.Lock()
+				expired := time.Since(v.lastSeen) > 10*time.Minute
+				v.mu.Unlock()
+				if expired {
 					UserRateLimiterInstance.visitors.Delete(key)
 				}
 				return true
 			})
 			AuthRateLimiterInstance.visitors.Range(func(key, value interface{}) bool {
 				v := value.(*authVisitor)
-				if time.Since(v.lastSeen) > 10*time.Minute {
+				v.mu.Lock()
+				expired := time.Since(v.lastSeen) > 10*time.Minute
+				v.mu.Unlock()
+				if expired {
 					AuthRateLimiterInstance.visitors.Delete(key)
 				}
 				return true
@@ -114,7 +126,9 @@ func authorizeAuthRequest(
 	}
 	ip := getClientIP(r)
 	visitor := authVisitorFor(ip)
+	visitor.mu.Lock()
 	visitor.lastSeen = time.Now()
+	visitor.mu.Unlock()
 	if visitor.limiter.Allow() {
 		next.ServeHTTP(w, r)
 		return
@@ -164,7 +178,9 @@ func RateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 				v, _ = RateLimiterInstance.visitors.Load(ip)
 			}
 			vis := v.(*visitor)
+			vis.mu.Lock()
 			vis.lastSeen = time.Now()
+			vis.mu.Unlock()
 			if !vis.limiter.Allow() {
 				log.Warn("Rate limit exceeded", zap.String("path", sanitize.LogString(r.URL.Path)), zap.String("ip", sanitize.LogString(ip)))
 				w.Header().Set("X-Captcha-Required", "true")
@@ -195,7 +211,9 @@ func UserRateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 				v = stored
 			}
 			vis := v.(*userVisitor)
+			vis.mu.Lock()
 			vis.lastSeen = time.Now()
+			vis.mu.Unlock()
 			if !vis.limiter.Allow() {
 				log.Warn("User rate limit exceeded", zap.String("user_id", sanitize.LogString(userID)), zap.String("path", sanitize.LogString(r.URL.Path)))
 				http.Error(w, "Превышен лимит запросов для пользователя", http.StatusTooManyRequests)

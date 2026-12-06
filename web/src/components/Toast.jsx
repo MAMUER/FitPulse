@@ -5,5 +5,9 @@ export default function Toast() {
   const message = state.__toast;
   if (!message) return null;
 
-  return <output className='fp-toast show'>{message}</output>;
+  return (
+    <output className='fp-toast show' role='status' aria-live='polite'>
+      {message}
+    </output>
+  );
 }

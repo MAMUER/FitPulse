@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
 	"net/http"
@@ -19,12 +20,17 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 				http.Error(w, msgNotFound, http.StatusNotFound)
 				return
 			}
+			if db == nil {
+				log.Error("Privilege check unavailable: database not configured")
+				http.Error(w, "Сервис временно недоступен", http.StatusServiceUnavailable)
+				return
+			}
 			var actualRole string
 			err := db.QueryRowContext(r.Context(),
 				"SELECT role FROM users WHERE id = $1",
 				userID,
 			).Scan(&actualRole)
-			if err == sql.ErrNoRows {
+			if errors.Is(err, sql.ErrNoRows) {
 				log.Warn("User not found during privilege check", zap.String("user_id", sanitize.LogString(userID)))
 				http.Error(w, msgNotFound, http.StatusNotFound)
 				return

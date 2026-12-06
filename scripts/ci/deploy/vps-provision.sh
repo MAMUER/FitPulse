@@ -243,8 +243,10 @@ fi
 
 configure_registries() {
 	echo "-> Configuring containerd mirrors..."
-	sudo mkdir -p /etc/rancher/k3s
-	cat <<'EOF' | sudo tee /etc/rancher/k3s/registries.yaml >/dev/null
+	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" 'bash -s' <<'REMOTE'
+set -euo pipefail
+sudo mkdir -p /etc/rancher/k3s
+sudo tee /etc/rancher/k3s/registries.yaml >/dev/null <<'EOF'
 mirrors:
   "docker.io":
     endpoint:
@@ -256,7 +258,8 @@ mirrors:
       - "https://quay.m.daocloud.io"
       - "https://quay.io"
 EOF
-	echo "registries.yaml configured"
+echo "registries.yaml configured"
+REMOTE
 }
 
 start_k3s() {

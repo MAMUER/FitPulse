@@ -11,6 +11,7 @@ describe('TwoFASetup', () => {
   it('renders and starts 2FA confirmation', async () => {
     const confirm2FA = vi.fn().mockResolvedValue({});
     useApp.mockReturnValue({
+      state: { twoFactorSetup: { secret: 'SECRET', backupCodes: [] } },
       confirm2FA,
       t: (ru, _en) => ru,
     });
@@ -22,23 +23,28 @@ describe('TwoFASetup', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Подтвердить' }));
     await waitFor(() => expect(confirm2FA).toHaveBeenCalled());
-    expect(confirm2FA).toHaveBeenCalledWith('123456', '', []);
+    expect(confirm2FA).toHaveBeenCalledWith('123456', 'SECRET', []);
   });
 
-  it('covers secret input change', () => {
+  it('covers secret input rendering', () => {
     const confirm2FA = vi.fn();
-    useApp.mockReturnValue({ confirm2FA, t: (ru, _en) => ru });
-    render(<TwoFASetup />);
-    fireEvent.change(screen.getByLabelText('Секрет'), {
-      target: { value: 'ABC' },
+    useApp.mockReturnValue({
+      state: { twoFactorSetup: { secret: 'ABC' } },
+      confirm2FA,
+      t: (ru, _en) => ru,
     });
-    expect(screen.getByLabelText('Секрет')).toBeInTheDocument();
+    render(<TwoFASetup />);
+    expect(screen.getByLabelText('Секрет')).toHaveValue('ABC');
   });
 
-  it('renders QR code when provided', () => {
+  it('renders QR code when provided via state', () => {
     const confirm2FA = vi.fn();
-    useApp.mockReturnValue({ confirm2FA, t: (ru, _en) => ru });
-    render(<TwoFASetup initialQrCode='AAAA' />);
+    useApp.mockReturnValue({
+      state: { twoFactorSetup: { qrCodeBase64: 'AAAA' } },
+      confirm2FA,
+      t: (ru, _en) => ru,
+    });
+    render(<TwoFASetup />);
     expect(screen.getByAltText('QR')).toBeInTheDocument();
   });
 });

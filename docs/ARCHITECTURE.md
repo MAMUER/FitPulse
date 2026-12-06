@@ -113,7 +113,6 @@ sequenceDiagram
 ├── .gitleaks.toml  # исключения gitleaks
 ├── .golangci.yml  # конфигурация golangci-lint
 ├── .hadolint.yaml  # исключения hadolint
-├── .markdownlint.json  # исключения markdownlint
 ├── .markdownlintignore  # исключения markdownlint
 ├── .mypy_cache/
 │   ├── 3.14/

@@ -142,6 +142,13 @@ spec:
           port: 8001
         - protocol: TCP
           port: 8002
+    - to:
+        - podSelector:
+            matchLabels:
+              zone: monitoring-zone
+      ports:
+        - protocol: TCP
+          port: 4317
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -210,6 +217,8 @@ spec:
           port: 5044
         - protocol: TCP
           port: 5045
+        - protocol: TCP
+          port: 4317
     - from:
         - namespaceSelector:
             matchLabels:

@@ -726,7 +726,8 @@ func (s *trainingServer) GetPlan(ctx context.Context, req *pb.GetPlanRequest) (*
 	if s.trainingRepo == nil {
 		return nil, status.Error(codes.Unavailable, errDatabaseError)
 	}
-	plan, err := s.trainingRepo.GetPlan(ctx, "", req.PlanId)
+	userID, _ := ctx.Value(middleware.UserIDKey).(string)
+	plan, err := s.trainingRepo.GetPlan(ctx, userID, req.PlanId)
 	if err != nil {
 		if apperrors.IsNotFound(err) {
 			return nil, status.Error(codes.NotFound, "plan not found")

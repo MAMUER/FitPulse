@@ -25,7 +25,7 @@ kubectl create secret generic app-secrets -n fitness-platform-production \
     --from-literal=POSTGRES_DB=fitness
 kubectl apply -k configs/k8s/base/ -n fitness-platform-production
 
-# 3. Применить миграции БД через Flyway
+# 3. Применить миграции БД (psql -f V1__full_schema.sql, см. migrate-db.yaml)
 kubectl apply -f configs/k8s/base/jobs/migrate-db.yaml -n fitness-platform-production
 
 # 4. Проверить статус подов
@@ -154,7 +154,7 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ## Регистрация первого администратора
 
 ```sql
--- Выполнить в БД после применения init-db.yaml:
+-- Выполнить в БД после применения migrate-db.yaml:
 SELECT create_invite_code('admin', NULL, 1, 365);
 -- Вернёт код вида: ADMIN-2026-<hash>
 ```
@@ -236,13 +236,13 @@ openssl req -x509 -nodes -days 365 -newkey ec -pkeyopt ec_paramgen_curve:P-256 \
 kubectl apply -f configs/k8s/base/jobs/backup-scripts-configmap.yaml -n fitness-platform-production
 
 # Применить CronJob для ежедневных бэкапов
-kubectl apply -f configs/k8s/base/jobs/backup-cronjob.yaml -n fitness-platform-production
+kubectl apply -f configs/k8s/base/jobs/postgres-backup-cronjob.yaml -n fitness-platform-production
 
 # Проверить, что CronJob создан
 kubectl get cronjob -n fitness-platform-production
 ```
 
-Бэкапы хранятся в Silo (MinIO-совместимое хранилище) bucket `fitpulse-db-backups`. Восстановление: см. `OPERATIONS_RUNBOOK.md` → «Восстановление данных».
+Бэкапы хранятся в Silo (MinIO-совместимое хранилище) bucket `fitpulse-db-backups`. Восстановление: см. `docs/runbooks/OPERATIONS_RUNBOOK.md` → «Восстановление данных».
 
 ## Device Aggregator Deployment
 

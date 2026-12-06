@@ -40,7 +40,7 @@ Single PostgreSQL инстанс сейчас работает на том же 
 
 ### 6.1 Контекст
 
-Phase 1 использует Kustomize + inline-скрипты для k3s. Частичная автоматизация уже есть: cert-manager, daily backups (`configs/k8s/base/backup/`), секреты через `scripts/ci/lib/secrets.sh` (Vault/External Secrets удалены как неиспользуемые). Текущая инфраструктура (2 vCPU / 4 ГБ RAM / 60 ГБ Storage, KVM, Ubuntu 26.04) ограничена для production-нагрузок, поэтому Phase 2 требует:
+Phase 1 использует Kustomize + inline-скрипты для k3s. Частичная автоматизация уже есть: cert-manager, daily backups (`configs/k8s/base/jobs/`), секреты через `scripts/ci/lib/secrets.sh` (Vault/External Secrets удалены как неиспользуемые). Текущая инфраструктура (2 vCPU / 4 ГБ RAM / 60 ГБ Storage, KVM, Ubuntu 26.04) ограничена для production-нагрузок, поэтому Phase 2 требует:
 
 - аппаратного апгрейда/реновации VPS (обязательно, для поддержки HA-компонентов, Vault, Istio и бóльшего числа подов)
 - после увеличения ресурсов VPS необходимо пересчитать параметры Argon2id
