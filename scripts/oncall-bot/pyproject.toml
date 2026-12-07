@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fitpulse-oncall-bot"
+version = "0.1.0"
+description = "FitPulse on-call bot for Telegram alerts"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anyio==4.16.0",
+    "fastapi==0.165.0",
+    "certifi==2026.11.20",
+    "idna==3.20",
+    "python-telegram-bot==22.8",
+    "pyyaml==6.0.4",
+    "requests==2.34.2",
+    "starlette==1.10.0",
+    "uvicorn==0.55.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio",
+    "ruff",
+    "mypy",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+select = ["E", "F", "I", "W", "UP", "B", "C4", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true

@@ -261,8 +261,7 @@ EOF
 		if scanned_keys=$(ssh-keyscan -T 10 -H -p "$port" "$VPS_HOST" 2>/dev/null) && [[ -n "$scanned_keys" ]]; then
 			break
 		fi
-		if [[ -n "${CLOUDFLARE_TUNNEL_HOSTNAME:-}" ]] && \
-		   timeout 15 ssh -p "$port" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "${VPS_USER}@${VPS_HOST}" true 2>/dev/null; then
+		if [[ -n "${CLOUDFLARE_TUNNEL_HOSTNAME:-}" ]] && timeout 15 ssh -p "$port" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "${VPS_USER}@${VPS_HOST}" true 2>/dev/null; then
 			scanned_keys="added-via-ssh"
 			break
 		fi
