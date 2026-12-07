@@ -47,7 +47,54 @@ function createContext(overrides = {}) {
     createMenstrualCycle: vi.fn().mockResolvedValue({}),
     updateMenstrualCycle: vi.fn().mockResolvedValue({}),
     deleteMenstrualCycle: vi.fn().mockResolvedValue({}),
-    ...overrides,
+  };
+}
+
+function renderMenstrual(context) {
+  useApp.mockReturnValue(context);
+  return render(
+    <BrowserRouter>
+      <AppProvider>
+        <Menstrual />
+      </AppProvider>
+    </BrowserRouter>
+  );
+}
+
+const cycles = [
+  {
+    id: 1,
+    start_date: '2026-01-05',
+    end_date: '2026-01-09',
+    flow_intensity: 'moderate',
+    symptoms: ['головная боль'],
+    moods: ['раздражительность'],
+    notes: 'Без замечаний',
+  },
+  {
+    id: 2,
+    start_date: '2025-12-01',
+    end_date: null,
+    flow_intensity: 'light',
+  },
+];
+
+function createContext(overrides = {}) {
+  return {
+    state: {
+      screen: 'menstrual',
+      theme: 'dark',
+      highContrast: false,
+      language: 'ru',
+      menstrualCycles: cycles,
+    },
+    t: (ru, _en) => ru,
+    canEdit: true,
+    notify: vi.fn(),
+    loadMenstrualCycles: vi.fn().mockResolvedValue({ cycles }),
+    createMenstrualCycle: vi.fn().mockResolvedValue({}),
+    updateMenstrualCycle: vi.fn().mockResolvedValue({}),
+    deleteMenstrualCycle: vi.fn().mockResolvedValue({}),
   };
 }
 
@@ -105,10 +152,10 @@ describe('Menstrual', () => {
       )
     ).toBeInTheDocument();
     expect(
-      await screen.findByText('2026-01-05 → 2026-01-09')
+      await screen.findByText('2026-01-05 \u2192 2026-01-09')
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Интенсивность: moderate · Без замечаний')
+      screen.getByText('Интенсивность: moderate \u00B7 Без замечаний')
     ).toBeInTheDocument();
     expect(screen.getByText('2025-12-01')).toBeInTheDocument();
     expect(screen.getByText('Интенсивность: light')).toBeInTheDocument();
@@ -162,6 +209,7 @@ describe('Menstrual', () => {
           },
         ],
       },
+      loadMenstrualCycles: vi.fn().mockResolvedValue({ cycles: [] }),
     });
     renderMenstrual(context);
     expect((await screen.findAllByText('—')).length).toBeGreaterThan(0);
@@ -186,6 +234,7 @@ describe('Menstrual', () => {
           },
         ],
       },
+      loadMenstrualCycles: vi.fn().mockResolvedValue({ cycles: [] }),
     });
     renderMenstrual(context);
     await waitFor(() => expect(context.loadMenstrualCycles).toHaveBeenCalled());
@@ -219,6 +268,7 @@ describe('Menstrual', () => {
           },
         ],
       },
+      loadMenstrualCycles: vi.fn().mockResolvedValue({ cycles: [] }),
     });
     renderMenstrual(context);
     await waitFor(() => expect(context.loadMenstrualCycles).toHaveBeenCalled());
@@ -228,6 +278,31 @@ describe('Menstrual', () => {
     expect(
       screen.queryByText('Следующий период примерно')
     ).not.toBeInTheDocument();
+  });
+
+  it('sorts cycles correctly when start_date is missing', async () => {
+    const context = createContext({
+      state: {
+        screen: 'menstrual',
+        theme: 'dark',
+        highContrast: false,
+        language: 'ru',
+        menstrualCycles: [
+          { id: 1, start_date: '2026-01-15', end_date: null, flow_intensity: 'moderate' },
+          { id: 2, start_date: null, end_date: null, flow_intensity: 'moderate' },
+          { id: 3, start_date: '2026-01-01', end_date: null, flow_intensity: 'light' },
+        ],
+      },
+      loadMenstrualCycles: vi.fn().mockResolvedValue({ cycles: [] }),
+    });
+    renderMenstrual(context);
+    await waitFor(() => expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument());
+    
+    const items = await screen.findAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(screen.getByText('— →')).toBeInTheDocument();
+    expect(screen.getByText('2026-01-01')).toBeInTheDocument();
+    expect(screen.getByText('2026-01-15')).toBeInTheDocument();
   });
 
   it('notifies when start date is missing', async () => {
@@ -328,12 +403,12 @@ describe('Menstrual', () => {
     );
   });
 
-  it('edits existing cycle and saves updates', async () => {
+  it('edits cycle and saves updates', async () => {
     const user = userEvent.setup();
     const context = createContext();
     renderMenstrual(context);
     expect(
-      await screen.findByText('2026-01-05 → 2026-01-09')
+      await screen.findByText('2026-01-05 \u2192 2026-01-09')
     ).toBeInTheDocument();
     await user.click(screen.getAllByText('Изменить')[0]);
     expect(document.getElementById('start_date').value).toBe('2026-01-05');
@@ -374,7 +449,7 @@ describe('Menstrual', () => {
     const context = createContext();
     renderMenstrual(context);
     expect(
-      await screen.findByText('2026-01-05 → 2026-01-09')
+      await screen.findByText('2026-01-05 \u2192 2026-01-09')
     ).toBeInTheDocument();
     await user.click(screen.getAllByText('Изменить')[0]);
     await user.click(screen.getByRole('button', { name: 'Отмена' }));
@@ -390,7 +465,7 @@ describe('Menstrual', () => {
     const context = createContext();
     renderMenstrual(context);
     expect(
-      await screen.findByText('2026-01-05 → 2026-01-09')
+      await screen.findByText('2026-01-05 \u2192 2026-01-09')
     ).toBeInTheDocument();
     await user.click(screen.getAllByText('Удалить')[1]);
     await waitFor(() =>

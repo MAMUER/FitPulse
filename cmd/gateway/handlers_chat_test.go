@@ -232,6 +232,8 @@ func TestLatestMenstrualPhase_Phases(t *testing.T) {
 		days int
 		want string
 	}{
+		{"day_before_start", -2, ""},
+		{"day_before_start_negative", -3, ""},
 		{"follicular", 8, "follicular"},
 		{"ovulation", 14, "ovulation"},
 		{"luteal", 20, "luteal"},

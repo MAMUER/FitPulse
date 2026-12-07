@@ -851,5 +851,49 @@ class TestMainBlocks(TempModelsDirCase):
             runpy.run_path(self._gan_train_path(), run_name="__main__")
 
 
+    def test_main_generate_stdout(self):
+        """Test generate command with output to stdout (args.output == '-')."""
+        import runpy
+        import io
+        import sys
+        from contextlib import redirect_stdout
+
+        out_model = str(self.models_dir / GENERATOR_FILENAME)
+        argv_train = [
+            "gan_train.py",
+            "train",
+            "--dataset",
+            self.csv_path,
+            "--epochs",
+            "1",
+            "--batch-size",
+            "2",
+            "--output",
+            str(self.models_dir / GENERATOR_FILENAME),
+        ]
+        with patch.object(sys, "argv", argv_train):
+            runpy.run_path(self._gan_train_path(), run_name="__main__")
+
+        out_model = str(self.models_dir / GENERATOR_FILENAME)
+        argv_gen = [
+            "gan_train.py",
+            "generate",
+            "--model",
+            out_model,
+            "--class-index",
+            "1",
+            "--output",
+            "-",
+        ]
+
+        captured = io.StringIO()
+        with patch.object(sys, "argv", ["gan_train.py", "generate", "--model", str(self.models_dir / GENERATOR_FILENAME), "--class-index", "1", "--output", "-"]):
+            with patch.object(sys, "stdout", new_callable=io.StringIO) as fake_stdout:
+                runpy.run_path(self._gan_train_path(), run_name="__main__")
+                output = fake_stdout.getvalue()
+
+        self.assertIn('"class_index"', output)
+        self.assertIn('"plan"', output)
+
 if __name__ == "__main__":
     unittest.main()

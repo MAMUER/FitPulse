@@ -169,6 +169,13 @@
 | `G704` | `cmd/gateway/handlers_report.go` | Фиксированный хост `api.telegram.org`, токен из env. |
 | `G101`/`G102` | тесты | Test-only: bufconn и тестовые ключи. |
 
+#### Покрытие — принятые исключения
+
+| Файл | Строки | Обоснование |
+| --- | --- | --- |
+| `cmd/gateway/handlers_training.go` | 121-124 | `json.Unmarshal` planData недостижим: `encoding/json.Marshal` успешен, а Go `json.Unmarshal` принимает полученный JSON для `map[string]interface{}`; провоцирующие случаи (невалидный UTF-8/NaN) блокируются на этапе marshal. |
+| `cmd/gateway/handlers_training.go` | 243-244 | `json.Unmarshal` в `unmarshalPlanData` недостижим: `protojson.Marshal` либо возвращает ошибку (невалидный UTF-8), либо выдаёт валидный JSON, который `json.Unmarshal` успешно парсит. |
+
 #### Semgrep
 
 - `.semgrepignore` — сгенерированный код `api/gen/`;
