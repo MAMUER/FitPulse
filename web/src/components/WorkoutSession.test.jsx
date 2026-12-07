@@ -149,6 +149,21 @@ describe('WorkoutSession', () => {
     }
   });
 
+  it('handles missing onFinish callback', () => {
+    const onClose = vi.fn();
+    render(
+      <WorkoutSession
+        workout={{ title: 'W', exercises: [['A', 'x']] }}
+        t={t}
+        onClose={onClose}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Завершить тренировку/ }));
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('auto-finishes when the last rest phase expires', () => {
     vi.useFakeTimers();
     try {
