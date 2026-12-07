@@ -1,6 +1,6 @@
 anyio==4.16.0
 certifi==2026.10.23
-fastapi==0.163.1
+fastapi==0.165.0
 idna==3.20
 python-telegram-bot==22.8
 pyyaml==6.0.4
