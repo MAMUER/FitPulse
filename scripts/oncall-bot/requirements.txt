@@ -1,9 +1,9 @@
 anyio==4.16.0
-certifi==2026.10.23
 fastapi==0.165.0
+certifi==2026.11.20
 idna==3.20
 python-telegram-bot==22.8
 pyyaml==6.0.4
 requests==2.34.2
 starlette==1.10.0
-uvicorn==0.54.0
+uvicorn==0.55.0
