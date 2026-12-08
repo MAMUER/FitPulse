@@ -40,7 +40,9 @@ spec:
                   name: grafana-credentials
                   key: admin-password
             - name: GF_SERVER_ROOT_URL
-              value: "https://fitpulse.tail6f5dca.ts.net/grafana"
+              value: "http://127.0.0.1:30300/grafana/"
+            - name: GF_SERVER_SERVE_FROM_SUB_PATH
+              value: "true"
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
           volumeMounts:

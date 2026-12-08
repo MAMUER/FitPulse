@@ -12,7 +12,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
+        value: 1
   - target:
       kind: Deployment
       name: grafana
@@ -20,7 +20,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
+        value: 1
   - target:
       kind: Deployment
       name: alertmanager
@@ -28,7 +28,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
+        value: 1
   - target:
       kind: Deployment
       name: jaeger
@@ -36,7 +36,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
+        value: 1
   - target:
       kind: Deployment
       name: opentelemetry-collector
@@ -44,7 +44,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
+        value: 1
   - target:
       kind: Deployment
       name: oncall-bot
@@ -52,7 +52,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
+        value: 1
   - target:
       kind: StatefulSet
       name: elasticsearch
@@ -60,7 +60,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
+        value: 1
   - target:
       kind: Deployment
       name: kibana
@@ -68,7 +68,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
+        value: 1
   - target:
       kind: Deployment
       name: logstash
@@ -76,18 +76,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 0
-  - target:
-      kind: Job
-      name: elasticsearch-init
-      namespace: elk
-    patch: |-
-      $patch: delete
-      apiVersion: batch/v1
-      kind: Job
-      metadata:
-        name: elasticsearch-init
-        namespace: elk
+        value: 1
   - path: ingress-nginx-watch-namespace-patch.yaml
     target:
       kind: Deployment
