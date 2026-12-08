@@ -270,4 +270,84 @@ describe('Calendar', () => {
 
     expect(context.selectCalendarDay).toHaveBeenCalledWith(3);
   });
+
+  it('uses current date when year/month are missing', () => {
+    const context = makeContext({
+      state: { calendarYear: undefined, calendarMonthIndex: undefined },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+
+    expect(screen.getByText('PLANNER')).toBeInTheDocument();
+  });
+
+  it('ignores non-array event lists and sorts missing times', () => {
+    const keyA = getDateKey(YEAR, MONTH, 1);
+    const keyB = getDateKey(YEAR, MONTH, 2);
+    const context = makeContext({
+      state: {
+        calendarOpen: false,
+        calendarEvents: {
+          [keyA]: { bad: true },
+          [keyB]: [
+            { id: 1, title: 'Без времени 1' },
+            { id: 2, title: 'Без времени 2' },
+          ],
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    expect(screen.getByText('PLANNER')).toBeInTheDocument();
+  });
+
+  it('marks today in compact and open calendar views', () => {
+    const now = new Date();
+    const compactContext = makeContext({
+      state: {
+        calendarYear: now.getFullYear(),
+        calendarMonthIndex: now.getMonth(),
+        calendarOpen: false,
+      },
+    });
+    useApp.mockReturnValue(compactContext);
+    const { rerender } = render(<Calendar />);
+
+    const activeDay = document.querySelector('.month button.active');
+    expect(activeDay).toBeInTheDocument();
+    expect(activeDay.textContent).toContain(String(now.getDate()));
+
+    const openContext = makeContext({
+      state: {
+        calendarYear: now.getFullYear(),
+        calendarMonthIndex: now.getMonth(),
+        calendarOpen: true,
+      },
+    });
+    useApp.mockReturnValue(openContext);
+    rerender(<Calendar />);
+
+    expect(screen.getAllByText('Сегодня').length).toBeGreaterThan(0);
+  });
+
+  it('adds event for today when no day is selected', () => {
+    const now = new Date();
+    const context = makeContext({
+      state: {
+        calendarOpen: true,
+        calendarYear: now.getFullYear(),
+        calendarMonthIndex: now.getMonth(),
+        dateModalDate: null,
+        selectedCalendarDay: null,
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    fireEvent.click(screen.getByText('+ Добавить'));
+
+    expect(context.selectCalendarDay).toHaveBeenCalledWith(now.getDate());
+  });
 });

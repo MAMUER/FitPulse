@@ -268,3 +268,15 @@ func TestServerPurgeExpiredNoncesError(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	_ = server.Stop(context.Background())
 }
+
+func TestHandleDisconnectAuthUnavailable(t *testing.T) {
+	server := NewServer("8085", &mockDB{}, zap.NewNop())
+	server.secret = nil
+
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/integrations/open-wearables/disconnect?user_id=user-1&source=open_wearables", nil)
+	server.handleDisconnect(w, r)
+
+	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+	assert.Contains(t, w.Body.String(), "authentication unavailable")
+}

@@ -42,14 +42,25 @@ func CreateMetricsServer(metricsPort string) *http.Server {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 }
+
+var (
+	notifyContext  = signal.NotifyContext
+	logFatal       = func(log *logger.Logger, msg string, err error) { log.Fatal(msg, zap.Error(err)) }
+	listenAndServe = func(srv *http.Server) error { return srv.ListenAndServe() }
+)
+
 func Serve(log *logger.Logger, cfg Config, metricsMux, mainMux *http.ServeMux, mainHandler http.Handler) {
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	ctx, stop := notifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	serveWithContext(ctx, log, cfg, metricsMux, mainHandler)
 }
 func ServeWithWork(log *logger.Logger, cfg Config, metricsMux, mainMux *http.ServeMux, mainHandler http.Handler, work func(ctx context.Context) error) {
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	ctx, stop := notifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	serveWithWorkContext(ctx, log, cfg, metricsMux, mainHandler, work)
+}
+
+func serveWithWorkContext(ctx context.Context, log *logger.Logger, cfg Config, metricsMux *http.ServeMux, mainHandler http.Handler, work func(ctx context.Context) error) {
 	workDone := make(chan error, 1)
 	go func() {
 		workDone <- work(ctx)
@@ -77,14 +88,14 @@ func serveWithContext(ctx context.Context, log *logger.Logger, cfg Config, metri
 	}
 	go func() {
 		log.Info("Starting metrics server", zap.String("port", sanitize.LogString(cfg.MetricsPort)))
-		if err := metricsSrv.ListenAndServe(); err != nil && !strings.Contains(err.Error(), "Server closed") {
-			log.Fatal("Metrics server failed", zap.Error(err))
+		if err := listenAndServe(metricsSrv); err != nil && !strings.Contains(err.Error(), "Server closed") {
+			logFatal(log, "Metrics server failed", err)
 		}
 	}()
 	go func() {
 		log.Info("Starting service", zap.String("port", sanitize.LogString(cfg.Port)))
-		if err := srv.ListenAndServe(); err != nil && !strings.Contains(err.Error(), "Server closed") {
-			log.Fatal("Server failed", zap.Error(err))
+		if err := listenAndServe(srv); err != nil && !strings.Contains(err.Error(), "Server closed") {
+			logFatal(log, "Server failed", err)
 		}
 	}()
 	<-ctx.Done()

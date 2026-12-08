@@ -121,3 +121,32 @@ func TestGeneratePlanFromTemplate_EmptyExercisesTemplate(t *testing.T) {
 	assert.NotNil(t, plan)
 	assert.Empty(t, weeks[0].Days[0].Exercises)
 }
+
+func TestGeneratePlanFromTemplate_WithExtraPersonalization(t *testing.T) {
+	extra := PersonalizationInput{
+		Age:        80,
+		SleepHours: 4,
+	}
+	plan, weeks, err := GeneratePlanFromTemplate(
+		"endurance_basic",
+		&entity.User{Age: 25, HeightCm: 180, WeightKg: 75},
+		nil,
+		nil,
+		PlanConstraints{DurationWeeks: 2, AvailableDays: []int{1, 3, 5}},
+		extra,
+	)
+	assert.NoError(t, err)
+	assert.NotNil(t, plan)
+	assert.NotNil(t, weeks)
+
+	notes, ok := plan.PlanData["personalization"].([]string)
+	assert.True(t, ok)
+	assert.NotEmpty(t, notes)
+
+	joined := ""
+	for _, n := range notes {
+		joined += n + " "
+	}
+	assert.Contains(t, joined, "возраст 75+")
+	assert.Contains(t, joined, "сон 4.0 ч")
+}

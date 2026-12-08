@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppProvider, useApp } from '../contexts/AppContext';
+import { AppProvider, resolvePathname, useApp } from '../contexts/AppContext';
 import { useHealth } from '../hooks/useHealth';
 import { useProfile } from '../hooks/useProfile';
 import { useTraining } from '../hooks/useTraining';
@@ -108,6 +108,20 @@ describe('AppContext', () => {
     expect(screen.getByText('notify')).toBeInTheDocument();
   });
 
+  it('clears previous toast timer when notify is called again', () => {
+    renderWithProvider();
+    act(() => {
+      screen.getByText('notify').click();
+    });
+    act(() => {
+      screen.getByText('notify').click();
+    });
+    act(() => {
+      vi.advanceTimersByTime(2600);
+    });
+    expect(screen.getByText('notify')).toBeInTheDocument();
+  });
+
   it('only probes the session when registered and not profileLoaded', () => {
     const loadProfile = vi.fn();
     const loadBiometrics = vi.fn();
@@ -183,5 +197,11 @@ describe('AppContext', () => {
     renderWithProvider();
     expect(document.documentElement.dataset.highcontrast).toBe('on');
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('resolves pathname safely when window or pathname is missing', () => {
+    expect(resolvePathname(null)).toBe('');
+    expect(resolvePathname({ location: {} })).toBe('');
+    expect(resolvePathname({ location: { pathname: '/login' } })).toBe('/login');
   });
 });

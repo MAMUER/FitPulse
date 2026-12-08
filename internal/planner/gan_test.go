@@ -1,7 +1,9 @@
 package planner
 
 import (
+	"github.com/MAMUER/project/internal/templates"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"testing"
 )
 
@@ -96,4 +98,66 @@ func TestGeneratePlanFromGAN_UnknownClassFallsBack(t *testing.T) {
 	})
 	assert.NoError(t, err)
 	assert.Equal(t, "endurance_basic", plan.Classification)
+}
+
+func TestClampIntValue_Bounds(t *testing.T) {
+	assert.Equal(t, 2, clampIntValue(1, 2, 5))
+	assert.Equal(t, 5, clampIntValue(9, 2, 5))
+	assert.Equal(t, 3, clampIntValue(3, 2, 5))
+}
+
+func TestDecodeGANVector_DurationUpperClamp(t *testing.T) {
+	vec := make([]float64, 19)
+	vec[1] = 1.0
+	p := DecodeGANVector(vec)
+	assert.Equal(t, 90, p.DurationMinutes)
+}
+
+func TestGeneratePlanFromGAN_DefaultsAndFallbacks(t *testing.T) {
+	orig, ok := templates.TrainingTemplates["illness"]
+	if !ok {
+		t.Fatalf("illness template missing")
+	}
+	empty := orig
+	// 31 exercises + 30-minute duration => perExercise = 30/31 == 0 -> fallback to 1.
+	many := make([]string, 31)
+	for i := range many {
+		many[i] = "Ex"
+	}
+	empty.Exercises = many
+	templates.TrainingTemplates["illness"] = empty
+	t.Cleanup(func() { templates.TrainingTemplates["illness"] = orig })
+
+	vec := make([]float64, 19)
+	vec[1] = 0.0 // duration = 30 minutes
+
+	plan, weeks, err := GeneratePlanFromGAN("illness", vec, PlanConstraints{
+		DurationWeeks: 0,   // -> default 1
+		AvailableDays: nil, // -> default [1,3,5]
+	})
+	assert.NoError(t, err)
+	assert.NotNil(t, plan)
+	require.Len(t, weeks, 1)
+	require.Len(t, weeks[0].Days, 3)
+	require.Len(t, weeks[0].Days[0].Exercises, 31)
+	assert.Equal(t, int32(1), weeks[0].Days[0].Exercises[0].DurationMinutes)
+	assert.Equal(t, []int32{1, 3, 5}, []int32{weeks[0].Days[0].DayOfWeek, weeks[0].Days[1].DayOfWeek, weeks[0].Days[2].DayOfWeek})
+}
+
+func TestGeneratePlanFromGAN_EmptySelectedFallback(t *testing.T) {
+	orig := templates.TrainingTemplates["illness"]
+	empty := orig
+	empty.Exercises = nil
+	templates.TrainingTemplates["illness"] = empty
+	t.Cleanup(func() { templates.TrainingTemplates["illness"] = orig })
+
+	_, weeks, err := GeneratePlanFromGAN("illness", nil, PlanConstraints{
+		DurationWeeks: 1,
+		AvailableDays: []int{2},
+	})
+	assert.NoError(t, err)
+	require.Len(t, weeks, 1)
+	require.Len(t, weeks[0].Days, 1)
+	require.Len(t, weeks[0].Days[0].Exercises, 1)
+	assert.Equal(t, "Разминка", weeks[0].Days[0].Exercises[0].ExerciseName)
 }

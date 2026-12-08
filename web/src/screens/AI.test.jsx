@@ -3,6 +3,26 @@ import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../contexts/AppContext';
 import Ai from './AI';
 
+const refControl = vi.hoisted(() => ({ forceNullMessagesRef: false }));
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useRef: (init) => {
+      if (refControl.forceNullMessagesRef && init === null) {
+        return {
+          get current() {
+            return null;
+          },
+          set current(_v) {},
+        };
+      }
+      return actual.useRef(init);
+    },
+  };
+});
+
 vi.mock('../contexts/AppContext', () => ({
   useApp: vi.fn(),
 }));
@@ -240,5 +260,67 @@ describe('AI', () => {
     render(<Ai />);
     expect(screen.getByText('Классификация')).toBeInTheDocument();
     expect(screen.getByText('Приём пищи')).toBeInTheDocument();
+  });
+
+  it('renders diet meta with only goal label and without optional fields', () => {
+    useApp.mockReturnValue({
+      state: {
+        messages: [],
+        aiClassification: null,
+        aiPlan: null,
+        aiDiet: {
+          goal_label: 'Поддержание',
+          meals: [{ name: 'Ужин' }],
+        },
+      },
+      t: (ru, _en) => ru,
+      sendAI: vi.fn(),
+      quickAI: vi.fn(),
+      go: vi.fn(),
+    });
+
+    render(<Ai />);
+    expect(screen.getByText(/Поддержание/)).toBeInTheDocument();
+    expect(screen.queryByText(/мл/)).not.toBeInTheDocument();
+  });
+
+  it('renders diet meta with only total kcal and water fallback', () => {
+    useApp.mockReturnValue({
+      state: {
+        messages: [],
+        aiClassification: null,
+        aiPlan: null,
+        aiDiet: {
+          total_kcal: 1500,
+          meals: [{ name: 'Перекус' }],
+        },
+      },
+      t: (ru, _en) => ru,
+      sendAI: vi.fn(),
+      quickAI: vi.fn(),
+      go: vi.fn(),
+    });
+
+    render(<Ai />);
+    expect(screen.getByText(/1500/)).toBeInTheDocument();
+    expect(screen.queryByText(/мл/)).not.toBeInTheDocument();
+  });
+
+  it('skips auto-scroll when messages ref is unavailable', () => {
+    refControl.forceNullMessagesRef = true;
+    try {
+      useApp.mockReturnValue({
+        state: { messages: [{ id: 1, type: 'user', text: 'привет' }] },
+        t: (ru, _en) => ru,
+        sendAI: vi.fn(),
+        quickAI: vi.fn(),
+        go: vi.fn(),
+      });
+
+      render(<Ai />);
+      expect(screen.getByText('привет')).toBeInTheDocument();
+    } finally {
+      refControl.forceNullMessagesRef = false;
+    }
   });
 });

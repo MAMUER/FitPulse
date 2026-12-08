@@ -26,6 +26,11 @@ import { getMonthName, setLanguage, t } from '../utils/i18n';
 
 const AppContext = createContext(null);
 
+export function resolvePathname(win = globalThis.window) {
+  if (!win) return '';
+  return win.location?.pathname || '';
+}
+
 export function AppProvider({ children }) {
   const [state, setState] = useState(() => getInitialState());
   const toastTimer = useRef(null);
@@ -160,8 +165,7 @@ export function AppProvider({ children }) {
   const ai = useAI({ state, update, notify });
   const settings = useSettings({ state, update, notify });
 
-  const pathname =
-    typeof window === 'undefined' ? '' : window.location.pathname || '';
+  const pathname = resolvePathname();
   const authScreen =
     pathname === '/login' || pathname === '/register' || pathname === '/reset';
 

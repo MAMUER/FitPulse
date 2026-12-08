@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -73,5 +74,37 @@ func TestNotifyOncall_NoCredentials(t *testing.T) {
 	})
 	g := newTestGateway()
 	g.notifyOncall("u1", "u2", "spam")
-	assert.False(t, called, "без кредов сетевой вызов выполняться не должен")
+	assert.False(t, called, "при пустых кредах запрос отправляться не должен")
+}
+
+func TestNotifyOncall_BuildRequestError(t *testing.T) {
+	t.Setenv("TELEGRAM_BOT_TOKEN", "bad\ntoken")
+	t.Setenv("TELEGRAM_CHAT_ID", "4242")
+	t.Setenv("TELEGRAM_BOT_TOKEN_FILE", "")
+	t.Setenv("TELEGRAM_CHAT_ID_FILE", "")
+
+	called := false
+	stubDefaultTransport(t, func(*http.Request) (*http.Response, error) {
+		called = true
+		return telegramResponse(http.StatusOK), nil
+	})
+
+	g := newTestGateway()
+	assert.NotPanics(t, func() { g.notifyOncall("u1", "u2", "spam") })
+	assert.False(t, called, "при ошибке сборки запроса отправка не должна выполняться")
+}
+
+func TestGetEnvOrFile_FileFallbackAndReadError(t *testing.T) {
+	t.Setenv("TEST_NOTIFY_FILE_VALUE", "")
+	t.Setenv("TEST_NOTIFY_FILE_VALUE_FILE", "")
+
+	assert.Equal(t, "", getEnvOrFile("TEST_NOTIFY_FILE_VALUE"))
+
+	tokenFile := t.TempDir() + "/token.txt"
+	require.NoError(t, os.WriteFile(tokenFile, []byte("secret-token\n"), 0o600))
+	t.Setenv("TEST_NOTIFY_FILE_VALUE_FILE", tokenFile)
+	assert.Equal(t, "secret-token", getEnvOrFile("TEST_NOTIFY_FILE_VALUE"))
+
+	t.Setenv("TEST_NOTIFY_FILE_VALUE_FILE", tokenFile+"/missing")
+	assert.Equal(t, "", getEnvOrFile("TEST_NOTIFY_FILE_VALUE"))
 }

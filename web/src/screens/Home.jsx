@@ -11,7 +11,7 @@ const WEEKDAYS = {
   en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
 };
 
-const METRICS = [
+export const METRICS = [
   {
     key: 'pulse',
     icon: 'fa-heart-pulse',

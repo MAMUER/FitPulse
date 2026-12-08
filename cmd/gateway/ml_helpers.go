@@ -26,7 +26,10 @@ func (g *gateway) callClassifier(ctx context.Context, payload []byte) (map[strin
 	}
 	req.Header.Set(headerContentType, contentTypeJSON)
 	req.Header.Set(headerCorrelationID, middleware.GetCorrelationID(ctx))
-	client := &http.Client{}
+	client := g.httpClient
+	if client == nil {
+		client = &http.Client{}
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		g.log.Error("Classifier request failed", zap.Error(err))

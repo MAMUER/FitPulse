@@ -329,6 +329,31 @@ describe('Profile', () => {
     });
   });
 
+  it('handles stat navigation, friend modal, and undone achievements', () => {
+    const context = baseContext({
+      state: {
+        achievements: [{ name: 'Первый шаг', done: false, icon: 'fa-check' }],
+        friends: [{ name: 'Анна', online: false, image: 'a.png', status: 'gym' }],
+      },
+    });
+    renderProfile(context);
+
+    fireEvent.click(screen.getByText('Серия').closest('button'));
+    expect(context.go).toHaveBeenCalledWith('achievements');
+
+    fireEvent.click(screen.getByText('Событий').closest('button'));
+    expect(context.go).toHaveBeenCalledWith('calendar');
+
+    fireEvent.click(screen.getByText('Достижений').closest('button'));
+    expect(context.go).toHaveBeenCalledWith('achievements');
+
+    fireEvent.click(screen.getByText('Друзей').closest('button'));
+    expect(screen.getByRole('dialog', { name: 'Друзья' })).toBeVisible();
+
+    expect(screen.getByText('В процессе')).toBeInTheDocument();
+    expect(screen.getByAltText('')).toHaveAttribute('src', 'a.png');
+  });
+
   it('shows the profile image and remove-photo action when a photo exists', () => {
     const removePhoto = vi.fn();
     renderProfile(
@@ -450,6 +475,100 @@ describe('Profile', () => {
     renderProfile(baseContext());
     fireEvent.click(screen.getByRole('button', { name: /Добавить/ }));
     fireEvent.click(screen.getByLabelText('Закрыть'));
+    expect(screen.queryByRole('dialog', { name: 'Друзья' })).toBeNull();
+  });
+
+  it('handles empty profile defaults and keeps edit modal open when save fails', async () => {
+    const saveProfile = vi.fn().mockResolvedValue(false);
+    renderProfile(baseContext({ state: { profile: {} }, saveProfile }));
+    fireEvent.click(screen.getByRole('button', { name: /Редактировать профиль/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Редактировать профиль' });
+    expect(within(dialog).getByLabelText('Имя')).toHaveValue('');
+    fireEvent.change(within(dialog).getByLabelText('Возраст'), { target: { value: '' } });
+    fireEvent.change(within(dialog).getByLabelText('Рост (см)'), { target: { value: '' } });
+    fireEvent.change(within(dialog).getByLabelText('Вес (кг)'), { target: { value: '' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => {
+      expect(saveProfile).toHaveBeenCalledWith({
+        full_name: '',
+        gender: '',
+        age: 0,
+        height_cm: 0,
+        weight_kg: 0,
+      });
+    });
+    expect(screen.getByRole('dialog', { name: 'Редактировать профиль' })).toBeVisible();
+  });
+
+  it('closes edit modal via Escape (modal onClose)', () => {
+    renderProfile(baseContext());
+    fireEvent.click(screen.getByRole('button', { name: /Редактировать профиль/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Редактировать профиль' });
+    expect(dialog).toBeVisible();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Редактировать профиль' })).toBeNull();
+  });
+
+  it('keeps email form when email change fails and clears on success', async () => {
+    const changeEmail = vi.fn().mockResolvedValue(false);
+    renderProfile(baseContext({ changeEmail }));
+    fireEvent.click(screen.getByRole('button', { name: /Редактировать профиль/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Редактировать профиль' });
+    fireEvent.change(within(dialog).getByLabelText('Новый email'), { target: { value: 'bad@example.com' } });
+    fireEvent.change(within(dialog).getByLabelText('Текущий пароль'), { target: { value: 'secret' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Сменить email' }));
+    await waitFor(() => {
+      expect(changeEmail).toHaveBeenCalledWith('bad@example.com', 'secret');
+    });
+    expect(within(dialog).getByLabelText('Новый email')).toHaveValue('bad@example.com');
+    expect(within(dialog).getByLabelText('Текущий пароль')).toHaveValue('secret');
+
+    changeEmail.mockResolvedValue(true);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Сменить email' }));
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText('Новый email')).toHaveValue('');
+    });
+    expect(within(dialog).getByLabelText('Текущий пароль')).toHaveValue('');
+  });
+
+  it('keeps password modal open when password change fails and closes when succeeds', async () => {
+    const changePassword = vi.fn().mockResolvedValue(false);
+    renderProfile(baseContext({ changePassword }));
+    fireEvent.click(screen.getByRole('button', { name: /Изменить пароль/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Смена пароля' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => {
+      expect(changePassword).toHaveBeenCalled();
+    });
+    expect(screen.getByRole('dialog', { name: 'Смена пароля' })).toBeVisible();
+
+    changePassword.mockResolvedValue(true);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Смена пароля' })).getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Смена пароля' })).toBeNull();
+    });
+  });
+
+  it('handles non-array calendar event entries in event count', () => {
+    renderProfile(
+      baseContext({
+        state: { events: [], calendarEvents: { '2026-01-01': null, '2026-01-02': [{ id: 1 }] } },
+      })
+    );
+    expect(screen.getByText('Событий').closest('button')).toHaveTextContent('1');
+  });
+
+  it('closes friend modal via Escape and shows member fallback for unnamed search result', () => {
+    renderProfile(
+      baseContext({
+        state: { userSearchResults: [{ user_id: 'u3', points: 10 }] },
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Добавить/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Друзья' });
+    fireEvent.change(screen.getByLabelText('Поиск по имени'), { target: { value: 'ab' } });
+    expect(within(dialog).getByText('Участник')).toBeInTheDocument();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Друзья' })).toBeNull();
   });
 });
