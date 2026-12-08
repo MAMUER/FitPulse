@@ -29,6 +29,9 @@ func (g *gateway) proxyToBiometricWithUser(w http.ResponseWriter, r *http.Reques
 	q := r.URL.Query()
 	q.Set("user_id", userID)
 	r.URL.RawQuery = q.Encode()
+	if g.openWearablesWebhookSecret != "" {
+		r.Header.Set("X-Open-Wearables-Signature", g.openWearablesWebhookSecret)
+	}
 	g.biometricWebhookProxy.ServeHTTP(w, r)
 }
 

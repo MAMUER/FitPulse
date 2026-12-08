@@ -72,6 +72,7 @@ type gateway struct {
 	captchaProvider       CaptchaProvider
 	captchaSiteKey        string
 	corsOrigins           []string
+	openWearablesWebhookSecret string
 }
 
 func main() {
@@ -223,6 +224,7 @@ func loadGatewayConfig(log *logger.Logger) gatewayConfig {
 		classifierURL:            config.GetEnv("CLASSIFIER_URL", "http://classifier:8001"),
 		openWearablesFrontendURL: config.GetEnv("OPEN_WEARABLES_FRONTEND_URL", "http://open-wearables-frontend:3000"),
 		openWearablesAPIURL:      config.GetEnv("OPEN_WEARABLES_API_URL", "http://open-wearables:8000"),
+		openWearablesWebhookSecret: config.GetEnv("OPEN_WEARABLES_WEBHOOK_SECRET"),
 		mlAsync:                  config.GetEnv("ML_ASYNC", "false") == "true",
 		valkeyAddr:               valkeyAddress(),
 		appBaseURL:               config.GetEnv("APP_BASE_URL"),
@@ -305,6 +307,7 @@ type gatewayConfig struct {
 	classifierURL            string
 	openWearablesFrontendURL string
 	openWearablesAPIURL      string
+	openWearablesWebhookSecret string
 	rabbitmqURL              string
 	valkeyAddr               string
 	appBaseURL               string
@@ -507,6 +510,7 @@ func buildGateway(opts gatewayBuildOptions) *gateway {
 		captchaProvider:   opts.captchaProvider,
 		captchaSiteKey:    opts.captchaSiteKey,
 		corsOrigins:       opts.cfg.corsOrigins,
+		openWearablesWebhookSecret: opts.cfg.openWearablesWebhookSecret,
 	}
 	biometricWebhookTarget, err := url.Parse("http://biometric-service:8085")
 	if err != nil {
