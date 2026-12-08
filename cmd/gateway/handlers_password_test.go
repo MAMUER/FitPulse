@@ -4,6 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/password"
@@ -11,9 +15,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
-	"net/http"
-	"net/http/httptest"
-	"testing"
 )
 
 type mockUserClient struct {
@@ -163,6 +164,28 @@ func TestChangePassword_RevokeTokensErrorStillSucceeds(t *testing.T) {
 	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusOK, w.Code)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestChangePassword_HashNewPasswordError(t *testing.T) {
+	db, mock := newCatalogMockDB(t)
+	g := newTestGateway()
+	g.repo = pgrepo.NewGatewayRepository(db)
+	hash, err := password.HashArgon2id("oldpass123")
+	require.NoError(t, err)
+	mock.ExpectQuery("SELECT password_hash FROM users").
+		WithArgs("u1").
+		WillReturnRows(sqlmock.NewRows([]string{"password_hash"}).AddRow(hash))
+
+	origHashPassword := hashPassword
+	hashPassword = func(string) (string, error) { return "", errors.New("boom") }
+	t.Cleanup(func() { hashPassword = origHashPassword })
+
+	w := httptest.NewRecorder()
+	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
+	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.Contains(t, w.Body.String(), "Ошибка базы данных")
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 func TestChangeEmail_Unauthorized(t *testing.T) {

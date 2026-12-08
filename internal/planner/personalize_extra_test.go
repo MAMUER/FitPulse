@@ -2,6 +2,7 @@ package planner
 
 import (
 	"github.com/stretchr/testify/assert"
+	"strings"
 	"testing"
 	"time"
 )
@@ -186,4 +187,44 @@ func TestMenstrualPhaseFromCycle_EdgeCases(t *testing.T) {
 		phase, _ := MenstrualPhaseFromCycle("2026-12-01", now)
 		assert.Empty(t, phase)
 	})
+	t.Run("invalid date value", func(t *testing.T) {
+		phase, flow := MenstrualPhaseFromCycle("2026-99-99", now)
+		assert.Empty(t, phase)
+		assert.Empty(t, flow)
+	})
+}
+
+func TestFinalizeAdjustment_ClampsSetsFactor(t *testing.T) {
+	adj := finalizeAdjustment(Adjustment{
+		IntensityFactor: 1.0,
+		DurationFactor:  1.0,
+		SetsFactor:      0.2,
+	})
+	assert.Equal(t, 0.5, adj.SetsFactor)
+}
+
+func TestPersonalizeVector_IntensityCapAndSessionsDelta(t *testing.T) {
+	t.Run("intensity cap from low HRV", func(t *testing.T) {
+		out, notes := PersonalizeVector([]float64{0.9, 0.8, 0.8, 0.5, 0.8}, PersonalizationInput{
+			Age:        30,
+			WeightKg:   75,
+			HeightCm:   180,
+			Biometrics: &Biometrics{HRV: 10},
+		})
+		assert.InDelta(t, 0.4, out[0], 1e-9)
+		assert.NotEmpty(t, notes)
+	})
+	t.Run("sessions delta from age 75+", func(t *testing.T) {
+		out, _ := PersonalizeVector([]float64{0.8, 0.8, 0.8, 0.5, 0.8}, PersonalizationInput{
+			Age:      80,
+			WeightKg: 75,
+			HeightCm: 180,
+		})
+		assert.InDelta(t, 0.65, out[2], 1e-9)
+	})
+}
+
+func TestFirstNumberFromSurvey_ParseErrorResetsStart(t *testing.T) {
+	got := firstNumberFromSurvey(strings.Repeat("9", 400) + " 42")
+	assert.Equal(t, 42.0, got)
 }

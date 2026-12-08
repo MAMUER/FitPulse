@@ -11,6 +11,8 @@ import (
 	"net/http"
 )
 
+var hashPassword = password.HashArgon2id
+
 func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
@@ -55,7 +57,7 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "invalid current password", http.StatusUnauthorized)
 		return
 	}
-	newHash, err := password.HashArgon2id(req.NewPassword)
+	newHash, err := hashPassword(req.NewPassword)
 	if err != nil {
 		g.log.Error("Failed to hash new password", zap.Error(err))
 		http.Error(w, errDatabaseError, http.StatusInternalServerError)

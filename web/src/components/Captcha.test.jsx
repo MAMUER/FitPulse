@@ -152,8 +152,36 @@ describe('Captcha', () => {
   });
 
   it('returns undefined when the container ref is not attached', () => {
-    vi.mocked(useRef).mockReturnValueOnce({ current: null });
+    const mocked = vi.mocked(useRef);
+    mocked.mockImplementationOnce((init) => {
+      if (init === null) {
+        return {
+          get current() {
+            return null;
+          },
+          set current(_v) {},
+        };
+      }
+      return { current: init };
+    });
+    mocked.mockImplementation((init) => ({ current: init }));
+
     render(<Captcha onToken={vi.fn()} />);
     expect(document.querySelector('.captcha')).toBeInTheDocument();
+  });
+
+  it('does not hide after unmount when script load fails', async () => {
+    let fail;
+    vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
+      fail = () => node.onerror?.();
+      return node;
+    });
+
+    const onToken = vi.fn();
+    const { unmount } = render(<Captcha onToken={onToken} />);
+    unmount();
+    fail();
+
+    await waitFor(() => expect(onToken).toHaveBeenCalledWith(''));
   });
 });

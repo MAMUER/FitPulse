@@ -57,6 +57,28 @@ func TestSimpleStoreMeals(t *testing.T) {
 	assert.Len(t, store.getMeals("simple-user-1"), 1)
 	assert.Equal(t, "meal-2", store.getMeals("simple-user-1")[0].ID)
 }
+func TestSimpleStore_UpdateMeal(t *testing.T) {
+	store := newSimpleStore()
+	created := store.addMeal("simple-user-1", "Суп", 300)
+
+	updated, ok := store.updateMeal("simple-user-1", created.ID, "Борщ", 450, "13:45")
+	require.True(t, ok)
+	assert.Equal(t, "Борщ", updated.Name)
+	assert.Equal(t, 450, updated.Calories)
+	assert.Equal(t, "13:45", updated.Time)
+
+	meals := store.getMeals("simple-user-1")
+	require.Len(t, meals, 1)
+	assert.Equal(t, "Борщ", meals[0].Name)
+	assert.Equal(t, 450, meals[0].Calories)
+	assert.Equal(t, "13:45", meals[0].Time)
+
+	_, ok = store.updateMeal("simple-user-1", "meal-missing", "X", 1, "00:00")
+	assert.False(t, ok)
+
+	_, ok = store.updateMeal("simple-user-absent", created.ID, "X", 1, "00:00")
+	assert.False(t, ok)
+}
 func TestSimpleStoreEvents(t *testing.T) {
 	store := newSimpleStore()
 	assert.Empty(t, store.getEvents("simple-user-absent"))
@@ -153,6 +175,56 @@ func TestSimpleDeleteMealHandler(t *testing.T) {
 		assert.Equal(t, http.StatusOK, w.Code)
 		payload := simpleDecodeBody(t, w)
 		assert.Equal(t, "success", payload["status"])
+	})
+}
+func TestSimpleUpdateMealHandler(t *testing.T) {
+	g := newTestGateway()
+
+	t.Run("unauthorized", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		g.updateMealHandler(w, simpleUnauthedRequest("PUT", "/api/v1/nutrition/meals/meal-1"))
+		assert.Equal(t, http.StatusUnauthorized, w.Code)
+	})
+
+	t.Run("invalid meal id", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		g.updateMealHandler(w, simpleParamRequest(t, "PUT", "/api/v1/nutrition/meals/bad", `{"name":"x","calories":1,"time":"10:00"}`, "meal_id", "bad"))
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("invalid json", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		g.updateMealHandler(w, simpleParamRequest(t, "PUT", "/api/v1/nutrition/meals/1", `{invalid`, "meal_id", "1"))
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("not found in memory store", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		g.updateMealHandler(w, simpleParamRequest(t, "PUT", "/api/v1/nutrition/meals/999", `{"name":"Борщ","calories":450,"time":"13:45"}`, "meal_id", "999"))
+		assert.Equal(t, http.StatusNotFound, w.Code)
+	})
+
+	t.Run("updates meal in memory store", func(t *testing.T) {
+		userID := "simple-user-update-ok"
+		globalStore.mu.Lock()
+		globalStore.meals[userID] = []meal{{ID: "42", Name: "Суп", Calories: 100, Time: "10:00"}}
+		globalStore.mu.Unlock()
+
+		rctx := chi.NewRouteContext()
+		rctx.URLParams.Add("meal_id", "42")
+		req := httptest.NewRequestWithContext(withUserID(context.Background(), userID), "PUT", "/api/v1/nutrition/meals/42", bytes.NewBufferString(`{"name":"Борщ","calories":450,"time":"13:45"}`))
+		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+
+		w := httptest.NewRecorder()
+		g.updateMealHandler(w, req)
+		assert.Equal(t, http.StatusOK, w.Code)
+		payload := simpleDecodeBody(t, w)
+		assert.Equal(t, "ok", payload["status"])
+		meal, ok := payload["meal"].(map[string]interface{})
+		require.True(t, ok)
+		assert.Equal(t, "Борщ", meal["name"])
+		assert.Equal(t, float64(450), meal["calories"])
+		assert.Equal(t, "13:45", meal["time"])
 	})
 }
 func TestSimpleCalendarEventHandlers(t *testing.T) {
