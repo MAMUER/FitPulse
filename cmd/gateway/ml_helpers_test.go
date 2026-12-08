@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -114,4 +116,39 @@ func TestCallClassifier_ReadBodyError(t *testing.T) {
 	g.classifierURL = srv.URL
 	_, err := g.callClassifier(context.Background(), []byte(`{}`))
 	require.Error(t, err)
+}
+func TestCallClassifier_CloseBodyError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"predicted_class":"recovery","confidence":0.8}`))
+	}))
+	defer srv.Close()
+	g := newTestGateway()
+	g.classifierURL = srv.URL
+	g.httpClient = &http.Client{
+		Transport: &failingCloseTransport{base: http.DefaultTransport},
+	}
+	_, err := g.callClassifier(context.Background(), []byte(`{}`))
+	require.NoError(t, err)
+}
+
+type failingCloseTransport struct {
+	base http.RoundTripper
+}
+
+func (t *failingCloseTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.base.RoundTrip(req)
+	if err != nil {
+		return nil, err
+	}
+	resp.Body = &failingCloser{ReadCloser: resp.Body}
+	return resp, nil
+}
+
+type failingCloser struct {
+	io.ReadCloser
+}
+
+func (f *failingCloser) Close() error {
+	return errors.New("forced close error")
 }

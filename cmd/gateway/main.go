@@ -50,6 +50,7 @@ type gateway struct {
 	trainingAddr          string
 	trainingClient        trainingpb.TrainingServiceClient
 	classifierURL         string
+	httpClient            *http.Client
 	log                   *logger.Logger
 	tokenProvider         port.TokenProvider
 	sessionStore          *cache.SessionStore
