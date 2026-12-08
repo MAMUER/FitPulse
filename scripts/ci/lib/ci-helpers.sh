@@ -254,14 +254,14 @@ EOF
 	if timeout 8 bash -c "</dev/tcp/${VPS_HOST}/${port}" 2>/dev/null; then
 		echo "TCP ${VPS_HOST}:${port} OPEN"
 	else
-		echo "::warning::TCP ${VPS_HOST}:${port} CLOSED/FILTERED — проверь portproxy ${port}, firewall (100.64.0.0/10) и что sshd в WSL слушает ${port}"
+		echo "::warning::TCP ${VPS_HOST}:${port} CLOSED/FILTERED - check portproxy ${port}, firewall (100.64.0.0/10), and sshd in WSL listening on ${port}"
 	fi
 
 	for attempt in {1..30}; do
 		if scanned_keys=$(ssh-keyscan -T 10 -H -p "$port" "$VPS_HOST" 2>/dev/null) && [[ -n "$scanned_keys" ]]; then
 			break
 		fi
-		if [[ -n "${CLOUDFLARE_TUNNEL_HOSTNAME:-}" ]] && timeout 15 ssh -p "$port" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "${VPS_USER}@${VPS_HOST}" true 2>/dev/null; then
+		if [[ -n "${VPS_USER:-}" ]] && timeout 15 ssh -p "$port" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "${VPS_USER}@${VPS_HOST}" true 2>/dev/null; then
 			scanned_keys="added-via-ssh"
 			break
 		fi
@@ -277,7 +277,7 @@ EOF
 		printf '%s\n' "$scanned_keys" >>~/.ssh/known_hosts
 	fi
 	chmod 600 ~/.ssh/known_hosts
-	echo "✅ SSH known_hosts configured"
+	echo "OK SSH known_hosts configured"
 }
 
 install_cloudflared() {

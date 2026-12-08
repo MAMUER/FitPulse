@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+﻿import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -61,53 +61,6 @@ function renderMenstrual(context) {
   );
 }
 
-const cycles = [
-  {
-    id: 1,
-    start_date: '2026-01-05',
-    end_date: '2026-01-09',
-    flow_intensity: 'moderate',
-    symptoms: ['головная боль'],
-    moods: ['раздражительность'],
-    notes: 'Без замечаний',
-  },
-  {
-    id: 2,
-    start_date: '2025-12-01',
-    end_date: null,
-    flow_intensity: 'light',
-  },
-];
-
-function createContext(overrides = {}) {
-  return {
-    state: {
-      screen: 'menstrual',
-      theme: 'dark',
-      highContrast: false,
-      language: 'ru',
-      menstrualCycles: cycles,
-    },
-    t: (ru, _en) => ru,
-    canEdit: true,
-    notify: vi.fn(),
-    loadMenstrualCycles: vi.fn().mockResolvedValue({ cycles }),
-    createMenstrualCycle: vi.fn().mockResolvedValue({}),
-    updateMenstrualCycle: vi.fn().mockResolvedValue({}),
-    deleteMenstrualCycle: vi.fn().mockResolvedValue({}),
-  };
-}
-
-function renderMenstrual(context) {
-  useApp.mockReturnValue(context);
-  return render(
-    <BrowserRouter>
-      <AppProvider>
-        <Menstrual />
-      </AppProvider>
-    </BrowserRouter>
-  );
-}
 
 async function fillForm(user, values) {
   fireEvent.change(document.getElementById('start_date'), {
