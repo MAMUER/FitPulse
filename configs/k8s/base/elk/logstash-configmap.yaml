@@ -19,69 +19,56 @@ data:
       path.config: "/usr/share/logstash/pipeline/fitpulse.conf"
   fitpulse.conf: |
     input {
-      stdin { }
+      http {
+        port => 5044
+        host => "0.0.0.0"
+        codec => "json"
+      }
     }
     filter {
-      json {
-        source => "message"
-        target => "log"
-        skip_on_invalid_json => true
-      }
-      if [log][service] {
-        mutate {
-          add_field => { "service" => "%{[log][service]}" }
+      if [log] and [log] =~ /^\{.*\}$/ {
+        json {
+          source => "log"
+          target => "parsed"
+          skip_on_invalid_json => true
         }
       }
-      if [log][timestamp] {
+      if [message] and [message] =~ /^\{.*\}$/ {
+        json {
+          source => "message"
+          target => "parsed"
+          skip_on_invalid_json => true
+        }
+      }
+      if [parsed][service] {
+        mutate { add_field => { "service" => "%{[parsed][service]}" } }
+      }
+      if [parsed][level] {
+        mutate { add_field => { "level" => "%{[parsed][level]}" } }
+      }
+      if [parsed][timestamp] {
         date {
-          match => ["[log][timestamp]", "ISO8601"]
+          match => ["[parsed][timestamp]", "ISO8601"]
           target => "@timestamp"
         }
       }
-      if [log][level] {
-        mutate {
-          add_field => { "level" => "%{[log][level]}" }
-        }
+      if [parsed][request_id] {
+        mutate { add_field => { "request_id" => "%{[parsed][request_id]}" } }
       }
-      if [log][user_id] {
-        mutate {
-          add_field => { "user_id" => "%{[log][user_id]}" }
-        }
+      if [parsed][correlation_id] {
+        mutate { add_field => { "correlation_id" => "%{[parsed][correlation_id]}" } }
       }
-      if [log][request_id] {
-        mutate {
-          add_field => { "request_id" => "%{[log][request_id]}" }
-        }
-      }
-      if [log][correlation_id] {
-        mutate {
-          add_field => { "correlation_id" => "%{[log][correlation_id]}" }
-        }
-      }
-      if [log][pii_fields] {
-        mutate {
-          add_field => { "pii_fields" => "%{[log][pii_fields]}" }
-        }
-      } else {
-        grok {
-          match => { "message" => "%{DATA:email}" }
-          tag_on_failure => []
-        }
-        if [email] {
-          mutate {
-            add_field => { "pii_fields" => "email" }
-          }
-        }
+      if ![service] and [kubernetes][labels][app] {
+        mutate { add_field => { "service" => "%{[kubernetes][labels][app]}" } }
       }
     }
     output {
       elasticsearch {
         hosts => ["${ELASTICSEARCH_HOSTS}"]
         index => "fitpulse-logs-%{+YYYY.MM.dd}"
-        document_type => "_doc"
         user => "${ELASTICSEARCH_USER}"
         password => "${ELASTICSEARCH_PASSWORD}"
-        ssl => false
+        ssl_enabled => false
         ilm_enabled => true
         ilm_policy => "fitpulse-logs-policy"
         template_name => "fitpulse-logs-template"

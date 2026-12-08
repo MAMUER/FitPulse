@@ -29,6 +29,8 @@ spec:
         - name: otel-collector
           image: docker.io/otel/opentelemetry-collector:0.91.0
           imagePullPolicy: IfNotPresent
+          args:
+            - "--config=/etc/otelcol/otel-collector-config.yaml"
           ports:
             - containerPort: 4317
               name: otlp-grpc

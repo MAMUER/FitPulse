@@ -64,26 +64,26 @@ spec:
             httpGet:
               path: /health
               port: 8000
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 6
           readinessProbe:
             httpGet:
               path: /health
               port: 8000
-            initialDelaySeconds: 5
+            initialDelaySeconds: 10
             periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
+            timeoutSeconds: 10
+            failureThreshold: 6
           resources:
             requests:
               cpu: "25m"
-              memory: "32Mi"
+              memory: "64Mi"
               ephemeral-storage: "128Mi"
             limits:
               cpu: "100m"
-              memory: "64Mi"
+              memory: "160Mi"
               ephemeral-storage: "256Mi"
       volumes:
         - name: oncall-config

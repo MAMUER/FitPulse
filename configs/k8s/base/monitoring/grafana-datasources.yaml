@@ -12,12 +12,38 @@ data:
     datasources:
       - name: Prometheus
         type: prometheus
+        uid: prometheus
         access: proxy
         url: http://prometheus.monitoring.svc.cluster.local:9090
         isDefault: true
         editable: true
+      - name: Alertmanager
+        type: alertmanager
+        uid: alertmanager
+        access: proxy
+        url: http://alertmanager.monitoring.svc.cluster.local:9093
+        jsonData:
+          implementation: prometheus
+        editable: true
       - name: Jaeger
         type: jaeger
+        uid: jaeger
         access: proxy
         url: http://jaeger.monitoring.svc.cluster.local:16686
+        editable: true
+      - name: Elasticsearch
+        type: elasticsearch
+        uid: elasticsearch
+        access: proxy
+        url: http://elasticsearch.elk.svc.cluster.local:9200
+        basicAuth: true
+        basicAuthUser: elastic
+        secureJsonData:
+          basicAuthPassword: ${ELASTICSEARCH_PASSWORD}
+        jsonData:
+          index: "fitpulse-logs-*"
+          timeField: "@timestamp"
+          esVersion: "8.0.0"
+          logMessageField: message
+          logLevelField: level
         editable: true

@@ -9,6 +9,10 @@ metadata:
     component: tracing
 data:
   otel-collector-config.yaml: |
+    extensions:
+      health_check:
+        endpoint: 0.0.0.0:13133
+
     receivers:
       otlp:
         protocols:
@@ -23,14 +27,15 @@ data:
         send_batch_size: 1024
 
     exporters:
-      jaeger:
-        endpoint: jaeger.monitoring.svc.cluster.local:14250
+      otlp/jaeger:
+        endpoint: jaeger.monitoring.svc.cluster.local:4317
         tls:
           insecure: true
 
     service:
+      extensions: [health_check]
       pipelines:
         traces:
           receivers: [otlp]
           processors: [batch]
-          exporters: [jaeger]
+          exporters: [otlp/jaeger]

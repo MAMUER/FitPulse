@@ -311,6 +311,25 @@ create_secrets() {
 			--from-literal=platform-team-password="${ELASTICSEARCH_PLATFORM_PASSWORD}" \
 			--from-literal=auditor-password="${ELASTICSEARCH_AUDITOR_PASSWORD}" \
 			--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::elk-credentials creation failed" >&2
+
+		echo "Creating elk-credentials secret (monitoring namespace for Grafana datasource)..."
+		kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f - || true
+		kubectl create secret generic elk-credentials \
+			-n monitoring \
+			--from-literal=elasticsearch-password="${ELASTICSEARCH_PASSWORD}" \
+			--from-literal=platform-team-password="${ELASTICSEARCH_PLATFORM_PASSWORD}" \
+			--from-literal=auditor-password="${ELASTICSEARCH_AUDITOR_PASSWORD}" \
+			--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::elk-credentials (monitoring) creation failed" >&2
+	fi
+
+	echo "Creating kibana-credentials secret..."
+	if [[ -n "${KIBANA_SYSTEM_PASSWORD:-}" ]] && [[ -n "${KIBANA_ENCRYPTION_KEY:-}" ]]; then
+		kubectl create namespace elk --dry-run=client -o yaml | kubectl apply -f - || true
+		kubectl create secret generic kibana-credentials \
+			-n elk \
+			--from-literal=kibana-system-password="${KIBANA_SYSTEM_PASSWORD}" \
+			--from-literal=encryption-key="${KIBANA_ENCRYPTION_KEY}" \
+			--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::kibana-credentials creation failed" >&2
 	fi
 
 	echo "Creating monitoring-secrets..."

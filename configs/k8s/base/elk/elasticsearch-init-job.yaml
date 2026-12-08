@@ -113,6 +113,15 @@ spec:
                   \"full_name\": \"Auditor\"
                 }"
 
+              if [[ -n "${KIBANA_SYSTEM_PASSWORD:-}" ]]; then
+                echo "Setting kibana_system password..."
+                kibana_system_password="$(json_escape "$KIBANA_SYSTEM_PASSWORD")"
+                curl --fail --silent --show-error -X POST "${ES_URL}/_security/user/kibana_system/_password" \
+                  -u "elastic:${ELASTIC_PASSWORD}" \
+                  -H "Content-Type: application/json" \
+                  -d "{\"password\":\"${kibana_system_password}\"}"
+              fi
+
               echo "Elasticsearch initialization completed successfully"
           env:
             - name: ELASTIC_PASSWORD
@@ -130,6 +139,12 @@ spec:
                 secretKeyRef:
                   name: elk-credentials
                   key: auditor-password
+            - name: KIBANA_SYSTEM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kibana-credentials
+                  key: kibana-system-password
+                  optional: true
           volumeMounts:
             - name: ilm-policy
               mountPath: /tmp/ilm-policy.json
