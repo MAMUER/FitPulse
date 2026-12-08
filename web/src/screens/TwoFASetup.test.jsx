@@ -47,4 +47,16 @@ describe('TwoFASetup', () => {
     render(<TwoFASetup />);
     expect(screen.getByAltText('QR')).toBeInTheDocument();
   });
+
+  it('falls back to empty setup when twoFactorSetup is missing', () => {
+    const confirm2FA = vi.fn();
+    useApp.mockReturnValue({
+      state: undefined,
+      confirm2FA,
+      t: (ru, _en) => ru,
+    });
+    render(<TwoFASetup />);
+    expect(screen.getByLabelText('Секрет')).toHaveValue('');
+    expect(screen.queryByAltText('QR')).not.toBeInTheDocument();
+  });
 });
