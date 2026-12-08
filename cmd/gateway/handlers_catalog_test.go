@@ -345,6 +345,19 @@ func TestReport_InsertError(t *testing.T) {
 		`{"reason":"spam"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
 }
+
+func TestReport_Handler_EmptyReasonDefaults(t *testing.T) {
+	t.Setenv("TELEGRAM_BOT_TOKEN", "")
+	t.Setenv("TELEGRAM_CHAT_ID", "")
+	t.Setenv("TELEGRAM_BOT_TOKEN_FILE", "")
+	t.Setenv("TELEGRAM_CHAT_ID_FILE", "")
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	g.reportHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/report",
+		`{"reported_user_id":"u2","reason":"   "}`))
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Body.String(), `"status":"ok"`)
+}
 func TestGetEnvOrFile_DirectEnv(t *testing.T) {
 	t.Setenv("FP_TEST_DIRECT", "value-from-env")
 	assert.Equal(t, "value-from-env", getEnvOrFile("FP_TEST_DIRECT"))

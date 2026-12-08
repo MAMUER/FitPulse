@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from '../contexts/AppContext';
-import Home from './Home';
+import Home, { METRICS } from './Home';
 
 vi.mock('../contexts/AppContext', async () => {
   const actual = await vi.importActual('../contexts/AppContext');
@@ -270,5 +270,97 @@ describe('Home', () => {
       '.fp-story-view, .story-view, .modal-box'
     );
     expect(modal).toBeInTheDocument();
+  });
+
+  it('shows unread notifications badge, opens modal and closes by button and Escape', () => {
+    renderHome({ state: { friendRequests: [{ id: 'r1', name: 'Ann' }] } });
+    const bell = screen.getByRole('button', { name: 'Уведомления' });
+    expect(bell.className).toContain('has-unread');
+
+    fireEvent.click(bell);
+    const dialog = screen.getByRole('dialog', { name: 'Уведомления' });
+    expect(dialog).toBeVisible();
+    expect(screen.queryByText('Новых уведомлений нет')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(screen.queryByRole('dialog', { name: 'Уведомления' })).toBeNull();
+
+    fireEvent.click(bell);
+    expect(screen.getByRole('dialog', { name: 'Уведомления' })).toBeVisible();
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Уведомления' }), { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Уведомления' })).toBeNull();
+  });
+
+  it('renders empty notifications state when there are no friend requests', () => {
+    renderHome({ state: { friendRequests: [] } });
+    const bell = screen.getByRole('button', { name: 'Уведомления' });
+    expect(bell.className).not.toContain('has-unread');
+    fireEvent.click(bell);
+    expect(screen.getByRole('dialog', { name: 'Уведомления' })).toBeVisible();
+    expect(screen.getByText('Новых уведомлений нет')).toBeInTheDocument();
+  });
+
+  it('scrollStories no-ops when there are no stories', () => {
+    renderHome({ state: { stories: [] } });
+    fireEvent.click(screen.getByLabelText('Следующие истории'));
+    fireEvent.click(screen.getByLabelText('Предыдущие истории'));
+    expect(defaultContext.openStory).not.toHaveBeenCalled();
+  });
+
+  it('renders training minutes and readiness when values exist', () => {
+    renderHome({
+      state: {
+        trainingMinutes: 45,
+        biometrics: [{ type: 'stress', value: 20, recorded_at: '2026-03-01T00:00:00Z' }],
+      },
+    });
+    expect(document.body.textContent).toContain('45');
+    expect(screen.getByText('80')).toBeInTheDocument();
+  });
+
+  it('uses fallback key for story without id in selected story progress', () => {
+    renderHome({
+      state: {
+        stories: [{ title: 'Без id', description: 'd', image: '/s.jpg' }],
+        selectedStory: { title: 'Без id', description: 'd', image: '/s.jpg' },
+      },
+    });
+    expect(screen.getByRole('dialog', { name: 'Без id' })).toBeVisible();
+  });
+
+  it('renders fallback for unknown metric key', () => {
+    METRICS.push({ key: 'unknown_metric', icon: 'fa-x', value: '0', unit: 'u', label: ['Неизв', 'Unknown'], color: 'var(--red)' });
+    try {
+      renderHome();
+      expect(screen.getByText('Неизв')).toBeInTheDocument();
+      expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    } finally {
+      METRICS.pop();
+    }
+  });
+
+  it('opens body from activity details link', () => {
+    renderHome();
+    fireEvent.click(screen.getByRole('button', { name: 'Подробнее' }));
+    expect(defaultContext.go).toHaveBeenCalledWith('body');
+  });
+
+  it('renders safe fallbacks when profile/calendar/stories/biometrics are missing', () => {
+    renderHome({
+      state: {
+        profile: {},
+        profileImage: null,
+        stories: null,
+        storySeen: null,
+        calendarMonthIndex: undefined,
+        calendarYear: undefined,
+        calendarEvents: null,
+        biometrics: null,
+        friendRequests: [],
+      },
+    });
+
+    expect(screen.getByText('Привет!')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Профиль' })).toHaveTextContent('Я');
   });
 });

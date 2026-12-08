@@ -175,6 +175,7 @@
 | --- | --- | --- |
 | `cmd/gateway/handlers_training.go` | 121-124 | `json.Unmarshal` planData недостижим: `encoding/json.Marshal` успешен, а Go `json.Unmarshal` принимает полученный JSON для `map[string]interface{}`; провоцирующие случаи (невалидный UTF-8/NaN) блокируются на этапе marshal. |
 | `cmd/gateway/handlers_training.go` | 243-244 | `json.Unmarshal` в `unmarshalPlanData` недостижим: `protojson.Marshal` либо возвращает ошибку (невалидный UTF-8), либо выдаёт валидный JSON, который `json.Unmarshal` успешно парсит. |
+| `cmd/classifier/db.go` | 34-35 | Ошибка `sql.Open("pgx", dsn)` недостижима при штатной конфигурации: драйвер `pgx` зарегистрирован, а DSN собирается из фиксированного формата с валидным `sslmode` (по умолчанию `require`); некорректный `DB_SSLMODE` даёт ошибку только при `PingContext`, не при `Open`. Покрыто смежными ветками (nil env, отсутствующие креды, unreachable host). |
 
 #### Semgrep
 
