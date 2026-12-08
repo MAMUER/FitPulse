@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"github.com/stretchr/testify/assert"
@@ -117,4 +118,63 @@ func TestHandleAggregatorWebhook_CloseBodyError(t *testing.T) {
 		return map[string]string{"user_id": "user-1", "source": "open_wearables"}
 	})
 	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestForwardToBiometricService_Success(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, biometricWebhookPath, r.URL.Path)
+		assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
+		assert.NotEmpty(t, r.Header.Get("X-Webhook-Signature"))
+		assert.NotEmpty(t, r.Header.Get("X-Webhook-Timestamp"))
+		assert.NotEmpty(t, r.Header.Get("X-Webhook-Id"))
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	defer srv.Close()
+	t.Setenv("BIOMETRIC_SERVICE_URL", srv.URL)
+	t.Setenv("OPEN_WEARABLES_WEBHOOK_SECRET", "secret")
+
+	status, err := forwardToBiometricService(context.Background(), []byte(`{"ok":true}`))
+	require.NoError(t, err)
+	assert.Equal(t, "202 Accepted", status)
+}
+
+func TestForwardToBiometricService_BadStatus(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer srv.Close()
+	t.Setenv("BIOMETRIC_SERVICE_URL", srv.URL)
+
+	_, err := forwardToBiometricService(context.Background(), []byte(`{}`))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "status 502")
+}
+
+func TestForwardToBiometricService_BuildRequestError(t *testing.T) {
+	t.Setenv("BIOMETRIC_SERVICE_URL", "http://bad\nhost")
+
+	_, err := forwardToBiometricService(context.Background(), []byte(`{}`))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "create forward request")
+}
+
+func TestHandleAggregatorWebhook_ForwardSuccess(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+	t.Setenv("BIOMETRIC_SERVICE_URL", srv.URL)
+
+	w := httptest.NewRecorder()
+	body := `{"user_id":"u1","source":"open_wearables"}`
+	r := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader([]byte(body)))
+	handleAggregatorWebhook(w, r, func(n map[string]interface{}) map[string]string {
+		return map[string]string{"user_id": "u1", "source": "open_wearables"}
+	})
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	var resp map[string]interface{}
+	require.NoError(t, json.NewDecoder(w.Body).Decode(&resp))
+	assert.Equal(t, "accepted", resp["status"])
+	assert.Equal(t, true, resp["forwarded"])
 }

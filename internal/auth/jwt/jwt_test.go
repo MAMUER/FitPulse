@@ -257,3 +257,15 @@ func TestValidateAccessToken_InvalidClaimsType(t *testing.T) {
 	_, err = ValidateAccessToken(signed, pub)
 	assert.Error(t, err)
 }
+
+func TestGenerateAccessToken_SignError(t *testing.T) {
+	privateKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	require.NoError(t, err)
+	privateKeyBytes, err := x509.MarshalECPrivateKey(privateKey)
+	require.NoError(t, err)
+	privateKeyPEM := string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: privateKeyBytes}))
+
+	_, err = GenerateAccessToken("user-1", "test@example.com", "client", privateKeyPEM, 15*time.Minute)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "sign access token")
+}

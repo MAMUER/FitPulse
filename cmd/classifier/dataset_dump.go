@@ -67,23 +67,35 @@ var distillArchetypes = []distillArchetype{
 	{"unknown", [2]float64{95, 145}, [2]float64{20, 55}, [2]float64{89.5, 92.8}, [2]float64{36.2, 37.2}, [2]float64{4.5, 8.5}},
 }
 
+type datasetCSVWriter interface {
+	Write(record []string) error
+	Flush()
+	Error() error
+}
+
+var (
+	datasetMkdirAll     = os.MkdirAll
+	datasetCreate       = os.Create
+	newDatasetCSVWriter = func(f *os.File) datasetCSVWriter { return csv.NewWriter(f) }
+)
+
 func jitter(rng *seededRNG, bounds [2]float64) float64 {
 	return bounds[0] + rng.Float64()*(bounds[1]-bounds[0])
 }
 func dumpDistilledDataset(path string, perClass int) error {
 	if dir := filepath.Dir(path); dir != "" && dir != "." {
 		// #nosec G703 -- путь задаётся флагом запуска
-		if err := os.MkdirAll(dir, 0o750); err != nil {
+		if err := datasetMkdirAll(dir, 0o750); err != nil {
 			return fmt.Errorf("create dataset dir: %w", err)
 		}
 	}
 	// #nosec G304,G703 -- путь задаётся флагом запуска
-	f, err := os.Create(path)
+	f, err := datasetCreate(path)
 	if err != nil {
 		return fmt.Errorf("create dataset: %w", err)
 	}
 	defer func() { _ = f.Close() }()
-	w := csv.NewWriter(f)
+	w := newDatasetCSVWriter(f)
 	defer w.Flush()
 	header := []string{
 		"heart_rate", "hrv", "spo2", "temperature",

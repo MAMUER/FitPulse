@@ -2,16 +2,19 @@ package server
 
 import (
 	"context"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"strconv"
+	"sync"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
-	"io"
-	"net"
-	"net/http"
-	"strconv"
-	"testing"
-	"time"
 )
 
 func TestDefaultConfig(t *testing.T) {
@@ -213,4 +216,197 @@ func TestServeWithContextShutdownTimeout(t *testing.T) {
 		t.Fatal("serveWithContext did not return")
 	}
 	close(block)
+}
+
+func TestServeWithWorkContext_WorkCompletes(t *testing.T) {
+	mainPort := freePort(t)
+	metricsPort := freePort(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		serveWithWorkContext(ctx, silentLogger(), serveConfig(mainPort, metricsPort), metricsMux(), healthMux(), func(context.Context) error {
+			return nil
+		})
+	}()
+	waitForEndpoint(t, mainPort, "/health")
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(15 * time.Second):
+		t.Fatal("serveWithWorkContext did not return")
+	}
+}
+
+func TestServeWithWorkContext_WorkTimeout(t *testing.T) {
+	mainPort := freePort(t)
+	metricsPort := freePort(t)
+	cfg := serveConfig(mainPort, metricsPort)
+	cfg.ShutdownTimeout = 20 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		serveWithWorkContext(ctx, silentLogger(), cfg, metricsMux(), healthMux(), func(context.Context) error {
+			time.Sleep(500 * time.Millisecond)
+			return nil
+		})
+	}()
+	waitForEndpoint(t, mainPort, "/health")
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(15 * time.Second):
+		t.Fatal("serveWithWorkContext did not return on work timeout")
+	}
+}
+
+func TestServeWithWork_ReturnsAfterSignalableContext(t *testing.T) {
+	// Smoke coverage for the public wrapper: call serveWithWorkContext with already-canceled context.
+	mainPort := freePort(t)
+	metricsPort := freePort(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		serveWithWorkContext(ctx, silentLogger(), serveConfig(mainPort, metricsPort), metricsMux(), healthMux(), func(context.Context) error { return nil })
+	}()
+	select {
+	case <-done:
+	case <-time.After(15 * time.Second):
+		t.Fatal("serveWithWorkContext did not return")
+	}
+}
+
+func TestServeWithWork_WrapperUsesNotifyContext(t *testing.T) {
+	mainPort := freePort(t)
+	metricsPort := freePort(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	orig := notifyContext
+	notifyContext = func(parent context.Context, signals ...os.Signal) (context.Context, context.CancelFunc) {
+		return ctx, cancel
+	}
+	t.Cleanup(func() { notifyContext = orig })
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ServeWithWork(silentLogger(), serveConfig(mainPort, metricsPort), metricsMux(), healthMux(), healthMux(), func(context.Context) error {
+			return nil
+		})
+	}()
+	waitForEndpoint(t, mainPort, "/health")
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(15 * time.Second):
+		t.Fatal("ServeWithWork did not return")
+	}
+}
+
+func TestServe_WrapperUsesNotifyContext(t *testing.T) {
+	mainPort := freePort(t)
+	metricsPort := freePort(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	orig := notifyContext
+	notifyContext = func(parent context.Context, signals ...os.Signal) (context.Context, context.CancelFunc) {
+		return ctx, cancel
+	}
+	t.Cleanup(func() { notifyContext = orig })
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		Serve(silentLogger(), serveConfig(mainPort, metricsPort), metricsMux(), healthMux(), healthMux())
+	}()
+	waitForEndpoint(t, mainPort, "/health")
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(15 * time.Second):
+		t.Fatal("Serve did not return")
+	}
+}
+
+func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var mu sync.Mutex
+	var gotMsg string
+	origFatal := logFatal
+	origListen := listenAndServe
+	logFatal = func(_ *logger.Logger, msg string, _ error) {
+		mu.Lock()
+		if gotMsg == "" {
+			gotMsg = msg
+		}
+		mu.Unlock()
+		cancel()
+	}
+	listenAndServe = func(srv *http.Server) error {
+		if srv.Addr == ":19090" {
+			return assert.AnError
+		}
+		<-ctx.Done()
+		return http.ErrServerClosed
+	}
+	t.Cleanup(func() { logFatal = origFatal; listenAndServe = origListen })
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("serveWithContext did not return")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, "Metrics server failed", gotMsg)
+}
+
+func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var mu sync.Mutex
+	var gotMsg string
+	origFatal := logFatal
+	origListen := listenAndServe
+	logFatal = func(_ *logger.Logger, msg string, _ error) {
+		mu.Lock()
+		if gotMsg == "" {
+			gotMsg = msg
+		}
+		mu.Unlock()
+		cancel()
+	}
+	listenAndServe = func(srv *http.Server) error {
+		if srv.Addr == ":18081" {
+			return assert.AnError
+		}
+		<-ctx.Done()
+		return http.ErrServerClosed
+	}
+	t.Cleanup(func() { logFatal = origFatal; listenAndServe = origListen })
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		serveWithContext(ctx, silentLogger(), serveConfig("18081", "19091"), metricsMux(), healthMux())
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("serveWithContext did not return")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	assert.Equal(t, "Server failed", gotMsg)
 }
