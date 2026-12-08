@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../contexts/AppContext';
-import Body from './Body';
+import Body, { METRIC_DEFS } from './Body';
 
 vi.mock('../contexts/AppContext', () => ({
   useApp: vi.fn(),
@@ -159,5 +159,63 @@ describe('Body', () => {
     fireEvent.click(screen.getByText('Сохранить'));
 
     expect(context.saveBodyComposition).not.toHaveBeenCalled();
+  });
+
+  it('covers date fallbacks, computed bmi, goal weight and metric placeholders', async () => {
+    const context = ctx({
+      state: {
+        profile: { goalWeight: 70 },
+        bodyComposition: [
+          { recordedAt: '2026-01-01T00:00:00Z', weight_kg: 75, height_cm: 175, body_fat_percent: 20, muscle_mass_kg: 30, water_percent: 55 },
+          { weight_kg: 60 },
+          { recorded_at: '2026-03-01T00:00:00Z', weight_kg: 81, height_cm: 180, body_fat_percent: 18, muscle_mass_kg: 35, water_percent: 57 },
+        ],
+        biometrics: [
+          { type: 'sleep', value: 7.5, recorded_at: '2026-03-01T00:00:00Z' },
+          { type: 'spo2', value: 98, recorded_at: '2026-03-01T00:00:00Z' },
+          { type: 'hrv', value: 42, recorded_at: '2026-03-01T00:00:00Z' },
+          { type: 'stress', value: 3, recorded_at: '2026-03-01T00:00:00Z' },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Body />);
+
+    expect(screen.getByText(/Цель/)).toBeInTheDocument();
+    expect(document.body.textContent).toContain('25.0');
+    expect(screen.getByLabelText('Жир, %')).toHaveAttribute('placeholder', '18');
+    expect(screen.getByLabelText('Мышцы, кг')).toHaveAttribute('placeholder', '35');
+    expect(screen.getByLabelText('Вода, %')).toHaveAttribute('placeholder', '57');
+  });
+
+  it('keeps form values when save fails', async () => {
+    const context = ctx({
+      state: { bodyComposition: [] },
+      saveBodyComposition: vi.fn().mockResolvedValue(false),
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Body />);
+    fireEvent.change(screen.getByLabelText('Рост, см'), { target: { value: '180' } });
+    fireEvent.change(screen.getByLabelText('Вес, кг'), { target: { value: '80' } });
+    fireEvent.click(screen.getByText('Сохранить'));
+    await waitFor(() => expect(context.saveBodyComposition).toHaveBeenCalled());
+
+    expect(screen.getByLabelText('Рост, см')).toHaveValue(180);
+    expect(screen.getByLabelText('Вес, кг')).toHaveValue(80);
+  });
+
+  it('renders fallback for unknown metric definition', () => {
+    METRIC_DEFS.push({ key: 'unknown_metric', icon: 'fa-question', unit: 'x', label: ['Неизвестно', 'Unknown'] });
+    try {
+      const context = ctx({ state: { bodyComposition: [] } });
+      useApp.mockReturnValue(context);
+      render(<Body />);
+      expect(screen.getByText('Неизвестно')).toBeInTheDocument();
+      expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    } finally {
+      METRIC_DEFS.pop();
+    }
   });
 });

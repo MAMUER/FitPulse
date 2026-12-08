@@ -18,6 +18,7 @@ vi.mock('../services/api', () => ({
   loadFriendRequests: vi.fn(),
   respondFriendRequest: vi.fn(),
   reportUser: vi.fn(),
+  changeEmail: vi.fn(),
 }));
 
 function makeState(overrides = {}) {
@@ -1049,4 +1050,144 @@ describe('useProfile — social, leaderboard and reports', () => {
     expect(ok).toBe(false);
     expect(notify).toHaveBeenCalledWith('Не удалось отправить жалобу');
   });
+
+
+  it('changePassword uses fallback message when error has no message', async () => {
+    setup();
+    api.changePassword.mockRejectedValue({});
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.changePassword();
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Не удалось сменить пароль');
+  });
+
+  it('searchFriends handles friends without name/id and missing list', () => {
+    setup({ friends: undefined });
+    window.prompt = vi.fn().mockReturnValue('x');
+    result.current.searchFriends();
+    expect(notify).toHaveBeenCalledWith('Ничего не найдено');
+
+    setup({ friends: [{ added: false }] });
+    window.prompt = vi.fn().mockReturnValue('x');
+    result.current.searchFriends();
+    expect(notify).toHaveBeenCalledWith('Ничего не найдено');
+  });
+
+
+  it('loadFriends ignores responses without friends array', async () => {
+    api.loadFriends.mockResolvedValue({});
+    await act(async () => {
+      await result.current.loadFriends();
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('addFriend handles undefined name', async () => {
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.addFriend(undefined);
+    });
+    expect(ok).toBe(false);
+    expect(api.addFriend).not.toHaveBeenCalled();
+  });
+
+  it('syncLeaderboard uses empty display name fallback', async () => {
+    setup({ profile: {}, points: 0, xp: 0, dailyCompleted: 0 });
+    api.syncLeaderboard.mockResolvedValue({});
+    api.loadLeaderboard.mockResolvedValue({ leaderboard: [] });
+    await act(async () => {
+      await result.current.syncLeaderboard();
+    });
+    expect(api.syncLeaderboard).toHaveBeenCalledWith({
+      display_name: '',
+      points: 0,
+      xp: 0,
+      workouts: 0,
+    });
+  });
+
+  it('searchUsers handles undefined query and non-array users response', async () => {
+    await act(async () => {
+      await result.current.searchUsers(undefined);
+    });
+    expect(update).toHaveBeenCalledWith({ userSearchResults: [] });
+
+    api.searchUsers.mockResolvedValue({ users: 'bad' });
+    await act(async () => {
+      await result.current.searchUsers('ab');
+    });
+    expect(update).toHaveBeenCalledWith({ userSearchResults: [] });
+  });
+
+  it('loadFriendRequests ignores non-array responses', async () => {
+    api.loadFriendRequests.mockResolvedValue({ requests: {} });
+    await act(async () => {
+      await result.current.loadFriendRequests();
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('uploadPhoto rejects oversized files and handles non-string reader result', () => {
+    setup();
+    result.current.uploadPhoto({ target: { files: [{ size: 300001 }] } });
+    expect(notify).toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+
+    const OriginalFileReader = globalThis.FileReader;
+    class MockFileReader {
+      readAsDataURL() {
+        this.result = new ArrayBuffer(0);
+        this.onload();
+      }
+    }
+    globalThis.FileReader = MockFileReader;
+    try {
+      result.current.uploadPhoto({ target: { files: [{ size: 10 }] } });
+      expect(update).toHaveBeenCalledWith({ profileImage: '' });
+    } finally {
+      globalThis.FileReader = OriginalFileReader;
+    }
+  });
+
+  it('toggleFriendAdded handles missing friends list and missing name/id fields', () => {
+    setup({ friends: undefined });
+    result.current.toggleFriendAdded('ghost');
+    expect(update).not.toHaveBeenCalled();
+
+    setup({ friends: [{ added: false }] });
+    result.current.toggleFriendAdded('');
+    expect(update).toHaveBeenCalledWith({
+      friends: [{ added: true }],
+      profile: { ...state.profile, friends: 1 },
+    });
+  });
+
+  it('changeEmail returns success and handles errors', async () => {
+    setup();
+    api.changeEmail.mockResolvedValue({ message: 'ok' });
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.changeEmail('new@example.com', 'pass');
+    });
+    expect(ok).toBe(true);
+    expect(api.changeEmail).toHaveBeenCalledWith('new@example.com', 'pass');
+    expect(notify).toHaveBeenCalledWith('ok');
+
+    api.changeEmail.mockResolvedValue({});
+    await act(async () => {
+      ok = await result.current.changeEmail('new2@example.com', 'pass');
+    });
+    expect(ok).toBe(true);
+    expect(notify).toHaveBeenCalledWith('Email изменён');
+
+    api.changeEmail.mockRejectedValue({});
+    await act(async () => {
+      ok = await result.current.changeEmail('new3@example.com', 'pass');
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Не удалось сменить email');
+  });
+
 });

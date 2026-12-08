@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { createBiometrics } from '../utils/biometrics';
 
-const METRIC_DEFS = [
+export const METRIC_DEFS = [
   {
     key: 'pulse',
     icon: 'fa-heart-pulse',
@@ -20,7 +20,7 @@ const METRIC_DEFS = [
   {
     key: 'stress',
     icon: 'fa-brain',
-    unit: ['уровень', 'level'],
+    unit: ['баллов', 'level'],
     label: ['Стресс', 'Stress'],
   },
 ];
