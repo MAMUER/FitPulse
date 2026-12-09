@@ -159,7 +159,6 @@ export default function Calendar() {
             {Array.from({ length: startOffset }, (_, index) => (
               <div
                 className='fp-calendar-date'
-                aria-hidden='true'
                 key={`pad-${index}`}
                 style={{ visibility: 'hidden' }}
               />

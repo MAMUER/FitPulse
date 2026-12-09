@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { setLanguage } from '../utils/i18n';
 
 export function useUI({ state, update, notify }) {
   const toggleTheme = useCallback(() => {
@@ -6,8 +7,10 @@ export function useUI({ state, update, notify }) {
   }, [state.theme, update]);
 
   const toggleLanguage = useCallback(() => {
-    update({ language: state.language === 'ru' ? 'en' : 'ru' });
-  }, [state.language, update]);
+    const next = state.language === 'ru' ? 'en' : 'ru';
+    update({ language: next });
+    setLanguage(next);
+  }, [state.language, update, setLanguage]);
 
   const toggleHighContrast = useCallback(() => {
     update({ highContrast: !state.highContrast });

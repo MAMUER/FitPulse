@@ -77,8 +77,6 @@ function TabBar() {
         <>
           <button
             type='button'
-            aria-hidden='true'
-            tabIndex={-1}
             className='fp-nav-backdrop'
             onClick={() => setMoreOpen(false)}
           />

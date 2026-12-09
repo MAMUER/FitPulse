@@ -224,20 +224,36 @@ export function useAuth({ state, update, notify }) {
   const setup2FA = useCallback(async () => {
     try {
       const criticalToken = await api.createCriticalSession();
-      const data = await api.setup2FA(criticalToken);
-      if (data) {
-        update({
-          twoFactorSetup: {
-            qrCodeUrl: data.qr_code_url || '',
-            qrCodeBase64: data.qr_code_base64 || '',
-            secret: data.secret || '',
-            backupCodes: data.backup_codes || [],
-          },
-          screen: 'twofa-setup',
-        });
+      try {
+        const data = await api.setup2FA(criticalToken);
+        if (data) {
+          update({
+            twoFactorSetup: {
+              qrCodeUrl: data.qr_code_url || '',
+              qrCodeBase64: data.qr_code_base64 || '',
+              secret: data.secret || '',
+              backupCodes: data.backup_codes || [],
+            },
+            screen: 'twofa-setup',
+          });
+        }
+      } catch (innerErr) {
+        const msg = innerErr?.message || 'Unknown error';
+        if (msg.includes('critical_session')) {
+          notify('Сначала необходимо создать критическую сессию');
+        } else if (msg.includes('2fa')) {
+          notify('Не удалось настроить 2FA. Попробуйте позже.');
+        } else {
+          notify(`Ошибка 2FA: ${msg}`);
+        }
       }
-    } catch {
-      notify('Не удалось настроить 2FA');
+    } catch (outerErr) {
+      const msg = outerErr?.message || 'Unknown error';
+      if (msg.includes('critical_session') || msg.includes('401')) {
+        notify('Требуется вход в систему для настройки 2FA');
+      } else {
+        notify('Не удалось создать сессию для настройки 2FA');
+      }
     }
   }, [update, notify]);
 

@@ -33,6 +33,12 @@ export default function TwoFASetup() {
               className='qr-code'
             />
           )}
+          {!qrCodeBase64 && qrCodeUrl && (
+            <div className='qr-code-fallback'>
+              <p>{t('QR-код не удалось сгенерировать, но есть ссылка для приложения', 'QR code failed to generate, but there is a link for the app')}</p>
+              <code>{qrCodeUrl}</code>
+            </div>
+          )}
           <div className='field'>
             <label htmlFor='secret'>{t('Секрет', 'Secret')}</label>
             <input

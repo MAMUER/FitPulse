@@ -405,7 +405,6 @@ export default function Home() {
         <div className='fp-story-viewer'>
           <button
             type='button'
-            aria-hidden='true'
             tabIndex={-1}
             className='fp-modal-backdrop'
             onClick={closeStory}

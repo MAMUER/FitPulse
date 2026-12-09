@@ -25,13 +25,10 @@ export default function Profile() {
     loadFriends,
     loadAchievements,
     changePassword,
-    deleteAccount,
     uploadPhoto,
     removePhoto,
     saveProfile,
     changeEmail,
-    showDevices,
-    showRestrictions,
     searchUsers,
     sendFriendRequest,
     loadFriendRequests,
@@ -129,7 +126,30 @@ export default function Profile() {
   };
 
   const handleDeleteAccount = () => {
-    if (deleteAccount()) go('login');
+    if (
+      !confirm(
+        t(
+          'Вы уверены, что хотите удалить аккаунт? Это действие необратимо.',
+          'Are you sure you want to delete your account? This action is irreversible.'
+        )
+      )
+    ) {
+      return;
+    }
+    api
+      .deleteAccount()
+      .then(() => {
+        notify(
+          t(
+            'Аккаунт удалён. Локальные данные очищены.',
+            'Account deleted. Local data has been cleared.'
+          )
+        );
+        go('login');
+      })
+      .catch(() => {
+        notify('Ошибка удаления аккаунта');
+      });
   };
 
   const handleSavePassword = async () => {
@@ -476,7 +496,7 @@ export default function Profile() {
             />
           </label>
         )}
-        <button type='button' className='setting' onClick={showDevices}>
+        <button type='button' className='setting' onClick={() => go('integrations')}>
           <i className='fas fa-plug' />
           <span>
             {t('Подключенные устройства', 'Connected devices')}
@@ -484,7 +504,7 @@ export default function Profile() {
           </span>
           <i className='fas fa-chevron-right' />
         </button>
-        <button type='button' className='setting' onClick={showRestrictions}>
+        <button type='button' className='setting' onClick={() => go('survey')}>
           <i className='fas fa-ban' />
           <span>
             {t('Ограничения', 'Restrictions')}

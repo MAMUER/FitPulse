@@ -52,9 +52,8 @@ const baseContext = (overrides = {}) => ({
   changePassword: vi.fn(),
   deleteAccount: vi.fn().mockReturnValue(true),
   uploadPhoto: vi.fn(),
-  editProfile: vi.fn(),
-  showDevices: vi.fn(),
-  showRestrictions: vi.fn(),
+  // showDevices and showRestrictions are no longer used from Profile button onClicks
+  // (devices -> go('integrations'), restrictions -> go('survey'))
   nutritionSettings: vi.fn(),
   searchFriends: vi.fn(),
   openFriendProfile: vi.fn(),
@@ -62,16 +61,6 @@ const baseContext = (overrides = {}) => ({
   resumeSurvey: vi.fn(),
   ...overrides,
 });
-
-function renderProfile(context) {
-  useApp.mockReturnValue(context);
-  return render(
-    <BrowserRouter>
-      <AppProvider>
-        <Profile />
-      </AppProvider>
-    </BrowserRouter>
-  );
 }
 
 describe('Profile', () => {
@@ -412,6 +401,22 @@ describe('Profile', () => {
     fireEvent.click(screen.getByRole('button', { name: /Питание/ }));
     expect(context.go).toHaveBeenCalledWith('nutrition');
     expect(screen.getByText('Вкл')).toBeInTheDocument();
+  });
+
+  it('navigates to integrations from connected devices button', () => {
+    const context = baseContext();
+    renderProfile(context);
+
+    fireEvent.click(screen.getByRole('button', { name: /Подключенные устройства/ }));
+    expect(context.go).toHaveBeenCalledWith('integrations');
+  });
+
+  it('navigates to survey from restrictions button', () => {
+    const context = baseContext();
+    renderProfile(context);
+
+    fireEvent.click(screen.getByRole('button', { name: /Ограничения/ }));
+    expect(context.go).toHaveBeenCalledWith('survey');
   });
 
   it('searches friends, lists requests and sends a friend request', async () => {

@@ -61,12 +61,14 @@ describe('useUI', () => {
     setup();
     result.current.toggleLanguage();
     expect(update).toHaveBeenCalledWith({ language: 'en' });
+    expect(setLanguage).toHaveBeenCalledWith('en');
   });
 
   it('toggleLanguage switches back to russian', () => {
     setup({ language: 'en' });
     result.current.toggleLanguage();
     expect(update).toHaveBeenCalledWith({ language: 'ru' });
+    expect(setLanguage).toHaveBeenCalledWith('ru');
   });
 
   it('toggleHighContrast enables contrast', () => {

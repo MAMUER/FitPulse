@@ -45,14 +45,13 @@ export default function Modal({ label, onClose, className, children }) {
   }, [onClose]);
 
   return (
-    <div className={className}>
-      <button
-        type='button'
-        aria-hidden='true'
-        tabIndex={-1}
-        className='fp-modal-backdrop'
-        onClick={onClose}
-      />
+      <div className={className}>
+        <button
+          type='button'
+          tabIndex={-1}
+          className='fp-modal-backdrop'
+          onClick={onClose}
+        />
       <dialog
         ref={dialogRef}
         open
