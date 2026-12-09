@@ -242,7 +242,7 @@ export function useAuth({ state, update, notify }) {
         if (msg.includes('critical_session')) {
           notify('Сначала необходимо создать критическую сессию');
         } else if (msg.includes('2fa')) {
-          notify('Не удалось настроить 2FA. Попробуйте позже.');
+          notify('Не удалось настроить 2FA');
         } else {
           notify(`Ошибка 2FA: ${msg}`);
         }

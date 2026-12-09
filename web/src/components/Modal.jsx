@@ -15,7 +15,6 @@ export default function Modal({ label, onClose, className, children }) {
 
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
-        onClose();
         return;
       }
       if (event.key !== 'Tab') return;

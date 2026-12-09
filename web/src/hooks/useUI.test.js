@@ -15,12 +15,14 @@ function makeState(overrides = {}) {
 let state;
 let update;
 let notify;
+let setLanguage;
 let result;
 
 function setup(overrides = {}) {
   state = makeState(overrides);
   update = vi.fn();
   notify = vi.fn();
+  setLanguage = vi.fn();
   result = renderHook(() => useUI({ state, update, notify })).result;
 }
 
