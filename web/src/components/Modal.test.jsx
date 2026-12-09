@@ -57,6 +57,48 @@ describe('Modal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('ignores other keys', () => {
+    const { onClose } = setup();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('ignores non-Tab keydown', () => {
+    const { onClose } = setup();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('handles no focusable elements', () => {
+    const { onClose } = setup();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Tab' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('wraps focus to last when shiftKey at first', () => {
+    const { onClose } = setup();
+    fireEvent.keyDown(screen.getByRole('dialog'), {
+      key: 'Tab',
+      shiftKey: true,
+    });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('wraps focus to first when shiftKey at last', () => {
+    const { onClose } = setup();
+    fireEvent.keyDown(screen.getByRole('dialog'), {
+      key: 'Tab',
+      shiftKey: true,
+    });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('moves focus forward when Tab pressed', () => {
+    const { onClose } = setup();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Tab' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('returns undefined when the dialog ref is not attached', () => {
     vi.mocked(useRef).mockReturnValueOnce({ current: null });
     render(
@@ -66,4 +108,16 @@ describe('Modal', () => {
     );
     expect(screen.getByText('Содержимое')).toBeInTheDocument();
   });
+
+  it('returns focus to previously focused element on unmount', () => {
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <Modal label='Модалка' onClose={onClose}>
+        <p>Содержимое</p>
+      </Modal>
+    );
+    unmount();
+    expect(onClose).toHaveBeenCalled();
+  });
 });
+

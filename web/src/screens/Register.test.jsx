@@ -26,11 +26,11 @@ describe('Register', () => {
     });
 
     render(<Register />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'соглашение' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Соглашение' })[0]);
     expect(openLegal).toHaveBeenCalledWith('terms');
-    fireEvent.click(screen.getByRole('button', { name: 'персональных данных' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Персональные данные' }));
     expect(openLegal).toHaveBeenCalledWith('consent');
-    fireEvent.click(screen.getByRole('button', { name: 'политику' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Политика' }));
     expect(openLegal).toHaveBeenCalledWith('privacy');
     fireEvent.click(screen.getByText('Зарегистрироваться'));
     expect(doRegister).toHaveBeenCalled();

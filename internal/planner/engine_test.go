@@ -5,6 +5,7 @@ import (
 	"github.com/MAMUER/project/internal/templates"
 	"github.com/stretchr/testify/assert"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -143,10 +144,7 @@ func TestGeneratePlanFromTemplate_WithExtraPersonalization(t *testing.T) {
 	assert.True(t, ok)
 	assert.NotEmpty(t, notes)
 
-	joined := ""
-	for _, n := range notes {
-		joined += n + " "
-	}
+	joined := strings.Join(notes, " ")
 	assert.Contains(t, joined, "возраст 75+")
 	assert.Contains(t, joined, "сон 4.0 ч")
 }
