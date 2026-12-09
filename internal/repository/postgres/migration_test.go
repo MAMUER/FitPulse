@@ -198,6 +198,7 @@ func TestValidatePiiTable(t *testing.T) {
 		{name: "disallowed enc col", input: piiTable{name: "users", idCol: "id", pairs: []pair{{enc: "phone_encrypted", plain: "phone"}}}, wantErr: true, errMsg: `pii migration: column "phone_encrypted"/"phone" is not allowed`},
 		{name: "disallowed plain col", input: piiTable{name: "users", idCol: "id", pairs: []pair{{enc: "email_encrypted", plain: "phone"}}}, wantErr: true, errMsg: `pii migration: column "email_encrypted"/"phone" is not allowed`},
 		{name: "disallowed ev id col", input: piiTable{name: "email_verifications", idCol: "user_id", pairs: []pair{{enc: "email_encrypted", plain: "email"}}}, wantErr: true, errMsg: `pii migration: id column "user_id" is not allowed`},
+		{name: "disallowed nonce column", input: piiTable{name: "users", idCol: "id", pairs: []pair{{enc: "email_encrypted", plain: "email", nonce: "phone_nonce"}}}, wantErr: true, errMsg: `pii migration: nonce column "phone_nonce" is not allowed for table "users"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -652,6 +653,7 @@ func TestMigrateTablePII_RowErrAfterIteration(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = mockDB.Close() }()
 	tbl := piiTable{name: "users", idCol: "id", pairs: []pair{{enc: "email_encrypted", plain: "email"}}}
+	// Setup query that returns rows, then has an error after iteration
 	mock.ExpectQuery("SELECT").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "email_encrypted"}).
 			AddRow("1", "encrypted1").

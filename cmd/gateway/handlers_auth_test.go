@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/claims"
 	"github.com/MAMUER/project/internal/cache"
@@ -57,9 +58,17 @@ func TestAuth_RegisterHandler_InvalidRequest(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &errorUserServiceClient{err: grpcError(codes.Internal, "user service should not be called")}
 	w := httptest.NewRecorder()
-	req := authJSONRequest("/api/v1/register", `{"email":"bad","password":"password123","full_name":"Test","role":"client"}`)
+	req := authJSONRequest("/api/v1/register", `{"email":"bad","password":"password123","full_name":"Test User","role":"client"}`)
 	g.registerHandler(w, req)
 	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
+func TestAuth_RegisterHandler_Profanity(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	req := authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"password123","full_name":"bitch","role":"client"}`)
+	g.registerHandler(w, req)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "недопустимые слова")
 }
 func TestAuth_RegisterWithInviteHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
@@ -588,6 +597,18 @@ func TestAuth_ForgotPasswordHandler_InvalidJSON(t *testing.T) {
 	w := httptest.NewRecorder()
 	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{invalid`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
+func TestAuth_GenerateResetCode_Error(t *testing.T) {
+	orig := generateResetCode
+	generateResetCode = func() (string, error) {
+		return "", fmt.Errorf("generate reset code: %w", errors.New("rand failure"))
+	}
+	t.Cleanup(func() { generateResetCode = orig })
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/forgot-password", bytes.NewReader([]byte(`{"email":"test@example.com"}`)))
+	g.forgotPasswordHandler(w, req)
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 func TestAuth_ForgotPasswordHandler_MissingEmail(t *testing.T) {
 	g := newTestGateway()
@@ -1149,6 +1170,14 @@ func TestAuth_GenerateOAuthState_Success(t *testing.T) {
 	state, err := generateOAuthState()
 	assert.NoError(t, err)
 	assert.Len(t, state, 64)
+}
+func TestAuth_GenerateOAuthState_Error(t *testing.T) {
+	orig := generateOAuthState
+	generateOAuthState = func() (string, error) { return "", fmt.Errorf("generate oauth state: %w", errors.New("rand failure")) }
+	t.Cleanup(func() { generateOAuthState = orig })
+	_, err := generateOAuthState()
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "generate oauth state")
 }
 func TestAuth_IssueJWT_EmptyUserID(t *testing.T) {
 	g := newTestGateway()

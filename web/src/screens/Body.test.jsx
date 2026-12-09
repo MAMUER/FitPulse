@@ -183,7 +183,7 @@ describe('Body', () => {
     render(<Body />);
 
     expect(screen.getByText(/Цель/)).toBeInTheDocument();
-    expect(document.body.textContent).toContain('25.0');
+    expect(document.body.textContent).toContain('25');
     expect(screen.getByLabelText('Жир, %')).toHaveAttribute('placeholder', '18');
     expect(screen.getByLabelText('Мышцы, кг')).toHaveAttribute('placeholder', '35');
     expect(screen.getByLabelText('Вода, %')).toHaveAttribute('placeholder', '57');

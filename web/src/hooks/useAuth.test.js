@@ -198,23 +198,109 @@ describe('useAuth', () => {
     expect(result.current.location.pathname).toBe('/login');
   });
 
-  it('doRegister notifies when consent is missing', async () => {
+  it('doRegister notifies when fields are empty', async () => {
+    setValue('regEmail', '');
+    setValue('regPassword', '');
+    setValue('regConfirm', '');
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Заполните все поля');
+    expect(api.register).not.toHaveBeenCalled();
+  });
+
+  it('doRegister notifies when email is invalid', async () => {
+    setValue('regEmail', 'invalid');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'secret123');
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Введите корректный email');
+    expect(api.register).not.toHaveBeenCalled();
+  });
+
+  it('doRegister notifies when passwords do not match', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'different123');
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Пароли не совпадают');
+    expect(api.register).not.toHaveBeenCalled();
+  });
+
+  it('doRegister notifies when password is too short', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', '123');
+    setValue('regConfirm', '123');
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Пароль должен содержать минимум 6 символов');
+    expect(api.register).not.toHaveBeenCalled();
+  });
+
+  it('doRegister notifies when name contains profanity', async () => {
+    setValue('regName', 'badword123');
     setValue('regEmail', 'user@example.com');
     setValue('regPassword', 'secret123');
     setValue('regConfirm', 'secret123');
     await act(async () => {
       await result.current.doRegister();
     });
+    expect(notify).toHaveBeenCalledWith('Имя содержит недопустимые слова');
     expect(api.register).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
-    expect(notify).toHaveBeenCalledWith('Подтвердите согласие с документами.');
   });
 
-  it('doRegister posts registration data on success', async () => {
+  it('doRegister notifies when special consent is missing', async () => {
     setValue('regEmail', 'user@example.com');
     setValue('regPassword', 'secret123');
     setValue('regConfirm', 'secret123');
-    setValue('regName', 'Alice');
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Подтвердите согласие на обработку специальных категорий данных.');
+    expect(api.register).not.toHaveBeenCalled();
+  });
+
+  it('doRegister notifies when user already exists', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'secret123');
+    setValue('regName', 'Test');
+    setChecked('regConsent', true);
+    setChecked('regConsentSpecial', true);
+    api.register.mockResolvedValue({
+      status: 'error',
+      _raw: '{"message":"User already exists"}',
+    });
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Пользователь с такой почтой уже зарегистрирован');
+  });
+
+  it('doRegister notifies on api error', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'secret123');
+    setValue('regName', 'Test');
+    setChecked('regConsent', true);
+    setChecked('regConsentSpecial', true);
+    api.register.mockRejectedValue(new Error('Network error'));
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Ошибка регистрации');
+  });
+
+  it('doRegister successfull registers and navigates to login', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'secret123');
+    setValue('regName', 'Test');
     setChecked('regConsent', true);
     setChecked('regConsentSpecial', true);
     api.register.mockResolvedValue({ status: 'ok' });
@@ -224,7 +310,7 @@ describe('useAuth', () => {
     expect(api.register).toHaveBeenCalledWith(
       'user@example.com',
       'secret123',
-      'Alice'
+      'Test'
     );
     expect(update).toHaveBeenCalledWith({
       guest: false,
@@ -238,20 +324,9 @@ describe('useAuth', () => {
       screen: 'login',
     });
     expect(result.current.location.pathname).toBe('/login');
-  });
-
-  it('doRegister surfaces api validation errors', async () => {
-    setValue('regEmail', 'user@example.com');
-    setValue('regPassword', 'secret123');
-    setValue('regConfirm', 'secret123');
-    setChecked('regConsent', true);
-    setChecked('regConsentSpecial', true);
-    api.register.mockRejectedValue(new Error('Пароли не совпадают'));
-    await act(async () => {
-      await result.current.doRegister();
-    });
-    expect(update).not.toHaveBeenCalled();
-    expect(notify).toHaveBeenCalledWith('Пароли не совпадают');
+    expect(notify).toHaveBeenCalledWith(
+      'Регистрация успешна. Проверьте email для подтверждения.'
+    );
   });
 
   it('forgotPassword moves to reset step and navigates to /reset', async () => {
