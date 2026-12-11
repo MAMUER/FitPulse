@@ -54,7 +54,7 @@ describe('Modal', () => {
       </Modal>
     );
     unmount();
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('ignores other keys', () => {

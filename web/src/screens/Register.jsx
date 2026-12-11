@@ -126,7 +126,7 @@ export default function Register() {
             aria-label='Политика'
             onClick={() => openLegal('privacy')}
           >
-            {t('Политика', 'Privacy)}
+            {t('Политика', 'Privacy')}
           </button>
 <button
   type='button'

@@ -41,6 +41,7 @@ export default function Modal({ label, onClose, className, children }) {
       if (previouslyFocused instanceof HTMLElement) {
         previouslyFocused.focus();
       }
+      onClose();
     };
   }, [onClose]);
 
