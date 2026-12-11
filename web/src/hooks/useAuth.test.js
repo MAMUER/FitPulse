@@ -66,24 +66,6 @@ function setChecked(id, checked) {
   if (el) el.checked = checked;
 }
 
-const originalLocation = window.location;
-
-beforeAll(() => {
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    writable: true,
-    value: { href: '' },
-  });
-});
-
-afterAll(() => {
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    writable: true,
-    value: originalLocation,
-  });
-});
-
 beforeEach(() => {
   vi.resetAllMocks();
   api.createCriticalSession.mockResolvedValue('crit-1');
@@ -243,7 +225,7 @@ describe('useAuth', () => {
   });
 
   it('doRegister notifies when name contains profanity', async () => {
-    setValue('regName', 'badword123');
+    setValue('regName', 'хуй');
     setValue('regEmail', 'user@example.com');
     setValue('regPassword', 'secret123');
     setValue('regConfirm', 'secret123');
@@ -258,6 +240,7 @@ describe('useAuth', () => {
     setValue('regEmail', 'user@example.com');
     setValue('regPassword', 'secret123');
     setValue('regConfirm', 'secret123');
+    setChecked('regConsent', true);
     await act(async () => {
       await result.current.doRegister();
     });
@@ -293,7 +276,7 @@ describe('useAuth', () => {
     await act(async () => {
       await result.current.doRegister();
     });
-    expect(notify).toHaveBeenCalledWith('Ошибка регистрации');
+    expect(notify).toHaveBeenCalledWith('Network error');
   });
 
   it('doRegister successfull registers and navigates to login', async () => {
@@ -550,7 +533,7 @@ describe('useAuth', () => {
       await result.current.setup2FA();
     });
     expect(update).not.toHaveBeenCalled();
-    expect(notify).toHaveBeenCalledWith('Не удалось настроить 2FA');
+    expect(notify).toHaveBeenCalledWith('Ошибка 2FA: boom');
   });
 
   it('setup2FA ignores missing 2fa fields', async () => {

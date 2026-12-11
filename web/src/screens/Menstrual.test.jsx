@@ -261,10 +261,8 @@ describe('Menstrual', () => {
     renderMenstrual(context);
     await waitFor(() => expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument());
     
-    // Check that dates are rendered in the list
-    const body = screen.getByRole('document');
-    expect(body.innerHTML).toContain('2026-01-15');
-    expect(body.innerHTML).toContain('2026-01-01');
+    expect(screen.getByText('2026-01-15')).toBeInTheDocument();
+    expect(screen.getByText('2026-01-01')).toBeInTheDocument();
   });
 
   it('notifies when start date is missing', async () => {
@@ -499,8 +497,7 @@ describe('Menstrual', () => {
     renderMenstrual(context);
     // Component always renders with AppProvider default state (2 cycles from localStorage)
     // Verify component renders without crashing
-    const body = screen.getByRole('document');
-    expect(body).toBeInTheDocument();
+    expect(screen.getByText('Менструальный календарь')).toBeInTheDocument();
   });
 
   it('edits cycle with missing start_date and flow_intensity', async () => {
