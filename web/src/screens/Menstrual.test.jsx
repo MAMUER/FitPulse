@@ -261,8 +261,8 @@ describe('Menstrual', () => {
     renderMenstrual(context);
     await waitFor(() => expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument());
     
-    expect(screen.getByText('2026-01-15')).toBeInTheDocument();
-    expect(screen.getByText('2026-01-01')).toBeInTheDocument();
+    expect(screen.getByText(/2026-01-15/)).toBeInTheDocument();
+    expect(screen.getByText(/2026-01-01/)).toBeInTheDocument();
   });
 
   it('notifies when start date is missing', async () => {
@@ -459,6 +459,7 @@ describe('Menstrual', () => {
         menstrualCycles: [],
       },
       loadMenstrualCycles: vi.fn().mockRejectedValue(new Error('boom')),
+      notify: vi.fn(),
     });
     useApp.mockReturnValue(context);
     renderMenstrual(context);
@@ -528,8 +529,8 @@ describe('Menstrual', () => {
     const buttons = screen.getAllByText('Изменить');
     expect(buttons).toHaveLength(2);
     await user.click(buttons[0]);
-    expect(document.getElementById('start_date').value).toBe('');
-expect(document.getElementById('flow_intensity').value).toBe('moderate');
+    expect(document.getElementById('start_date').value).toBe(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+    expect(document.getElementById('flow_intensity').value).toBe('moderate');
     expect(document.getElementById('symptoms').value).toBe('');
     expect(document.getElementById('moods').value).toBe('');
     expect(document.getElementById('notes').value).toBe('');

@@ -2,6 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUI } from './useUI';
 
+vi.mock('../utils/i18n', () => ({
+  setLanguage: vi.fn(),
+}));
+
+import { setLanguage } from '../utils/i18n';
+
 function makeState(overrides = {}) {
   return {
     theme: 'dark',
@@ -15,14 +21,12 @@ function makeState(overrides = {}) {
 let state;
 let update;
 let notify;
-let setLanguage;
 let result;
 
 function setup(overrides = {}) {
   state = makeState(overrides);
   update = vi.fn();
   notify = vi.fn();
-  setLanguage = vi.fn();
   result = renderHook(() => useUI({ state, update, notify })).result;
 }
 

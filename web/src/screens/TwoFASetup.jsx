@@ -6,6 +6,7 @@ export default function TwoFASetup() {
   const setup = state?.twoFactorSetup || {};
   const secret = setup.secret || '';
   const qrCodeBase64 = setup.qrCodeBase64 || '';
+  const qrCodeUrl = setup.qrCodeUrl || '';
   const backupCodes = setup.backupCodes || [];
   const [passcode, setPasscode] = useState('');
   const [loading, setLoading] = useState(false);

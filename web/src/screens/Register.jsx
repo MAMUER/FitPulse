@@ -120,6 +120,14 @@ export default function Register() {
             {t('Персональные данные', 'Personal Data')}
           </button>{' '}
           ·{' '}
+          <button
+            type='button'
+            className='legal-link'
+            aria-label='Политика'
+            onClick={() => openLegal('privacy')}
+          >
+            {t('Политика', 'Privacy)}
+          </button>
 <button
   type='button'
   className='legal-link'

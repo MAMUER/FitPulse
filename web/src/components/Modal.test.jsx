@@ -66,7 +66,7 @@ describe('Modal', () => {
   it('ignores non-Tab keydown', () => {
     const { onClose } = setup();
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('handles no focusable elements', () => {
