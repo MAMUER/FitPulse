@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 
 export default function Modal({ label, onClose, className, children }) {
   const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -15,7 +17,7 @@ export default function Modal({ label, onClose, className, children }) {
 
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -41,9 +43,9 @@ export default function Modal({ label, onClose, className, children }) {
       if (previouslyFocused instanceof HTMLElement) {
         previouslyFocused.focus();
       }
-      onClose();
+      onCloseRef.current();
     };
-  }, [onClose]);
+  }, []);
 
   return (
       <div className={className}>

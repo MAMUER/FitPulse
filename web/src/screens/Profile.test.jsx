@@ -3,8 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from '../contexts/AppContext';
+import * as api from '../services/api';
 import Profile from './Profile';
 
+vi.mock('../services/api', () => ({
+  deleteAccount: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('../contexts/AppContext', async () => {
   const actual = await vi.importActual('../contexts/AppContext');
   return {
@@ -34,6 +38,7 @@ const baseContext = (overrides = {}) => ({
   t: (ru) => ru,
   canEdit: true,
   go: vi.fn(),
+  notify: vi.fn(),
   openLegal: vi.fn(),
   toggleLanguage: vi.fn(),
   toggleTheme: vi.fn(),
@@ -61,6 +66,16 @@ const baseContext = (overrides = {}) => ({
   resumeSurvey: vi.fn(),
   ...overrides,
 });
+
+function renderProfile(context) {
+  useApp.mockReturnValue(context);
+  return render(
+    <BrowserRouter>
+      <AppProvider>
+        <Profile />
+      </AppProvider>
+    </BrowserRouter>
+  );
 }
 
 describe('Profile', () => {
@@ -160,8 +175,10 @@ describe('Profile', () => {
 
     await user.click(screen.getByRole('button', { name: /Удалить аккаунт/ }));
 
-    expect(context.deleteAccount).toHaveBeenCalled();
-    expect(context.go).toHaveBeenCalledWith('login');
+    expect(api.deleteAccount).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(context.go).toHaveBeenCalledWith('login');
+    });
   });
 
   it('counts events coming from calendarEvents', () => {

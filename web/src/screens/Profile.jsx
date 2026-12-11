@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Modal from '../components/Modal';
 import FriendRequestRow from '../components/FriendRequestRow';
+import * as api from '../services/api';
 import { useApp } from '../contexts/AppContext';
 
 function friendCardClass(friend) {
@@ -14,6 +15,7 @@ export default function Profile() {
     t,
     go,
     canEdit,
+    notify,
     openLegal,
     toggleLanguage,
     toggleTheme,
