@@ -167,7 +167,7 @@ spec:
             - name: FRONTEND_URL
               value: "https://fitpulse.tail6f5dca.ts.net"
             - name: CORS_ORIGINS
-              value: '["https://fitpulse.tail6f5dca.ts.net"]'
+              value: '["https://fittpulse.ru","https://www.fittpulse.ru","https://fitpulse.tail6f5dca.ts.net"]'
             - name: PYTHONPYCACHEPREFIX
               value: "/tmp/pycache"
             - name: UV_CACHE_DIR
