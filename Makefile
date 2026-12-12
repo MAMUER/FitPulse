@@ -1,6 +1,6 @@
 .PHONY: proto tidy fmt vet lint test check imports frontend-install frontend-lint frontend-test frontend-build coverage coverage-check build clean swag help pip-compile js-check
 BIN_DIR := bin
-GO_VERSION := 1.27.4
+GO_VERSION := 1.27.5
 
 imports:
 	@echo "Updating Go imports with gci..."

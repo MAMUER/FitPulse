@@ -33,3 +33,4 @@ data:
   ACCESS_CONTROL: "Локальный доступ"
   READINESS_ENABLED: "true"
   APP_BASE_URL: "https://fitpulse.tail6f5dca.ts.net"
+  CORS_ALLOWED_ORIGINS: "https://fittpulse.ru,https://www.fittpulse.ru,https://fitpulse.tail6f5dca.ts.net"
