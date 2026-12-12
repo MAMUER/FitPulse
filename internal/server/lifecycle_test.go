@@ -126,8 +126,8 @@ func fetchBody(t *testing.T, port, path string) (int, string) {
 func serveInBackground(cfg Config) chan struct{} {
 	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		Serve(silentLogger(), cfg, metricsMux(), healthMux(), healthMux())
-		close(done)
 	}()
 	return done
 }
@@ -277,6 +277,7 @@ func TestServeWithWorkContext_WorkTimeout(t *testing.T) {
 }
 
 func TestServeWithWork_ReturnsAfterSignalableContext(t *testing.T) {
+	// Smoke coverage for the public wrapper: call serveWithWorkContext with already-canceled context.
 	mainPort := freePort(t)
 	metricsPort := freePort(t)
 	ctx, cancel := context.WithCancel(context.Background())
