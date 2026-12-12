@@ -39,6 +39,7 @@ function createContext(overrides = {}) {
       highContrast: false,
       language: 'ru',
       menstrualCycles: cycles,
+      ...(overrides.state || {}),
     },
     t: (ru, _en) => ru,
     canEdit: true,
@@ -47,6 +48,7 @@ function createContext(overrides = {}) {
     createMenstrualCycle: vi.fn().mockResolvedValue({}),
     updateMenstrualCycle: vi.fn().mockResolvedValue({}),
     deleteMenstrualCycle: vi.fn().mockResolvedValue({}),
+    ...overrides,
   };
 }
 
@@ -351,7 +353,7 @@ describe('Menstrual', () => {
         language: 'ru',
         menstrualCycles: [],
       },
-      createMenstrualCycle: vi.fn().mockRejectedValue(new Error('boom')),
+      createMenstrualCycle: async () => { throw new Error('boom'); },
     });
     renderMenstrual(context);
     await waitFor(() =>
@@ -359,7 +361,7 @@ describe('Menstrual', () => {
     );
     await fillForm(user, { start_date: '2026-03-01' });
     await waitFor(() =>
-      expect(context.notify).toHaveBeenCalledWith('Цикл добавлен')
+      expect(context.notify).toHaveBeenCalledWith('Ошибка сохранения цикла')
     );
   });
 
@@ -437,7 +439,7 @@ describe('Menstrual', () => {
   it('notifies when deleting fails', async () => {
     const user = userEvent.setup();
     const context = createContext({
-      deleteMenstrualCycle: vi.fn().mockRejectedValue(new Error('boom')),
+      deleteMenstrualCycle: async () => { throw new Error('boom'); },
     });
     renderMenstrual(context);
     await waitFor(() =>
@@ -445,7 +447,7 @@ describe('Menstrual', () => {
     );
     await user.click(screen.getAllByText('Удалить')[0]);
     await waitFor(() =>
-      expect(context.notify).toHaveBeenCalledWith('Цикл удалён')
+      expect(context.notify).toHaveBeenCalledWith('Ошибка удаления цикла')
     );
   });
 
@@ -458,12 +460,13 @@ describe('Menstrual', () => {
         language: 'ru',
         menstrualCycles: [],
       },
-      loadMenstrualCycles: vi.fn().mockRejectedValue(new Error('boom')),
+      loadMenstrualCycles: async () => { throw new Error('boom'); },
       notify: vi.fn(),
     });
     useApp.mockReturnValue(context);
     renderMenstrual(context);
     await waitFor(() => expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument());
+    expect(context.notify).toHaveBeenCalledWith('Ошибка загрузки цикла');
   });
 
   it('edits cycle with missing optional fields', async () => {
@@ -511,6 +514,15 @@ describe('Menstrual', () => {
         menstrualCycles: [
           {
             id: 1,
+            start_date: '2026-01-05',
+            end_date: '2026-01-09',
+            flow_intensity: 'moderate',
+            symptoms: ['головная боль'],
+            moods: ['раздражительность'],
+            notes: 'Без замечаний',
+          },
+          {
+            id: 2,
             start_date: null,
             end_date: null,
             flow_intensity: null,

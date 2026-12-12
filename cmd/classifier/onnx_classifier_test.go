@@ -9,6 +9,59 @@ import (
 	"testing"
 )
 
+func TestValidFeatureKeys_EmptyKey(t *testing.T) {
+	result := validFeatureKeys([]string{"heart_rate", "", "spo2"})
+	assert.Equal(t, []string{"heart_rate", "spo2"}, result)
+}
+
+func TestValidFeatureKeys_DuplicateKey(t *testing.T) {
+	result := validFeatureKeys([]string{"heart_rate", "heart_rate", "spo2"})
+	assert.Equal(t, []string{"heart_rate", "spo2"}, result)
+}
+
+func TestONNXClassifier_ComputeScores_WithIntercepts(t *testing.T) {
+	c := &ONNXClassifier{
+		Labels:      []int{0, 1},
+		Weights:     []float64{0, 0, 0, 0, 0, 0, 0, 0},
+		Intercepts:  []float64{0, 10},
+		MultiClass:  1,
+		featureKeys: []string{"a", "b", "c", "d"},
+	}
+	scores := c.computeScores([]float64{1, 2, 3, 4}, 2, 4)
+	assert.Equal(t, []float64{0, 10}, scores)
+}
+
+func TestONNXClassifier_Confidence_EmptyScores(t *testing.T) {
+	c := &ONNXClassifier{}
+	assert.Equal(t, 0.0, c.confidence([]float64{}))
+}
+
+func TestONNXClassifier_Confidence_PeakNotFirst(t *testing.T) {
+	c := &ONNXClassifier{
+		MultiClass: 1,
+	}
+	conf := c.confidence([]float64{-5, 10})
+	assert.GreaterOrEqual(t, conf, 0.0)
+	assert.LessOrEqual(t, conf, 1.0)
+}
+
+func TestONNXClassifier_Confidence_SigmoidPath(t *testing.T) {
+	c := &ONNXClassifier{
+		MultiClass: 0,
+	}
+	conf := c.confidence([]float64{1.0, 2.0})
+	assert.GreaterOrEqual(t, conf, 0.0)
+	assert.LessOrEqual(t, conf, 1.0)
+}
+
+func TestDefaultTreeModelPath_GetwdError(t *testing.T) {
+	orig := getwd
+	defer func() { getwd = orig }()
+	getwd = func() (string, error) { return "", os.ErrNotExist }
+	p := defaultTreeModelPath()
+	assert.True(t, strings.Contains(p, "classifier_trees.json"))
+}
+
 func TestNewONNXClassifier_InvalidPath(t *testing.T) {
 	_, err := NewONNXClassifier("..\\etc\\passwd")
 	require.Error(t, err)

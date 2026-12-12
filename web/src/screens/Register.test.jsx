@@ -28,6 +28,8 @@ describe('Register', () => {
     render(<Register />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Соглашение' })[0]);
     expect(openLegal).toHaveBeenCalledWith('terms');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Соглашение' })[1]);
+    expect(openLegal).toHaveBeenCalledWith('terms');
     fireEvent.click(screen.getByRole('button', { name: 'Персональные данные' }));
     expect(openLegal).toHaveBeenCalledWith('consent');
     fireEvent.click(screen.getByRole('button', { name: 'Политика' }));

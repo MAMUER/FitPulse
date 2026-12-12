@@ -729,3 +729,150 @@ func TestMigratePIIRow_ExecError(t *testing.T) {
 	assert.False(t, result)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+func TestEnsurePgsodiumKey_Exported(t *testing.T) {
+	resetTestEnv(t)
+	db.SetTestEncryptionKey([]byte(testEncryptionKeyHex))
+	installTestKeySetter(t)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	mockDB := newSeqDB(
+		_seqResult{qcRows: singleRow("id", int64(42))},
+	)
+	defer func() {
+		if cerr := mockDB.Close(); cerr != nil {
+			t.Logf("mockDB.Close error: %v", cerr)
+		}
+	}()
+	log := newTestLogger(t)
+	err := EnsurePgsodiumKey(ctx, mockDB, log)
+	assert.NoError(t, err)
+}
+func TestReencryptPIIFromPgcrypto_Exported(t *testing.T) {
+	resetTestEnv(t)
+	db.SetTestEncryptionKey([]byte(testEncryptionKeyHex))
+	db.SetPgsodiumKeyID(3)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	log := newTestLogger(t)
+	mockDB, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = mockDB.Close() }()
+	mock.ExpectQuery("SELECT").WillReturnError(errors.New("skip"))
+	ReencryptPIIFromPgcrypto(ctx, mockDB, log)
+	_ = mock
+}
+func TestBackfillEncryptedPII_Exported(t *testing.T) {
+	resetTestEnv(t)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	mockDB, _, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() {
+		if cerr := mockDB.Close(); cerr != nil {
+			t.Logf("mockDB.Close error: %v", cerr)
+		}
+	}()
+	log := newTestLogger(t)
+	BackfillEncryptedPII(ctx, mockDB, log)
+}
+func TestPiiRowIsPgsodium_NonceDecrypt(t *testing.T) {
+	resetTestEnv(t)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	db.SetPgsodiumKeyID(1)
+	defer db.ResetPgsodiumKeyID()
+	database, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = database.Close() }()
+	pairs := []pair{{enc: "email_encrypted", plain: "email", nonce: "email_nonce"}}
+	rowVals := []interface{}{"1", "enc-val", "nonce-val"}
+	mock.ExpectQuery("SELECT convert_from.*crypto_aead_det_decrypt").
+		WillReturnError(assert.AnError)
+	mock.ExpectQuery("SELECT convert_from.*crypto_aead_aegis256_decrypt").
+		WillReturnRows(sqlmock.NewRows([]string{"convert_from"}).AddRow("probe"))
+	result := piiRowIsPgsodium(ctx, database, 1, pairs, rowVals)
+	assert.True(t, result)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+func TestDecryptPIIRow_NonUTF8Payload(t *testing.T) {
+	resetTestEnv(t)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	log := newTestLogger(t)
+	database, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = database.Close() }()
+	tbl := piiTable{name: "users", idCol: "id", pairs: []pair{{enc: "email_encrypted", plain: "email"}}}
+	rowVals := []interface{}{"1", "enc-val"}
+	mock.ExpectQuery("SELECT pgp_sym_decrypt").
+		WillReturnError(errors.New("invalid byte sequence for encoding \"UTF8\""))
+	_, ok := decryptPIIRow(ctx, database, log, tbl, "key", rowVals)
+	assert.False(t, ok)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+func TestBackfillEncryptedPII_TableHasColumnsError_Users(t *testing.T) {
+	resetTestEnv(t)
+	db.SetTestEncryptionKey([]byte(testEncryptionKeyHex))
+	db.SetPgsodiumKeyID(11)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	database, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = database.Close() }()
+	mock.ExpectQuery("SELECT column_name FROM information_schema.columns").
+		WillReturnError(assert.AnError)
+	mock.ExpectQuery("SELECT column_name FROM information_schema.columns").
+		WillReturnRows(sqlmock.NewRows([]string{"column_name"}))
+	log := newTestLogger(t)
+	assert.NotPanics(t, func() {
+		backfillEncryptedPII(ctx, database, log)
+	})
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+func TestBackfillEncryptedPII_TableHasColumnsError_EmailVerifications(t *testing.T) {
+	resetTestEnv(t)
+	db.SetTestEncryptionKey([]byte(testEncryptionKeyHex))
+	db.SetPgsodiumKeyID(11)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	database, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = database.Close() }()
+	mock.ExpectQuery("SELECT column_name FROM information_schema.columns").
+		WillReturnRows(sqlmock.NewRows([]string{"column_name"}))
+	mock.ExpectQuery("SELECT column_name FROM information_schema.columns").
+		WillReturnError(assert.AnError)
+	log := newTestLogger(t)
+	assert.NotPanics(t, func() {
+		backfillEncryptedPII(ctx, database, log)
+	})
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+func TestTableHasColumns_ScanError(t *testing.T) {
+	resetTestEnv(t)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	database, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = database.Close() }()
+	mock.ExpectQuery("SELECT column_name FROM information_schema.columns").
+		WillReturnRows(sqlmock.NewRows([]string{"column_name"}).AddRow(nil))
+	_, err = tableHasColumns(ctx, database, "users", []string{"id"})
+	assert.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+func TestTableHasColumns_RowsErr(t *testing.T) {
+	resetTestEnv(t)
+	defer resetTestEnv(t)
+	ctx := context.Background()
+	database, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = database.Close() }()
+	mock.ExpectQuery("SELECT column_name FROM information_schema.columns").
+		WillReturnRows(sqlmock.NewRows([]string{"column_name"}).
+			AddRow("dummy").
+			RowError(0, assert.AnError))
+	_, err = tableHasColumns(ctx, database, "users", []string{"id"})
+	assert.Error(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}

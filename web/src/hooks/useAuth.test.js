@@ -248,6 +248,32 @@ describe('useAuth', () => {
     expect(api.register).not.toHaveBeenCalled();
   });
 
+  it('doRegister notifies when main consent is missing', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'secret123');
+    setValue('regName', 'Test');
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Подтвердите согласие с документами.');
+    expect(api.register).not.toHaveBeenCalled();
+  });
+
+  it('doRegister notifies on generic registration error', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'secret123');
+    setValue('regName', 'Test');
+    setChecked('regConsent', true);
+    setChecked('regConsentSpecial', true);
+    api.register.mockResolvedValue({ status: 'error', message: 'Custom error' });
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith('Custom error');
+  });
+
   it('doRegister notifies when user already exists', async () => {
     setValue('regEmail', 'user@example.com');
     setValue('regPassword', 'secret123');
@@ -470,6 +496,14 @@ describe('useAuth', () => {
     expect(notify).toHaveBeenCalledWith('Этот способ входа пока не настроен.');
   });
 
+  it('socialLogin notifies when api.socialLogin throws', () => {
+    api.socialLogin.mockImplementation(() => {
+      throw new Error('provider unavailable');
+    });
+    result.current.socialLogin('yandex');
+    expect(notify).toHaveBeenCalledWith('provider unavailable');
+  });
+
   it('confirmEmail notifies on success', async () => {
     api.confirmEmail.mockResolvedValue({ status: 'ok' });
     await act(async () => {
@@ -562,6 +596,40 @@ describe('useAuth', () => {
     });
     expect(update).not.toHaveBeenCalled();
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('setup2FA inner catch notifies critical_session', async () => {
+    api.createCriticalSession.mockResolvedValue('crit-1');
+    api.setup2FA.mockRejectedValue(new Error('critical_session expired'));
+    await act(async () => {
+      await result.current.setup2FA();
+    });
+    expect(notify).toHaveBeenCalledWith('Сначала необходимо создать критическую сессию');
+  });
+
+  it('setup2FA inner catch notifies 2fa error', async () => {
+    api.createCriticalSession.mockResolvedValue('crit-1');
+    api.setup2FA.mockRejectedValue(new Error('2fa not available'));
+    await act(async () => {
+      await result.current.setup2FA();
+    });
+    expect(notify).toHaveBeenCalledWith('Не удалось настроить 2FA');
+  });
+
+  it('setup2FA outer catch notifies critical_session', async () => {
+    api.createCriticalSession.mockRejectedValue(new Error('critical_session missing'));
+    await act(async () => {
+      await result.current.setup2FA();
+    });
+    expect(notify).toHaveBeenCalledWith('Требуется вход в систему для настройки 2FA');
+  });
+
+  it('setup2FA outer catch notifies generic session error', async () => {
+    api.createCriticalSession.mockRejectedValue(new Error('network down'));
+    await act(async () => {
+      await result.current.setup2FA();
+    });
+    expect(notify).toHaveBeenCalledWith('Не удалось создать сессию для настройки 2FA');
   });
 
   it('confirm2FA notifies on success', async () => {

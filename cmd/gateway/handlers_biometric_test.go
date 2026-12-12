@@ -38,6 +38,27 @@ func TestBiometric_ProxyToBiometricWithUser_Success(t *testing.T) {
 	g.proxyToBiometricWithUser(w, req)
 	assert.Equal(t, http.StatusOK, w.Code)
 }
+
+func TestBiometric_ProxyToBiometricWithUser_WithWebhookSecret(t *testing.T) {
+	var receivedSecret string
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedSecret = r.Header.Get("X-Open-Wearables-Signature")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		if _, err := w.Write([]byte(`{"status":"ok"}`)); err != nil {
+			t.Fatalf("write response: %v", err)
+		}
+	}))
+	defer backend.Close()
+	g := newTestGateway()
+	g.openWearablesWebhookSecret = "test-secret-123"
+	withProxy(g, backend.URL)
+	w := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "user-123"), "GET", "/api/v1/biometric/webhook", nil)
+	g.proxyToBiometricWithUser(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "test-secret-123", receivedSecret)
+}
 func TestBiometric_AddBiometricRecordHandler_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 	withBiometricClient(g)

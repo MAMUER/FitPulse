@@ -176,7 +176,22 @@
 | `cmd/gateway/handlers_training.go` | 121-124 | `json.Unmarshal` planData недостижим: `encoding/json.Marshal` успешен, а Go `json.Unmarshal` принимает полученный JSON для `map[string]interface{}`; провоцирующие случаи (невалидный UTF-8/NaN) блокируются на этапе marshal. |
 | `cmd/gateway/handlers_training.go` | 243-244 | `json.Unmarshal` в `unmarshalPlanData` недостижим: `protojson.Marshal` либо возвращает ошибку (невалидный UTF-8), либо выдаёт валидный JSON, который `json.Unmarshal` успешно парсит. |
 | `cmd/classifier/db.go` | 34-35 | Ошибка `sql.Open("pgx", dsn)` недостижима при штатной конфигурации: драйвер `pgx` зарегистрирован, а DSN собирается из фиксированного формата с валидным `sslmode` (по умолчанию `require`); некорректный `DB_SSLMODE` даёт ошибку только при `PingContext`, не при `Open`. Покрыто смежными ветками (nil env, отсутствующие креды, unreachable host). |
+| `cmd/classifier/db.go` | 45 | Успешное возвращение `*sql.DB` из `connectClassifierDB` недостижимо в юнит-тестах: `db.PingContext` требует живого PostgreSQL-сервера с валидными кредами, которого нет в окружении тестов; покрыто интеграционными проверками на реальной БД. |
 | `web/src/hooks/useProfile.js` | 98-101, 349 | Защитная проверка на пустой список друзей в `searchFriends` и `toggleFriendAdded` недостижим: при `state.friends` равном `undefined`/`null` функция возвращается раньше (пустой результат поиска / неизвестный друг). |
+| `cmd/gateway/handlers_auth.go` | 1246 | `g.valkeyDB.Set` ошибка в `forgotPasswordHandler` недостижима: miniredis не возвращает ошибку при `Set` в тестах; защита от сбоя хранилища кода сброса пароля. |
+| `cmd/gateway/handlers_auth.go` | 1322-1325 | `password.HashArgon2id` ошибка в `resetPasswordHandler` недостижима: функция не mock-ируема, сбой хеширования не воспроизводим в юнит-тестах. |
+| `cmd/gateway/handlers_auth.go` | 1330-1333 | `g.repo.UpdatePasswordByEmail` ошибка в `resetPasswordHandler` недостижима: `g.repo` — конкретный тип `*pgrepo.GatewayRepository`, требует реального БД-соединения для воспроизведения ошибки. |
+| `internal/repository/postgres/migration.go` | 145-147 | `rows.Err()` ошибка в `migrateTablePII` недостижима: проверка вызывается сразу после `QueryContext`, до первого `Next()`, поэтому `database/sql.Rows.Err()` всегда nil; сбой итерации строк обрабатывается позднее (строки 171-173). |
+| `internal/auth/jwt/jwt.go` | 25-26 | `ecdsa.GenerateKey` ошибка недостижима: функция при ошибке переданного reader-а откатывается к `crypto/rand.Reader` (реальный CSPRNG), поэтому генерация ключа не падает. |
+| `internal/auth/jwt/jwt.go` | 29-30 | `x509.MarshalECPrivateKey` ошибка недостижима: для валидного ECDSA P-256 ключа маршалинг никогда не падает. |
+| `internal/auth/jwt/jwt.go` | 37-38 | `x509.MarshalPKIXPublicKey` ошибка недостижима: для валидного ECDSA P-256 ключа маршалинг никогда не падает. |
+| `internal/auth/jwt/jwt.go` | 107-108 | `rand.Read` паника в `GenerateRefreshToken` недостижима: в Go 1.27 `crypto/rand.Read` вызывает `fatal()` (невосстанавливаемая ошибка procesa) при сбое reader-а, а не `panic()`. |
+| `internal/auth/jwt/jwt.go` | 134 | `invalid token` ошибка в `ValidateAccessToken` недостижима: `jwt.ParseWithClaims` устанавливает `token.Valid=true` только после успешной валидации claim-ов, а `token.Claims` всегда `*claims.Claims` (контейнер, переданный в `ParseWithClaims`). |
+| `internal/auth/jwt/jwt.go` | 153-154 | `publicKey.Bytes()` ошибка в `PublicKeyPEMToJWKS` недостижима: для валидного ECDSA P-256 ключа `Bytes()` никогда не возвращает ошибку. |
+| `internal/auth/jwt/jwt.go` | 156-157 | `unexpected public key format` в `PublicKeyPEMToJWKS` недостижима: `ecdsa.PublicKey.Bytes()` для P-256 всегда возвращает 65 байт с префиксом 0x04. |
+| `cmd/classifier/onnx_classifier.go` | 155-156 | `total <= 0` в `confidence` недостижим: `math.Exp` всегда возвращает > 0, а `peak` — максимум из scores, поэтому все `exp(v - peak)` ∈ (0, 1] и сумма > 0. |
+| `cmd/classifier/onnx_classifier.go` | 202-203 | Ошибка `filepath.Abs` в `defaultTreeModelPath` недостижима: `filepath.Abs` не возвращает ошибку для валидных относительных путей. |
+| `cmd/classifier/onnx_classifier.go` | 218-219 | Ошибка `filepath.Abs` в `DefaultONNXWeightsPath` недостижима: та же причина. |
 
 #### Semgrep
 

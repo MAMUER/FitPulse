@@ -168,4 +168,26 @@ describe('useNavigation', () => {
       screen: 'login',
     });
   });
+
+  it('openLegal uses fallback when no return screen and no current screen', () => {
+    setup({ screen: null, legalReturnScreen: null, guest: false });
+    act(() => result.current.openLegal('privacy'));
+    expect(update).toHaveBeenCalledWith({
+      legalReturnScreen: 'login',
+      screen: 'privacy',
+    });
+    expect(result.current.location.pathname).toBe('/privacy');
+  });
+
+  it('backFromLegal navigates back when history length > 1', () => {
+    const originalHistory = window.history;
+    Object.defineProperty(window, 'history', { value: { length: 2 }, writable: true, configurable: true });
+    try {
+      setup({ legalReturnScreen: null, guest: true });
+      act(() => result.current.backFromLegal());
+      expect(update).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, 'history', { value: originalHistory, writable: true, configurable: true });
+    }
+  });
 });

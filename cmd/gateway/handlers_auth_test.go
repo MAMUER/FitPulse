@@ -2043,3 +2043,38 @@ func TestAuth_YandexCallbackHandler_GRPCError(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: yandexOAuthStateCookie, Value: "abc", Secure: true, HttpOnly: true})
 	g.yandexCallbackHandler(w, req)
 }
+
+type mockEmailSender struct {
+	sendErr error
+}
+
+func (m *mockEmailSender) SendVerificationEmail(ctx context.Context, toEmail, verifyToken, baseURL string) error {
+	return m.sendErr
+}
+
+func (m *mockEmailSender) SendPasswordResetEmail(ctx context.Context, toEmail, code, baseURL string) error {
+	return m.sendErr
+}
+
+func TestAuth_ForgotPasswordHandler_WithEmailSender(t *testing.T) {
+	g := newTestGateway()
+	g.emailSender = &mockEmailSender{}
+	w := httptest.NewRecorder()
+	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestAuth_ForgotPasswordHandler_EmailSenderError(t *testing.T) {
+	g := newTestGateway()
+	g.emailSender = &mockEmailSender{sendErr: errors.New("smtp down")}
+	w := httptest.NewRecorder()
+	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestAuth_ResetPasswordHandler_KeyNotFound(t *testing.T) {
+	g := authValkeyGateway(t)
+	w := httptest.NewRecorder()
+	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"newpassword"}`))
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
