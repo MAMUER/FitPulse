@@ -350,7 +350,7 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 
 	origListen := listenAndServe
 	logFatalCalled := make(chan struct{}, 1)
-	logFatal = func(_ *logger.Logger, msg string, _ error) {
+	logFatal = func(_ *logger.Logger, _ string, _ error) {
 		select {
 		case logFatalCalled <- struct{}{}:
 		default:
@@ -390,7 +390,7 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 
 	origListen := listenAndServe
 	logFatalCalled := make(chan struct{}, 1)
-	logFatal = func(_ *logger.Logger, msg string, _ error) {
+	logFatal = func(_ *logger.Logger, _ string, _ error) {
 		select {
 		case logFatalCalled <- struct{}{}:
 		default:
