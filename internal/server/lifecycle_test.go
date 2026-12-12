@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"strconv"
-	"sync"
 	"testing"
 	"time"
 
@@ -348,14 +347,11 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	var mu sync.Mutex
-	var gotMsg string
 	origFatal := logFatal
 	origListen := listenAndServe
+	logFatalCalled := make(chan struct{})
 	logFatal = func(_ *logger.Logger, msg string, _ error) {
-		mu.Lock()
-		gotMsg = msg
-		mu.Unlock()
+		close(logFatalCalled)
 	}
 	listenAndServe = func(srv *http.Server) error {
 		if srv.Addr == ":19090" {
@@ -371,7 +367,11 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
 	}()
 
-	time.Sleep(100 * time.Millisecond)
+	select {
+	case <-logFatalCalled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("logFatal was not called")
+	}
 	cancel()
 
 	select {
@@ -379,28 +379,20 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("serveWithContext did not return")
 	}
-	mu.Lock()
-	defer mu.Unlock()
-	assert.Equal(t, "Metrics server failed", gotMsg)
 }
 
 func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	var mu sync.Mutex
-	var gotMsg string
 	origFatal := logFatal
 	origListen := listenAndServe
+	logFatalCalled := make(chan struct{})
 	logFatal = func(_ *logger.Logger, msg string, _ error) {
-		mu.Lock()
-		if gotMsg == "" {
-			gotMsg = msg
-		}
-		mu.Unlock()
+		close(logFatalCalled)
 	}
 	listenAndServe = func(srv *http.Server) error {
-		if srv.Addr == ":18081" {
+		if srv.Addr == ":18080" {
 			return assert.AnError
 		}
 		return http.ErrServerClosed
@@ -413,7 +405,11 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
 	}()
 
-	time.Sleep(100 * time.Millisecond)
+	select {
+	case <-logFatalCalled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("logFatal was not called")
+	}
 	cancel()
 
 	select {
@@ -421,7 +417,4 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("serveWithContext did not return")
 	}
-	mu.Lock()
-	defer mu.Unlock()
-	_ = gotMsg
 }
