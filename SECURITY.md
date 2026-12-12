@@ -175,6 +175,7 @@
 | --- | --- | --- |
 | `cmd/gateway/handlers_training.go` | 121-124 | `json.Unmarshal` planData недостижим: `encoding/json.Marshal` успешен, а Go `json.Unmarshal` принимает полученный JSON для `map[string]interface{}`; провоцирующие случаи (невалидный UTF-8/NaN) блокируются на этапе marshal. |
 | `cmd/gateway/handlers_training.go` | 243-244 | `json.Unmarshal` в `unmarshalPlanData` недостижим: `protojson.Marshal` либо возвращает ошибку (невалидный UTF-8), либо выдаёт валидный JSON, который `json.Unmarshal` успешно парсит. |
+| `internal/planner/gan.go` | 143-144 | Ветка `if perDay <= 0 { perDay = 45 }` в `GeneratePlanFromGAN` недостижима: `DecodeGANVector` всегда задаёт `DurationMinutes >= 30` (дефолт 45, либо `30 + int(v*60)` при `v ∈ [0,1]`). Мёртвый код удалён рефакторингом. |
 | `cmd/classifier/db.go` | 34-35 | Ошибка `sql.Open("pgx", dsn)` недостижима при штатной конфигурации: драйвер `pgx` зарегистрирован, а DSN собирается из фиксированного формата с валидным `sslmode` (по умолчанию `require`); некорректный `DB_SSLMODE` даёт ошибку только при `PingContext`, не при `Open`. Покрыто смежными ветками (nil env, отсутствующие креды, unreachable host). |
 | `cmd/classifier/db.go` | 45 | Успешное возвращение `*sql.DB` из `connectClassifierDB` недостижимо в юнит-тестах: `db.PingContext` требует живого PostgreSQL-сервера с валидными кредами, которого нет в окружении тестов; покрыто интеграционными проверками на реальной БД. |
 | `web/src/hooks/useProfile.js` | 98-101, 349 | Защитная проверка на пустой список друзей в `searchFriends` и `toggleFriendAdded` недостижим: при `state.friends` равном `undefined`/`null` функция возвращается раньше (пустой результат поиска / неизвестный друг). |
@@ -201,8 +202,8 @@
 
 ## Тестирование и покрытие
 
-- Go: 39 пакетов, 2050 тестовых функций, 2 fuzz-теста;
-- Frontend: 52 файла, 756 тестов, покрытие ~93%;
+- Go: 39 пакетов, 2050+ тестовых функций, 2 fuzz-теста;
+- Frontend: 52 файла, 850 тестов, покрытие ~93%;
 - Python: 37 тестов;
 - Интеграционные: `scripts/api-test.py` (32 проверки), `scripts/ml-e2e.py`;
 - Нагрузочные: `load-test.k6`.
