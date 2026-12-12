@@ -399,10 +399,39 @@ describe('Profile', () => {
   });
 
   it('does not navigate when account deletion is declined', () => {
-    const context = baseContext({ deleteAccount: vi.fn().mockReturnValue(false) });
+    const originalConfirm = window.confirm;
+    window.confirm = vi.fn().mockReturnValue(false);
+    const context = baseContext();
     renderProfile(context);
     fireEvent.click(screen.getByRole('button', { name: /Удалить аккаунт/ }));
+    expect(window.confirm).toHaveBeenCalled();
+    expect(api.deleteAccount).not.toHaveBeenCalled();
     expect(context.go).not.toHaveBeenCalledWith('login');
+    window.confirm = originalConfirm;
+  });
+
+  it('notifies on account deletion error', async () => {
+    const originalConfirm = window.confirm;
+    window.confirm = vi.fn().mockReturnValue(true);
+    api.deleteAccount.mockRejectedValue(new Error('boom'));
+    const context = baseContext();
+    renderProfile(context);
+    fireEvent.click(screen.getByRole('button', { name: /Удалить аккаунт/ }));
+    await waitFor(() => {
+      expect(context.notify).toHaveBeenCalledWith('Ошибка удаления аккаунта');
+    });
+    window.confirm = originalConfirm;
+  });
+
+  it('shows "no one found" when search returns empty with 2+ chars', () => {
+    renderProfile(
+      baseContext({ state: { userSearchResults: [] } })
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Добавить/ }));
+    fireEvent.change(screen.getByLabelText('Поиск по имени'), {
+      target: { value: 'Ив' },
+    });
+    expect(screen.getByText('Никого не найдено')).toBeInTheDocument();
   });
 
   it('hides the add-friend button when the user cannot edit', () => {

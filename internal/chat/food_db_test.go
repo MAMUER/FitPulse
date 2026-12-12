@@ -51,6 +51,19 @@ func TestPickFoodItem_SkipsAllergenAndCalorieMismatch(t *testing.T) {
 	assert.Equal(t, "Salad", item.Name)
 }
 
+func TestPickFoodItem_SkipsAllergenConflictThenReturns(t *testing.T) {
+	orig := foodDB
+	foodDB = []FoodItem{
+		{Name: "Milkshake", Kcal: 200, Allergens: "молоко"}, 
+		{Name: "Water", Kcal: 200, Allergens: ""},        
+	}
+	t.Cleanup(func() { foodDB = orig })
+
+	item, ok := pickFoodItem(fixedRNG{v: 0}, []string{"milk"}, 150, 250)
+	require.True(t, ok)
+	assert.Equal(t, "Water", item.Name)
+}
+
 func TestPickFoodItem_NoMatch(t *testing.T) {
 	orig := foodDB
 	foodDB = []FoodItem{{Name: "Milkshake", Kcal: 300, Allergens: "en:milk"}}

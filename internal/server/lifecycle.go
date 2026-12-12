@@ -7,6 +7,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
 	"net/http"
+	"os"
 	"os/signal"
 	"strings"
 	"sync"
@@ -45,7 +46,8 @@ func CreateMetricsServer(metricsPort string) *http.Server {
 
 var (
 	notifyContext  = signal.NotifyContext
-	logFatal       = func(log *logger.Logger, msg string, err error) { log.Fatal(msg, zap.Error(err)) }
+	osExit         = os.Exit
+	logFatal       = func(log *logger.Logger, msg string, err error) { log.Error(msg, zap.Error(err)); osExit(1) }
 	listenAndServe = func(srv *http.Server) error { return srv.ListenAndServe() }
 )
 

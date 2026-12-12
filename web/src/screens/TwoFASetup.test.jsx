@@ -48,6 +48,23 @@ describe('TwoFASetup', () => {
     expect(screen.getByAltText('QR')).toBeInTheDocument();
   });
 
+  it('renders QR code fallback when base64 is missing but URL exists', () => {
+    const confirm2FA = vi.fn();
+    useApp.mockReturnValue({
+      state: {
+        twoFactorSetup: {
+          qrCodeBase64: '',
+          qrCodeUrl: 'otpauth://totp/FitPulse:test?secret=SECRET',
+        },
+      },
+      confirm2FA,
+      t: (ru, _en) => ru,
+    });
+    render(<TwoFASetup />);
+    expect(screen.getByText('QR-код не удалось сгенерировать, но есть ссылка для приложения')).toBeInTheDocument();
+    expect(screen.getByText('otpauth://totp/FitPulse:test?secret=SECRET')).toBeInTheDocument();
+  });
+
   it('falls back to empty setup when twoFactorSetup is missing', () => {
     const confirm2FA = vi.fn();
     useApp.mockReturnValue({

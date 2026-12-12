@@ -95,10 +95,10 @@ export function useProfile({ state, update, notify }) {
     const f = matches[0];
     f.added = !f.added;
     update({
-      friends: [...(state.friends || [])],
+      friends: [...state.friends],
       profile: {
         ...state.profile,
-        friends: (state.friends || []).filter((x) => x.added).length,
+        friends: state.friends.filter((x) => x.added).length,
       },
     });
   }, [state.friends, state.profile, update, notify]);
@@ -346,7 +346,7 @@ export function useProfile({ state, update, notify }) {
             );
       const f = (state.friends || [])[index];
       if (!f) return;
-      const newFriends = [...(state.friends || [])];
+      const newFriends = [...state.friends];
       newFriends[index] = { ...f, added: !f.added };
       update({
         friends: newFriends,

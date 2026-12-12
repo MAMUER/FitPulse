@@ -419,3 +419,15 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 		t.Fatal("serveWithContext did not return")
 	}
 }
+
+func TestLogFatalFunctionBody(t *testing.T) {
+	origOsExit := osExit
+	osExitCalled := false
+	osExit = func(code int) { osExitCalled = true }
+	t.Cleanup(func() { osExit = origOsExit })
+
+	log := silentLogger()
+	logFatal(log, "test message", assert.AnError)
+	assert.True(t, osExitCalled)
+	assert.NotNil(t, logFatal)
+}
