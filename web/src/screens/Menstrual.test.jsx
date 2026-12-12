@@ -142,6 +142,7 @@ describe('Menstrual', () => {
         </AppProvider>
       </BrowserRouter>
     );
+    await waitFor(() => expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument());
     expect(screen.getByText('Средний цикл')).toBeInTheDocument();
   });
 

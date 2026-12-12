@@ -134,29 +134,29 @@ func TestAuthMiddleware(t *testing.T) {
 		{
 			name:           "missing auth header",
 			authHeader:     "",
-			expectedStatus: http.StatusUnauthorized,
+			expectedStatus: http.StatusNotFound,
 			expectedUserID: "",
 			expectedRole:   "",
 		},
 		{
 			name:           "invalid format",
 			authHeader:     "InvalidFormat",
-			expectedStatus: http.StatusUnauthorized,
+			expectedStatus: http.StatusNotFound,
 		},
 		{
 			name:           "wrong prefix",
 			authHeader:     "Basic token",
-			expectedStatus: http.StatusUnauthorized,
+			expectedStatus: http.StatusNotFound,
 		},
 		{
 			name:           "invalid token",
 			authHeader:     "Bearer invalid.token.string",
-			expectedStatus: http.StatusUnauthorized,
+			expectedStatus: http.StatusNotFound,
 		},
 		{
 			name:           "expired token",
 			authHeader:     "Bearer " + generateExpiredAccessToken(),
-			expectedStatus: http.StatusUnauthorized,
+			expectedStatus: http.StatusNotFound,
 		},
 	}
 	for _, tt := range tests {

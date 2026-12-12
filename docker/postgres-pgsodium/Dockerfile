@@ -16,11 +16,11 @@ RUN apk upgrade --no-cache \
     postgresql-dev \
     && git clone https://github.com/michelp/pgsodium.git pgsodium \
     && cd pgsodium \
-    && ln -sf "$(which clang)" /usr/bin/clang-21 \
-    && mkdir -p /usr/lib/llvm21/bin \
-    && echo '#!/bin/sh' > /usr/lib/llvm21/bin/llvm-lto \
-    && echo 'exit 0' >> /usr/lib/llvm21/bin/llvm-lto \
-    && chmod +x /usr/lib/llvm21/bin/llvm-lto \
+    && ln -sf "$(which clang)" /usr/bin/clang-22 \
+    && mkdir -p /usr/lib/llvm22/bin \
+    && echo '#!/bin/sh' > /usr/lib/llvm22/bin/llvm-lto \
+    && echo 'exit 0' >> /usr/lib/llvm22/bin/llvm-lto \
+    && chmod +x /usr/lib/llvm22/bin/llvm-lto \
     && make -f Makefile \
     && make install \
     && cd /tmp \
