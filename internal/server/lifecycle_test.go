@@ -348,11 +348,13 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	origFatal := logFatal
 	origListen := listenAndServe
-	logFatalCalled := make(chan struct{})
+	logFatalCalled := make(chan struct{}, 1)
 	logFatal = func(_ *logger.Logger, msg string, _ error) {
-		close(logFatalCalled)
+		select {
+		case logFatalCalled <- struct{}{}:
+		default:
+		}
 	}
 	listenAndServe = func(srv *http.Server) error {
 		if srv.Addr == ":19090" {
@@ -360,7 +362,7 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 		}
 		return http.ErrServerClosed
 	}
-	t.Cleanup(func() { logFatal = origFatal; listenAndServe = origListen })
+	t.Cleanup(func() { listenAndServe = origListen })
 
 	done := make(chan struct{})
 	go func() {
@@ -386,11 +388,13 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	origFatal := logFatal
 	origListen := listenAndServe
-	logFatalCalled := make(chan struct{})
+	logFatalCalled := make(chan struct{}, 1)
 	logFatal = func(_ *logger.Logger, msg string, _ error) {
-		close(logFatalCalled)
+		select {
+		case logFatalCalled <- struct{}{}:
+		default:
+		}
 	}
 	listenAndServe = func(srv *http.Server) error {
 		if srv.Addr == ":18080" {
@@ -398,7 +402,7 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 		}
 		return http.ErrServerClosed
 	}
-	t.Cleanup(func() { logFatal = origFatal; listenAndServe = origListen })
+	t.Cleanup(func() { listenAndServe = origListen })
 
 	done := make(chan struct{})
 	go func() {
