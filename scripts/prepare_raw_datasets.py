@@ -80,7 +80,8 @@ def to_float(val) -> float | None:
         if np.isfinite(f):
             return f
     except (TypeError, ValueError):
-        pass
+        # Non-numeric value: treat as missing.
+        return None
     return None
 
 
@@ -108,12 +109,14 @@ def read_signal_values(
             if df2 is not None and not df2.empty:
                 return pd.to_numeric(df2.iloc[:, 0], errors="coerce")
     except Exception:
+        # Header is not a numeric epoch and no alternate layout detected.
         pass
 
     try:
         return pd.to_numeric(df.iloc[:, 0], errors="coerce")
     except Exception:
-        pass
+        # Fallback column is not coercible to numeric values.
+        return None
     return None
 
 
@@ -657,9 +660,11 @@ def _extract_stress_nurse_zips(participant_dir: Path) -> list[Path]:
                     with zipfile.ZipFile(zf_path, "r") as zf:
                         zf.extractall(extract_dir)
                 except Exception:
+                    # Skip corrupted/unreadable archive; other session zips may still be valid.
                     pass
             session_dirs.append(extract_dir)
         except Exception:
+            # Best-effort extraction: continue without this participant's zipped sessions.
             pass
     return session_dirs
 
@@ -895,6 +900,7 @@ def _add_ppg_dalia_bvp(records, bvp_files):
             }
         )
     except Exception:
+        # Best-effort signal extraction for a single optional source.
         pass
 
 
@@ -1011,6 +1017,7 @@ def _process_weee_fitbit_pa(participant_dir: Path) -> pd.DataFrame | None:
                 if bpm is not None:
                     bpm_vals.append(float(bpm))
         except Exception:
+            # Best-effort parsing: skip malformed/unsupported input.
             pass
     if bpm_vals:
         return pd.DataFrame({"heart_rate": bpm_vals})
@@ -1032,6 +1039,7 @@ def _process_weee_fitbit_other(participant_dir: Path) -> pd.DataFrame | None:
                     spo2 = spo2.clip(70.0, 100.0)
                     return pd.DataFrame({"spo2": spo2.reset_index(drop=True)})
         except Exception:
+            # Best-effort parsing: skip malformed/unsupported input.
             pass
     return None
 
@@ -1090,6 +1098,7 @@ def _process_weee_zephyr_summary(zephyr_dir: Path, records: list[pd.DataFrame]) 
                 records.append(pd.DataFrame({"heart_rate": hr_vals.tolist()}))
                 return True
     except Exception:
+        # Best-effort parsing: skip malformed/unsupported input.
         pass
     return False
 
@@ -1112,6 +1121,7 @@ def _process_weee_zephyr_rr(zephyr_dir: Path, records: list[pd.DataFrame]) -> No
                 if 5 < sdnn_ms < 500:
                     records.append(pd.DataFrame({"hrv": [sdnn_ms]}))
     except Exception:
+        # Best-effort parsing: skip malformed/unsupported input.
         pass
 
 
@@ -1144,8 +1154,10 @@ def _process_weee_zephyr_ecg(zephyr_dir: Path, records: list[pd.DataFrame]) -> N
                 if 20 < hr < 220:
                     records.append(pd.DataFrame({"heart_rate": [float(hr)]}))
         except Exception:
+            # Best-effort parsing: skip malformed/unsupported input.
             pass
     except Exception:
+        # Best-effort parsing: skip malformed/unsupported input.
         pass
 
 
@@ -1166,6 +1178,7 @@ def _process_weee_zephyr_breathing(
         br_mean = float(br_series.dropna().mean())
         records.append(pd.DataFrame({"temperature": [br_mean]}))
     except Exception:
+        # Best-effort parsing: skip malformed/unsupported input.
         pass
 
 

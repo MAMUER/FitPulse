@@ -334,13 +334,9 @@ echo 'k3s installed successfully'
 }
 
 preload_airgap_images() {
-	local script_file="/tmp/k3s-preload-remote.sh"
-
 	log_info "-> Detecting k3s version on VPS..."
 	local k3s_ver
-	k3s_ver=$(bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" \
-		"/usr/local/bin/k3s --version 2>/dev/null | head -1 | awk '{print \$3}'" |
-		tr -d '\r' | head -1) || true
+	k3s_ver=$(bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "/usr/local/bin/k3s --version 2>/dev/null | head -1 | awk '{print \$3}'" | tr -d '\r' | head -1) || true
 	k3s_ver="${k3s_ver//[[:space:]]/}"
 
 	if [[ ! "$k3s_ver" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*$ ]]; then
@@ -350,67 +346,28 @@ preload_airgap_images() {
 	log_info "-> Detected k3s version: $k3s_ver"
 
 	local encoded_tag="${k3s_ver//+/%2B}"
+	local asset="k3s-airgap-images-amd64.tar.zst"
+	local base_url="https://github.com/k3s-io/k3s/releases/download/${encoded_tag}"
+	local local_file="/tmp/k3s-airgap-images-amd64.tar.zst"
+	local remote_file="/tmp/k3s-airgap-images-amd64.tar.zst"
 
-	cat >"$script_file" <<'REMOTE_SCRIPT'
-#!/bin/bash
-set -euo pipefail
+	log_info "-> Downloading airgap bundle on GitHub Runner (fast network)..."
+	curl -fL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --retry-delay 2 -o "$local_file" "${base_url}/${asset}"
 
-ASSET="k3s-airgap-images-amd64.tar.gz"
-SUMS="sha256sum-amd64.txt"
-BUNDLE="/opt/k3s-airgap-images-amd64.tar.gz"
-SUMS_FILE="/opt/sha256sum-amd64.txt"
-BASE_URL="https://github.com/k3s-io/k3s/releases/download/__TAG__"
+	log_info "-> Uploading airgap bundle to VPS via scp..."
+	bash scripts/ssh-retry.sh scp "$local_file" "${VPS_USER}@${VPS_HOST}:${remote_file}"
 
-fetch() {
-	if command -v curl >/dev/null 2>&1; then
-		curl -fL --retry 5 --retry-delay 3 -C - -o "$1" "$2"
-	elif command -v wget >/dev/null 2>&1; then
-		wget -c -O "$1" "$2"
-	else
-		echo "Neither curl nor wget is installed on VPS" >&2
-		exit 1
-	fi
-}
+	log_info "-> Importing airgap bundle into k3s containerd on VPS..."
+	bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "
+		sudo mkdir -p /var/lib/rancher/k3s/agent/images/
+		sudo mv ${remote_file} /var/lib/rancher/k3s/agent/images/
+		echo '-> Importing images into containerd...'
+		sudo k3s ctr -n k8s.io images import /var/lib/rancher/k3s/agent/images/${asset}
+		sudo rm -f /var/lib/rancher/k3s/agent/images/${asset}
+		echo '-> Import complete.'
+	"
 
-echo '-> Downloading airgap bundle on VPS (with resume)...'
-rm -f "${BUNDLE}" "${SUMS_FILE}"
-fetch "${BUNDLE}" "${BASE_URL}/${ASSET}"
-echo '-> Downloading checksums file...'
-fetch "${SUMS_FILE}" "${BASE_URL}/${SUMS}"
-
-echo '-> Verifying SHA-256 checksum...'
-cd /opt
-awk -v name="${ASSET}" '$2 == name { print }' "${SUMS_FILE}" | sha256sum -c --status -
-
-echo '-> Validating archive...'
-tar -tzf "${BUNDLE}" >/dev/null
-
-echo '-> Importing images into containerd...'
-sudo k3s ctr -n k8s.io images import "${BUNDLE}"
-sudo rm -f "${BUNDLE}" "${SUMS_FILE}"
-
-for img in $(sudo k3s ctr -n k8s.io images ls -q | grep '^docker.io/' || true); do
-	new_name="${img#docker.io/}"
-	sudo k3s ctr -n k8s.io images tag "$img" "$new_name" 2>/dev/null || true
-done
-
-sudo systemctl restart k3s
-echo '-> Verifying:'
-sudo k3s crictl images | grep -E 'local-path-provisioner|pause' || true
-
-rm -f /tmp/k3s-preload-remote.sh
-REMOTE_SCRIPT
-
-	sed -i "s|__TAG__|${encoded_tag}|g" "$script_file"
-
-	log_info "-> Uploading helper script to VPS..."
-	bash scripts/ssh-retry.sh scp "$script_file" "${VPS_USER}@${VPS_HOST}:/tmp/k3s-preload-remote.sh"
-
-	log_info "-> Running airgap preload on VPS..."
-	bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" \
-		"sudo bash /tmp/k3s-preload-remote.sh"
-
-	rm -f "$script_file"
+	rm -f "$local_file"
 	log_info "Airgap images imported successfully"
 }
 

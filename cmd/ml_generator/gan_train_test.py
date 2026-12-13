@@ -284,7 +284,6 @@ sys.modules["torch.utils.data"] = _fake_data
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import gan_train  # noqa: E402
 from gan_model import (  # noqa: E402
     PLAN_DIM,
     ConditionalGAN,
@@ -319,13 +318,13 @@ class TempModelsDirCase(unittest.TestCase):
         os.chdir(self._tmp)
         self.models_dir = Path("models").resolve()
         self.models_dir.mkdir(parents=True, exist_ok=True)
-        self._orig_models_dir = gan_train._MODELS_DIR
-        gan_train._MODELS_DIR = self.models_dir
+        self._orig_models_dir = sys.modules["gan_train"]._MODELS_DIR
+        sys.modules["gan_train"]._MODELS_DIR = self.models_dir
 
     def tearDown(self):
         import shutil
 
-        gan_train._MODELS_DIR = self._orig_models_dir
+        sys.modules["gan_train"]._MODELS_DIR = self._orig_models_dir
         os.chdir(self._cwd)
         shutil.rmtree(self._tmp, ignore_errors=True)
 

@@ -114,8 +114,12 @@ func (s *SMTPClient) SendVerificationEmail(ctx context.Context, toEmail, verifyT
 }
 
 var smtpSendMailFn = func(addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
+	safeFrom := stripCRLF(from)
+	if parsed, err := mail.ParseAddress(safeFrom); err == nil {
+		safeFrom = parsed.Address
+	}
 	body := strings.ReplaceAll(strings.ReplaceAll(string(msg), "\r", ""), "\n", "")
-	return smtp.SendMail(addr, auth, from, sanitizeRecipients(to), []byte(body)) // codeql[go/email-injection] -- body is built only from validated addresses and HTML-escaped values; CR/LF are stripped
+	return smtp.SendMail(addr, auth, safeFrom, sanitizeRecipients(to), []byte(body))
 }
 
 var tlsDialContextFn = func(ctx context.Context, addr string, cfg *tls.Config) (net.Conn, error) {
@@ -184,7 +188,11 @@ var sendWithTLSImpl = func(ctx context.Context, cfg Config, addr, toEmail, msg s
 }
 
 func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) error {
-	if mailErr := client.Mail(cfg.From); mailErr != nil {
+	safeFrom := stripCRLF(cfg.From)
+	if parsed, err := mail.ParseAddress(safeFrom); err == nil {
+		safeFrom = parsed.Address
+	}
+	if mailErr := client.Mail(safeFrom); mailErr != nil {
 		return fmt.Errorf("set sender failed: %w", mailErr)
 	}
 	if rcptErr := client.Rcpt(toEmail); rcptErr != nil {
@@ -195,7 +203,7 @@ func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) er
 		return fmt.Errorf("begin data transfer failed: %w", err)
 	}
 	msg = strings.ReplaceAll(strings.ReplaceAll(msg, "\r", ""), "\n", "")
-	_, err = w.Write([]byte(msg)) // codeql[go/email-injection] -- msg contains only validated addresses and HTML-escaped values; CR/LF are stripped
+	_, err = w.Write([]byte(msg))
 	if err != nil {
 		return fmt.Errorf("write message body failed: %w", err)
 	}

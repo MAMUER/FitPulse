@@ -57,7 +57,6 @@ export function useAuth({ state, update, notify }) {
       return;
     }
     const emailLooksValid =
-      !!email &&
       email.indexOf('@') > 0 &&
       email.includes('.') &&
       !/\s/.test(email);
@@ -120,7 +119,6 @@ export function useAuth({ state, update, notify }) {
   const submitResetEmail = useCallback(async () => {
     const email = document.getElementById('resetEmail')?.value.trim();
     const emailLooksValid =
-      !!email &&
       email.indexOf('@') > 0 &&
       email.includes('.') &&
       !/\s/.test(email);

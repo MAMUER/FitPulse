@@ -144,8 +144,9 @@ describe('Integrations', () => {
     const disconnectIntegration = vi.fn();
     const notify = vi.fn();
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-    const prev = import.meta.env.VITE_OPEN_WEARABLES_URL;
-    import.meta.env.VITE_OPEN_WEARABLES_URL = 'https://ow.example.com/';
+    const env = import.meta.env;
+    const prev = env.VITE_OPEN_WEARABLES_URL;
+    env.VITE_OPEN_WEARABLES_URL = 'https://ow.example.com/';
 
     try {
       useApp.mockReturnValue({
@@ -168,7 +169,7 @@ describe('Integrations', () => {
       );
       expect(disconnectIntegration).not.toHaveBeenCalled();
     } finally {
-      import.meta.env.VITE_OPEN_WEARABLES_URL = prev;
+      env.VITE_OPEN_WEARABLES_URL = prev;
       openSpy.mockRestore();
     }
   });
@@ -177,8 +178,9 @@ describe('Integrations', () => {
     const loadIntegrationProviders = vi.fn().mockResolvedValue([]);
     const notify = vi.fn();
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-    const prev = import.meta.env.VITE_OPEN_WEARABLES_URL;
-    import.meta.env.VITE_OPEN_WEARABLES_URL = '';
+    const env = import.meta.env;
+    const prev = env.VITE_OPEN_WEARABLES_URL;
+    env.VITE_OPEN_WEARABLES_URL = '';
 
     try {
       useApp.mockReturnValue({
@@ -200,7 +202,7 @@ describe('Integrations', () => {
         'Открываем OpenWearables для подключения «Garmin».'
       );
     } finally {
-      import.meta.env.VITE_OPEN_WEARABLES_URL = prev;
+      env.VITE_OPEN_WEARABLES_URL = prev;
       openSpy.mockRestore();
     }
   });

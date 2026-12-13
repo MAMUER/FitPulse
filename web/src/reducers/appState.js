@@ -356,7 +356,6 @@ export function getInitialState() {
       profile: {
         ...defaultState.profile,
         name: saved.profileName || defaultState.profile.name,
-        gender: saved.gender || defaultState.profile.gender,
         email: saved.email || defaultState.profile.email,
         phone: saved.phone || defaultState.profile.phone,
         twoFactor: saved.twoFactor || defaultState.profile.twoFactor,
@@ -397,7 +396,6 @@ export function getInitialState() {
       calendarEventsList: saved.calendarEventsList || [],
       achievementsBackend: saved.achievementsBackend || [],
       conditions: saved.conditions || [],
-      menstrualCycles: saved.menstrualCycles || [],
       profileLoaded: false,
       aiClassification: saved.aiClassification || null,
       aiPlan: saved.aiPlan || null,
