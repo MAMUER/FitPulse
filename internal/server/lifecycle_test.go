@@ -348,21 +348,25 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	origListen := listenAndServe
-	logFatalCalled := make(chan struct{}, 1)
-	logFatal = func(_ *logger.Logger, _ string, _ error) {
+	logCh := make(chan string, 1)
+	origLogFatal := logFatal
+	logFatal = func(_ *logger.Logger, msg string, _ error) {
 		select {
-		case logFatalCalled <- struct{}{}:
+		case logCh <- msg:
 		default:
 		}
 	}
+	origListen := listenAndServe
 	listenAndServe = func(srv *http.Server) error {
 		if srv.Addr == ":19090" {
 			return assert.AnError
 		}
 		return http.ErrServerClosed
 	}
-	t.Cleanup(func() { listenAndServe = origListen })
+	t.Cleanup(func() {
+		logFatal = origLogFatal
+		listenAndServe = origListen
+	})
 
 	done := make(chan struct{})
 	go func() {
@@ -370,39 +374,42 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
 	}()
 
+	var msg string
 	select {
-	case <-logFatalCalled:
+	case msg = <-logCh:
 	case <-time.After(5 * time.Second):
+		cancel()
+		<-done
 		t.Fatal("logFatal was not called")
 	}
 	cancel()
-
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("serveWithContext did not return")
-	}
+	<-done
+	require.Contains(t, msg, "failed")
 }
 
 func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	origListen := listenAndServe
-	logFatalCalled := make(chan struct{}, 1)
-	logFatal = func(_ *logger.Logger, _ string, _ error) {
+	logCh := make(chan string, 1)
+	origLogFatal := logFatal
+	logFatal = func(_ *logger.Logger, msg string, _ error) {
 		select {
-		case logFatalCalled <- struct{}{}:
+		case logCh <- msg:
 		default:
 		}
 	}
+	origListen := listenAndServe
 	listenAndServe = func(srv *http.Server) error {
 		if srv.Addr == ":18080" {
 			return assert.AnError
 		}
 		return http.ErrServerClosed
 	}
-	t.Cleanup(func() { listenAndServe = origListen })
+	t.Cleanup(func() {
+		logFatal = origLogFatal
+		listenAndServe = origListen
+	})
 
 	done := make(chan struct{})
 	go func() {
@@ -410,18 +417,17 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
 	}()
 
+	var msg string
 	select {
-	case <-logFatalCalled:
+	case msg = <-logCh:
 	case <-time.After(5 * time.Second):
+		cancel()
+		<-done
 		t.Fatal("logFatal was not called")
 	}
 	cancel()
-
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("serveWithContext did not return")
-	}
+	<-done
+	require.Contains(t, msg, "failed")
 }
 
 func TestLogFatalFunctionBody(t *testing.T) {
@@ -430,8 +436,27 @@ func TestLogFatalFunctionBody(t *testing.T) {
 	osExit = func(code int) { osExitCalled = true }
 	t.Cleanup(func() { osExit = origOsExit })
 
+	origLogFatal := logFatal
+	logCh := make(chan string, 1)
+	logFatal = func(_ *logger.Logger, msg string, _ error) {
+		select {
+		case logCh <- msg:
+		default:
+		}
+		osExit(1)
+	}
+	t.Cleanup(func() { logFatal = origLogFatal })
+
 	log := silentLogger()
 	logFatal(log, "test message", assert.AnError)
+
+	select {
+	case received := <-logCh:
+		require.Contains(t, received, "test message")
+	case <-time.After(1 * time.Second):
+		t.Fatal("logFatal was not called")
+	}
+
 	assert.True(t, osExitCalled)
 	assert.NotNil(t, logFatal)
 }

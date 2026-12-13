@@ -200,6 +200,13 @@
 - `runAsNonRoot: false` в Kubernetes — исключение с обоснованием;
 - mutable tags GitHub Actions — см. `.github/workflows/ci.yml`.
 
+#### Предупреждение VS Code про OAuth API-клиент Tailscale
+
+VS Code подсвечивает предупреждение:
+`"An OAuth API client https://tailscale.com/s/oauth-clients is recommended instead of an authkey"`.
+
+Это предупреждение ожидаемо и безопасно игнорируется. Причина: привязка банковской карты для Tailscale Zero Trust (необходимая для OAuth API-клиента) недоступна, поэтому в CI используется классический `authkey` (`TAILSCALE_AUTH_KEY`) — единственное рабочее решение в текущих условиях. Все шаги `tailscale/github-action` в `.github/workflows/ci.yml` используют `authkey`, а не `oauth-client-id`/`oauth-secret`.
+
 ## Тестирование и покрытие
 
 - Go: 39 пакетов, 2050+ тестовых функций, 2 fuzz-теста;
