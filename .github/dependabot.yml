@@ -7,6 +7,9 @@ version: 2
 # Debian base images: отслеживаются через ecosystem "docker" (python:3.14-slim и др.)
 # Alpine base images (alpine:3.x в Dockerfile): отслеживаются через ecosystem "docker"
 #   и Renovate (dockerfile manager). Минимальная версия проверяется docs-validate.sh.
+# RabbitMQ image (rabbitmq:*-management-alpine): отслеживается через ecosystem "docker"
+#   (k8s/ci/compose) и Renovate (images.sh + packageRule). Минимальная версия
+#   проверяется docs-validate.sh.
 #
 # ⚠️  Ограничения dependabot:
 # - Не отслеживает версии Ubuntu/ОС в markdown-документации (требуется docs-check.yml)
@@ -203,7 +206,6 @@ updates:
     ignore:
       - dependency-name: "busybox"
       - dependency-name: "valkey/valkey"
-      - dependency-name: "rabbitmq"
       - dependency-name: "grafana/grafana"
       - dependency-name: "prom/prometheus"
       - dependency-name: "prom/alertmanager"

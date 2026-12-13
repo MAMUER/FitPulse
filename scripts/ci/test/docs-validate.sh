@@ -149,13 +149,13 @@ fi
 echo "✅ Valkey version references are consistent (9+)"
 
 echo "-> Checking RabbitMQ version references..."
-RABBITMQ_REFS=$(grep -rn "rabbitmq:[1-3]\.[0-9]\|rabbitmq:4\.[0-2]\b" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --exclude-dir="$DATASETS" --exclude-dir=.venv --exclude-dir=node_modules || true)
+RABBITMQ_REFS=$(grep -rn "rabbitmq:[1-3]\.[0-9]\|rabbitmq:4\.[0-3]\b" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --exclude-dir="$DATASETS" --exclude-dir=.venv --exclude-dir=node_modules || true)
 if [[ -n "$RABBITMQ_REFS" ]]; then
-	echo "❌ Found outdated RabbitMQ references (current: 4.3+):"
+	echo "❌ Found outdated RabbitMQ references (current: 4.4+):"
 	echo "$RABBITMQ_REFS"
 	exit 1
 fi
-echo "✅ RabbitMQ version references are consistent (4.3+)"
+echo "✅ RabbitMQ version references are consistent (4.4+)"
 
 echo "-> Checking Node.js version references..."
 NODE_REFS=$(grep -rn "node:2[0-3]\|Node\.js\s\+2[0-3]\|node\s\+2[0-3]" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --include="*.jsx" --include="*.js" --include="$JSON_GLOB" --exclude-dir="$DATASETS" --exclude-dir=.venv --exclude-dir=node_modules || true)

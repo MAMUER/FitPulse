@@ -381,6 +381,14 @@
       "minimumReleaseAge": "7 days"
     },
     {
+      "matchPackageNames": [
+        "rabbitmq"
+      ],
+      "groupName": "RabbitMQ base image",
+      "automerge": false,
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "Авто-обновление безопасных minor/patch обновлений (кроме runtime-компонентов, требующих ручного ревью).",
       "matchUpdateTypes": [
         "minor",

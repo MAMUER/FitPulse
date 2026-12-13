@@ -73,7 +73,7 @@ func StartInfrastructure(t *testing.T) *Container {
 		t.Fatalf("failed to start valkey container: %v", err)
 	}
 	rabbitContainer, err := retryStart(t, 3, "rabbitmq", func() (*rabbitmq.RabbitMQContainer, error) {
-		return rabbitmq.Run(ctx, "rabbitmq:4.3-management-alpine",
+		return rabbitmq.Run(ctx, "rabbitmq:4.4.1-management-alpine",
 			testcontainers.WithEnv(map[string]string{
 				"RABBITMQ_DEFAULT_USER": "testuser",
 				"RABBITMQ_DEFAULT_PASS": "testpass",

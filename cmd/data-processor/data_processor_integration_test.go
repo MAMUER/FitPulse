@@ -132,7 +132,7 @@ func setupPostgres(ctx context.Context, t *testing.T) (string, string) {
 }
 func setupRabbitMQ(ctx context.Context, t *testing.T) (string, string, string) {
 	t.Helper()
-	rabbitContainer, err := rabbitmq.Run(ctx, "rabbitmq:4.3-management-alpine",
+	rabbitContainer, err := rabbitmq.Run(ctx, "rabbitmq:4.4.1-management-alpine",
 		testcontainers.WithEnv(map[string]string{
 			"RABBITMQ_DEFAULT_USER": "testuser",
 			"RABBITMQ_DEFAULT_PASS": "testpass",

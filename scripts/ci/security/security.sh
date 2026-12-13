@@ -313,7 +313,7 @@ run_kube_bench() {
 	fi
 
 	if [[ -n "$kubeconfig" && ! -r "$kubeconfig" ]] && command -v sudo >/dev/null 2>&1; then
-		sudo "${cmd[@]}" >security-results/kube-bench-results.json 2>&1 || true
+		sudo "${cmd[@]}" 2>&1 | tee security-results/kube-bench-results.json >/dev/null || true
 	else
 		"${cmd[@]}" >security-results/kube-bench-results.json 2>&1 || true
 	fi
@@ -499,8 +499,8 @@ run_osv_python_requirements() {
 }
 
 main() {
-	local cmd="${1:-all}"
-	case "$cmd" in
+	local action="${1:-all}"
+	case "$action" in
 	all)
 		install_tools
 		run_gosec
@@ -544,7 +544,7 @@ main() {
 	sign_images) sign_images ;;
 	security_gate) security_gate ;;
 	*)
-		echo "Unknown function: $cmd"
+		echo "Unknown function: $action"
 		exit 1
 		;;
 	esac
