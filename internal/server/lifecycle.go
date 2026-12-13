@@ -88,13 +88,17 @@ func serveWithContext(ctx context.Context, log *logger.Logger, cfg Config, metri
 		IdleTimeout:       cfg.IdleTimeout,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+	var serverWG sync.WaitGroup
+	serverWG.Add(2)
 	go func() {
+		defer serverWG.Done()
 		log.Info("Starting metrics server", zap.String("port", sanitize.LogString(cfg.MetricsPort)))
 		if err := listenAndServe(metricsSrv); err != nil && !strings.Contains(err.Error(), "Server closed") {
 			logFatal(log, "Metrics server failed", err)
 		}
 	}()
 	go func() {
+		defer serverWG.Done()
 		log.Info("Starting service", zap.String("port", sanitize.LogString(cfg.Port)))
 		if err := listenAndServe(srv); err != nil && !strings.Contains(err.Error(), "Server closed") {
 			logFatal(log, "Server failed", err)
@@ -119,5 +123,6 @@ func serveWithContext(ctx context.Context, log *logger.Logger, cfg Config, metri
 		}
 	}()
 	wg.Wait()
+	serverWG.Wait()
 	log.Info("Service stopped")
 }

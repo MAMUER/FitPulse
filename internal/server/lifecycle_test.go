@@ -386,17 +386,16 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 }
 
 func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-
 	logCh := make(chan string, 1)
+
 	origLogFatal := logFatal
+	origListen := listenAndServe
 	logFatal = func(_ *logger.Logger, msg string, _ error) {
 		select {
 		case logCh <- msg:
 		default:
 		}
 	}
-	origListen := listenAndServe
 	listenAndServe = func(srv *http.Server) error {
 		if srv.Addr == ":18080" {
 			return assert.AnError
@@ -404,26 +403,28 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 		return http.ErrServerClosed
 	}
 
+	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
 	}()
 
-	var msg string
-	select {
-	case msg = <-logCh:
-	case <-time.After(5 * time.Second):
+	// Always stop the server and wait for serveWithContext to return before
+	// restoring the package-level hooks: its listener goroutines read them.
+	t.Cleanup(func() {
 		cancel()
 		<-done
+		logFatal = origLogFatal
+		listenAndServe = origListen
+	})
+
+	select {
+	case msg := <-logCh:
+		require.Contains(t, msg, "failed")
+	case <-time.After(5 * time.Second):
 		t.Fatal("logFatal was not called")
 	}
-	cancel()
-	<-done
-	// Restore originals after goroutine completes — eliminates race with Cleanup
-	logFatal = origLogFatal
-	listenAndServe = origListen
-	require.Contains(t, msg, "failed")
 }
 
 func TestLogFatalFunctionBody(t *testing.T) {
