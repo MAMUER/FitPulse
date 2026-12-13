@@ -113,13 +113,23 @@ func (s *SMTPClient) SendVerificationEmail(ctx context.Context, toEmail, verifyT
 	return s.deliverMessage(ctx, toEmail, subject, body)
 }
 
-var smtpSendMailFn = func(addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
-	safeFrom := stripCRLF(from)
-	if parsed, err := mail.ParseAddress(safeFrom); err == nil {
-		safeFrom = parsed.Address
+func sanitizeHeaderValue(value string) string {
+	value = strings.ReplaceAll(strings.ReplaceAll(value, "\r", ""), "\n", "")
+	parsed, err := mail.ParseAddress(value)
+	if err == nil {
+		return parsed.Address
 	}
-	body := strings.ReplaceAll(strings.ReplaceAll(string(msg), "\r", ""), "\n", "")
-	return smtp.SendMail(addr, auth, safeFrom, sanitizeRecipients(to), []byte(body))
+	return value
+}
+
+func sanitizeMessageBody(msg string) []byte {
+	safe := strings.ReplaceAll(strings.ReplaceAll(msg, "\r", ""), "\n", "")
+	return []byte(safe)
+}
+
+var smtpSendMailFn = func(addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
+	safeFrom := sanitizeHeaderValue(from)
+	return smtp.SendMail(addr, auth, safeFrom, sanitizeRecipients(to), sanitizeMessageBody(string(msg)))
 }
 
 var tlsDialContextFn = func(ctx context.Context, addr string, cfg *tls.Config) (net.Conn, error) {
@@ -188,10 +198,7 @@ var sendWithTLSImpl = func(ctx context.Context, cfg Config, addr, toEmail, msg s
 }
 
 func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) error {
-	safeFrom := stripCRLF(cfg.From)
-	if parsed, err := mail.ParseAddress(safeFrom); err == nil {
-		safeFrom = parsed.Address
-	}
+	safeFrom := sanitizeHeaderValue(cfg.From)
 	if mailErr := client.Mail(safeFrom); mailErr != nil {
 		return fmt.Errorf("set sender failed: %w", mailErr)
 	}
@@ -202,8 +209,7 @@ func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) er
 	if err != nil {
 		return fmt.Errorf("begin data transfer failed: %w", err)
 	}
-	msg = strings.ReplaceAll(strings.ReplaceAll(msg, "\r", ""), "\n", "")
-	_, err = w.Write([]byte(msg))
+	_, err = w.Write(sanitizeMessageBody(msg))
 	if err != nil {
 		return fmt.Errorf("write message body failed: %w", err)
 	}

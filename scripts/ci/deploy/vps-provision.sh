@@ -354,8 +354,53 @@ preload_airgap_images() {
 	log_info "-> Downloading airgap bundle on GitHub Runner (fast network)..."
 	curl -fL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --retry-delay 2 -o "$local_file" "${base_url}/${asset}"
 
-	log_info "-> Uploading airgap bundle to VPS via scp..."
-	bash scripts/ssh-retry.sh scp "$local_file" "${VPS_USER}@${VPS_HOST}:${remote_file}"
+	log_info "-> Uploading airgap bundle to VPS (rsync preferred, resumable)..."
+	local -a rsync_ssh=(ssh -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=10 -o TCPKeepAlive=yes -o IPQoS=throughput)
+	if [[ "${SSH_STRICT_HOST_KEY_CHECKING:-yes}" == "yes" || "${SSH_STRICT_HOST_KEY_CHECKING:-yes}" == "true" ]]; then
+		rsync_ssh+=(-o StrictHostKeyChecking=yes)
+	else
+		rsync_ssh+=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
+	fi
+	if [[ -n "${BASTION_HOST:-}" && -n "${BASTION_USER:-}" ]]; then
+		rsync_ssh+=(-o "ProxyJump=${BASTION_USER}@${BASTION_HOST}")
+	elif [[ -n "${SSH_JUMP_HOST:-}" ]]; then
+		rsync_ssh+=(-o "ProxyJump=${SSH_JUMP_HOST}")
+	fi
+	if [[ -n "${VPS_PORT:-}" ]]; then
+		rsync_ssh+=(-p "${VPS_PORT}")
+	fi
+	if [[ -n "${SSH_OPTS:-}" ]]; then
+		local -a extra_ssh_opts
+		read -r -a extra_ssh_opts <<<"$SSH_OPTS"
+		rsync_ssh+=("${extra_ssh_opts[@]}")
+	fi
+
+	if command -v rsync >/dev/null 2>&1; then
+		# Ensure rsync exists on VPS for resumable transfer over high-latency links.
+		bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "command -v rsync >/dev/null 2>&1 || (sudo apt-get update -y && sudo apt-get install -y rsync)" >/dev/null
+
+		local attempt=1 max_attempts="${SSH_RETRY_SCP_MAX_ATTEMPTS:-3}" rc=0
+		while true; do
+			log_info "-> rsync attempt ${attempt}/${max_attempts}"
+			if rsync -a --partial --inplace --info=progress2 --timeout=120 -e "${rsync_ssh[*]}" "$local_file" "${VPS_USER}@${VPS_HOST}:${remote_file}"; then
+				rc=0
+				break
+			fi
+			rc=$?
+			if [[ $attempt -ge $max_attempts ]]; then
+				log_error "rsync upload failed after ${max_attempts} attempts"
+				exit "$rc"
+			fi
+			log_info "Retrying rsync in 15s..."
+			sleep 15
+			attempt=$((attempt + 1))
+		done
+	else
+		log_warn "rsync not found on runner; falling back to scp with keepalive options"
+		SSH_RETRY_SCP_TIMEOUT="${SSH_RETRY_SCP_TIMEOUT:-1200}" SSH_RETRY_SCP_MAX_ATTEMPTS="${SSH_RETRY_SCP_MAX_ATTEMPTS:-2}" \
+			SSH_OPTS="${SSH_OPTS:-} -o IPQoS=throughput -o TCPKeepAlive=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=10" \
+			bash scripts/ssh-retry.sh scp "$local_file" "${VPS_USER}@${VPS_HOST}:${remote_file}"
+	fi
 
 	log_info "-> Importing airgap bundle into k3s containerd on VPS..."
 	bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "

@@ -70,7 +70,8 @@ describe('getInitialState saved values', () => {
       calendarYear: 2027,
       profileImage: 'data:image/png;base64,AAA',
       profileName: 'Тест',
-      gender: 'Женский',
+      // gender is not restored from localStorage (sensitive data persistence).
+      gender: '',
       email: 'test@example.com',
       phone: '+7 000 000 00 00',
       twoFactor: true,
@@ -133,7 +134,8 @@ describe('getInitialState saved values', () => {
     expect(state.profile).toEqual({
       ...defaultState.profile,
       name: 'Тест',
-      gender: 'Женский',
+      // gender is not restored from localStorage (sensitive data persistence).
+      gender: '',
       email: 'test@example.com',
       phone: '+7 000 000 00 00',
       twoFactor: true,
@@ -171,7 +173,8 @@ describe('getInitialState saved values', () => {
     expect(state.calendarEventsList).toEqual([{ id: 'e1' }]);
     expect(state.achievementsBackend).toEqual([{ id: 'a1' }]);
     expect(state.conditions).toEqual([{ id: 'c1' }]);
-    expect(state.menstrualCycles).toEqual([{ id: 'm1' }]);
+    // menstrualCycles is not restored from localStorage (sensitive data persistence).
+    expect(state.menstrualCycles).toEqual([]);
     expect(state.aiClassification).toEqual({ class: 'endurance_basic' });
     expect(state.aiPlan).toEqual({ weeks: 4 });
     expect(state.aiDiet).toEqual({ kcal: 2000 });

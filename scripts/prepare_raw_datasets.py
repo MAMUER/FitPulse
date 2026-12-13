@@ -117,7 +117,6 @@ def read_signal_values(
     except Exception:
         # Fallback column is not coercible to numeric values.
         return None
-    return None
 
 
 def read_ibi_series(path: Path, max_rows: int | None = None) -> pd.Series | None:
