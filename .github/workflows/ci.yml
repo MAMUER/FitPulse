@@ -1071,6 +1071,19 @@ jobs:
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+      - name: DEBUG Tailscale Connection
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          echo "=== TAILSCALE STATUS ==="
+          tailscale status || true
+          echo "=== TAILSCALE IP (Runner) ==="
+          tailscale ip -4 || true
+          echo "=== PING VPS ==="
+          ping -c 3 "$VPS_HOST" || true
+          echo "=== NETCAT VPS PORT ==="
+          nc -zv "$VPS_HOST" "$VPS_PORT" || true
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
