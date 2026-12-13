@@ -70,7 +70,10 @@ func serveWithWorkContext(ctx context.Context, log *logger.Logger, cfg Config, m
 	}()
 	serveWithContext(ctx, log, cfg, metricsMux, mainHandler)
 	select {
-	case <-workDone:
+	case err := <-workDone:
+		if err != nil {
+			log.Error("Background work failed", zap.Error(err))
+		}
 	case <-time.After(cfg.ShutdownTimeout):
 		log.Warn("Work did not finish in time")
 	}

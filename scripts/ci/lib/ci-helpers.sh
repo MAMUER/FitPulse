@@ -51,7 +51,7 @@ install_dependencies() {
 
 install_golangci_lint() {
 	for i in 1 2 3; do
-		if go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0; then
+		if go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0; then
 			break
 		fi
 		echo "golangci-lint install attempt $i failed; retrying..." >&2

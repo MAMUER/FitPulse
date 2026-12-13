@@ -17,6 +17,13 @@ version: 2
 #   (customManager, datasource github-tags). Пин проверяется в docs-check.yml.
 # - Версия k3s также отслеживается через Renovate customManager в renovate.json:
 #   k3s-io/k3s v1.37.3+k3s1. Renovate обновляет PINNED_K3S_VERSION.
+# - Версии Semgrep (.github/workflows/ci.yml) и Checkov (scripts/ci/security/security.sh),
+#   устанавливаемых через pip install в CI/скриптах, отслеживаются через Renovate
+#   customManager в renovate.json (datasource pypi). Dependabot не управляет
+#   pip-пакетами, устанавливаемыми напрямую в workflow/скриптах.
+# - Версии golangci-lint и gci (go install в Makefile и scripts/ci/**) отслеживаются
+#   через Renovate customManager в renovate.json (datasource github-releases).
+#   Dependabot (gomod) их не обновляет.
 # - Для версий Ubuntu используйте docs-check.yml + ручное обновление при смене сервера
 
 updates:

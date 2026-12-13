@@ -7,7 +7,8 @@ chmod +x /tmp/kube-bench
 CFG_DIR=/tmp/kube-bench-cfg/cfg
 [[ -d "$CFG_DIR" ]] || CFG_DIR=/tmp/kube-bench-cfg
 echo "Running $(/tmp/kube-bench --version 2>&1 | head -1) with cfg from $CFG_DIR"
-sudo /tmp/kube-bench run --config-dir "$CFG_DIR" --targets node --json \
+sudo /tmp/kube-bench run --config-dir "$CFG_DIR" --targets node \
+  --kubeconfig /etc/rancher/k3s/k3s.yaml --json \
   > ~/security-results/kube-bench-results.json
 EOF
 

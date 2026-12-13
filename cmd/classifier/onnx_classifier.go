@@ -138,8 +138,8 @@ func (c *ONNXClassifier) confidence(scores []float64) float64 {
 		return 0
 	}
 	if c.MultiClass == 1 {
-		peak := scores[0]
-		for _, v := range scores[1:] {
+		peak := math.Inf(-1)
+		for _, v := range scores {
 			if v > peak {
 				peak = v
 			}

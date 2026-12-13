@@ -184,8 +184,8 @@ func (m *TreeModel) Confidence(scores []float64) float64 {
 	if len(scores) == 0 {
 		return 0
 	}
-	peak := scores[0]
-	for _, v := range scores[1:] {
+	peak := math.Inf(-1)
+	for _, v := range scores {
 		if v > peak {
 			peak = v
 		}
@@ -197,15 +197,12 @@ func (m *TreeModel) Confidence(scores []float64) float64 {
 		total += exps[i]
 	}
 	best := 0
-	bestScore := scores[0]
-	for i := 1; i < len(scores); i++ {
-		if scores[i] > bestScore {
-			bestScore = scores[i]
+	bestScore := math.Inf(-1)
+	for i, v := range scores {
+		if v > bestScore {
+			bestScore = v
 			best = i
 		}
-	}
-	if best >= len(scores) {
-		return 0
 	}
 	if total <= 0 {
 		return 0

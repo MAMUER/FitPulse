@@ -452,7 +452,7 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Install Semgrep
-        run: "pip install --prefer-binary --only-binary :all: 'semgrep==1.183.0'"
+        run: "pip install --prefer-binary --only-binary :all: 'semgrep==1.189.0'"
       - name: Run Semgrep scan
         run: bash scripts/ci/security/security.sh run_semgrep
       - name: Upload Semgrep SARIF
@@ -544,14 +544,35 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: true
-      - name: Run unit tests
-        run: go test -race -coverprofile=coverage.out ./...
+      - name: Run unit tests with coverage
+        run: |
+          go test -race -coverprofile=coverage.raw.out ./...
+          
+          cat coverage.raw.out | \
+            grep -v "api/gen/" | \
+            grep -v "mocks/" | \
+            grep -v "_test.go" | \
+            grep -v "cmd/.*/main.go" > coverage.out
+            
+          echo "=== Smart Coverage Report (Excluding generated/mocks/main) ==="
+          go tool cover -func=coverage.out | grep total || echo "No coverage data found"
       - name: Run integration tests
         run: go test -tags integration ./...
-      - name: Check coverage threshold
+      - name: Check smart coverage threshold
         env:
-          COVERAGE_THRESHOLD: "60"
-        run: bash scripts/ci/test/coverage-check.sh
+          COVERAGE_THRESHOLD: 85 
+        run: |
+          COVERAGE_PERCENT=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
+          
+          echo "Calculated Smart Coverage: ${COVERAGE_PERCENT}%"
+          echo "Required Threshold: ${COVERAGE_THRESHOLD}%"
+          
+          if awk "BEGIN {exit !(${COVERAGE_PERCENT} >= ${COVERAGE_THRESHOLD})}"; then
+            echo "✅ Coverage threshold met!"
+          else
+            echo "❌ Coverage threshold NOT met!"
+            exit 1
+          fi
 
   smoke-test:
     name: Smoke Test (testcontainers-go)
@@ -815,6 +836,10 @@ jobs:
           - language: actions
             build-mode: none
           - language: go
+            build-mode: autobuild
+          - language: javascript
+            build-mode: autobuild
+          - language: python
             build-mode: autobuild
     steps:
       - run: git config --global init.defaultBranch main

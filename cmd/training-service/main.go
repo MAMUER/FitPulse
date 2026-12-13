@@ -652,7 +652,7 @@ func vectorToGANParams(vec []float64) ganPlanParams {
 	if len(vec) == 0 {
 		return params
 	}
-	intensity := vec[0]
+	intensity := vec[0] //nolint:gosec // G602 false positive: len(vec) is checked above
 	if intensity < 0 {
 		intensity = 0
 	}

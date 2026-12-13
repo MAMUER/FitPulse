@@ -17,7 +17,7 @@ install_govulncheck() {
 
 install_golangci_lint() {
 	echo "-> Installing golangci-lint via go install..."
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 }
 
 install_cosign() {
@@ -201,7 +201,7 @@ run_semgrep() {
 run_checkov() {
 	echo "-> Running Checkov..."
 	mkdir -p sarif-results
-	pip install --only-binary :all: 'checkov==3.4.6'
+	pip install --only-binary :all: 'checkov==3.4.15'
 	local status=0
 	checkov --directory configs/k8s --directory scripts \
 		--framework kubernetes,dockerfile,secrets \
@@ -287,17 +287,37 @@ run_kube_bench() {
 	fi
 
 	if ! command -v kube-bench >/dev/null 2>&1; then
-		echo "kube-bench не установлен — пропускаем (scan требует ноды k8s)"
+		echo "kube-bench is not installed - skipping (scan requires a k8s node)"
 		exit 0
 	fi
 
-	if [[ ! -d /var/lib/kubelet ]] && [[ ! -d /etc/kubernetes ]] && [[ ! -f /etc/systemd/system/kubelet.service ]] && [[ ! -f "$HOME/.kube/config" ]] && [[ -z "${KUBECONFIG:-}" ]]; then
-		echo "Нет кластера/kubelet-конфигов на этом раннере — пропускаем kube-bench"
+	if [[ ! -d /var/lib/kubelet ]] && [[ ! -d /etc/kubernetes ]] && [[ ! -f /etc/systemd/system/kubelet.service ]] && [[ ! -f "$HOME/.kube/config" ]] && [[ -z "${KUBECONFIG:-}" ]] && [[ ! -f /etc/rancher/k3s/k3s.yaml ]]; then
+		echo "No cluster/kubelet config found on this runner - skipping kube-bench"
 		exit 0
 	fi
 
-	kube-bench run --benchmark cis-1.18 --config-dir /usr/local/kube-bench/cfg --json >security-results/kube-bench-results.json 2>&1 || true
-	echo "✅ kube-bench scan completed (results in security-results/kube-bench-results.json)"
+	local kubeconfig="${KUBECONFIG:-}"
+	if [[ -z "$kubeconfig" ]]; then
+		if [[ -f "$HOME/.kube/config" ]]; then
+			kubeconfig="$HOME/.kube/config"
+		elif [[ -f /etc/rancher/k3s/k3s.yaml ]]; then
+			kubeconfig="/etc/rancher/k3s/k3s.yaml"
+		fi
+	fi
+
+	local kube_bench_bin
+	kube_bench_bin="$(command -v kube-bench)"
+	local -a cmd=("$kube_bench_bin" run --config-dir /usr/local/kube-bench/cfg --json)
+	if [[ -n "$kubeconfig" ]]; then
+		cmd+=(--kubeconfig "$kubeconfig")
+	fi
+
+	if [[ -n "$kubeconfig" && ! -r "$kubeconfig" ]] && command -v sudo >/dev/null 2>&1; then
+		sudo "${cmd[@]}" >security-results/kube-bench-results.json 2>&1 || true
+	else
+		"${cmd[@]}" >security-results/kube-bench-results.json 2>&1 || true
+	fi
+	echo "kube-bench scan completed (results in security-results/kube-bench-results.json)"
 }
 
 run_kube_hunter() {
@@ -352,10 +372,40 @@ download_cosign_public_key() {
 	echo "$COSIGN_PUBLIC_KEY" >/tmp/cosign-keys/cosign.pub
 }
 
+sign_image_by_digest() {
+	local service="$1"
+	local image_name="mamuer/project/${service}"
+	local tag="${IMAGE_TAG}"
+	local full_tag="${REGISTRY}/${image_name}:${tag}"
+
+	echo "🔑 Resolving digest and signing ${service}:${tag}"
+
+	local token
+	token=$(curl -fsS "https://ghcr.io/token?scope=repository:${image_name}:pull&service=ghcr.io" 2>/dev/null | grep -o '"token":"[^"]*"' | cut -d'"' -f4 || true)
+
+	local digest=""
+	if [[ -n "$token" ]]; then
+		digest=$(curl -fsSI -H "Authorization: Bearer ${token}" \
+			-H "Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json" \
+			"https://ghcr.io/v2/${image_name}/manifests/${tag}" 2>/dev/null | awk 'BEGIN{IGNORECASE=1} /^docker-content-digest:/{gsub("\r","",$2); print $2; exit}' || true)
+	fi
+
+	if [[ -n "$digest" ]]; then
+		echo "✅ Resolved digest: ${digest}"
+		cosign sign --yes --key /tmp/cosign.key "${REGISTRY}/${image_name}@${digest}"
+		echo "✅ ${service} signed successfully by digest"
+		return 0
+	fi
+
+	echo "⚠️ Warning: Could not resolve digest for ${full_tag}. Falling back to tag signing (will produce deprecation warning)."
+	cosign sign --yes --key /tmp/cosign.key "${full_tag}"
+	echo "✅ ${service} signed successfully by tag (fallback)"
+}
+
 sign_images() {
 	services="user-service biometric-service training-service gateway device-aggregator"
 
-	if [[ -z "$COSIGN_PRIVATE_KEY" ]]; then
+	if [[ -z "${COSIGN_PRIVATE_KEY:-}" ]]; then
 		echo "❌ COSIGN_PRIVATE_KEY is empty" >&2
 		exit 1
 	fi
@@ -369,8 +419,8 @@ sign_images() {
 	fi
 
 	if ! grep -q -- '-----BEGIN .*PRIVATE KEY-----' /tmp/cosign.key; then
-		echo "❌ COSIGN_PRIVATE_KEY did not produce a valid PEM block."
-		echo "💡 Проверьте секрет COSIGN_PRIVATE_KEY в GitHub Settings. Возможно, при копировании ключа в base64-часть попал случайный перенос строки."
+		echo "❌ COSIGN_PRIVATE_KEY did not produce a valid PEM block." >&2
+		echo "💡 Check COSIGN_PRIVATE_KEY secret in GitHub Settings (a stray newline in the base64 part can break it)." >&2
 		head -n 5 /tmp/cosign.key >&2
 		exit 1
 	fi
@@ -381,13 +431,12 @@ sign_images() {
 		sign_ok=false
 		for attempt in 1 2 3; do
 			echo "🔑 Attempt $attempt: signing $svc:$IMAGE_TAG"
-			if cosign sign --yes --key /tmp/cosign.key "$REGISTRY/mamuer/project/$svc:$IMAGE_TAG" 2>&1; then
-				echo "✅ $svc signed successfully"
+			if sign_image_by_digest "$svc" 2>&1; then
 				sign_ok=true
 				break
 			fi
 			echo "⚠️  Cosign attempt $attempt for $svc failed, retrying..." >&2
-			echo "   Если ключ зашифрован — проверь COSIGN_PASSWORD; если нет — убери COSIGN_PASSWORD из secrets" >&2
+			echo "   If the key is encrypted, check COSIGN_PASSWORD; if not, remove COSIGN_PASSWORD from secrets" >&2
 			sleep $((attempt * 3))
 		done
 

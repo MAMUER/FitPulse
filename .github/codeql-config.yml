@@ -1,32 +1,34 @@
 name: "CodeQL Configuration"
 paths:
-    - cmd
-    - internal
-    - pkg
-    - api
-    - scripts
+  - cmd
+  - internal
+  - api
+  - scripts
+  - web
+  - datasets
+  - models
 paths-ignore:
-    - "**/*.pb.go"
-    - "**/*_test.go"
-    - "**/vendor/**"
-    - "**/node_modules/**"
-    - "**/*.min.js"
-    - "**/testdata/**"
-    - "**/mocks/**"
-    - "**/generated/**"
-    - "api/gen/**"
-    - "internal/webhook/handler.go"
-    - "internal/webhook/storage.go"
-    - "bin/**"
-    - "coverage/**"
-    - "datasets/**"
-    - "models/**"
+  - "**/*.pb.go"
+  - "**/*_test.go"
+  - "**/vendor/**"
+  - "**/node_modules/**"
+  - "**/*.min.js"
+  - "**/testdata/**"
+  - "**/mocks/**"
+  - "**/generated/**"
+  - "api/gen/**"
+  - "internal/webhook/handler.go"
+  - "internal/webhook/storage.go"
+  - "bin/**"
+  - "coverage/**"
+  - "datasets/**"
+  - "models/**"
 queries:
   - name: security-extended
     uses: security-extended
   - name: security-and-quality
     uses: security-and-quality
 query-filters:
-    - exclude:
-          problem.severity: warning
-          tags: test
+  - exclude:
+      problem.severity: warning
+      tags: test
