@@ -346,7 +346,6 @@ func TestServe_WrapperUsesNotifyContext(t *testing.T) {
 
 func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 
 	logCh := make(chan string, 1)
 	origLogFatal := logFatal
@@ -363,10 +362,6 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 		}
 		return http.ErrServerClosed
 	}
-	t.Cleanup(func() {
-		logFatal = origLogFatal
-		listenAndServe = origListen
-	})
 
 	done := make(chan struct{})
 	go func() {
@@ -384,12 +379,14 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 	}
 	cancel()
 	<-done
+	// Restore originals after goroutine completes — eliminates race with Cleanup
+	logFatal = origLogFatal
+	listenAndServe = origListen
 	require.Contains(t, msg, "failed")
 }
 
 func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 
 	logCh := make(chan string, 1)
 	origLogFatal := logFatal
@@ -406,10 +403,6 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 		}
 		return http.ErrServerClosed
 	}
-	t.Cleanup(func() {
-		logFatal = origLogFatal
-		listenAndServe = origListen
-	})
 
 	done := make(chan struct{})
 	go func() {
@@ -427,6 +420,9 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 	}
 	cancel()
 	<-done
+	// Restore originals after goroutine completes — eliminates race with Cleanup
+	logFatal = origLogFatal
+	listenAndServe = origListen
 	require.Contains(t, msg, "failed")
 }
 
