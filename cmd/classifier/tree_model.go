@@ -197,10 +197,15 @@ func (m *TreeModel) Confidence(scores []float64) float64 {
 		total += exps[i]
 	}
 	best := 0
+	bestScore := scores[0]
 	for i := 1; i < len(scores); i++ {
-		if scores[i] > scores[best] {
+		if scores[i] > bestScore {
+			bestScore = scores[i]
 			best = i
 		}
+	}
+	if best >= len(scores) {
+		return 0
 	}
 	if total <= 0 {
 		return 0
