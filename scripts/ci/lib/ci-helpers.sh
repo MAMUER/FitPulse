@@ -398,7 +398,12 @@ echo '✅ Postgres backups configured (daily at 2 AM)'
 
 show_codeql_diagnostics() {
 	echo "-> CodeQL SARIF files:"
-	ls -la sarif-results || true
+	if [[ -d "sarif-results" ]]; then
+		ls -la sarif-results/
+	else
+		echo "⚠️ No SARIF results directory found (CodeQL steps may have been skipped or no issues found)."
+		return 0
+	fi
 	for f in sarif-results/*.sarif; do
 		if [[ -f "$f" ]]; then
 			echo "=== $f ==="
