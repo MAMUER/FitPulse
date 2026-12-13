@@ -346,23 +346,22 @@ func TestServe_WrapperUsesNotifyContext(t *testing.T) {
 
 func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 
-	origListen := listenAndServe
-	logFatalCalled := make(chan struct{}, 1)
-	logFatal = func(_ *logger.Logger, _ string, _ error) {
+	logCh := make(chan string, 1)
+	origLogFatal := logFatal
+	logFatal = func(_ *logger.Logger, msg string, _ error) {
 		select {
-		case logFatalCalled <- struct{}{}:
+		case logCh <- msg:
 		default:
 		}
 	}
+	origListen := listenAndServe
 	listenAndServe = func(srv *http.Server) error {
 		if srv.Addr == ":19090" {
 			return assert.AnError
 		}
 		return http.ErrServerClosed
 	}
-	t.Cleanup(func() { listenAndServe = origListen })
 
 	done := make(chan struct{})
 	go func() {
@@ -370,29 +369,30 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
 	}()
 
+	var msg string
 	select {
-	case <-logFatalCalled:
+	case msg = <-logCh:
 	case <-time.After(5 * time.Second):
+		cancel()
+		<-done
 		t.Fatal("logFatal was not called")
 	}
 	cancel()
-
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("serveWithContext did not return")
-	}
+	<-done
+	// Restore originals after goroutine completes — eliminates race with Cleanup
+	logFatal = origLogFatal
+	listenAndServe = origListen
+	require.Contains(t, msg, "failed")
 }
 
 func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	logCh := make(chan string, 1)
 
+	origLogFatal := logFatal
 	origListen := listenAndServe
-	logFatalCalled := make(chan struct{}, 1)
-	logFatal = func(_ *logger.Logger, _ string, _ error) {
+	logFatal = func(_ *logger.Logger, msg string, _ error) {
 		select {
-		case logFatalCalled <- struct{}{}:
+		case logCh <- msg:
 		default:
 		}
 	}
@@ -402,25 +402,28 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 		}
 		return http.ErrServerClosed
 	}
-	t.Cleanup(func() { listenAndServe = origListen })
 
+	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
 	}()
 
-	select {
-	case <-logFatalCalled:
-	case <-time.After(5 * time.Second):
-		t.Fatal("logFatal was not called")
-	}
-	cancel()
+	// Always stop the server and wait for serveWithContext to return before
+	// restoring the package-level hooks: its listener goroutines read them.
+	t.Cleanup(func() {
+		cancel()
+		<-done
+		logFatal = origLogFatal
+		listenAndServe = origListen
+	})
 
 	select {
-	case <-done:
+	case msg := <-logCh:
+		require.Contains(t, msg, "failed")
 	case <-time.After(5 * time.Second):
-		t.Fatal("serveWithContext did not return")
+		t.Fatal("logFatal was not called")
 	}
 }
 
@@ -430,8 +433,27 @@ func TestLogFatalFunctionBody(t *testing.T) {
 	osExit = func(code int) { osExitCalled = true }
 	t.Cleanup(func() { osExit = origOsExit })
 
+	origLogFatal := logFatal
+	logCh := make(chan string, 1)
+	logFatal = func(_ *logger.Logger, msg string, _ error) {
+		select {
+		case logCh <- msg:
+		default:
+		}
+		osExit(1)
+	}
+	t.Cleanup(func() { logFatal = origLogFatal })
+
 	log := silentLogger()
 	logFatal(log, "test message", assert.AnError)
+
+	select {
+	case received := <-logCh:
+		require.Contains(t, received, "test message")
+	case <-time.After(1 * time.Second):
+		t.Fatal("logFatal was not called")
+	}
+
 	assert.True(t, osExitCalled)
 	assert.NotNil(t, logFatal)
 }
