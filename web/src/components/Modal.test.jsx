@@ -119,5 +119,38 @@ describe('Modal', () => {
     unmount();
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('wraps focus to last when Shift+Tab on first focusable', () => {
+    const closeFn = vi.fn();
+    render(
+      <Modal label='Модалка' onClose={closeFn}>
+        <button>Первая</button>
+        <button>Вторая</button>
+      </Modal>
+    );
+    const dialog = screen.getByRole('dialog');
+    const first = dialog.querySelector('button');
+    first.focus();
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    expect(closeFn).not.toHaveBeenCalled();
+  });
+
+  it('wraps focus to first when Tab on last focusable', () => {
+    const closeFn = vi.fn();
+    render(
+      <Modal label='Модалка' onClose={closeFn}>
+        <button>Первая</button>
+        <button>Вторая</button>
+      </Modal>
+    );
+    const dialog = screen.getByRole('dialog');
+    const focusables = dialog.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    const last = focusables[focusables.length - 1];
+    last.focus();
+    fireEvent.keyDown(last, { key: 'Tab' });
+    expect(closeFn).not.toHaveBeenCalled();
+  });
 });
 

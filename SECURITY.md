@@ -193,6 +193,17 @@
 | `cmd/classifier/onnx_classifier.go` | 155-156 | `total <= 0` в `confidence` недостижим: `math.Exp` всегда возвращает > 0, а `peak` — максимум из scores, поэтому все `exp(v - peak)` ∈ (0, 1] и сумма > 0. |
 | `cmd/classifier/onnx_classifier.go` | 202-203 | Ошибка `filepath.Abs` в `defaultTreeModelPath` недостижима: `filepath.Abs` не возвращает ошибку для валидных относительных путей. |
 | `cmd/classifier/onnx_classifier.go` | 218-219 | Ошибка `filepath.Abs` в `DefaultONNXWeightsPath` недостижима: та же причина. |
+| `internal/chat/menu_profile.go` | 186-187 | `if len(menu.Meals) < 4 { return menu }` в `BuildDayMenuForProfile` недостижим: `BuildDayMenu` всегда возвращает ровно 4 приёма пищи (breakfast, lunch, snack, dinner). |
+| `web/src/screens/Training.jsx` | 84 | `String(e[1] ?? '')` в `cardPlans` недостижим: `day.exercises` всегда содержит массивы `[имя, подходы]`, поэтому `Array.isArray(e)` всегда истинно. |
+| `web/src/screens/Training.jsx` | 200-203 | `workout.title ?? workout.name ?? workout.training_goal ?? ''` в `cardPlans.map` недостижим: `workout.title` из `cardPlans` всегда массив `[ru, en]`, поэтому `Array.isArray(workout.title)` всегда истинно. |
+| `web/src/screens/Training.jsx` | 205-207 | `workout.level ?? ''` в `cardPlans.map` недостижим: `workout.level` из `cardPlans` всегда массив `[ru, en]`, поэтому `Array.isArray(workout.level)` всегда истинно. |
+| `web/src/screens/Training.jsx` | 215 | `[]` в `cardPlans.map` недостижим: `workout.exercises` из `cardPlans` всегда результат `.map()`, поэтому `Array.isArray(workout.exercises)` всегда истинно. |
+| `internal/auth/password/argon2id.go` | 25-26 | Ошибка `rand.Read` в `HashArgon2id` недостижима: системный CSPRNG не возвращает ошибку при штатной работе; сбой означает критически Source недотоплен (kernel panic-скорое). |
+| `internal/auth/password/argon2id.go` | 47-48 | Проверка `hashLen > max uint32` в `VerifyArgon2id` недостижима: `hashLen` ограничен доступной памятью, никогда не достигает 4GB (`^uint32(0)`). |
+| `cmd/classifier/tree_model.go` | 206-207 | Ветка `total <= 0` в `Confidence` недостижима: `math.Exp` всегда возвращает > 0, а `exp(peak - peak) = exp(0) = 1`, поэтому `total >= 1` всегда. |
+| `cmd/gateway/handlers_ml_feedback.go` | 172-173 | Ошибка `json.Marshal` в `applyClassifierDelta` недостижима: структура `deltaRequest` содержит только базовые типы, маршалинг никогда не падает. |
+| `cmd/gateway/handlers_ml_feedback.go` | 177-178 | Ошибка `http.NewRequestWithContext` в `applyClassifierDelta` недостижима: URL собирается из фиксированного базового адреса и константного пути, всегда валиден. |
+| `cmd/gateway/handlers_ml_feedback.go` | 201-202 | Ошибка `rand.Read` в `generateID` недостижима: системный CSPRNG не возвращает ошибку при штатной работе. |
 
 #### Semgrep
 

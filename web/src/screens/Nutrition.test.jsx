@@ -333,4 +333,341 @@ describe('Nutrition', () => {
 
     expect(screen.getByText('Записей пока нет')).toBeInTheDocument();
   });
+
+  it('renders macrosLine with missing macro fields', () => {
+    const context = makeContext({
+      state: {
+        dishes: [{ id: 99, name: 'Тест', protein_g: undefined, fat_g: null, carbs_g: undefined }],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText(/Б 0 г · Ж 0 г · У 0 г/)).toBeInTheDocument();
+  });
+
+  it('uses profile goalCalories when nutritionGoals is empty', () => {
+    const context = makeContext({
+      state: {
+        nutritionGoals: {},
+        profile: { goalCalories: 2500 },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText(/2 500/)).toBeInTheDocument();
+  });
+
+  it('uses survey goals when available', () => {
+    const context = makeContext({
+      state: {
+        nutritionGoals: {},
+        survey: { goals: ['Похудеть'] },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText(/Похудеть/)).toBeInTheDocument();
+  });
+
+  it('shows goal label as not set when no survey or profile goal', () => {
+    const context = makeContext({
+      state: {
+        nutritionGoals: {},
+        survey: { goals: [] },
+        profile: {},
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText(/не задана/)).toBeInTheDocument();
+  });
+
+  it('edits an existing meal from the diary', async () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.click(screen.getByText('Изменить'));
+
+    const allNameInputs = screen.getAllByLabelText('Название');
+    const diaryNameInput = allNameInputs[allNameInputs.length - 1];
+    fireEvent.change(diaryNameInput, {
+      target: { value: 'Обновлённый Омлет' },
+    });
+    const allCalorieInputs = screen.getAllByLabelText('Калории');
+    fireEvent.change(allCalorieInputs[allCalorieInputs.length - 1], {
+      target: { value: '400' },
+    });
+    const allTimeInputs = screen.getAllByLabelText('Время');
+    fireEvent.change(allTimeInputs[allTimeInputs.length - 1], {
+      target: { value: '09:00' },
+    });
+    fireEvent.click(screen.getAllByText('Сохранить')[0]);
+
+    await waitFor(() =>
+      expect(context.updateMeal).toHaveBeenCalledWith(1, {
+        name: 'Обновлённый Омлет',
+        calories: 400,
+        time: '09:00',
+      })
+    );
+  });
+
+  it('adds a meal with fallback time', async () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const diary = screen.getByText('Добавить в дневник').closest('section');
+    fireEvent.change(within(diary).getByLabelText('Название'), {
+      target: { value: 'Гречка' },
+    });
+    fireEvent.change(within(diary).getByLabelText('Калории'), {
+      target: { value: '250' },
+    });
+    fireEvent.click(screen.getByText('Добавить в дневник'));
+
+    await waitFor(() =>
+      expect(context.createMeal).toHaveBeenCalledWith('Гречка', 250, expect.any(String))
+    );
+  });
+
+  it('handles photo upload without file', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const form = screen.getByText('Добавить своё блюдо').closest('section');
+    const fileInput = form.querySelector('input[type="file"]');
+    fireEvent.change(fileInput, { target: { files: [] } });
+    expect(context.notify).not.toHaveBeenCalled();
+  });
+
+  it('rejects photo larger than 300KB', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const form = screen.getByText('Добавить своё блюдо').closest('section');
+    const fileInput = form.querySelector('input[type="file"]');
+    const bigFile = new File(['x'.repeat(300_001)], 'big.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [bigFile] } });
+    expect(context.notify).toHaveBeenCalledWith('Фото слишком большое (макс. 300 КБ)');
+  });
+
+  it('reads photo as data URL', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const form = screen.getByText('Добавить своё блюдо').closest('section');
+    const fileInput = form.querySelector('input[type="file"]');
+    const smallFile = new File(['hello'], 'small.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [smallFile] } });
+    expect(context.notify).not.toHaveBeenCalledWith(expect.stringContaining('слишком большое'));
+  });
+
+  it('rejects empty dish name when adding to catalog', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const form = screen.getByText('Добавить своё блюдо').closest('section');
+    fireEvent.click(within(form).getByText('Добавить в каталог'));
+    expect(context.notify).toHaveBeenCalledWith('Введите название блюда');
+    expect(context.addDishToCatalog).not.toHaveBeenCalled();
+  });
+
+  it('adds custom dish with all fields', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const form = screen.getByText('Добавить своё блюдо').closest('section');
+    fireEvent.change(within(form).getByLabelText('Название'), {
+      target: { value: 'Тестовое блюдо' },
+    });
+    fireEvent.change(within(form).getByLabelText('Калории, ккал'), {
+      target: { value: '500' },
+    });
+    fireEvent.change(within(form).getByLabelText('Белки, г'), {
+      target: { value: '30' },
+    });
+    fireEvent.change(within(form).getByLabelText('Жиры, г'), {
+      target: { value: '10' },
+    });
+    fireEvent.change(within(form).getByLabelText('Углеводы, г'), {
+      target: { value: '40' },
+    });
+    fireEvent.change(within(form).getByLabelText('Приём пищи (необязательно)'), {
+      target: { value: 'lunch' },
+    });
+    fireEvent.click(within(form).getByText('Добавить в каталог'));
+
+    expect(context.addDishToCatalog).toHaveBeenCalledWith({
+      name: 'Тестовое блюдо',
+      kcal: 500,
+      protein_g: 30,
+      fat_g: 10,
+      carbs_g: 40,
+      meal_slot: 'lunch',
+      image_url: '',
+    });
+    expect(context.addDishToCatalog).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets dish form after successful add', async () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const form = screen.getByText('Добавить своё блюдо').closest('section');
+    fireEvent.change(within(form).getByLabelText('Название'), {
+      target: { value: 'Тест' },
+    });
+    fireEvent.click(within(form).getByText('Добавить в каталог'));
+    expect(context.addDishToCatalog).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(within(form).getByLabelText('Название')).toHaveValue('');
+    });
+  });
+
+  it('shows goal button with go to survey', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.click(screen.getByRole('button', { name: /Цель/ }));
+    expect(context.go).toHaveBeenCalledWith('survey');
+  });
+
+  it('formats display calories and goal calories', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText('1 685')).toBeInTheDocument();
+    expect(screen.getByText(/2 350/)).toBeInTheDocument();
+  });
+
+  it('shows fallback when meal title is missing', () => {
+    const context = makeContext({
+      state: {
+        meals: { breakfast: { ...meals.breakfast, title: undefined } },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getAllByText(/не выбрано/)[0]).toBeInTheDocument();
+  });
+
+  it('shows macros when present', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText(/Б 18 г · Ж 12 г · У 60 г/)).toBeInTheDocument();
+  });
+
+  it('shows nothing found message with query', () => {
+    const context = makeContext({ state: { dishes: [] } });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const search = screen.getByLabelText('Поиск блюда в каталоге');
+    fireEvent.change(search, { target: { value: 'xyz' } });
+    expect(screen.getByText('Ничего не найдено по запросу')).toBeInTheDocument();
+  });
+
+  it('shows empty catalog message without query', () => {
+    const context = makeContext({ state: { dishes: [] } });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText('Каталог пуст. Добавьте своё блюдо ниже.')).toBeInTheDocument();
+  });
+
+  it('routes dish to correct slot based on meal_slot', () => {
+    const context = makeContext({
+      state: {
+        dishes: [
+          { id: 10, name: 'Завтрачное', meal_slot: 'breakfast', kcal: 100 },
+          { id: 11, name: 'Обеденное', meal_slot: 'lunch', kcal: 200 },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText('Завтрачное')).toBeInTheDocument();
+    expect(screen.getByText('Обеденное')).toBeInTheDocument();
+  });
+
+  it('shows photo added state in dish form', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const form = screen.getByText('Добавить своё блюдо').closest('section');
+    const fileInput = form.querySelector('input[type="file"]');
+    const smallFile = new File(['hello'], 'small.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [smallFile] } });
+    expect(context.notify).not.toHaveBeenCalledWith(expect.stringContaining('слишком большое'));
+  });
+
+  it('shows diary entry with edit handler', () => {
+    const context = makeContext({
+      state: {
+        mealsList: [{ id: 10, name: 'Тестовый обед', calories: 450, time: '13:00' }],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText('Тестовый обед')).toBeInTheDocument();
+    expect(screen.getByText(/450/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Изменить'));
+    expect(screen.getByText('Сохранить')).toBeInTheDocument();
+  });
+
+  it('shows Save button when editing meal', () => {
+    const context = makeContext({
+      state: {
+        mealsList: [{ id: 10, name: 'Обед', calories: 450, time: '13:00' }],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.click(screen.getByText('Изменить'));
+    expect(screen.getByText('Сохранить')).toBeInTheDocument();
+  });
+
+  it('shows slot label fallback', () => {
+    const context = makeContext({
+      state: {
+        selectedMeal: 'snack',
+        language: 'en',
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText('SNACK')).toBeInTheDocument();
+  });
+
+  it('shows no dishes for meal slot message', () => {
+    const context = makeContext({
+      state: { selectedMeal: 'snack', dishes: [] },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText(/Нет блюд для этого приёма пищи/)).toBeInTheDocument();
+  });
 });

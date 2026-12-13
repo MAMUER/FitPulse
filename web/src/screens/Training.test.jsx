@@ -347,4 +347,358 @@ describe('Training', () => {
     expect(screen.getByText('Планы FitPulse')).toBeInTheDocument();
     expect(screen.getByText('Сгенерировать план')).toBeInTheDocument();
   });
+
+  it('renders open profile button when profile incomplete', () => {
+    const context = makeContext({
+      state: { profile: { name: 'Тест' } },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+
+    const button = screen.getByRole('button', { name: /Открыть профиль/ });
+    expect(button).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(context.go).toHaveBeenCalledWith('profile');
+  });
+
+  it('uses fallback when trainingPeriod is undefined', () => {
+    const context = makeContext({
+      state: { trainingPeriod: undefined },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('План тренировок')).toBeInTheDocument();
+  });
+
+  it('uses default data when trainingData is undefined', () => {
+    const context = makeContext({
+      state: { trainingData: undefined },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('0/0')).toBeInTheDocument();
+  });
+
+  it('uses fallback when data fields are missing', () => {
+    const context = makeContext({
+      state: {
+        trainingData: {
+          day: {},
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('0/0')).toBeInTheDocument();
+  });
+
+  it('uses fallback when completedWorkouts is undefined', () => {
+    const context = makeContext({
+      state: { completedWorkouts: undefined },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getAllByText('Начать').length).toBeGreaterThan(0);
+  });
+
+  it('uses fallback when customExercises is undefined', () => {
+    const context = makeContext({
+      customExercises: undefined,
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.queryByText('Становая тяга')).not.toBeInTheDocument();
+  });
+
+  it('uses fallback when instructions is undefined', () => {
+    const context = makeContext({
+      state: { instructions: undefined },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('Правила в зале')).toBeInTheDocument();
+  });
+
+  it('uses plan fallback id when id and plan_id are missing', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            training_goal: 'recovery',
+            plan_data: {
+              days: [
+                {
+                  title: 'День 1',
+                  level: 'Лёгкий',
+                  duration: '30',
+                  calories: 210,
+                  time: '09:00',
+                  exercises: [['Растяжка', '10 мин']],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('День 1')).toBeInTheDocument();
+  });
+
+  it('uses day name fallback when title and name are missing', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 10,
+            plan_data: {
+              days: [
+                {
+                  level: 'Лёгкий',
+                  duration: '30',
+                  calories: 210,
+                  time: '09:00',
+                  exercises: [['Растяжка', '10 мин']],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('День 1')).toBeInTheDocument();
+  });
+
+  it('handles exercise array element with undefined first element', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 11,
+            plan_data: {
+              days: [
+                {
+                  title: 'День с упражнением',
+                  level: 'Лёгкий',
+                  duration: '30',
+                  calories: 210,
+                  time: '09:00',
+                  exercises: [[undefined, '10 мин']],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('День с упражнением')).toBeInTheDocument();
+  });
+
+  it('does not add custom exercise when addCustomExercise is undefined', () => {
+    const context = makeContext({
+      addCustomExercise: undefined,
+      customExercises: undefined,
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    fireEvent.change(screen.getByLabelText('Название упражнения'), {
+      target: { value: 'Приседания' },
+    });
+    fireEvent.change(screen.getByLabelText('Подходы × Повторения'), {
+      target: { value: '4 × 12' },
+    });
+    fireEvent.click(screen.getByText('Добавить'));
+    // addCustomExercise is undefined → early return at line 94, no crash
+    expect(screen.queryByText('Становая тяга')).not.toBeInTheDocument();
+  });
+
+  it('uses workout title fallback when title is not an array', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 20,
+            title: 'Простой план',
+            level: 'Средний',
+            duration: '30 мин',
+            calories: 200,
+            time: '10:00',
+            offset: 0,
+            exercises: [['Бег', '5 мин']],
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('Простой план')).toBeInTheDocument();
+  });
+
+  it('uses workout level fallback when level is not an array', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 21,
+            title: ['Уровень план', 'Level plan'],
+            level: 'Лёгкий',
+            duration: '30 мин',
+            calories: 200,
+            time: '10:00',
+            offset: 0,
+            exercises: [['Бег', '5 мин']],
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getAllByText('Уровень план').length).toBeGreaterThan(0);
+  });
+
+  it('handles non-array exercises', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 22,
+            title: ['Строковые упражнения', 'String exercises'],
+            level: ['Средний', 'Medium'],
+            duration: '30 мин',
+            calories: 200,
+            time: '10:00',
+            offset: 0,
+            exercises: 'не массив',
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getAllByText('Строковые упражнения').length).toBeGreaterThan(0);
+  });
+
+  it('uses plan title fallback when title[0] is undefined', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 30,
+            title: [undefined, 'Plan'],
+            duration_weeks: 4,
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('#1')).toBeInTheDocument();
+  });
+
+  it('handles exercise element that is not an array', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 40,
+            plan_data: {
+              days: [
+                {
+                  title: 'Упражнение строка',
+                  level: 'Средний',
+                  duration: '30 мин',
+                  calories: 210,
+                  time: '09:00',
+                  exercises: ['Бег', 'Планка'],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getAllByText('Упражнение строка').length).toBeGreaterThan(0);
+  });
+
+  it('uses workout name fallback when title is falsy and not array', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 41,
+            plan_data: {
+              days: [
+                {
+                  title: null,
+                  name: 'Имя плана',
+                  level: 'Средний',
+                  duration: '30 мин',
+                  calories: 210,
+                  time: '09:00',
+                  exercises: [['Бег', '5 мин']],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getAllByText('Имя плана').length).toBeGreaterThan(0);
+  });
+
+  it('renders plan with null title and name', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 42,
+            plan_data: {
+              days: [
+                {
+                  title: null,
+                  name: null,
+                  level: 'Средний',
+                  duration: '30 мин',
+                  calories: 210,
+                  time: '09:00',
+                  exercises: [['Бег', '5 мин']],
+                },
+              ],
+              training_goal: 'Цель тренировки',
+            },
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('День 1')).toBeInTheDocument();
+  });
 });

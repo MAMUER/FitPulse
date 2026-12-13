@@ -7,6 +7,13 @@ import (
 	"testing"
 )
 
+func TestStableRNG_IntN_ZeroOrNegative(t *testing.T) {
+	r := newStableRNG(42)
+	assert.Equal(t, 0, r.Intn(0))
+	assert.Equal(t, 0, r.Intn(-1))
+	assert.Equal(t, 0, r.Intn(-100))
+}
+
 func TestBuildDayMenuForProfile_AllergyReplacesMeal(t *testing.T) {
 	base := BuildDayMenu("balance")
 	require.NotEmpty(t, base.Meals)
@@ -127,4 +134,122 @@ func TestConflictsWithAllergens(t *testing.T) {
 	assert.Equal(t, "Морепродукты", conflictsWithAllergens("Запечённый лосось", []string{"Морепродукты"}))
 	assert.Empty(t, conflictsWithAllergens("Гречка с индейкой", []string{"Орехи", "Молоко"}))
 	assert.Empty(t, conflictsWithAllergens("Что угодно", []string{"Нет аллергий"}))
+}
+
+func TestEstimateCalories_BmrNonPositive(t *testing.T) {
+	// Extremely small values lead to negative BMR: 10*0.01 + 6.25*1 - 5*100 = -493.65
+	profile := DietProfile{
+		Goal:     "balance",
+		Age:      100,
+		Gender:   "male",
+		WeightKg: 0.01,
+		HeightCm: 1,
+		Activity: "light",
+	}
+	assert.Equal(t, 0, estimateCalories(profile))
+}
+
+func TestEstimateCalories_ActivityHigh(t *testing.T) {
+	profile := DietProfile{
+		Goal:     "balance",
+		Age:      30,
+		Gender:   "male",
+		WeightKg: 75,
+		HeightCm: 180,
+		Activity: "high",
+	}
+	result := estimateCalories(profile)
+	assert.Greater(t, result, 0)
+}
+
+func TestEstimateCalories_ActivityAthlete(t *testing.T) {
+	profile := DietProfile{
+		Goal:     "balance",
+		Age:      30,
+		Gender:   "male",
+		WeightKg: 75,
+		HeightCm: 180,
+		Activity: "athlete",
+	}
+	result := estimateCalories(profile)
+	assert.Greater(t, result, 0)
+}
+
+func TestBuildFoodMenu_ReturnsFalse_BuildMenuFails(t *testing.T) {
+	// Tiny positive calorie target → no food matches tiny kcal ranges → pickFoodItem fails for all slots
+	profile := DietProfile{
+		Goal:      "balance",
+		Age:       1,
+		Gender:    "male",
+		WeightKg:  0.01,
+		HeightCm:  1,
+	}
+	menu, ok := buildFoodMenu("balance", profile)
+	assert.False(t, ok)
+	assert.Empty(t, menu.Meals)
+}
+
+func TestBuildFoodMenu_WithRestrictions(t *testing.T) {
+	profile := DietProfile{
+		Goal:        "balance",
+		Age:         30,
+		Gender:      "female",
+		WeightKg:    60,
+		HeightCm:    165,
+		Restrictions: []string{"диабет"},
+	}
+	menu, ok := buildFoodMenu("balance", profile)
+	assert.True(t, ok)
+	assert.Contains(t, menu.Note, "ограничения")
+	assert.Contains(t, menu.Note, "диабет")
+}
+
+func TestBuildDayMenuForProfile_FallbackWithRestrictions(t *testing.T) {
+	// Tiny calorie target → buildFoodMenu fails → fall through to BuildDayMenu.
+	// estimateCalories > 0 AND Restrictions set → hasProfileExtras true → notes building (lines 191-199).
+	profile := DietProfile{
+		Goal:        "balance",
+		Age:         1,
+		Gender:      "male",
+		WeightKg:    0.01,
+		HeightCm:    1,
+		Restrictions: []string{"диабет"},
+	}
+	menu := BuildDayMenuForProfile("balance", profile)
+	assert.NotEmpty(t, menu.Note)
+	assert.Contains(t, menu.Note, "Персонализация")
+	assert.Contains(t, menu.Note, "диабет")
+}
+
+func TestApplyRestrictionsAndPhase_MenstrualNotes(t *testing.T) {
+	// BuildDayMenu returns a menu; apply menstrual phase notes
+	menu := BuildDayMenu("balance")
+	profile := DietProfile{
+		Gender:         "female",
+		MenstrualPhase: "менструация",
+	}
+	notes := applyRestrictionsAndPhase(&menu, profile)
+	assert.Contains(t, notes, "менструация: акцент на железо")
+	assert.Contains(t, menu.Meals[1].Description, "железо")
+}
+
+func TestApplyRestrictionsAndPhase_StressNotes(t *testing.T) {
+	menu := BuildDayMenu("balance")
+	profile := DietProfile{
+		StressLevel: 8,
+	}
+	notes := applyRestrictionsAndPhase(&menu, profile)
+	assert.Contains(t, notes[0], "высокий стресс 8/10")
+	assert.Contains(t, menu.Meals[2].Description, "тёмный шоколад")
+}
+
+func TestApplyMenstrualNotes_UnknownPhase(t *testing.T) {
+	profile := DietProfile{
+		Gender:         "female",
+		MenstrualPhase: "unknown_phase",
+	}
+	lunch := Meal{Description: "Суп"}
+	note := applyMenstrualNotes(profile, &lunch)
+	assert.Equal(t, "", note)
+	assert.Equal(t, "Суп", lunch.Description)
 }
