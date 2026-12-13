@@ -57,13 +57,13 @@ fi
 echo "✅ Debian version references are consistent (13+)"
 
 echo "-> Checking Alpine version references..."
-ALPINE_REFS=$(grep -rn "alpine:3\.[0-9]\+\b" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --exclude-dir="$DATASETS" --exclude-dir=.venv --exclude-dir=node_modules | grep -v "^\s*#" | grep -v "3\.2[4-9]\|3\.3[0-9]" || true)
+ALPINE_REFS=$(grep -rn "alpine:3\.[0-9]\+\b" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --exclude-dir="$DATASETS" --exclude-dir=.venv --exclude-dir=node_modules | grep -v "^\s*#" | grep -v "3\.2[5-9]\|3\.3[0-9]" || true)
 if [[ -n "$ALPINE_REFS" ]]; then
-	echo "❌ Found outdated Alpine references (current: 3.24+):"
+	echo "❌ Found outdated Alpine references (current: 3.25+):"
 	echo "$ALPINE_REFS"
 	exit 1
 fi
-echo "✅ Alpine version references are consistent (3.24+)"
+echo "✅ Alpine version references are consistent (3.25+)"
 
 echo "-> Checking Go version references..."
 GO_REFS=$(grep -rn "golang:1\.[0-9]\+\b" . --include="$YAML_GLOB" --include="$YAML_GLOB" --include="*.md" --include="*.go" --include="$DOCKERFILE" --exclude-dir="$DATASETS" --exclude-dir=.venv --exclude-dir=node_modules | grep -v "^\s*#" | grep -v "1\.2[7-9]\|1\.[3-9][0-9]" || true)

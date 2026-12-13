@@ -373,6 +373,14 @@
       "pinDigests": true
     },
     {
+      "matchPackageNames": [
+        "alpine"
+      ],
+      "groupName": "Alpine base image",
+      "automerge": false,
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "Авто-обновление безопасных minor/patch обновлений (кроме runtime-компонентов, требующих ручного ревью).",
       "matchUpdateTypes": [
         "minor",

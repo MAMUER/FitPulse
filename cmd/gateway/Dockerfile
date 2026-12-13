@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
   -o /app/bin/gateway \
   ./cmd/gateway
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG APP_UID=1001
 ARG APP_GID=1001

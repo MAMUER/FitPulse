@@ -5,6 +5,8 @@ version: 2
 # При добавлении новых зависимостей: проверять через osv-scanner
 # Документация: автоматические проверки версий запускаются через .github/workflows/docs-check.yml
 # Debian base images: отслеживаются через ecosystem "docker" (python:3.14-slim и др.)
+# Alpine base images (alpine:3.x в Dockerfile): отслеживаются через ecosystem "docker"
+#   и Renovate (dockerfile manager). Минимальная версия проверяется docs-validate.sh.
 #
 # ⚠️  Ограничения dependabot:
 # - Не отслеживает версии Ubuntu/ОС в markdown-документации (требуется docs-check.yml)
@@ -199,7 +201,6 @@ updates:
     labels: ["dependencies", "docker", "kubernetes"]
     assignees: ["MAMUER"]
     ignore:
-      - dependency-name: "alpine"
       - dependency-name: "busybox"
       - dependency-name: "valkey/valkey"
       - dependency-name: "rabbitmq"
