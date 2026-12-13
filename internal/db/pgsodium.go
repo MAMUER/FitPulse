@@ -5,8 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"github.com/MAMUER/project/internal/sanitize"
 	"strings"
+
+	"github.com/MAMUER/project/internal/sanitize"
 )
 
 var pgsodiumKeyID int64 = 1

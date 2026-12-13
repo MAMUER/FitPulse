@@ -9,6 +9,11 @@ import (
 	"database/sql"
 	"encoding/pem"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/MAMUER/project/internal/auth/jwt"
 	"github.com/prometheus/client_golang/prometheus"
@@ -19,10 +24,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"net/http"
-	"net/http/httptest"
-	"testing"
-	"time"
 )
 
 var (

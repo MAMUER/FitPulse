@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Captcha, { CAPTCHA_SITE_KEY } from './Captcha';
@@ -65,13 +65,19 @@ describe('Captcha', () => {
     render(<Captcha onToken={onToken} />);
 
     await waitFor(() => expect(options).toBeDefined());
-    options.callback('token-value');
+    await act(async () => {
+      options.callback('token-value');
+    });
     expect(onToken).toHaveBeenCalledWith('token-value');
 
-    options['expired-callback']();
+    await act(async () => {
+      options['expired-callback']();
+    });
     expect(onToken).toHaveBeenLastCalledWith('');
 
-    options['error-callback']();
+    await act(async () => {
+      options['error-callback']();
+    });
     expect(onToken).toHaveBeenLastCalledWith('');
   });
 

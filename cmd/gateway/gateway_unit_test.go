@@ -1,9 +1,10 @@
 package main
 
 import (
+	"testing"
+
 	"github.com/MAMUER/project/internal/config"
 	"github.com/stretchr/testify/assert"
-	"testing"
 )
 
 func TestGetEnv(t *testing.T) {

@@ -2,12 +2,13 @@ package postgres
 
 import (
 	"context"
+	"testing"
+	"time"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 func setupAchievementRepo(t *testing.T) (*achievementRepositoryEx, sqlmock.Sqlmock) {

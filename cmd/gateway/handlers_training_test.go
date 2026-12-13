@@ -5,6 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
 	trainingpb "github.com/MAMUER/project/api/gen/training"
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/go-chi/chi/v5"
@@ -12,11 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"io"
-	"math"
-	"net/http"
-	"net/http/httptest"
-	"testing"
 )
 
 func TestTraining_GeneratePlanHandler_Unauthorized(t *testing.T) {

@@ -6,12 +6,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync"
+	"time"
+
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/metrics"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/lib/pq" // регистрирует драйвер postgres для database/sql (sql.Open("postgres", ...))
-	"sync"
-	"time"
 )
 
 type Config struct {

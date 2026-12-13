@@ -1,9 +1,10 @@
 package db
 
 import (
-	"github.com/stretchr/testify/assert"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestEmailHash(t *testing.T) {

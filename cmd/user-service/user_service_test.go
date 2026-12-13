@@ -9,6 +9,9 @@ import (
 	"database/sql"
 	"encoding/pem"
 	"errors"
+	"testing"
+	"time"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	pb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/jwt"
@@ -19,8 +22,6 @@ import (
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"testing"
-	"time"
 )
 
 type blockingEmailSender struct {

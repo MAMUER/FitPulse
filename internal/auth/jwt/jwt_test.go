@@ -9,12 +9,13 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/auth/claims"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 func generateTestKeyPair() (string, string, error) {

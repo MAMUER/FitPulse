@@ -2,13 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"strconv"
+	"time"
+
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/MAMUER/project/internal/middleware"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"net/http"
-	"strconv"
-	"time"
 )
 
 // @Summary      Proxy biometric integration providers

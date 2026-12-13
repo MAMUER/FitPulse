@@ -501,6 +501,9 @@ describe('Menstrual', () => {
     // Component always renders with AppProvider default state (2 cycles from localStorage)
     // Verify component renders without crashing
     expect(screen.getByText('Менструальный календарь')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument()
+    );
   });
 
   it('edits cycle with missing start_date and flow_intensity', async () => {

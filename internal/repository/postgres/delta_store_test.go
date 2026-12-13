@@ -4,10 +4,11 @@ import (
 	"database/sql"
 	"errors"
 	"math"
+	"testing"
+
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func newMockStore(t *testing.T) (*DeltaStore, sqlmock.Sqlmock) {

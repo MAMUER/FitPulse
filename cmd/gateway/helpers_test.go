@@ -1,14 +1,15 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"net/http"
-	"net/http/httptest"
-	"testing"
 )
 
 func TestPtrFunctions(t *testing.T) {

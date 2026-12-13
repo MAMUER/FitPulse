@@ -5,6 +5,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/claims"
 	"github.com/MAMUER/project/internal/cache"
@@ -16,14 +25,6 @@ import (
 	"golang.org/x/oauth2"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"io"
-	"net/http"
-	"net/http/httptest"
-	"os"
-	"path/filepath"
-	"strings"
-	"testing"
-	"time"
 )
 
 func TestAuth_RegisterHandler_InvalidJSON(t *testing.T) {

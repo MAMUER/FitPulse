@@ -2,9 +2,10 @@ package email
 
 import (
 	"encoding/json"
+	"testing"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestTask_JSONRoundTrip(t *testing.T) {

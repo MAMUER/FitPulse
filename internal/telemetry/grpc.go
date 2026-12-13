@@ -3,6 +3,7 @@ package telemetry
 
 import (
 	"context"
+
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/sanitize"
 	grpctrace "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"

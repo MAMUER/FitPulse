@@ -1,11 +1,12 @@
 package planner
 
 import (
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 func mustTime(t *testing.T, value string) time.Time {

@@ -2,12 +2,13 @@ package middleware
 
 import (
 	"bytes"
-	"github.com/MAMUER/project/internal/logger"
-	"go.uber.org/zap"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/MAMUER/project/internal/logger"
+	"go.uber.org/zap"
 )
 
 var errorPagesLog = logger.New("middleware")

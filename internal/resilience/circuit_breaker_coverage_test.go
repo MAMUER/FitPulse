@@ -2,13 +2,14 @@ package resilience
 
 import (
 	"errors"
+	"sync"
+	"testing"
+	"time"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
-	"sync"
-	"testing"
-	"time"
 )
 
 func TestCircuitBreakerStateString(t *testing.T) {

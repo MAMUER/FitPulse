@@ -1,10 +1,11 @@
 package main
 
 import (
+	"net/http"
+
 	"github.com/MAMUER/project/internal/middleware"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"go.uber.org/zap"
-	"net/http"
 )
 
 func (g *gateway) deleteAccountHandler(w http.ResponseWriter, r *http.Request) {

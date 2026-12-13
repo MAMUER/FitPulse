@@ -13,10 +13,11 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"time"
+
 	"github.com/MAMUER/project/internal/auth/claims"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-	"time"
 )
 
 func GenerateES256KeyPair() (string, string, error) {

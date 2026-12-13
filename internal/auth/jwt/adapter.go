@@ -1,8 +1,9 @@
 package jwt
 
 import (
-	"github.com/MAMUER/project/internal/auth/claims"
 	"time"
+
+	"github.com/MAMUER/project/internal/auth/claims"
 )
 
 type JWTAdapter struct {

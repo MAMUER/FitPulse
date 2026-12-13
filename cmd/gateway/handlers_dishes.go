@@ -3,11 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"strings"
+
 	"github.com/MAMUER/project/internal/middleware"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"go.uber.org/zap"
-	"net/http"
-	"strings"
 )
 
 const maxDishesPerUser = 100

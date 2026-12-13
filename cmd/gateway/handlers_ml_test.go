@@ -2,11 +2,12 @@ package main
 
 import (
 	"context"
-	biometricpb "github.com/MAMUER/project/api/gen/biometric"
-	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	biometricpb "github.com/MAMUER/project/api/gen/biometric"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestML_AggregateMLPayload(t *testing.T) {

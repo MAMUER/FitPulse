@@ -4,9 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/http"
+
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
-	"net/http"
 )
 
 type PrivilegeKey struct{}

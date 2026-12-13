@@ -3,14 +3,15 @@ package main
 import (
 	"context"
 	"database/sql"
+	"os"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/domain/entity"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/validator"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
-	"os"
-	"testing"
-	"time"
 )
 
 func TestParseBiometricEvent(t *testing.T) {

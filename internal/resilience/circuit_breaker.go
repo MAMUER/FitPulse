@@ -3,10 +3,11 @@ package resilience
 
 import (
 	"errors"
-	"github.com/MAMUER/project/internal/sanitize"
-	"go.uber.org/zap"
 	"sync"
 	"time"
+
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 )
 
 type CircuitBreakerState int

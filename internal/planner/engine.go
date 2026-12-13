@@ -3,10 +3,11 @@ package planner
 
 import (
 	"fmt"
-	"github.com/MAMUER/project/internal/domain/entity"
-	"github.com/MAMUER/project/internal/templates"
 	"math"
 	"sort"
+
+	"github.com/MAMUER/project/internal/domain/entity"
+	"github.com/MAMUER/project/internal/templates"
 )
 
 type PlanConstraints struct {

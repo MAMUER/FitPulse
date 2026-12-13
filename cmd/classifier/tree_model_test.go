@@ -199,10 +199,10 @@ func TestTreeModel_FeatureKeys(t *testing.T) {
 
 func TestTreeModel_Predict_InvalidIndex(t *testing.T) {
 	model := &TreeModel{
-		numClasses:   2,
-		featureKeys:  []string{"age"},
-		baseline:     []float64{0.0, 0.0},
-		labels:       []int{0},
+		numClasses:  2,
+		featureKeys: []string{"age"},
+		baseline:    []float64{0.0, 0.0},
+		labels:      []int{0},
 		trees: []Tree{
 			{
 				Feature:     []int{0},

@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
+
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/jackc/pgx/v5"
-	"time"
 )
 
 func scanDevices(rows pgx.Rows) ([]*entity.Device, error) {

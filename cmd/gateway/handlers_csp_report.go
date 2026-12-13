@@ -2,10 +2,11 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/MAMUER/project/internal/sanitize"
-	"go.uber.org/zap"
 	"io"
 	"net/http"
+
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 )
 
 type CSPReportBody struct {

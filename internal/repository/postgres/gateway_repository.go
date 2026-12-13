@@ -3,8 +3,9 @@ package postgres
 import (
 	"context"
 	"database/sql"
-	"github.com/MAMUER/project/internal/apperrors"
 	"time"
+
+	"github.com/MAMUER/project/internal/apperrors"
 )
 
 type GatewayRepository struct {

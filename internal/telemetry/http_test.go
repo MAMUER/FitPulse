@@ -2,14 +2,15 @@ package telemetry
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/stretchr/testify/assert"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
 	"go.opentelemetry.io/otel/trace/noop"
-	"net/http"
-	"net/http/httptest"
-	"testing"
 )
 
 func TestHTTPMiddleware_PassesThrough(t *testing.T) {

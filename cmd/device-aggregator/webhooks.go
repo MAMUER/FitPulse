@@ -8,15 +8,16 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"github.com/MAMUER/project/internal/logger"
-	"github.com/MAMUER/project/internal/sanitize"
-	"go.uber.org/zap"
 	"io"
 	"net/http"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 )
 
 const biometricWebhookPath = "/api/v1/integrations/open-wearables/webhook"

@@ -6,6 +6,17 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	trainingpb "github.com/MAMUER/project/api/gen/training"
 	userpb "github.com/MAMUER/project/api/gen/user"
@@ -30,49 +41,39 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
 	"google.golang.org/grpc"
-	"net/http"
-	"net/http/httputil"
-	"net/url"
-	"os"
-	"os/signal"
-	"path/filepath"
-	"strings"
-	"sync"
-	"syscall"
-	"time"
 )
 
 type gateway struct {
-	userClient            userpb.UserServiceClient
-	userConn              *grpc.ClientConn
-	biometricAddr         string
-	biometricClient       biometricpb.BiometricServiceClient
-	trainingAddr          string
-	trainingClient        trainingpb.TrainingServiceClient
-	classifierURL         string
-	httpClient            *http.Client
-	log                   *logger.Logger
-	tokenProvider         port.TokenProvider
-	sessionStore          *cache.SessionStore
-	valkeyDB              *redis.Client
-	rmqCh                 *amqp.Channel
-	mlAsync               bool
-	requestDuration       *prometheus.HistogramVec
-	requestTotal          *prometheus.CounterVec
-	errorTotal            *prometheus.CounterVec
-	yandexOAuthConfig     *oauth2.Config
-	emailSender           emailpkg.EmailSender
-	deviceClient          *pgrepo.DeviceClient
-	repo                  *pgrepo.GatewayRepository
-	biometricMu           sync.Mutex
-	trainingMu            sync.Mutex
-	totpRateLimiters      sync.Map
-	biometricWebhookProxy *httputil.ReverseProxy
-	openWearablesProxy    *httputil.ReverseProxy
-	openWearablesAPIProxy *httputil.ReverseProxy
-	captchaProvider       CaptchaProvider
-	captchaSiteKey        string
-	corsOrigins           []string
+	userClient                 userpb.UserServiceClient
+	userConn                   *grpc.ClientConn
+	biometricAddr              string
+	biometricClient            biometricpb.BiometricServiceClient
+	trainingAddr               string
+	trainingClient             trainingpb.TrainingServiceClient
+	classifierURL              string
+	httpClient                 *http.Client
+	log                        *logger.Logger
+	tokenProvider              port.TokenProvider
+	sessionStore               *cache.SessionStore
+	valkeyDB                   *redis.Client
+	rmqCh                      *amqp.Channel
+	mlAsync                    bool
+	requestDuration            *prometheus.HistogramVec
+	requestTotal               *prometheus.CounterVec
+	errorTotal                 *prometheus.CounterVec
+	yandexOAuthConfig          *oauth2.Config
+	emailSender                emailpkg.EmailSender
+	deviceClient               *pgrepo.DeviceClient
+	repo                       *pgrepo.GatewayRepository
+	biometricMu                sync.Mutex
+	trainingMu                 sync.Mutex
+	totpRateLimiters           sync.Map
+	biometricWebhookProxy      *httputil.ReverseProxy
+	openWearablesProxy         *httputil.ReverseProxy
+	openWearablesAPIProxy      *httputil.ReverseProxy
+	captchaProvider            CaptchaProvider
+	captchaSiteKey             string
+	corsOrigins                []string
 	openWearablesWebhookSecret string
 }
 
@@ -218,27 +219,27 @@ func handleRabbitMQConnection(log *logger.Logger, asyncRDB *redis.Client, mlAsyn
 }
 func loadGatewayConfig(log *logger.Logger) gatewayConfig {
 	cfg := gatewayConfig{
-		port:                     config.GetEnv("GATEWAY_PORT", "8080"),
-		userServiceAddr:          config.GetEnv("USER_SERVICE_ADDR", "localhost:50051"),
-		biometricServiceAddr:     config.GetEnv("BIOMETRIC_SERVICE_ADDR", "localhost:50052"),
-		trainingServiceAddr:      config.GetEnv("TRAINING_SERVICE_ADDR", "localhost:50053"),
-		classifierURL:            config.GetEnv("CLASSIFIER_URL", "http://classifier:8001"),
-		openWearablesFrontendURL: config.GetEnv("OPEN_WEARABLES_FRONTEND_URL", "http://open-wearables-frontend:3000"),
-		openWearablesAPIURL:      config.GetEnv("OPEN_WEARABLES_API_URL", "http://open-wearables:8000"),
+		port:                       config.GetEnv("GATEWAY_PORT", "8080"),
+		userServiceAddr:            config.GetEnv("USER_SERVICE_ADDR", "localhost:50051"),
+		biometricServiceAddr:       config.GetEnv("BIOMETRIC_SERVICE_ADDR", "localhost:50052"),
+		trainingServiceAddr:        config.GetEnv("TRAINING_SERVICE_ADDR", "localhost:50053"),
+		classifierURL:              config.GetEnv("CLASSIFIER_URL", "http://classifier:8001"),
+		openWearablesFrontendURL:   config.GetEnv("OPEN_WEARABLES_FRONTEND_URL", "http://open-wearables-frontend:3000"),
+		openWearablesAPIURL:        config.GetEnv("OPEN_WEARABLES_API_URL", "http://open-wearables:8000"),
 		openWearablesWebhookSecret: config.GetEnv("OPEN_WEARABLES_WEBHOOK_SECRET"),
-		mlAsync:                  config.GetEnv("ML_ASYNC", "false") == "true",
-		valkeyAddr:               valkeyAddress(),
-		appBaseURL:               config.GetEnv("APP_BASE_URL"),
-		yandexClientID:           config.GetEnv("YANDEX_CLIENT_ID"),
-		yandexClientSecret:       config.GetEnv("YANDEX_CLIENT_SECRET"),
-		emailSender:              emailpkg.NewSMTPClient(emailpkg.LoadConfig()),
-		corsOrigins:              splitAndTrim(config.GetEnv("CORS_ALLOWED_ORIGINS", ""), ","),
-		dbHost:                   config.GetEnv("DB_HOST", "postgres-service.fitness-platform-production.svc.cluster.local"),
-		dbPort:                   config.GetEnv("DB_PORT", "5432"),
-		dbUser:                   config.GetEnv("POSTGRES_USER", "fitpulse_app"),
-		dbPassword:               config.GetEnv("POSTGRES_PASSWORD", ""),
-		dbName:                   config.GetEnv("POSTGRES_DB", "fitness_platform"),
-		dbSSLMode:                config.GetEnv("DB_SSLMODE", "require"),
+		mlAsync:                    config.GetEnv("ML_ASYNC", "false") == "true",
+		valkeyAddr:                 valkeyAddress(),
+		appBaseURL:                 config.GetEnv("APP_BASE_URL"),
+		yandexClientID:             config.GetEnv("YANDEX_CLIENT_ID"),
+		yandexClientSecret:         config.GetEnv("YANDEX_CLIENT_SECRET"),
+		emailSender:                emailpkg.NewSMTPClient(emailpkg.LoadConfig()),
+		corsOrigins:                splitAndTrim(config.GetEnv("CORS_ALLOWED_ORIGINS", ""), ","),
+		dbHost:                     config.GetEnv("DB_HOST", "postgres-service.fitness-platform-production.svc.cluster.local"),
+		dbPort:                     config.GetEnv("DB_PORT", "5432"),
+		dbUser:                     config.GetEnv("POSTGRES_USER", "fitpulse_app"),
+		dbPassword:                 config.GetEnv("POSTGRES_PASSWORD", ""),
+		dbName:                     config.GetEnv("POSTGRES_DB", "fitness_platform"),
+		dbSSLMode:                  config.GetEnv("DB_SSLMODE", "require"),
 	}
 	cfg.rabbitmqURL = config.GetEnv("RABBITMQ_URL", "")
 	cfg.publicHost = extractPublicHost(cfg.appBaseURL)
@@ -301,30 +302,30 @@ type gatewayMetrics struct {
 	errorTotal      *prometheus.CounterVec
 }
 type gatewayConfig struct {
-	port                     string
-	userServiceAddr          string
-	biometricServiceAddr     string
-	trainingServiceAddr      string
-	classifierURL            string
-	openWearablesFrontendURL string
-	openWearablesAPIURL      string
+	port                       string
+	userServiceAddr            string
+	biometricServiceAddr       string
+	trainingServiceAddr        string
+	classifierURL              string
+	openWearablesFrontendURL   string
+	openWearablesAPIURL        string
 	openWearablesWebhookSecret string
-	rabbitmqURL              string
-	valkeyAddr               string
-	appBaseURL               string
-	publicHost               string
-	yandexClientID           string
-	yandexClientSecret       string
-	emailSender              emailpkg.EmailSender
-	mlAsync                  bool
-	yandexOAuthConfig        *oauth2.Config
-	corsOrigins              []string
-	dbHost                   string
-	dbPort                   string
-	dbUser                   string
-	dbPassword               string
-	dbName                   string
-	dbSSLMode                string
+	rabbitmqURL                string
+	valkeyAddr                 string
+	appBaseURL                 string
+	publicHost                 string
+	yandexClientID             string
+	yandexClientSecret         string
+	emailSender                emailpkg.EmailSender
+	mlAsync                    bool
+	yandexOAuthConfig          *oauth2.Config
+	corsOrigins                []string
+	dbHost                     string
+	dbPort                     string
+	dbUser                     string
+	dbPassword                 string
+	dbName                     string
+	dbSSLMode                  string
 }
 type gatewayTLSConfig struct {
 	available bool
@@ -493,24 +494,24 @@ type gatewayBuildOptions struct {
 
 func buildGateway(opts gatewayBuildOptions) *gateway {
 	g := &gateway{
-		userClient:        opts.userClient,
-		biometricAddr:     opts.cfg.biometricServiceAddr,
-		trainingAddr:      opts.cfg.trainingServiceAddr,
-		classifierURL:     opts.cfg.classifierURL,
-		log:               opts.log,
-		tokenProvider:     opts.tokenProvider,
-		sessionStore:      opts.sessionStore,
-		valkeyDB:          opts.valkeyDB,
-		rmqCh:             opts.rmqCh,
-		mlAsync:           opts.mlAsync,
-		requestDuration:   opts.metrics.requestDuration,
-		requestTotal:      opts.metrics.requestTotal,
-		errorTotal:        opts.metrics.errorTotal,
-		yandexOAuthConfig: opts.cfg.yandexOAuthConfig,
-		emailSender:       opts.cfg.emailSender,
-		captchaProvider:   opts.captchaProvider,
-		captchaSiteKey:    opts.captchaSiteKey,
-		corsOrigins:       opts.cfg.corsOrigins,
+		userClient:                 opts.userClient,
+		biometricAddr:              opts.cfg.biometricServiceAddr,
+		trainingAddr:               opts.cfg.trainingServiceAddr,
+		classifierURL:              opts.cfg.classifierURL,
+		log:                        opts.log,
+		tokenProvider:              opts.tokenProvider,
+		sessionStore:               opts.sessionStore,
+		valkeyDB:                   opts.valkeyDB,
+		rmqCh:                      opts.rmqCh,
+		mlAsync:                    opts.mlAsync,
+		requestDuration:            opts.metrics.requestDuration,
+		requestTotal:               opts.metrics.requestTotal,
+		errorTotal:                 opts.metrics.errorTotal,
+		yandexOAuthConfig:          opts.cfg.yandexOAuthConfig,
+		emailSender:                opts.cfg.emailSender,
+		captchaProvider:            opts.captchaProvider,
+		captchaSiteKey:             opts.captchaSiteKey,
+		corsOrigins:                opts.cfg.corsOrigins,
 		openWearablesWebhookSecret: opts.cfg.openWearablesWebhookSecret,
 	}
 	biometricWebhookTarget, err := url.Parse("http://biometric-service:8085")

@@ -12,6 +12,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
+	"image/png"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/password"
 	"github.com/MAMUER/project/internal/config"
@@ -24,12 +31,6 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/oauth2"
 	"golang.org/x/time/rate"
-	"html"
-	"image/png"
-	"net/http"
-	"os"
-	"strings"
-	"time"
 )
 
 const (

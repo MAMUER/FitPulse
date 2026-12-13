@@ -2,6 +2,11 @@ package main
 
 import (
 	"context"
+	"os/exec"
+	"strconv"
+	"testing"
+	"time"
+
 	pb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/domain/service"
@@ -16,10 +21,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"os/exec"
-	"strconv"
-	"testing"
-	"time"
 )
 
 func TestBiometricServiceIntegration(t *testing.T) {

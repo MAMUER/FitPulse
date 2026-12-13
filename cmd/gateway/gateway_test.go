@@ -2,12 +2,13 @@ package main
 
 import (
 	"context"
-	"github.com/MAMUER/project/internal/logger"
-	"github.com/stretchr/testify/assert"
-	"go.uber.org/zap"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/stretchr/testify/assert"
+	"go.uber.org/zap"
 )
 
 func TestHealthHandler_NoServices(t *testing.T) {

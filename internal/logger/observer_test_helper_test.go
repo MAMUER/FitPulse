@@ -1,10 +1,11 @@
 package logger
 
 import (
+	"testing"
+
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
-	"testing"
 )
 
 func newObserverCore(t *testing.T) zapcore.Core {

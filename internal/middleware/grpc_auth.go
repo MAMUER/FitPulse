@@ -2,6 +2,8 @@ package middleware
 
 import (
 	"context"
+	"strings"
+
 	"github.com/MAMUER/project/internal/auth/claims"
 	"github.com/MAMUER/project/internal/auth/jwt"
 	"github.com/MAMUER/project/internal/sanitize"
@@ -10,7 +12,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
-	"strings"
 )
 
 const authMetadataKey = "authorization"

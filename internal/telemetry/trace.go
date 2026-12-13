@@ -3,14 +3,15 @@ package telemetry
 import (
 	"context"
 	"fmt"
+	"os"
+	"sync"
+
 	"go.opentelemetry.io/otel"
 	otlptrace "go.opentelemetry.io/otel/exporters/otlp/otlptrace"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
-	"os"
-	"sync"
 )
 
 var (

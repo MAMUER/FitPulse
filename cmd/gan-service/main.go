@@ -4,6 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"os/exec"
+	"strconv"
+
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/metrics"
@@ -12,9 +16,6 @@ import (
 	"github.com/MAMUER/project/internal/server"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
-	"net/http"
-	"os/exec"
-	"strconv"
 )
 
 type ganService struct {

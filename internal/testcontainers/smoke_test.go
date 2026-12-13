@@ -6,15 +6,16 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net"
+	"strconv"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/testcontainers"
 	_ "github.com/lib/pq"
 	"github.com/rabbitmq/amqp091-go"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
-	"net"
-	"strconv"
-	"testing"
-	"time"
 )
 
 func TestInfrastructureSmoke(t *testing.T) {

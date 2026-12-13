@@ -1,13 +1,14 @@
 package config
 
 import (
+	"os"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"os"
-	"testing"
-	"time"
 )
 
 func TestCacheConfig_Validate(t *testing.T) {

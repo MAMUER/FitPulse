@@ -7,6 +7,9 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/pem"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/auth/jwt"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/zap"
@@ -14,8 +17,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
-	"testing"
-	"time"
 )
 
 var (

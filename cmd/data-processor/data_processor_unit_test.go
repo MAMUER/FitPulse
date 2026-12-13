@@ -2,10 +2,11 @@ package main
 
 import (
 	"context"
-	"github.com/MAMUER/project/internal/logger"
 	"os"
 	"testing"
 	"time"
+
+	"github.com/MAMUER/project/internal/logger"
 )
 
 func TestRun_Shutdown(t *testing.T) {

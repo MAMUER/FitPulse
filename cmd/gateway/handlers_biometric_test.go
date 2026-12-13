@@ -3,15 +3,16 @@ package main
 import (
 	"bytes"
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/stretchr/testify/assert"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"net/http"
-	"net/http/httptest"
-	"testing"
-	"time"
 )
 
 func TestBiometric_ProxyToBiometricWithUser_Unauthorized(t *testing.T) {

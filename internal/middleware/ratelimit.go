@@ -1,12 +1,13 @@
 package middleware
 
 import (
-	"github.com/MAMUER/project/internal/sanitize"
-	"go.uber.org/zap"
-	"golang.org/x/time/rate"
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
+	"golang.org/x/time/rate"
 )
 
 type visitor struct {

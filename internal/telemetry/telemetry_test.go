@@ -2,12 +2,13 @@ package telemetry
 
 import (
 	"context"
+	"os"
+	"testing"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/sdk/resource"
 	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
-	"os"
-	"testing"
 )
 
 func TestServiceName_FromOTEL_SERVICE_NAME(t *testing.T) {

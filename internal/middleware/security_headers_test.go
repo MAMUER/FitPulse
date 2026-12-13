@@ -6,11 +6,12 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"errors"
-	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestRemoveServerHeader(t *testing.T) {

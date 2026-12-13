@@ -3,6 +3,7 @@ package shared
 import (
 	"database/sql"
 	"encoding/json"
+
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/jackc/pgx/v5"

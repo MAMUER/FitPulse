@@ -5,12 +5,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"github.com/MAMUER/project/internal/middleware"
-	"github.com/go-chi/chi/v5"
-	"go.uber.org/zap"
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/MAMUER/project/internal/middleware"
+	"github.com/go-chi/chi/v5"
+	"go.uber.org/zap"
 )
 
 const (

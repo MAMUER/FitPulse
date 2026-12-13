@@ -4,8 +4,9 @@ package audit
 import (
 	"encoding/json"
 	"errors"
-	"go.uber.org/zap"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type EventType string

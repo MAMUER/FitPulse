@@ -3,15 +3,16 @@ package telemetry
 import (
 	"context"
 	"errors"
+	"os"
+	"sync"
+	"testing"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	otlptrace "go.opentelemetry.io/otel/exporters/otlp/otlptrace"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/sdk/resource"
 	"go.opentelemetry.io/otel/sdk/trace"
-	"os"
-	"sync"
-	"testing"
 )
 
 func TestTraceServiceName_FromOTEL_SERVICE_NAME(t *testing.T) {

@@ -3,13 +3,14 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"github.com/MAMUER/project/internal/middleware"
-	"go.uber.org/zap"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/MAMUER/project/internal/middleware"
+	"go.uber.org/zap"
 )
 
 // @Summary      Report a user

@@ -1,9 +1,10 @@
 package planner
 
 import (
+	"sort"
+
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/MAMUER/project/internal/templates"
-	"sort"
 )
 
 type GANPlanParams struct {

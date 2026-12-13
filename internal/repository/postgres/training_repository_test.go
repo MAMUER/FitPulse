@@ -6,14 +6,15 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"errors"
+	"math"
+	"testing"
+	"time"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"math"
-	"testing"
-	"time"
 )
 
 func setupTrainingRepo(t *testing.T) (*TrainingRepository, sqlmock.Sqlmock) {

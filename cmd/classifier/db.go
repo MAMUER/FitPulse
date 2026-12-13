@@ -4,9 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
+
 	"github.com/MAMUER/project/internal/config"
 	_ "github.com/jackc/pgx/v5/stdlib" // регистрирует драйвер pgx для database/sql
-	"time"
 )
 
 func connectClassifierDB() *sql.DB {

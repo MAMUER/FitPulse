@@ -2,10 +2,11 @@ package postgres
 
 import (
 	"database/sql"
+	"testing"
+
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func newDeviceTestDB(t *testing.T) (*sql.DB, sqlmock.Sqlmock) {

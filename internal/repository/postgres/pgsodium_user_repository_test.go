@@ -5,6 +5,11 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
+	"regexp"
+	"strconv"
+	"testing"
+	"time"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/db"
@@ -12,10 +17,6 @@ import (
 	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"regexp"
-	"strconv"
-	"testing"
-	"time"
 )
 
 func setupPgsodiumUserRepo(t *testing.T) (*PgsodiumUserRepository, sqlmock.Sqlmock) {

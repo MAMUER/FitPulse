@@ -3,11 +3,12 @@ package resilience
 import (
 	"context"
 	"errors"
+	"sync"
+	"testing"
+
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
-	"sync"
-	"testing"
 )
 
 type fakeLogger struct {

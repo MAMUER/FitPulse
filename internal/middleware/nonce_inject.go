@@ -2,10 +2,11 @@ package middleware
 
 import (
 	"fmt"
-	"github.com/MAMUER/project/internal/logger"
-	"go.uber.org/zap"
 	"net/http"
 	"regexp"
+
+	"github.com/MAMUER/project/internal/logger"
+	"go.uber.org/zap"
 )
 
 var nonceInjectLog = logger.New("middleware")

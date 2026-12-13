@@ -4,14 +4,15 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"strings"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/crypto"
 	"github.com/pquerna/otp"
 	otpLib "github.com/pquerna/otp/totp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"strings"
-	"testing"
-	"time"
 )
 
 func TestGenerateTOTPSecret(t *testing.T) {

@@ -3,9 +3,10 @@ package shared
 import (
 	"database/sql"
 	"errors"
+	"time"
+
 	"github.com/MAMUER/project/internal/logger"
 	"go.uber.org/zap"
-	"time"
 )
 
 var dbLog = logger.New("repository.postgres")

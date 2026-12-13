@@ -1,13 +1,14 @@
 package main
 
 import (
+	"net/http"
+
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/server"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
-	"net/http"
 )
 
 var (

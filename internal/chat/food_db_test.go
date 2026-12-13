@@ -54,8 +54,8 @@ func TestPickFoodItem_SkipsAllergenAndCalorieMismatch(t *testing.T) {
 func TestPickFoodItem_SkipsAllergenConflictThenReturns(t *testing.T) {
 	orig := foodDB
 	foodDB = []FoodItem{
-		{Name: "Milkshake", Kcal: 200, Allergens: "молоко"}, 
-		{Name: "Water", Kcal: 200, Allergens: ""},        
+		{Name: "Milkshake", Kcal: 200, Allergens: "молоко"},
+		{Name: "Water", Kcal: 200, Allergens: ""},
 	}
 	t.Cleanup(func() { foodDB = orig })
 

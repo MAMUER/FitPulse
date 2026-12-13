@@ -1,11 +1,12 @@
 package shared
 
 import (
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 func TestBuildBiometricQuery(t *testing.T) {

@@ -5,14 +5,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/MAMUER/project/internal/logger"
-	"github.com/MAMUER/project/internal/middleware"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"net"
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/MAMUER/project/internal/middleware"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestClassifierIntegration_EndToEnd(t *testing.T) {

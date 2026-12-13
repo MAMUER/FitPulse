@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"errors"
+	"testing"
+	"time"
+
 	pb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
@@ -15,8 +18,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"testing"
-	"time"
 )
 
 type mockBiometricRepo struct {

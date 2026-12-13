@@ -3,10 +3,11 @@ package pgx
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/port"
 	"github.com/MAMUER/project/internal/repository/shared"
-	"time"
 )
 
 type SurveyRepositoryPGX struct {

@@ -1,9 +1,10 @@
 package middleware
 
 import (
+	"testing"
+
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
-	"testing"
 )
 
 func newObserverCore(t *testing.T, level zapcore.Level) zapcore.Core {

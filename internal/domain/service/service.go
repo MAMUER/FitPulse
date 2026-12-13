@@ -3,8 +3,9 @@ package service
 
 import (
 	"context"
-	"github.com/MAMUER/project/internal/domain/entity"
 	"time"
+
+	"github.com/MAMUER/project/internal/domain/entity"
 )
 
 type UserService interface {

@@ -4,11 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"time"
+
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
-	"net/http"
-	"time"
 )
 
 var errorHandlerLog = logger.New("middleware")

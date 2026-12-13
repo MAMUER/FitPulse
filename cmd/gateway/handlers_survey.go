@@ -2,14 +2,15 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"time"
+
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"net/http"
-	"time"
 )
 
 // @Summary      Сохранить анкету

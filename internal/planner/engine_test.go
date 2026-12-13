@@ -1,12 +1,13 @@
 package planner
 
 import (
-	"github.com/MAMUER/project/internal/domain/entity"
-	"github.com/MAMUER/project/internal/templates"
-	"github.com/stretchr/testify/assert"
 	"math"
 	"strings"
 	"testing"
+
+	"github.com/MAMUER/project/internal/domain/entity"
+	"github.com/MAMUER/project/internal/templates"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestGeneratePlanFromTemplate_ValidClassification(t *testing.T) {

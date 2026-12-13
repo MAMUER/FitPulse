@@ -3,6 +3,13 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"math"
+	"net/http"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/metrics"
@@ -12,12 +19,6 @@ import (
 	"github.com/MAMUER/project/internal/server"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
-	"math"
-	"net/http"
-	"os"
-	"strconv"
-	"strings"
-	"time"
 )
 
 type classifierServer struct {

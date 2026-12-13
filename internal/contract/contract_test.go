@@ -2,15 +2,16 @@ package contract
 
 import (
 	"context"
+	"net"
+	"net/http"
+	"testing"
+	"time"
+
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	trainingpb "github.com/MAMUER/project/api/gen/training"
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"net"
-	"net/http"
-	"testing"
-	"time"
 )
 
 type contractMethod struct {

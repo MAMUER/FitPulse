@@ -6,17 +6,18 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
-	"github.com/MAMUER/project/internal/config"
-	"github.com/MAMUER/project/internal/metrics"
-	"github.com/MAMUER/project/internal/sanitize"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"go.uber.org/zap"
 	"io"
 	"log"
 	"net"
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/MAMUER/project/internal/config"
+	"github.com/MAMUER/project/internal/metrics"
+	"github.com/MAMUER/project/internal/sanitize"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.uber.org/zap"
 )
 
 var logFatal = log.Fatal

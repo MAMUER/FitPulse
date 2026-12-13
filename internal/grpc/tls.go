@@ -4,10 +4,11 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
-	"google.golang.org/grpc/credentials"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"google.golang.org/grpc/credentials"
 )
 
 func GetServerTLSCredentials() (credentials.TransportCredentials, error) {

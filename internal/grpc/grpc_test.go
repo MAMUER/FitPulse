@@ -1,11 +1,12 @@
 package grpc
 
 import (
+	"os"
+	"testing"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/health/grpc_health_v1"
-	"os"
-	"testing"
 )
 
 func TestNewServer(t *testing.T) {

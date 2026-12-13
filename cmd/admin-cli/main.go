@@ -5,6 +5,11 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"math"
+	"os"
+	"strings"
+	"time"
+
 	pb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/claims"
 	"github.com/MAMUER/project/internal/auth/jwt"
@@ -12,10 +17,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/status"
-	"math"
-	"os"
-	"strings"
-	"time"
 )
 
 const (

@@ -3,14 +3,15 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"github.com/MAMUER/project/internal/chat"
-	"github.com/MAMUER/project/internal/middleware"
-	"github.com/MAMUER/project/internal/sanitize"
-	"go.uber.org/zap"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/MAMUER/project/internal/chat"
+	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 )
 
 // @Summary      Chat

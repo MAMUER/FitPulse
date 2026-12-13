@@ -6,10 +6,11 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"github.com/redis/go-redis/v9"
 	"io"
 	"strings"
 	"time"
+
+	"github.com/redis/go-redis/v9"
 )
 
 const userSessionsPrefix = "user_sessions:"

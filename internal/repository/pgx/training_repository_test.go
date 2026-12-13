@@ -3,15 +3,16 @@ package pgx
 import (
 	"context"
 	"encoding/json"
+	"math"
+	"testing"
+	"time"
+
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"math"
-	"testing"
-	"time"
 )
 
 func setupTrainingRepo(t *testing.T) (*TrainingRepositoryPGX, *mockDB) {

@@ -3,11 +3,12 @@ package middleware
 import (
 	"bytes"
 	"context"
-	"github.com/stretchr/testify/assert"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestErrorPages_NotFoundHTML(t *testing.T) {

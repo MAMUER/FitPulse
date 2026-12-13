@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"go.uber.org/zap"
 	"io"
 	"net/http"
 	"os"
 	"strings"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type CaptchaProvider interface {

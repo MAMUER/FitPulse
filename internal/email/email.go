@@ -7,7 +7,6 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"github.com/MAMUER/project/internal/config"
 	"html"
 	"log"
 	"net"
@@ -17,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/MAMUER/project/internal/config"
 )
 
 type Config struct {

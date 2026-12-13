@@ -1,11 +1,12 @@
 package main
 
 import (
+	"net/http"
+	"testing"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"net/http"
-	"testing"
 )
 
 func TestProtectedRoutesAreMountedAtAPIV1(t *testing.T) {

@@ -5,17 +5,18 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"github.com/DATA-DOG/go-sqlmock"
-	"github.com/MAMUER/project/internal/middleware"
-	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/MAMUER/project/internal/middleware"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func newCatalogMockDB(t *testing.T) (*sql.DB, sqlmock.Sqlmock) {

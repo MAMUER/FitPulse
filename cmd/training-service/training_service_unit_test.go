@@ -2,8 +2,9 @@ package main
 
 import (
 	"database/sql"
-	"github.com/stretchr/testify/assert"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestDayNameToIndex(t *testing.T) {

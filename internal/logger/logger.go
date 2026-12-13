@@ -3,12 +3,13 @@ package logger
 
 import (
 	"context"
-	"github.com/MAMUER/project/internal/sanitize"
-	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 	"log"
 	"os"
 	"time"
+
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 type ContextKey string

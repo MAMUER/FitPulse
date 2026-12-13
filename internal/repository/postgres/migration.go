@@ -5,12 +5,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
+
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
-	"strconv"
-	"strings"
 )
 
 var _setPgsodiumKeyID = db.SetPgsodiumKeyID

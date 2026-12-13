@@ -1,10 +1,11 @@
 package planner
 
 import (
-	"github.com/stretchr/testify/assert"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestPersonalize_AgeBranches(t *testing.T) {

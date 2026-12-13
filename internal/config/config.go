@@ -4,10 +4,11 @@ package config
 import (
 	"errors"
 	"fmt"
+	"time"
+
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
-	"time"
 )
 
 const redacted = "[REDACTED]"

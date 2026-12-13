@@ -3,9 +3,10 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"testing"
+
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/stretchr/testify/assert"
-	"testing"
 )
 
 func TestIsNoSuchUser(t *testing.T) {

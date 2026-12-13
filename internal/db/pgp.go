@@ -3,9 +3,10 @@ package db
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strings"
+
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/sanitize"
-	"strings"
 )
 
 var encryptionKey = func() []byte {

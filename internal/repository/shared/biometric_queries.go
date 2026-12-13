@@ -2,6 +2,7 @@ package shared
 
 import (
 	"fmt"
+
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 )

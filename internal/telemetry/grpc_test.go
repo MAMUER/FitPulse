@@ -2,11 +2,12 @@ package telemetry
 
 import (
 	"context"
+	"testing"
+
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
-	"testing"
 )
 
 func TestGRPC_ServerHandlerOption_ReturnsOption(t *testing.T) {

@@ -3,10 +3,11 @@ package shared
 import (
 	"database/sql"
 	"errors"
+	"testing"
+
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 type dbErrorsFailingResult struct{}

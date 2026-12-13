@@ -8,11 +8,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/MAMUER/project/internal/sanitize"
-	"go.uber.org/zap"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/MAMUER/project/internal/sanitize"
+	"go.uber.org/zap"
 )
 
 type mlFeedbackRequest struct {

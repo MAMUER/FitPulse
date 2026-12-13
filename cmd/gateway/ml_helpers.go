@@ -6,12 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
-	"io"
-	"net/http"
 )
 
 func (g *gateway) callClassifier(ctx context.Context, payload []byte) (map[string]interface{}, error) {

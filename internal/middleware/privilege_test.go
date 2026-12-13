@@ -3,15 +3,16 @@ package middleware
 import (
 	"context"
 	"database/sql"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
-	"net/http"
-	"net/http/httptest"
-	"testing"
 )
 
 func TestRequirePrivilege_MissingUserID(t *testing.T) {

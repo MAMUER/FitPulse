@@ -2,10 +2,6 @@ package server
 
 import (
 	"context"
-	"github.com/MAMUER/project/internal/logger"
-	"github.com/MAMUER/project/internal/sanitize"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"go.uber.org/zap"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,6 +9,11 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/MAMUER/project/internal/logger"
+	"github.com/MAMUER/project/internal/sanitize"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.uber.org/zap"
 )
 
 type Config struct {

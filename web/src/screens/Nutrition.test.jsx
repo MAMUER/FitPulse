@@ -291,7 +291,7 @@ describe('Nutrition', () => {
     expect(screen.queryByText('Индейка')).not.toBeInTheDocument();
   });
 
-  it('adds a custom dish to the personal catalog', () => {
+  it('adds a custom dish to the personal catalog', async () => {
     const context = makeContext();
     useApp.mockReturnValue(context);
 
@@ -323,6 +323,9 @@ describe('Nutrition', () => {
       meal_slot: 'breakfast',
       image_url: '',
     });
+    await waitFor(() =>
+      expect(within(form).getByLabelText('Название')).toHaveValue('')
+    );
   });
 
   it('renders an empty diary when there are no entries', () => {
@@ -482,7 +485,7 @@ describe('Nutrition', () => {
     expect(context.addDishToCatalog).not.toHaveBeenCalled();
   });
 
-  it('adds custom dish with all fields', () => {
+  it('adds custom dish with all fields', async () => {
     const context = makeContext();
     useApp.mockReturnValue(context);
 
@@ -518,6 +521,9 @@ describe('Nutrition', () => {
       image_url: '',
     });
     expect(context.addDishToCatalog).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(within(form).getByLabelText('Название')).toHaveValue('')
+    );
   });
 
   it('resets dish form after successful add', async () => {

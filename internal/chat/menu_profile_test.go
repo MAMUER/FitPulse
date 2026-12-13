@@ -1,10 +1,11 @@
 package chat
 
 import (
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestStableRNG_IntN_ZeroOrNegative(t *testing.T) {
@@ -114,14 +115,14 @@ func TestBuildFoodMenu_ReturnsEmptyWhenNoMatch(t *testing.T) {
 	// buildFoodMenu uses default activity 1.2 when activity is not recognized,
 	// so it still returns a menu. This test documents the current behavior.
 	profile := DietProfile{
-		Goal:      "balance",
-		Age:       30,
-		Gender:    "female",
-		WeightKg:  75,
-		HeightCm:  180,
-		Activity:  "unknown",
+		Goal:           "balance",
+		Age:            30,
+		Gender:         "female",
+		WeightKg:       75,
+		HeightCm:       180,
+		Activity:       "unknown",
 		MenstrualPhase: "",
-		StressLevel: 0,
+		StressLevel:    0,
 	}
 	menu, ok := buildFoodMenu("balance", profile)
 	// Function uses default activity 1.2 when activity string doesn't match any case
@@ -178,11 +179,11 @@ func TestEstimateCalories_ActivityAthlete(t *testing.T) {
 func TestBuildFoodMenu_ReturnsFalse_BuildMenuFails(t *testing.T) {
 	// Tiny positive calorie target → no food matches tiny kcal ranges → pickFoodItem fails for all slots
 	profile := DietProfile{
-		Goal:      "balance",
-		Age:       1,
-		Gender:    "male",
-		WeightKg:  0.01,
-		HeightCm:  1,
+		Goal:     "balance",
+		Age:      1,
+		Gender:   "male",
+		WeightKg: 0.01,
+		HeightCm: 1,
 	}
 	menu, ok := buildFoodMenu("balance", profile)
 	assert.False(t, ok)
@@ -191,11 +192,11 @@ func TestBuildFoodMenu_ReturnsFalse_BuildMenuFails(t *testing.T) {
 
 func TestBuildFoodMenu_WithRestrictions(t *testing.T) {
 	profile := DietProfile{
-		Goal:        "balance",
-		Age:         30,
-		Gender:      "female",
-		WeightKg:    60,
-		HeightCm:    165,
+		Goal:         "balance",
+		Age:          30,
+		Gender:       "female",
+		WeightKg:     60,
+		HeightCm:     165,
 		Restrictions: []string{"диабет"},
 	}
 	menu, ok := buildFoodMenu("balance", profile)
@@ -208,11 +209,11 @@ func TestBuildDayMenuForProfile_FallbackWithRestrictions(t *testing.T) {
 	// Tiny calorie target → buildFoodMenu fails → fall through to BuildDayMenu.
 	// estimateCalories > 0 AND Restrictions set → hasProfileExtras true → notes building (lines 191-199).
 	profile := DietProfile{
-		Goal:        "balance",
-		Age:         1,
-		Gender:      "male",
-		WeightKg:    0.01,
-		HeightCm:    1,
+		Goal:         "balance",
+		Age:          1,
+		Gender:       "male",
+		WeightKg:     0.01,
+		HeightCm:     1,
 		Restrictions: []string{"диабет"},
 	}
 	menu := BuildDayMenuForProfile("balance", profile)

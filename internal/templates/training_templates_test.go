@@ -1,8 +1,9 @@
 package templates
 
 import (
-	"github.com/stretchr/testify/assert"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestGetTemplate_Existing(t *testing.T) {

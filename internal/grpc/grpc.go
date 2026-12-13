@@ -3,6 +3,7 @@ package grpc
 
 import (
 	"errors"
+
 	"github.com/MAMUER/project/internal/config"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"

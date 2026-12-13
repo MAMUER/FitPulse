@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"testing"
+
 	pb "github.com/MAMUER/project/api/gen/biometric"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -9,7 +11,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"testing"
 )
 
 func TestBiometricServer_BatchAddRecords_Empty(t *testing.T) {

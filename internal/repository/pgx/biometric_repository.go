@@ -4,11 +4,12 @@ package pgx
 import (
 	"context"
 	"errors"
+	"time"
+
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/MAMUER/project/internal/repository/shared"
 	"github.com/jackc/pgx/v5"
-	"time"
 )
 
 type BiometricRepositoryPGX struct {

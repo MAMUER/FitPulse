@@ -2,13 +2,14 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/MAMUER/project/internal/middleware"
-	"github.com/go-chi/chi/v5"
-	"go.uber.org/zap"
 	"net/http"
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/MAMUER/project/internal/middleware"
+	"github.com/go-chi/chi/v5"
+	"go.uber.org/zap"
 )
 
 const msgMealNotFound = "Блюдо не найдено"

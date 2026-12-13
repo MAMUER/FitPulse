@@ -2,9 +2,10 @@ package main
 
 import (
 	"fmt"
-	authpassword "github.com/MAMUER/project/internal/auth/password"
 	"io"
 	"os"
+
+	authpassword "github.com/MAMUER/project/internal/auth/password"
 )
 
 func main() {

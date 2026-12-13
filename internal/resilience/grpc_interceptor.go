@@ -3,11 +3,12 @@ package resilience
 import (
 	"context"
 	"errors"
+	"strings"
+	"sync"
+
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
-	"strings"
-	"sync"
 )
 
 type CircuitBreakerLogger interface {

@@ -3,6 +3,7 @@ package validator
 
 import (
 	"errors"
+
 	pb "github.com/MAMUER/project/api/gen/biometric"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

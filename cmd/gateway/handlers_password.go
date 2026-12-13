@@ -4,11 +4,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/http"
+
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/password"
 	"github.com/MAMUER/project/internal/middleware"
 	"go.uber.org/zap"
-	"net/http"
 )
 
 var hashPassword = password.HashArgon2id

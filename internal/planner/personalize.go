@@ -2,10 +2,11 @@ package planner
 
 import (
 	"fmt"
-	"github.com/MAMUER/project/internal/domain/entity"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/MAMUER/project/internal/domain/entity"
 )
 
 type PersonalizationInput struct {

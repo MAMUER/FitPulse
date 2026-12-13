@@ -3,14 +3,15 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"testing"
+	"time"
+
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/MAMUER/project/internal/domain/port"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 func setupUserRepo(t *testing.T) (*UserRepository, sqlmock.Sqlmock) {

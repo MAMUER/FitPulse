@@ -2,11 +2,12 @@ package main
 
 import (
 	"encoding/base64"
+	"strings"
+	"testing"
+
 	"github.com/MAMUER/project/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"strings"
-	"testing"
 )
 
 func TestContainsUpperCase(t *testing.T) {

@@ -1,10 +1,11 @@
 package planner
 
 import (
+	"testing"
+
 	"github.com/MAMUER/project/internal/templates"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestDecodeGANVector_EmptyUsesDefaults(t *testing.T) {

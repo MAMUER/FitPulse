@@ -5,8 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/MAMUER/project/internal/apperrors"
 	"time"
+
+	"github.com/MAMUER/project/internal/apperrors"
 )
 
 var ErrDeviceNotFound = apperrors.NotFound("device not found")

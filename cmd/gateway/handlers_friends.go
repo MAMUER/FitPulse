@@ -4,11 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"github.com/MAMUER/project/internal/middleware"
-	"go.uber.org/zap"
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/MAMUER/project/internal/middleware"
+	"go.uber.org/zap"
 )
 
 func (g *gateway) friendsTableAvailable() bool {

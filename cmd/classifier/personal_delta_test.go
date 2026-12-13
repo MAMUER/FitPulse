@@ -2,8 +2,9 @@ package main
 
 import (
 	"errors"
-	"github.com/stretchr/testify/assert"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 type mockDeltaStore struct {
@@ -440,13 +441,13 @@ type stubScoreModel struct {
 	labels      []int
 }
 
-func (s *stubScoreModel) NumClasses() int                          { return s.numClasses }
-func (s *stubScoreModel) NumFeatures() int                         { return s.numFeatures }
-func (s *stubScoreModel) FeatureKeys() []string                    { return s.featureKeys }
+func (s *stubScoreModel) NumClasses() int                              { return s.numClasses }
+func (s *stubScoreModel) NumFeatures() int                             { return s.numFeatures }
+func (s *stubScoreModel) FeatureKeys() []string                        { return s.featureKeys }
 func (s *stubScoreModel) ExtractFeatures(map[string]float64) []float64 { return s.extract }
-func (s *stubScoreModel) RawScores([]float64) []float64            { return s.rawScores }
-func (s *stubScoreModel) Confidence([]float64) float64            { return 0.5 }
-func (s *stubScoreModel) LabelsList() []int                       { return s.labels }
+func (s *stubScoreModel) RawScores([]float64) []float64                { return s.rawScores }
+func (s *stubScoreModel) Confidence([]float64) float64                 { return 0.5 }
+func (s *stubScoreModel) LabelsList() []int                            { return s.labels }
 
 func TestPredictWithDelta_PicksBestIndex(t *testing.T) {
 	m := &stubScoreModel{numClasses: 2, numFeatures: 2, extract: []float64{1, 1}, rawScores: []float64{0.2, 0.8}, labels: []int{0, 1}}

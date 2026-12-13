@@ -3,13 +3,14 @@ package main
 import (
 	"context"
 	"errors"
-	biometricpb "github.com/MAMUER/project/api/gen/biometric"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	biometricpb "github.com/MAMUER/project/api/gen/biometric"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestMapMetricTypeToClassifierKey(t *testing.T) {
