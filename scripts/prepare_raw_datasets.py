@@ -108,6 +108,7 @@ def read_signal_values(
             if df2 is not None and not df2.empty:
                 return pd.to_numeric(df2.iloc[:, 0], errors="coerce")
     except Exception:
+        # Имя первой колонки не число — это не Unix-время, переходим к резервной стратегии.
         pass
 
     try:
@@ -656,9 +657,11 @@ def _extract_stress_nurse_zips(participant_dir: Path) -> list[Path]:
                     with zipfile.ZipFile(zf_path, "r") as zf:
                         zf.extractall(extract_dir)
                 except Exception:
+                    # Повреждённый архив — пропускаем его и продолжаем с остальными.
                     pass
             session_dirs.append(extract_dir)
         except Exception:
+            # Не удалось подготовить каталог распаковки — пропускаем набор целиком.
             pass
     return session_dirs
 
@@ -894,6 +897,7 @@ def _add_ppg_dalia_bvp(records, bvp_files):
             }
         )
     except Exception:
+        # Не удалось вычислить ЧСС по BVP — пропускаем этот файл без ошибки.
         pass
 
 
@@ -1010,6 +1014,7 @@ def _process_weee_fitbit_pa(participant_dir: Path) -> pd.DataFrame | None:
                 if bpm is not None:
                     bpm_vals.append(float(bpm))
         except Exception:
+            # Некорректный JSON с пульсом — пропускаем файл и идём дальше.
             pass
     if bpm_vals:
         return pd.DataFrame({"heart_rate": bpm_vals})
@@ -1031,6 +1036,7 @@ def _process_weee_fitbit_other(participant_dir: Path) -> pd.DataFrame | None:
                     spo2 = spo2.clip(70.0, 100.0)
                     return pd.DataFrame({"spo2": spo2.reset_index(drop=True)})
         except Exception:
+            # Файл SpO2 не читается — пропускаем его и пробуем следующий.
             pass
     return None
 
@@ -1089,6 +1095,7 @@ def _process_weee_zephyr_summary(zephyr_dir: Path, records: list[pd.DataFrame]) 
                 records.append(pd.DataFrame({"heart_rate": hr_vals.tolist()}))
                 return True
     except Exception:
+        # Файл Summary.csv повреждён — считаем, что ЧСС не найдена.
         pass
     return False
 
@@ -1111,6 +1118,7 @@ def _process_weee_zephyr_rr(zephyr_dir: Path, records: list[pd.DataFrame]) -> No
                 if 5 < sdnn_ms < 500:
                     records.append(pd.DataFrame({"hrv": [sdnn_ms]}))
     except Exception:
+        # Не удалось разобрать RR-данные — пропускаем файл.
         pass
 
 
@@ -1143,8 +1151,10 @@ def _process_weee_zephyr_ecg(zephyr_dir: Path, records: list[pd.DataFrame]) -> N
                 if 20 < hr < 220:
                     records.append(pd.DataFrame({"heart_rate": [float(hr)]}))
         except Exception:
+            # Детектор пиков не сработал — пропускаем расчёт ЧСС по ЭКГ.
             pass
     except Exception:
+        # Файл ЭКГ не читается — пропускаем его.
         pass
 
 
@@ -1165,6 +1175,7 @@ def _process_weee_zephyr_breathing(
         br_mean = float(br_series.dropna().mean())
         records.append(pd.DataFrame({"temperature": [br_mean]}))
     except Exception:
+        # Файл дыхания не читается — пропускаем его.
         pass
 
 

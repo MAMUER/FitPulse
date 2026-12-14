@@ -169,6 +169,7 @@ def _sleepaccel_row(label_file: Path, hr_file: Path) -> dict:
             if total > 0:
                 row["sleep_hours"] = min(24.0, sleep / 3600.0)
     except Exception:
+        # Файл разметки сна повреждён — оставляем sleep_hours пустым.
         pass
 
     if hr_file.exists():
@@ -179,6 +180,7 @@ def _sleepaccel_row(label_file: Path, hr_file: Path) -> dict:
                 if value is not None:
                     row["heart_rate"] = value
         except Exception:
+            # Файл пульса повреждён — оставляем heart_rate пустым.
             pass
     return row
 
@@ -297,6 +299,7 @@ def _ucddb_row(rec_path: Path, stage_path: Path) -> dict | None:
         try:
             os.remove(tmp_path)
         except OSError:
+            # Временный файл уже удалён или недоступен — это безопасно игнорировать.
             pass
 
     row = empty_row()
@@ -320,6 +323,7 @@ def _ucddb_row(rec_path: Path, stage_path: Path) -> dict | None:
         sleep = sum(30.0 for s in stages if s in SLEEP_STAGES)
         row["sleep_hours"] = min(24.0, sleep / 3600.0)
     except Exception:
+        # Файл стадий сна не читается — оставляем sleep_hours пустым.
         pass
     return row
 

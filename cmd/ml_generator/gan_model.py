@@ -150,9 +150,7 @@ class ConditionalGAN:
         z = torch.randn(batch_size, self.latent_dim, device=self.device)
         fake_plans = self.generator(z, real_conditions)
         d_fake = self.discriminator(fake_plans, real_conditions)
-        g_loss = self.criterion(
-            d_fake, real_labels
-        )
+        g_loss = self.criterion(d_fake, real_labels)
 
         g_loss.backward()
         self.opt_g.step()

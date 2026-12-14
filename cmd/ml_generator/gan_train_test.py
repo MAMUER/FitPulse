@@ -97,6 +97,7 @@ class _Tensor:
             return getattr(self._data, name)
         raise AttributeError(f"'{type(self).__name__}' has no attribute '{name}'")
 
+
 _fake_torch = types.ModuleType("torch")
 for _name, _value in [
     ("device", lambda *a, **k: "cpu"),
