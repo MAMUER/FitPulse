@@ -5,6 +5,7 @@ KUBE_BENCH_SRC=/usr/local/bin/kube-bench
 if [[ -L "$KUBE_BENCH_SRC" ]]; then
 	KUBE_BENCH_SRC="$(readlink -f "$KUBE_BENCH_SRC")"
 fi
+# shellcheck disable=SC2153
 REMOTE="${VPS_USER}@${VPS_HOST}"
 REMOTE_BIN=/tmp/kube-bench
 

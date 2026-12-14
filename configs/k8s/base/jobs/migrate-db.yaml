@@ -40,6 +40,10 @@ spec:
       serviceAccountName: app-service-account
       imagePullSecrets:
         - name: ghcr-pull-secret
+      hostAliases:
+        - ip: "10.42.0.57"
+          hostnames:
+            - "postgres-service"
       volumes:
         - name: secrets
           secret:
