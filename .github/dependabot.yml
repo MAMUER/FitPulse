@@ -11,7 +11,7 @@ version: 2
 #   (k8s/ci/compose) и Renovate (images.sh + packageRule). Минимальная версия
 #   проверяется docs-validate.sh.
 #
-# ⚠️  Ограничения dependabot:
+#   Ограничения dependabot:
 # - Не отслеживает версии Ubuntu/ОС в markdown-документации (требуется docs-check.yml)
 # - Не отслеживает версии Go-инструментов, устанавливаемых через `go install` (protoc-gen-go, trufflehog и др.)
 #   Версии этих инструментов зафиксированы в документации и проверяются docs-check.yml

@@ -19,15 +19,14 @@ func (s *SMTPClient) SendPasswordResetEmail(ctx context.Context, toEmail, code, 
 		return err
 	}
 	subject := "Восстановление пароля — FitPulse"
-	body := buildPasswordResetHTML(toEmail, code)
+	body := buildPasswordResetHTML(code)
 	return s.deliverMessage(ctx, toEmail, subject, body)
 }
-func buildPasswordResetHTML(emailAddr, code string) string {
+func buildPasswordResetHTML(code string) string {
 	style := "<style>" + emailCSS + "</style>"
 	return fmt.Sprintf(
 		passwordResetHTMLTemplate,
 		style,
-		html.EscapeString(emailAddr),
 		html.EscapeString(code),
 	)
 }

@@ -5,6 +5,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/utils.sh"
 source "$SCRIPT_DIR/../lib/github.sh"
 
+: "${VPS_HOST:?VPS_HOST is required}"
+: "${VPS_USER:?VPS_USER is required}"
+: "${VPS_PORT:?VPS_PORT is required}"
+
 configure_swap() {
 	echo "🔄 Проверка доступности VPS по SSH (попыток: 3)..."
 	local max_attempts=3
@@ -13,7 +17,7 @@ configure_swap() {
 
 	while [[ $attempt -le $max_attempts ]]; do
 		echo "➡️ Попытка $attempt из $max_attempts..."
-		if timeout 30 ssh -p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new "${VPS_USER}@${VPS_HOST}" "echo ok" >/dev/null 2>&1; then
+		if timeout 30 ssh -p "${VPS_PORT}" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new "${VPS_USER}@${VPS_HOST}" "echo ok" >/dev/null 2>&1; then
 			connected=true
 			echo "✅ VPS успешно доступен по SSH!"
 			break
@@ -26,11 +30,11 @@ configure_swap() {
 
 	if [[ "$connected" = false ]]; then
 		echo "❌ VPS не доступен по SSH после $max_attempts попыток — прерывание"
-		echo "💡 Проверьте: 1) Работает ли ПК, 2) Доступен ли VPS по SSH, 3) Проброшен ли порт 22."
+		echo "💡 Проверьте: 1) Работает ли ПК, 2) Доступен ли VPS по SSH, 3) Проброшен ли порт ${VPS_PORT}."
 		return 1
 	fi
 
-	if timeout 10 ssh -p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=10 "${VPS_USER}@${VPS_HOST}" "test -f /tmp/.swap-configured" >/dev/null 2>&1; then
+	if timeout 10 ssh -p "${VPS_PORT}" -o BatchMode=yes -o ConnectTimeout=10 "${VPS_USER}@${VPS_HOST}" "test -f /tmp/.swap-configured" >/dev/null 2>&1; then
 		echo "✅ Swap уже настроен, пропускаем"
 		return 0
 	fi
@@ -376,7 +380,6 @@ preload_airgap_images() {
 	fi
 
 	if command -v rsync >/dev/null 2>&1; then
-		# Ensure rsync exists on VPS for resumable transfer over high-latency links.
 		bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "command -v rsync >/dev/null 2>&1 || (sudo apt-get update -y && sudo apt-get install -y rsync)" >/dev/null
 
 		local attempt=1 max_attempts="${SSH_RETRY_SCP_MAX_ATTEMPTS:-3}" rc=0

@@ -31,14 +31,9 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY cmd/gan-service/requirements.txt /tmp/requirements.txt
-# Состав и версии зависимостей живут только в requirements.txt. Раньше Dockerfile
-# дублировал список inline-пинами и разошёлся с ним (torch 2.13 вместо 2.15,
-# numpy 2.3 вместо 2.5, filelock 4.2.4 вместо 4.2.10) — теперь источник истины один.
-# Флаг записан как --only-binary=:all: (через "="), а не двумя аргументами: парсер
-# docker:S8544 считает ":all:" именем пакета и даёт ложное "dependencies without
-# locking resolved versions". NOSONAR для Dockerfile не поддерживается.
+# Состав и версии зависимостей живут только в requirements.txt.
 RUN pip install --no-cache-dir --only-binary=:all: --index-url https://pypi.org/simple --upgrade "pip==26.3" && \
-    pip install \
+    pip install --require-hashes \
     --extra-index-url https://pypi.org/simple \
     --index-url https://download.pytorch.org/whl/cpu \
     --no-cache-dir \

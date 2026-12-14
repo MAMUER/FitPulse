@@ -1,9 +1,9 @@
 name: Documentation Check
-# Semgrep version is pinned in .github/workflows/ci.yml; Checkov in scripts/ci/security/security.sh.
-# golangci-lint/gci versions are pinned in Makefile and scripts/ci/**.
-# Alpine base image (alpine:3.x in Dockerfiles) is tracked by Dependabot/Renovate and validated by docs-validate.sh.
-# RabbitMQ image (rabbitmq:*-management-alpine) is tracked by Dependabot/Renovate and validated by docs-validate.sh.
-# All are tracked by Renovate (renovate.json).
+# Версия Semgrep зафиксирована в .github/workflows/ci.yml; Checkov — в scripts/ci/security/security.sh.
+# Версии golangci-lint/gci зафиксированы в Makefile и scripts/ci/**.
+# Базовый образ Alpine (alpine:3.x в Dockerfiles) отслеживается Dependabot/Renovate и валидируется docs-validate.sh.
+# Образ RabbitMQ (rabbitmq:*-management-alpine) отслеживается Dependabot/Renovate и валидируется docs-validate.sh.
+# Все отслеживается Renovate (renovate.json).
 
 on:
   push:

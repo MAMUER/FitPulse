@@ -277,7 +277,6 @@ func TestServeWithWorkContext_WorkTimeout(t *testing.T) {
 }
 
 func TestServeWithWork_ReturnsAfterSignalableContext(t *testing.T) {
-	// Smoke coverage for the public wrapper: call serveWithWorkContext with already-canceled context.
 	mainPort := freePort(t)
 	metricsPort := freePort(t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -379,7 +378,6 @@ func TestServeWithContext_LogsMetricsServerListenError(t *testing.T) {
 	}
 	cancel()
 	<-done
-	// Restore originals after goroutine completes — eliminates race with Cleanup
 	logFatal = origLogFatal
 	listenAndServe = origListen
 	require.Contains(t, msg, "failed")
@@ -410,8 +408,6 @@ func TestServeWithContext_LogsMainServerListenError(t *testing.T) {
 		serveWithContext(ctx, silentLogger(), serveConfig("18080", "19090"), metricsMux(), healthMux())
 	}()
 
-	// Always stop the server and wait for serveWithContext to return before
-	// restoring the package-level hooks: its listener goroutines read them.
 	t.Cleanup(func() {
 		cancel()
 		<-done

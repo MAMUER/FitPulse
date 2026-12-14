@@ -201,13 +201,10 @@ foreach ($lp in $listenPorts) {
 # ---------------------------------------------------------------- 5
 Write-Step '=== [5/6] Firewall (tailnet + Tailscale UDP) ==='
 
-# 1. Правила для проброса портов (TCP)
 foreach ($lp in $listenPorts) {
     Set-TailnetFirewallRule -Port $lp -Description "FitPulse CI/CD: WSL port $lp from Tailscale only"
 }
 
-# 2. Критически важно для Tailscale: открываем UDP 41641 для прямого P2P соединения (hole-punching)
-# Без этого правила Tailscale будет вынужден использовать медленные DERP-ретрансляторы вместо прямого соединения с VPS
 $tsRuleName = "Allow Tailscale UDP 41641 (P2P)"
 Get-NetFirewallRule -DisplayName $tsRuleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue
 New-NetFirewallRule -DisplayName $tsRuleName -Direction Inbound -LocalPort 41641 -Protocol UDP `

@@ -57,8 +57,6 @@ const baseContext = (overrides = {}) => ({
   changePassword: vi.fn(),
   deleteAccount: vi.fn().mockReturnValue(true),
   uploadPhoto: vi.fn(),
-  // showDevices and showRestrictions are no longer used from Profile button onClicks
-  // (devices -> go('integrations'), restrictions -> go('survey'))
   nutritionSettings: vi.fn(),
   searchFriends: vi.fn(),
   openFriendProfile: vi.fn(),

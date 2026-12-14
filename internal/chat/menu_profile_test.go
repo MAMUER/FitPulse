@@ -112,8 +112,6 @@ func TestIsFemaleProfile(t *testing.T) {
 	assert.False(t, isFemaleProfile(""))
 }
 func TestBuildFoodMenu_ReturnsEmptyWhenNoMatch(t *testing.T) {
-	// buildFoodMenu uses default activity 1.2 when activity is not recognized,
-	// so it still returns a menu. This test documents the current behavior.
 	profile := DietProfile{
 		Goal:           "balance",
 		Age:            30,
@@ -125,7 +123,6 @@ func TestBuildFoodMenu_ReturnsEmptyWhenNoMatch(t *testing.T) {
 		StressLevel:    0,
 	}
 	menu, ok := buildFoodMenu("balance", profile)
-	// Function uses default activity 1.2 when activity string doesn't match any case
 	assert.True(t, ok)
 	assert.Len(t, menu.Meals, 4)
 }
@@ -138,7 +135,6 @@ func TestConflictsWithAllergens(t *testing.T) {
 }
 
 func TestEstimateCalories_BmrNonPositive(t *testing.T) {
-	// Extremely small values lead to negative BMR: 10*0.01 + 6.25*1 - 5*100 = -493.65
 	profile := DietProfile{
 		Goal:     "balance",
 		Age:      100,
@@ -177,7 +173,6 @@ func TestEstimateCalories_ActivityAthlete(t *testing.T) {
 }
 
 func TestBuildFoodMenu_ReturnsFalse_BuildMenuFails(t *testing.T) {
-	// Tiny positive calorie target → no food matches tiny kcal ranges → pickFoodItem fails for all slots
 	profile := DietProfile{
 		Goal:     "balance",
 		Age:      1,
@@ -206,8 +201,6 @@ func TestBuildFoodMenu_WithRestrictions(t *testing.T) {
 }
 
 func TestBuildDayMenuForProfile_FallbackWithRestrictions(t *testing.T) {
-	// Tiny calorie target → buildFoodMenu fails → fall through to BuildDayMenu.
-	// estimateCalories > 0 AND Restrictions set → hasProfileExtras true → notes building (lines 191-199).
 	profile := DietProfile{
 		Goal:         "balance",
 		Age:          1,
@@ -223,7 +216,6 @@ func TestBuildDayMenuForProfile_FallbackWithRestrictions(t *testing.T) {
 }
 
 func TestApplyRestrictionsAndPhase_MenstrualNotes(t *testing.T) {
-	// BuildDayMenu returns a menu; apply menstrual phase notes
 	menu := BuildDayMenu("balance")
 	profile := DietProfile{
 		Gender:         "female",

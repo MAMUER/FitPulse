@@ -171,7 +171,6 @@ func TestHandleMLFeedback_WithTargetValue(t *testing.T) {
 }
 
 func TestHandleMLFeedback_ClassifierConnectionError(t *testing.T) {
-	// Use an invalid URL to trigger client.Do error
 	g := &gateway{log: logger.New("test"), classifierURL: "http://127.0.0.1:1/invalid"}
 	rec := postFeedback(t, g, `{"prediction_id":"p1","feedback":"correct","user_id":"u1","class_index":2}`)
 	assert.Equal(t, http.StatusOK, rec.Code)

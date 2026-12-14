@@ -127,7 +127,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		require.Error(t, err)
 		st, ok := status.FromError(err)
 		require.True(t, ok)
-		// FK violation on biometric_data_user_id_fkey is surfaced as Internal
 		assert.Equal(t, codes.Internal, st.Code())
 	})
 	t.Run("AddRecord_Duplicate", func(t *testing.T) {
@@ -218,7 +217,6 @@ func TestBiometricServiceIntegration(t *testing.T) {
 		delResp, err := server.DeleteRecord(ctx, &pb.DeleteRecordRequest{
 			Id: "00000000-0000-0000-0000-000000000000",
 		})
-		// удаление несуществующей записи идемпотентно: 0 затронутых строк не считается ошибкой
 		require.NoError(t, err)
 		assert.True(t, delResp.Deleted)
 	})

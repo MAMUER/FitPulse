@@ -122,7 +122,7 @@ func TestDumpDistilledDataset_SkipsOutOfRangeClass(t *testing.T) {
 		Hrv             string   `json:"hrv"`
 		Spo2            string   `json:"spo2"`
 		Recommendations []string `json:"recommendations"`
-	}{} // classifyState returns 0..6; empty map makes class>=len(counts) true
+	}{}
 	t.Cleanup(func() { trainingClasses = orig })
 
 	path := filepath.Join(t.TempDir(), "out.csv")
@@ -135,5 +135,5 @@ func TestDumpDistilledDataset_SkipsOutOfRangeClass(t *testing.T) {
 	defer func() { _ = f.Close() }()
 	rows, err := csv.NewReader(f).ReadAll()
 	require.NoError(t, err)
-	assert.Len(t, rows, 1) // header only
+	assert.Len(t, rows, 1)
 }

@@ -8,7 +8,6 @@ COPY web/ .
 RUN npm run build
 
 FROM golang:1.27-alpine AS builder
-# Set Go environment for module downloading
 ENV GOPROXY=https://proxy.golang.org,direct
 ENV GOTOOLCHAIN=local
 # hadolint ignore=DL3018
@@ -17,7 +16,6 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download
-# Web files — copy early so changes always trigger rebuild
 COPY web/ ./web/
 COPY cmd/gateway/ ./cmd/gateway/
 COPY internal/ ./internal/

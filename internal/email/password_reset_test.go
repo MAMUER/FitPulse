@@ -73,7 +73,7 @@ func TestSendPasswordResetEmail_PlainSuccess(t *testing.T) {
 	assert.Equal(t, "user@example.com", gotTo[0])
 	assert.Contains(t, gotMsg, "Subject: Восстановление пароля — FitPulse")
 	assert.Contains(t, gotMsg, "123456")
-	assert.Contains(t, gotMsg, "user@example.com")
+	assert.NotContains(t, gotMsg, "user@example.com")
 	assert.Equal(t, 1, client.dailySent)
 }
 func TestSendPasswordResetEmail_WithAuth(t *testing.T) {
@@ -118,13 +118,13 @@ func TestSendPasswordResetEmail_TLS(t *testing.T) {
 	assert.True(t, called)
 }
 func TestBuildPasswordResetHTML(t *testing.T) {
-	html := buildPasswordResetHTML("user@example.com", "123456")
+	html := buildPasswordResetHTML("123456")
 	assert.True(t, strings.Contains(html, "<style>"))
-	assert.Contains(t, html, "user@example.com")
+	assert.NotContains(t, html, "user@example.com")
 	assert.Contains(t, html, "123456")
 }
 func TestBuildPasswordResetHTML_EscapesInput(t *testing.T) {
-	html := buildPasswordResetHTML("a<b>@example.com", "<script>")
+	html := buildPasswordResetHTML("<script>")
 	assert.NotContains(t, html, "<script>")
 	assert.Contains(t, html, "&lt;script&gt;")
 }

@@ -169,7 +169,6 @@ def _sleepaccel_row(label_file: Path, hr_file: Path) -> dict:
             if total > 0:
                 row["sleep_hours"] = min(24.0, sleep / 3600.0)
     except Exception:
-        # Skip malformed SleepAccel label file; keep partial row.
         pass
 
     if hr_file.exists():
@@ -180,7 +179,6 @@ def _sleepaccel_row(label_file: Path, hr_file: Path) -> dict:
                 if value is not None:
                     row["heart_rate"] = value
         except Exception:
-            # Skip malformed SleepAccel heart-rate file; keep partial row.
             pass
     return row
 
@@ -299,7 +297,6 @@ def _ucddb_row(rec_path: Path, stage_path: Path) -> dict | None:
         try:
             os.remove(tmp_path)
         except OSError:
-            # Best-effort temp-file cleanup.
             pass
 
     row = empty_row()
@@ -323,7 +320,6 @@ def _ucddb_row(rec_path: Path, stage_path: Path) -> dict | None:
         sleep = sum(30.0 for s in stages if s in SLEEP_STAGES)
         row["sleep_hours"] = min(24.0, sleep / 3600.0)
     except Exception:
-        # Skip malformed stage file; return row with other available signals.
         pass
     return row
 

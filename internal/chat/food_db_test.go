@@ -87,7 +87,6 @@ func TestBuildMenuFromFoodDB_DefaultTargetAndSlotFailure(t *testing.T) {
 	foodDB = []FoodItem{{Name: "Only", Kcal: 100, Protein: 10, Carbs: 10, Fat: 2}}
 	t.Cleanup(func() { foodDB = orig })
 
-	// target<=0 => default 2000; first slot minKcal becomes 400, so pick fails.
 	_, ok := buildMenuFromFoodDB("loss", DietProfile{}, fixedRNG{v: 0})
 	assert.False(t, ok)
 }

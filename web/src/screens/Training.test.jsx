@@ -524,7 +524,6 @@ describe('Training', () => {
       target: { value: '4 × 12' },
     });
     fireEvent.click(screen.getByText('Добавить'));
-    // addCustomExercise is undefined → early return at line 94, no crash
     expect(screen.queryByText('Становая тяга')).not.toBeInTheDocument();
   });
 

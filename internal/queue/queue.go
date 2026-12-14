@@ -368,7 +368,6 @@ func isClosedError(err error) bool {
 }
 func StartDepthReporter(ctx context.Context, ch *amqp.Channel, queueName string, opts ...ConsumerOption) func() {
 	if ch == nil || queueName == "" {
-		// Возвращаем no-op, если канал не задан: репортер глубины не запускается.
 		return func() {
 			// no-op: репортер глубины очереди не запускается без канала.
 		}

@@ -120,7 +120,6 @@ func TestGeneratePlanFromGAN_DefaultsAndFallbacks(t *testing.T) {
 		t.Fatalf("illness template missing")
 	}
 	empty := orig
-	// 31 exercises + 30-minute duration => perExercise = 30/31 == 0 -> fallback to 1.
 	many := make([]string, 31)
 	for i := range many {
 		many[i] = "Ex"
@@ -130,11 +129,11 @@ func TestGeneratePlanFromGAN_DefaultsAndFallbacks(t *testing.T) {
 	t.Cleanup(func() { templates.TrainingTemplates["illness"] = orig })
 
 	vec := make([]float64, 19)
-	vec[1] = 0.0 // duration = 30 minutes
+	vec[1] = 0.0
 
 	plan, weeks, err := GeneratePlanFromGAN("illness", vec, PlanConstraints{
-		DurationWeeks: 0,   // -> default 1
-		AvailableDays: nil, // -> default [1,3,5]
+		DurationWeeks: 0,
+		AvailableDays: nil,
 	})
 	assert.NoError(t, err)
 	assert.NotNil(t, plan)

@@ -654,7 +654,6 @@ func TestMigrateTablePII_RowErrAfterIteration(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = mockDB.Close() }()
 	tbl := piiTable{name: "users", idCol: "id", pairs: []pair{{enc: "email_encrypted", plain: "email"}}}
-	// Setup query that returns rows, then has an error after iteration
 	mock.ExpectQuery("SELECT").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "email_encrypted"}).
 			AddRow("1", "encrypted1").

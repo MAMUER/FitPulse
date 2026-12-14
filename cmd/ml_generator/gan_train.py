@@ -56,7 +56,6 @@ def load_dataset(path):
     class_indices = data[:, PLAN_DIM].astype(int)
     user_features = data[:, PLAN_DIM + 1 : PLAN_DIM + 6].astype(np.float32)
 
-    # Проверка на отрицательные значения в числовых полях
     if np.any(plans < 0):
         raise ValueError(
             "Обнаружены отрицательные значения в параметрах плана. "
@@ -77,8 +76,6 @@ def load_dataset(path):
 
 def train(args):
     plans, conditions = load_dataset(args.dataset)
-
-    # Нормализация планов
     plan_min = plans.min(axis=0)
     plan_max = plans.max(axis=0)
     plans_norm = normalize_plan(plans, plan_min, plan_max)
@@ -119,12 +116,10 @@ def train(args):
                 f"D_loss={epoch_d_loss:.4f}, G_loss={epoch_g_loss:.4f}"
             )
 
-    # Сохраняем модель
     safe_output = _safe_path(args.output)
     os.makedirs(safe_output.parent, exist_ok=True)
     gan.save(safe_output)
 
-    # Сохраняем параметры нормализации
     norm_params = {
         "plan_min": plan_min.tolist(),
         "plan_max": plan_max.tolist(),
@@ -133,7 +128,6 @@ def train(args):
     with open(norm_path, "w") as f:
         json.dump(norm_params, f, indent=2)
 
-    # Сохраняем историю обучения
     history_path = safe_output.parent / "gan_history.json"
     with open(history_path, "w") as f:
         json.dump(history, f, indent=2)
@@ -157,7 +151,6 @@ def generate_plan(args):
     plan_min = np.array(norm_params["plan_min"])
     plan_max = np.array(norm_params["plan_max"])
 
-    # Построение условия
     user_features = np.array(
         [args.age, args.gender, args.weight, args.height, args.goal], dtype=np.float32
     )

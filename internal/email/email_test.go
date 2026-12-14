@@ -252,24 +252,24 @@ func TestSendVerificationEmailContextCancelled(t *testing.T) {
 	assert.Equal(t, context.Canceled, err)
 }
 func TestBuildMessage(t *testing.T) {
-	msg := buildMessage("from@test.com", "to@test.com", "Test Subject", "Test Body")
+	msg := buildMessage("from@test.com", "Test Subject", "Test Body")
 	assert.Contains(t, msg, "From: from@test.com")
-	assert.Contains(t, msg, "To: to@test.com")
+	assert.Contains(t, msg, "To: "+undisclosedRecipients)
 	assert.Contains(t, msg, "Subject: Test Subject")
 	assert.Contains(t, msg, "MIME-Version: 1.0")
 	assert.Contains(t, msg, "Content-Type: text/html; charset=UTF-8")
 	assert.Contains(t, msg, "Test Body")
 }
 func TestBuildMessageWithSpecialChars(t *testing.T) {
-	msg := buildMessage("a@b.com", "c@d.com", "Тема", "Тело")
+	msg := buildMessage("a@b.com", "Тема", "Тело")
 	assert.Contains(t, msg, "From: a@b.com")
-	assert.Contains(t, msg, "To: c@d.com")
+	assert.Contains(t, msg, "To: "+undisclosedRecipients)
 	assert.Contains(t, msg, "Subject: Тема")
 	assert.Contains(t, msg, "Тело")
 }
 func TestBuildVerificationHTML(t *testing.T) {
-	html := buildVerificationHTML("user@example.com", "abc123", "http://localhost/confirm?token=abc123")
-	assert.Contains(t, html, "user@example.com")
+	html := buildVerificationHTML("abc123", "http://localhost/confirm?token=abc123")
+	assert.NotContains(t, html, "user@example.com")
 	assert.Contains(t, html, "abc123")
 	assert.Contains(t, html, "http://localhost/confirm?token=abc123")
 	assert.Contains(t, html, "FitPulse")
@@ -277,7 +277,7 @@ func TestBuildVerificationHTML(t *testing.T) {
 	assert.Contains(t, html, "<!DOCTYPE html>")
 }
 func TestBuildVerificationHTMLEmptyToken(t *testing.T) {
-	html := buildVerificationHTML("", "", "")
+	html := buildVerificationHTML("", "")
 	assert.Contains(t, html, "<!DOCTYPE html>")
 }
 func TestSendWithTLSConnectionError(t *testing.T) {
@@ -351,9 +351,9 @@ func TestSendWithTLSSkipDomainBeforeLimit(t *testing.T) {
 	assert.Equal(t, 1, client.dailySent)
 }
 func TestBuildMessageEmptyFields(t *testing.T) {
-	msg := buildMessage("", "", "", "")
+	msg := buildMessage("", "", "")
 	assert.Contains(t, msg, "From:")
-	assert.Contains(t, msg, "To:")
+	assert.Contains(t, msg, "To: "+undisclosedRecipients)
 	assert.Contains(t, msg, "Subject:")
 	assert.Contains(t, msg, "MIME-Version: 1.0")
 	assert.Contains(t, msg, "Content-Type: text/html; charset=UTF-8")
@@ -361,30 +361,29 @@ func TestBuildMessageEmptyFields(t *testing.T) {
 func TestBuildMessageLongSubjectAndBody(t *testing.T) {
 	longSubject := strings.Repeat("A", 1000)
 	longBody := strings.Repeat("B", 5000)
-	msg := buildMessage("from@test.com", "to@test.com", longSubject, longBody)
+	msg := buildMessage("from@test.com", longSubject, longBody)
 	assert.Contains(t, msg, longSubject)
 	assert.Contains(t, msg, longBody)
 }
 func TestBuildMessageWithNewlines(t *testing.T) {
-	msg := buildMessage("from@test.com", "to@test.com", "Subject\nwith\nnewlines", "Body\nwith\nnewlines")
+	msg := buildMessage("from@test.com", "Subject\nwith\nnewlines", "Body\nwith\nnewlines")
 	assert.NotContains(t, msg, "Subject\nwith\nnewlines")
 	assert.Contains(t, msg, "Subjectwithnewlines")
 	assert.Contains(t, msg, "Body\nwith\nnewlines")
 }
 func TestBuildMessageCRLFHeaders(t *testing.T) {
-	msg := buildMessage("a@b.com", "c@d.com", "Test", "Body")
+	msg := buildMessage("a@b.com", "Test", "Body")
 	assert.Contains(t, msg, "\r\n")
 	assert.Contains(t, msg, "\r\n\r\n")
 }
 func TestBuildVerificationHTMLContainsRequiredElements(t *testing.T) {
-	html := buildVerificationHTML("test@example.com", "tok123", "https://example.com/confirm")
+	html := buildVerificationHTML("tok123", "https://example.com/confirm")
 	requiredElements := []string{
 		"<!DOCTYPE html>",
 		"<html",
 		"<head>",
 		"<body>",
 		"<style>",
-		"test@example.com",
 		"tok123",
 		"https://example.com/confirm",
 		"FitPulse",
@@ -479,7 +478,7 @@ func TestSendVerificationEmailPlainTextSuccess(t *testing.T) {
 	assert.Equal(t, "user@example.com", gotTo[0])
 	assert.Contains(t, gotMsg, "Subject: Подтвердите ваш email — FitPulse")
 	assert.Contains(t, gotMsg, "http://localhost:8080/confirm?token=tok123")
-	assert.Contains(t, gotMsg, "user@example.com")
+	assert.NotContains(t, gotMsg, "user@example.com")
 	assert.Equal(t, 1, client.dailySent)
 }
 func TestSendVerificationEmailPlainTextWithAuth(t *testing.T) {

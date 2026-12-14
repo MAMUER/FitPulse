@@ -109,7 +109,7 @@ func (s *SMTPClient) SendVerificationEmail(ctx context.Context, toEmail, verifyT
 	}
 	confirmURL := fmt.Sprintf("%s/confirm?token=%s", baseURL, verifyToken)
 	subject := "Подтвердите ваш email — FitPulse"
-	body := buildVerificationHTML(toEmail, verifyToken, confirmURL)
+	body := buildVerificationHTML(verifyToken, confirmURL)
 	return s.deliverMessage(ctx, toEmail, subject, body)
 }
 
@@ -122,14 +122,9 @@ func sanitizeHeaderValue(value string) string {
 	return value
 }
 
-func sanitizeMessageBody(msg string) []byte {
-	safe := strings.ReplaceAll(strings.ReplaceAll(msg, "\r", ""), "\n", "")
-	return []byte(safe)
-}
-
 var smtpSendMailFn = func(addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
 	safeFrom := sanitizeHeaderValue(from)
-	return smtp.SendMail(addr, auth, safeFrom, sanitizeRecipients(to), sanitizeMessageBody(string(msg)))
+	return smtp.SendMail(addr, auth, safeFrom, sanitizeRecipients(to), msg)
 }
 
 var tlsDialContextFn = func(ctx context.Context, addr string, cfg *tls.Config) (net.Conn, error) {
@@ -209,7 +204,7 @@ func deliverSMTPSession(client *smtp.Client, cfg Config, toEmail, msg string) er
 	if err != nil {
 		return fmt.Errorf("begin data transfer failed: %w", err)
 	}
-	_, err = w.Write(sanitizeMessageBody(msg))
+	_, err = w.Write([]byte(msg))
 	if err != nil {
 		return fmt.Errorf("write message body failed: %w", err)
 	}
@@ -222,16 +217,15 @@ func stripCRLF(s string) string {
 	s = strings.ReplaceAll(s, "\r", "")
 	return strings.ReplaceAll(s, "\n", "")
 }
-func buildMessage(from, to, subject, body string) string {
+
+const undisclosedRecipients = "undisclosed-recipients:;"
+
+func buildMessage(from, subject, body string) string {
+	from = stripCRLF(from)
 	if addr, err := mail.ParseAddress(from); err == nil {
 		from = addr.Address
 	} else {
 		from = ""
-	}
-	if addr, err := mail.ParseAddress(to); err == nil {
-		to = addr.Address
-	} else {
-		to = ""
 	}
 	subject = stripCRLF(subject)
 	return fmt.Sprintf(
@@ -242,7 +236,7 @@ func buildMessage(from, to, subject, body string) string {
 			"Content-Type: text/html; charset=UTF-8\r\n"+
 			"\r\n"+
 			"%s",
-		from, to, subject, body,
+		from, undisclosedRecipients, subject, body,
 	)
 }
 
@@ -252,12 +246,11 @@ var emailCSS string
 //go:embed verification.html
 var emailHTMLTemplate string
 
-func buildVerificationHTML(emailAddr, token, confirmURL string) string {
+func buildVerificationHTML(token, confirmURL string) string {
 	style := "<style>" + emailCSS + "</style>"
 	return fmt.Sprintf(
 		emailHTMLTemplate,
 		style,
-		html.EscapeString(emailAddr),
 		html.EscapeString(confirmURL),
 		html.EscapeString(token),
 	)
@@ -282,7 +275,7 @@ func (s *SMTPClient) prepareSend(toEmail string) (string, error) {
 	return toEmail, nil
 }
 func (s *SMTPClient) deliverMessage(ctx context.Context, toEmail, subject, body string) error {
-	msg := buildMessage(s.cfg.From, toEmail, subject, body)
+	msg := buildMessage(s.cfg.From, subject, body)
 	addr := fmt.Sprintf("%s:%d", s.cfg.Host, s.cfg.Port)
 	if s.cfg.DryRun {
 		log.Printf("[email] DRY-RUN: не отправляю письмо на %s (subject=%q)", toEmail, subject)

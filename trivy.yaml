@@ -11,9 +11,6 @@ scan:
     - .cache
     - .venv
   skip-files:
-    # Third-party CycloneDX/SPDX SBOMs bundled by packages (e.g. pip>=26.2 vendor bom,
-    # Python package dist-info sboms) trigger "Third-party SBOM may lead to inaccurate
-    # vulnerability detection". Python packages are still scanned via python-pkg analyzer.
     - "**/pip/_vendor/bom.cdx.json"
     - "**/*.dist-info/sboms/*.cdx.json"
 

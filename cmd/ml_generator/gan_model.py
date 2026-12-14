@@ -23,13 +23,9 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import Dataset
 
-# Размерность выходного плана (совпадает с PLAN_DIM из 실험ов)
 PLAN_DIM = 19
-# Число классов функционального состояния (из классификатора)
 NUM_CLASSES = 7
-# Размерность latent-вектора
 LATENT_DIM = 100
-# Размерность условия: one_hot(класс) + признаки пользователя (возраст, пол, вес, рост, цель)
 CONDITION_DIM = NUM_CLASSES + 5
 
 
@@ -73,7 +69,7 @@ class Generator(nn.Module):
             nn.LeakyReLU(0.2),
             nn.BatchNorm1d(256),
             nn.Linear(256, plan_dim),
-            nn.Tanh(),  # выводим в диапазоне [-1, 1], затем денармализуем
+            nn.Tanh(),
         )
 
     def forward(self, z, condition):
@@ -135,7 +131,6 @@ class ConditionalGAN:
         real_labels = torch.ones(batch_size, 1, device=self.device)
         fake_labels = torch.zeros(batch_size, 1, device=self.device)
 
-        # ----- Обучаем дискриминатор -----
         self.opt_d.zero_grad()
 
         d_real = self.discriminator(real_plans, real_conditions)
@@ -150,7 +145,6 @@ class ConditionalGAN:
         d_loss.backward()
         self.opt_d.step()
 
-        # ----- Обучаем генератор -----
         self.opt_g.zero_grad()
 
         z = torch.randn(batch_size, self.latent_dim, device=self.device)
@@ -158,7 +152,7 @@ class ConditionalGAN:
         d_fake = self.discriminator(fake_plans, real_conditions)
         g_loss = self.criterion(
             d_fake, real_labels
-        )  # хотим, чтобы дискриминатор сказал "реально"
+        )
 
         g_loss.backward()
         self.opt_g.step()
@@ -223,13 +217,11 @@ def denormalize_plan(plan_norm, plan_min, plan_max):
 
 
 if __name__ == "__main__":
-    # Быстрая проверка архитектуры
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
 
     gan = ConditionalGAN(device=device)
 
-    # Тестовый проход
     batch_size = 4
     real_plans = torch.randn(batch_size, PLAN_DIM)
     real_conditions = torch.randn(batch_size, CONDITION_DIM)
@@ -237,7 +229,6 @@ if __name__ == "__main__":
     metrics = gan.train_step(real_plans, real_conditions)
     print(f"Train step: {metrics}")
 
-    # Тест генерации
     condition = build_condition(0, np.array([30, 1, 75.0, 180.0, 1.0]))
     plans = gan.generate(condition, num_samples=2)
     print(f"Generated plans shape: {plans.shape}")
