@@ -1904,6 +1904,7 @@ jobs:
         run: bash scripts/ci/steps/ci-16.sh
       - name: Send to Telegram
         if: always()
+        continue-on-error: true
         uses: appleboy/telegram-action@68ac04bda0e0f4755e24649161566b4b6732cc83
         with:
           to: ${{ secrets.TELEGRAM_CHAT_ID }}

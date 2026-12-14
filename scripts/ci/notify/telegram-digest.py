@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -50,6 +51,8 @@ MAX_MESSAGE_CHARS = 3500
 MAX_ITEMS_PER_LEVEL = 150
 MAX_ITEM_CHARS = 300
 MAX_TITLE_CHARS = 60
+NETWORK_ATTEMPTS = 3
+NETWORK_BACKOFF = 2.0
 
 LEVEL_ORDER = ["failure", "error", "warning", "notice"]
 LEVEL_ICON = {
@@ -71,6 +74,32 @@ def log(message: str) -> None:
     print(message, file=sys.stderr)
 
 
+def open_with_retries(request: urllib.request.Request, timeout: int = 30):
+    """urlopen with a few retries for transient connection resets/timeouts.
+
+    HTTP errors are not transient and are re-raised immediately so callers can
+    report the status code.
+    """
+    last_error: Exception | None = None
+    for attempt in range(1, NETWORK_ATTEMPTS + 1):
+        try:
+            return urllib.request.urlopen(request, timeout=timeout)
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, TimeoutError) as error:
+            last_error = error
+            if attempt == NETWORK_ATTEMPTS:
+                break
+            delay = NETWORK_BACKOFF * attempt
+            log(
+                f"network error ({error}); retrying in {delay:.0f}s "
+                f"[{attempt}/{NETWORK_ATTEMPTS}]"
+            )
+            time.sleep(delay)
+    assert last_error is not None
+    raise last_error
+
+
 def api_get(path: str, collection_key: str | None = None) -> list[dict]:
     """GET a paginated GitHub API endpoint and return every item.
 
@@ -89,7 +118,7 @@ def api_get(path: str, collection_key: str | None = None) -> list[dict]:
     while url:
         request = urllib.request.Request(url, headers=headers)
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with open_with_retries(request) as response:
                 payload = json.load(response)
                 link_header = response.headers.get("Link", "")
         except urllib.error.HTTPError as error:
@@ -280,7 +309,7 @@ def send_telegram(text: str) -> None:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with open_with_retries(request) as response:
             body = json.load(response)
     except urllib.error.HTTPError as error:
         log(f"Telegram API {error.code}: {error.reason}")
