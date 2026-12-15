@@ -42,6 +42,7 @@
         "projectKey": "fitness-platform"
     },
     "python.analysis.extraPaths": [
-        "./scripts"
+        "./scripts",
+        "./cmd/ml_generator"
     ]
 }
