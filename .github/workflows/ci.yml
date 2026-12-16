@@ -1081,11 +1081,17 @@ jobs:
     if: >-
       always() &&
       github.actor != 'dependabot[bot]' &&
-      (needs.detect-changes.outputs.ci == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) &&
-      (github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'schedule' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy]')))
+      (
+        (github.event_name == 'workflow_dispatch' && (inputs.run_mode == 'full' || inputs.run_mode == 'recreate-cluster')) ||
+        needs.detect-changes.outputs.ci == 'true' ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      ) &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'schedule' ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy]'))
+      )
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
