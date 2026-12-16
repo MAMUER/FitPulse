@@ -271,6 +271,7 @@ diagnose_job() {
 }
 
 run_seed_admin() {
+	local seed_check_script
 	echo "=== Running seed-admin job ==="
 	echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	echo "-> Checking required secrets..."
@@ -323,14 +324,17 @@ run_seed_admin() {
 		echo "::error::seed-admin job did not complete; collecting diagnostics before cleanup" >&2
 		diagnose_job fitness-platform-production seed-admin
 		echo "-> Checking whether admin exists using the encrypted-email hash..."
+		seed_check_script=$(
+			cat <<'REMOTE'
+export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"
+exec psql -U "$(cat /etc/secrets/POSTGRES_USER)" \
+	-d "$(cat /etc/secrets/POSTGRES_DB)" \
+	-v ON_ERROR_STOP=1 -v email="$1" -At
+REMOTE
+		)
 		DB_CHECK=$(
-			# shellcheck disable=SC2016
-			kubectl exec -i -n fitness-platform-production postgres-0 -- sh -c '
-			export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"
-			exec psql -U "$(cat /etc/secrets/POSTGRES_USER)" \
-				-d "$(cat /etc/secrets/POSTGRES_DB)" \
-				-v ON_ERROR_STOP=1 -v email="$1" -At
-		' sh "$SEED_ADMIN_EMAIL" 2>&1 <<'SQL'
+			kubectl exec -i -n fitness-platform-production postgres-0 -- \
+				sh -c "$seed_check_script" sh "$SEED_ADMIN_EMAIL" 2>&1 <<'SQL'
 		SELECT EXISTS (
 			SELECT 1 FROM users
 			WHERE email_hash = encode(convert_to(btrim(:'email'), 'UTF8'), 'hex')
@@ -741,7 +745,7 @@ check_logs() {
 			LOGS=$(kubectl logs deployment/$dep -n fitness-platform-production --tail=50 2>&1 || echo "Failed to get logs") >&2
 		fi
 		echo "$LOGS"
-		if echo "$LOGS" | grep -qE "too many colons|deprecated environment variables|RABBITMQ_DEFAULT_PASS_FILE|RABBITMQ_DEFAULT_USER_FILE|RABBITMQ_VM_MEMORY_HIGH_WATERMARK|Failed to listen"; then
+		if grep -qE "too many colons|deprecated environment variables|RABBITMQ_DEFAULT_PASS_FILE|RABBITMQ_DEFAULT_USER_FILE|RABBITMQ_VM_MEMORY_HIGH_WATERMARK|Failed to listen" <<<"$LOGS"; then
 			echo "::warning::Found critical error in $dep logs" >&2
 			ERROR_FOUND=1
 		fi
@@ -765,14 +769,13 @@ check_logs() {
 	else
 		echo "No critical errors found, all services are healthy" >&2
 	fi
-	for ns in monitoring; do
-		BAD_PODS=$(kubectl get pods -n "$ns" -o jsonpath='{range .items[*]}{.metadata.name}{" phase="}{.status.phase}{" ready="}{.status.containerStatuses[0].ready}{" job="}{.metadata.ownerReferences[0].kind}{"\n"}{end}' 2>/dev/null | grep -Ev 'phase=Running ready=true|phase=Succeeded|job=Job' || true)
-		if [[ -n "$BAD_PODS" ]]; then
-			echo "::warning::Unhealthy pods in $ns:" >&2
-			echo "$BAD_PODS" >&2
-			ERROR_FOUND=1
-		fi
-	done
+	local ns="monitoring"
+	BAD_PODS=$(kubectl get pods -n "$ns" -o jsonpath='{range .items[*]}{.metadata.name}{" phase="}{.status.phase}{" ready="}{.status.containerStatuses[0].ready}{" job="}{.metadata.ownerReferences[0].kind}{"\n"}{end}' 2>/dev/null | grep -Ev 'phase=Running ready=true|phase=Succeeded|job=Job' || true)
+	if [[ -n "$BAD_PODS" ]]; then
+		echo "::warning::Unhealthy pods in $ns:" >&2
+		echo "$BAD_PODS" >&2
+		ERROR_FOUND=1
+	fi
 	if [[ "$UNREADY_FOUND" -eq 1 ]]; then
 		echo "::error::Production services are not Ready; stopping deployment before external tests" >&2
 		return 1
@@ -796,14 +799,16 @@ restart_postgres() {
 	local ssh_target="${VPS_USER}@${VPS_HOST}"
 	local ssh_opts=(-p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=8)
 
-	echo "🔄 Restarting PostgreSQL StatefulSet to apply new ConfigMap..."
-	ssh "${ssh_opts[@]}" "$ssh_target" "sudo k3s kubectl -n ${namespace} rollout restart statefulset postgres"
+	echo "Restarting PostgreSQL StatefulSet to apply new ConfigMap..."
+	printf 'sudo k3s kubectl -n %q rollout restart statefulset postgres\n' "$namespace" |
+		ssh "${ssh_opts[@]}" "$ssh_target" 'bash -s'
 
-	echo "⏳ Waiting for PostgreSQL to be ready..."
-	if ! ssh "${ssh_opts[@]}" "$ssh_target" "sudo k3s kubectl -n ${namespace} rollout status statefulset postgres --timeout=600s"; then
+	echo "Waiting for PostgreSQL to be ready..."
+	if ! printf 'sudo k3s kubectl -n %q rollout status statefulset postgres --timeout=600s\n' "$namespace" |
+		ssh "${ssh_opts[@]}" "$ssh_target" 'bash -s'; then
 		echo "::warning::Postgres rollout did not complete within 600s; subsequent steps will verify readiness"
 		return 0
 	fi
 
-	echo "✅ PostgreSQL restarted and ready!"
+	echo "Waiting for PostgreSQL to be ready!"
 }

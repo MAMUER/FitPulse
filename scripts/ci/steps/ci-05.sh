@@ -3,14 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 source scripts/ci/lib/images.sh
 
-SSH_TARGET="${VPS_USER}@${VPS_HOST}"
-SSH_OPTS=(-p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=30
+ssh_target="${VPS_USER}@${VPS_HOST}"
+ssh_opts=(-p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=30
 	-o ServerAliveInterval=15 -o ServerAliveCountMax=8)
 
-remote() { ssh "${SSH_OPTS[@]}" "$SSH_TARGET" "$@"; }
-
-echo "?? Checking images already present in containerd..."
-present="$(remote 'sudo k3s ctr -n k8s.io images ls -q' || true)"
+echo "Checking images already present in containerd..."
+present="$(ssh "${ssh_opts[@]}" "$ssh_target" 'sudo k3s ctr -n k8s.io images ls -q' || true)"
 
 pull_one() {
 	local img="$1" budget="${2:-600}"
@@ -19,7 +17,9 @@ pull_one() {
 		return 0
 	fi
 	echo "$img pulling directly on VPS (budget ${budget}s)..."
-	if remote "sudo timeout $((budget - 30)) k3s ctr -n k8s.io images pull --platform linux/amd64 '$img' >/dev/null 2>&1"; then
+	if printf 'sudo timeout %d k3s ctr -n k8s.io images pull --platform linux/amd64 %q >/dev/null 2>&1\n' \
+		"$((budget - 30))" "$img" |
+		ssh "${ssh_opts[@]}" "$ssh_target" 'bash -s'; then
 		echo "$img"
 		present+=$'\n'"$img"
 	else
@@ -31,4 +31,4 @@ for img in "${INFRA_IMAGES[@]}"; do
 	pull_one "$img" 600
 done
 
-echo "? Infrastructure image pre-pull completed"
+echo "Infrastructure image pre-pull completed"

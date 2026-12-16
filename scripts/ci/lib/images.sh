@@ -65,7 +65,7 @@ import_problem_images() {
 
 		log_info "-> [1/4] Pulling $img on runner..."
 		if ! pull_image_with_mirror_fallback "$img"; then
-			log_warn "Failed to pull $img (rate limit or auth) вЂ” skipping; VPS will pull directly if needed"
+			log_warn "Failed to pull $img (rate limit or auth) - skipping; VPS will pull directly if needed"
 			continue
 		fi
 
@@ -96,8 +96,8 @@ pre_pull_public_images() {
 			continue
 		fi
 		log_info "-> Pulling $img directly on VPS..."
-		if ssh "${ssh_opts[@]}" "$ssh_target" \
-			"sudo timeout 870 k3s ctr -n k8s.io images pull --platform linux/amd64 '$img' >/dev/null 2>&1"; then
+		if printf 'sudo timeout 870 k3s ctr -n k8s.io images pull --platform linux/amd64 %q >/dev/null 2>&1\n' "$img" |
+			ssh "${ssh_opts[@]}" "$ssh_target" 'bash -s'; then
 			log_info "Pulled $img"
 			present+=$'\n'"$img"
 		else

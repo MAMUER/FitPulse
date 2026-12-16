@@ -10,7 +10,6 @@ ASSET="kube-bench_${BARE}_linux_amd64.tar.gz"
 CHECKSUMS="kube-bench_${BARE}_checksums.txt"
 BASE_URL="https://github.com/aquasecurity/kube-bench/releases/download/${VERSION}"
 
-# shellcheck disable=SC2153
 REMOTE="${VPS_USER}@${VPS_HOST}"
 
 ./scripts/ssh-retry.sh ssh "$REMOTE" "VERSION='${VERSION}' ASSET='${ASSET}' CHECKSUMS='${CHECKSUMS}' BASE_URL='${BASE_URL}' bash -s" <<'EOF'

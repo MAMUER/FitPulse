@@ -1,9 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck disable=SC1091
-source "$(dirname "$SCRIPT_DIR")/lib/github.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/github.sh"
 
 install_gosec() {
 	echo "-> Installing gosec..."
@@ -41,7 +39,7 @@ install_trufflehog() {
 	local version="${TRUFFLEHOG_VERSION:-v3.82.0}"
 	local bin=/usr/local/bin/trufflehog
 	local bare="${version#v}"
-	if [[ -x "$bin" ]] && "$bin" --version 2>&1 | grep -qF "$bare"; then
+	if [[ -x "$bin" ]] && grep -qF "$bare" <<<"$("$bin" --version 2>&1)"; then
 		return 0
 	fi
 	echo "-> Installing trufflehog ${version}..."
@@ -81,7 +79,7 @@ install_kube_bench() {
 	local version="${KUBE_BENCH_VERSION:-v0.13.0}"
 	local bare="${version#v}"
 	local bin=/usr/local/bin/kube-bench
-	if [[ -x "$bin" ]] && "$bin" --version 2>&1 | grep -qF "$bare"; then
+	if [[ -x "$bin" ]] && grep -qF "$bare" <<<"$("$bin" --version 2>&1)"; then
 		return 0
 	fi
 	echo "-> Installing kube-bench ${version}..."
@@ -410,9 +408,9 @@ sign_images() {
 		exit 1
 	fi
 
-	if echo "$COSIGN_PRIVATE_KEY" | grep -q -- '-----BEGIN .*PRIVATE KEY-----'; then
+	if grep -q -- '-----BEGIN .*PRIVATE KEY-----' <<<"$COSIGN_PRIVATE_KEY"; then
 		echo "$COSIGN_PRIVATE_KEY" >/tmp/cosign.key
-	elif echo "$COSIGN_PRIVATE_KEY" | grep -q '\\n'; then
+	elif grep -q '\\n' <<<"$COSIGN_PRIVATE_KEY"; then
 		printf '%b' "$COSIGN_PRIVATE_KEY" >/tmp/cosign.key
 	else
 		echo "$COSIGN_PRIVATE_KEY" | base64 -d >/tmp/cosign.key
