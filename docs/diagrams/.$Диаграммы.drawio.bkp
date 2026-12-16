@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <UserObject label="" mermaidData="{&#xa;  &quot;data&quot;: &quot;flowchart TB\n  U([Пользователь])\n  A([Администратор])\n\n  subgraph Клиент\n    SPA[\&quot;Веб-клиент&lt;br/&gt;React + Vite\&quot;]\n  end\n\n  subgraph Платформа\n    GW[\&quot;Шлюз&lt;br/&gt;Go: HTTP + gRPC\&quot;]\n    US[\&quot;Сервис пользователей&lt;br/&gt;Go + gRPC\&quot;]\n    BS[\&quot;Сервис биометрии&lt;br/&gt;Go + gRPC\&quot;]\n    TS[\&quot;Сервис тренировок&lt;br/&gt;Go + gRPC\&quot;]\n    CL[\&quot;Классификатор&lt;br/&gt;Go: правила + ансамбль деревьев\&quot;]\n    MG[\&quot;Генератор планов&lt;br/&gt;Python: условная ГАН\&quot;]\n    DA[\&quot;Агрегатор устройств&lt;br/&gt;Go: приём вебхуков\&quot;]\n    DP[\&quot;Обработчик данных&lt;br/&gt;Python\&quot;]\n    EW[\&quot;Сервис писем&lt;br/&gt;Go: email-worker\&quot;]\n    BOT[\&quot;Бот уведомлений&lt;br/&gt;Python: oncall-bot\&quot;]\n  end\n\n  subgraph Данные\n    PG[(PostgreSQL)]\n    VK[(Valkey)]\n    MQ[(RabbitMQ)]\n    MIN[(MinIO)]\n  end\n\n  subgraph Наблюдаемость\n    OTEL[\&quot;OpenTelemetry&lt;br/&gt;Collector\&quot;]\n    PROM[\&quot;Prometheus\&quot;]\n    GRAF[\&quot;Grafana\&quot;]\n    FLU[\&quot;Fluent Bit\&quot;]\n    LS[\&quot;Logstash\&quot;]\n    ES[(Elasticsearch)]\n    KIB[\&quot;Kibana\&quot;]\n  end\n\n  OW[[OpenWearables]]\n\n  U --&gt;|\&quot;HTTPS\&quot;| SPA\n  A --&gt;|\&quot;HTTPS: администрирование\&quot;| SPA\n  SPA --&gt;|\&quot;REST\&quot;| GW\n  GW --&gt;|\&quot;gRPC\&quot;| US\n  GW --&gt;|\&quot;gRPC\&quot;| BS\n  GW --&gt;|\&quot;gRPC\&quot;| TS\n  TS --&gt;|\&quot;gRPC\&quot;| MG\n  BS --&gt;|\&quot;классификация\&quot;| CL\n  OW --&gt;|\&quot;вебхук\&quot;| DA\n  DA --&gt;|\&quot;gRPC: запись биометрии\&quot;| BS\n  DA --&gt;|\&quot;публикация событий\&quot;| MQ\n  TS --&gt;|\&quot;публикация training_events\&quot;| MQ\n  MQ --&gt;|\&quot;потребление\&quot;| DP\n  DP --&gt;|\&quot;запись данных\&quot;| PG\n  US --&gt;|\&quot;запросы и запись\&quot;| PG\n  BS --&gt;|\&quot;запросы и запись\&quot;| PG\n  TS --&gt;|\&quot;запросы и запись\&quot;| PG\n  CL --&gt;|\&quot;запросы и запись\&quot;| PG\n  GW --&gt;|\&quot;кэш и rate limit\&quot;| VK\n  US --&gt;|\&quot;сессии и кэш\&quot;| VK\n  GW --&gt;|\&quot;письма\&quot;| EW\n  GW --&gt;|\&quot;события дежурным\&quot;| BOT\n  BOT --&gt;|\&quot;уведомления администратору\&quot;| A\n  Платформа --&gt;|\&quot;трейсы и метрики\&quot;| OTEL\n  Платформа --&gt;|\&quot;логи\&quot;| FLU\n  OTEL --&gt;|\&quot;экспорт метрик\&quot;| PROM\n  PROM --&gt;|\&quot;дашборды\&quot;| GRAF\n  FLU --&gt;|\&quot;передача логов\&quot;| LS\n  LS --&gt;|\&quot;индексация\&quot;| ES\n  ES --&gt;|\&quot;поиск и визуализация\&quot;| KIB\n  DP --&gt;|\&quot;архив WAL\&quot;| MIN&quot;,&#xa;  &quot;config&quot;: null,&#xa;  &quot;version&quot;: &quot;12&quot;&#xa;}" id="cHAPPxDE6rqdrkGNwkYv-1">
+        <UserObject label="" mermaidData="{&#xa;  &quot;data&quot;: &quot;flowchart TB\n  U([Пользователь])\n  A([Администратор])\n\n  subgraph Клиент\n    SPA[\&quot;Веб-клиент&lt;br/&gt;React + Vite\&quot;]\n  end\n\n  subgraph Платформа\n    GW[\&quot;Шлюз&lt;br/&gt;Go: HTTP + gRPC\&quot;]\n    US[\&quot;Сервис пользователей&lt;br/&gt;Go + gRPC\&quot;]\n    BS[\&quot;Сервис биометрии&lt;br/&gt;Go + gRPC\&quot;]\n    TS[\&quot;Сервис тренировок&lt;br/&gt;Go + gRPC\&quot;]\n    CL[\&quot;Классификатор&lt;br/&gt;Go: правила + ансамбль деревьев\&quot;]\n    MG[\&quot;Генератор планов&lt;br/&gt;Python: условная ГАН\&quot;]\n    DA[\&quot;Агрегатор устройств&lt;br/&gt;Go: приём вебхуков\&quot;]\n    DP[\&quot;Обработчик данных&lt;br/&gt;Python\&quot;]\n    EW[\&quot;Сервис писем&lt;br/&gt;Go: email-worker\&quot;]\n    BOT[\&quot;Бот уведомлений&lt;br/&gt;Python: oncall-bot\&quot;]\n  end\n\n  subgraph Данные\n    PG[(PostgreSQL)]\n    VK[(Valkey)]\n    MQ[(RabbitMQ)]\n    MIN[(MinIO)]\n  end\n\n  subgraph Наблюдаемость\n    OTEL[\&quot;OpenTelemetry&lt;br/&gt;Collector\&quot;]\n    PROM[\&quot;Prometheus\&quot;]\n    GRAF[\&quot;Grafana\&quot;]\n  end\n\n  OW[[OpenWearables]]\n\n  U --&gt;|\&quot;HTTPS\&quot;| SPA\n  A --&gt;|\&quot;HTTPS: администрирование\&quot;| SPA\n  SPA --&gt;|\&quot;REST\&quot;| GW\n  GW --&gt;|\&quot;gRPC\&quot;| US\n  GW --&gt;|\&quot;gRPC\&quot;| BS\n  GW --&gt;|\&quot;gRPC\&quot;| TS\n  TS --&gt;|\&quot;gRPC\&quot;| MG\n  BS --&gt;|\&quot;классификация\&quot;| CL\n  OW --&gt;|\&quot;вебхук\&quot;| DA\n  DA --&gt;|\&quot;gRPC: запись биометрии\&quot;| BS\n  DA --&gt;|\&quot;публикация событий\&quot;| MQ\n  TS --&gt;|\&quot;публикация training_events\&quot;| MQ\n  MQ --&gt;|\&quot;потребление\&quot;| DP\n  DP --&gt;|\&quot;запись данных\&quot;| PG\n  US --&gt;|\&quot;запросы и запись\&quot;| PG\n  BS --&gt;|\&quot;запросы и запись\&quot;| PG\n  TS --&gt;|\&quot;запросы и запись\&quot;| PG\n  CL --&gt;|\&quot;запросы и запись\&quot;| PG\n  GW --&gt;|\&quot;кэш и rate limit\&quot;| VK\n  US --&gt;|\&quot;сессии и кэш\&quot;| VK\n  GW --&gt;|\&quot;письма\&quot;| EW\n  GW --&gt;|\&quot;события дежурным\&quot;| BOT\n  BOT --&gt;|\&quot;уведомления администратору\&quot;| A\n  Платформа --&gt;|\&quot;трейсы и метрики\&quot;| OTEL\n  OTEL --&gt;|\&quot;экспорт метрик\&quot;| PROM\n  PROM --&gt;|\&quot;дашборды\&quot;| GRAF\n  DP --&gt;|\&quot;архив WAL\&quot;| MIN&quot;,&#xa;  &quot;config&quot;: null,&#xa;  &quot;version&quot;: &quot;12&quot;&#xa;}" id="cHAPPxDE6rqdrkGNwkYv-1">
           <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
             <mxGeometry as="geometry" />
           </mxCell>
@@ -29,26 +29,6 @@
             <mxGeometry height="45" width="152" x="24" y="298" as="geometry" />
           </mxCell>
         </UserObject>
-        <UserObject label="Fluent Bit" mermaidId="n:FLU" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="Fluent Bit" id="cHAPPxDE6rqdrkGNwkYv-6">
-          <mxCell parent="cHAPPxDE6rqdrkGNwkYv-2" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="45" width="152" x="226" y="59" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Logstash" mermaidId="n:LS" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="Logstash" id="cHAPPxDE6rqdrkGNwkYv-7">
-          <mxCell parent="cHAPPxDE6rqdrkGNwkYv-2" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="45" width="152" x="226" y="184" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Elasticsearch" mermaidId="n:ES" mermaidBaseStyle="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="Elasticsearch" id="cHAPPxDE6rqdrkGNwkYv-8">
-          <mxCell parent="cHAPPxDE6rqdrkGNwkYv-2" style="html=1;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;strokeWidth=2;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="86" width="144" x="230" y="298" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Kibana" mermaidId="n:KIB" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="Kibana" id="cHAPPxDE6rqdrkGNwkYv-9">
-          <mxCell parent="cHAPPxDE6rqdrkGNwkYv-2" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="45" width="152" x="226" y="453" as="geometry" />
-          </mxCell>
-        </UserObject>
         <UserObject label="экспорт метрик" mermaidId="e:OTEL-&gt;PROM#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=0.99;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="экспорт метрик" id="cHAPPxDE6rqdrkGNwkYv-10">
           <mxCell edge="1" parent="cHAPPxDE6rqdrkGNwkYv-2" source="cHAPPxDE6rqdrkGNwkYv-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=0.99;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="cHAPPxDE6rqdrkGNwkYv-4">
             <mxGeometry relative="1" as="geometry">
@@ -58,27 +38,6 @@
         </UserObject>
         <UserObject label="дашборды" mermaidId="e:PROM-&gt;GRAF#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=0.99;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="дашборды" id="cHAPPxDE6rqdrkGNwkYv-11">
           <mxCell edge="1" parent="cHAPPxDE6rqdrkGNwkYv-2" source="cHAPPxDE6rqdrkGNwkYv-4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=0.99;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="cHAPPxDE6rqdrkGNwkYv-5">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points" />
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="передача логов" mermaidId="e:FLU-&gt;LS#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="передача логов" id="cHAPPxDE6rqdrkGNwkYv-12">
-          <mxCell edge="1" parent="cHAPPxDE6rqdrkGNwkYv-2" source="cHAPPxDE6rqdrkGNwkYv-6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="cHAPPxDE6rqdrkGNwkYv-7">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points" />
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="индексация" mermaidId="e:LS-&gt;ES#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=0.99;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="индексация" id="cHAPPxDE6rqdrkGNwkYv-13">
-          <mxCell edge="1" parent="cHAPPxDE6rqdrkGNwkYv-2" source="cHAPPxDE6rqdrkGNwkYv-7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=0.99;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="cHAPPxDE6rqdrkGNwkYv-8">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points" />
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="поиск и визуализация" mermaidId="e:ES-&gt;KIB#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="поиск и визуализация" id="cHAPPxDE6rqdrkGNwkYv-14">
-          <mxCell edge="1" parent="cHAPPxDE6rqdrkGNwkYv-2" source="cHAPPxDE6rqdrkGNwkYv-8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="cHAPPxDE6rqdrkGNwkYv-9">
             <mxGeometry relative="1" as="geometry">
               <Array as="points" />
             </mxGeometry>
@@ -485,17 +444,6 @@
                 <mxPoint x="1703" y="2328" />
                 <mxPoint x="1646" y="2328" />
                 <mxPoint x="1646" y="2428" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="логи" mermaidId="e:Платформа-&gt;FLU#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.97;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="логи" id="cHAPPxDE6rqdrkGNwkYv-60">
-          <mxCell edge="1" parent="cHAPPxDE6rqdrkGNwkYv-1" source="cHAPPxDE6rqdrkGNwkYv-20" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.97;exitY=1;entryX=0.5;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="cHAPPxDE6rqdrkGNwkYv-6">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="1376" y="2147" />
-                <mxPoint x="1848" y="2147" />
-                <mxPoint x="1848" y="2428" />
               </Array>
             </mxGeometry>
           </mxCell>
@@ -6565,7 +6513,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <UserObject label="" mermaidData="{&#xa;  &quot;data&quot;: &quot;flowchart TB\n    DEV[\&quot;Разработчик / GitHub Actions\&quot;] --&gt;|push| CI[\&quot;CI/CD Pipeline\&quot;]\n    CI --&gt;|сборка и push по SHA| GHCR[\&quot;GHCR&lt;br/&gt;ghcr.io/*** /project/*\&quot;]\n    CI --&gt;|SSH + kubeconfig| VPS\n\n    subgraph VPS[\&quot;VPS: k3s (Ubuntu, WSL2)\&quot;]\n        KS[\&quot;Kustomize&lt;br/&gt;base + overlays/production\&quot;] --&gt; NS\n\n        subgraph NS[\&quot;Namespaces\&quot;]\n            APP[\&quot;fitness-platform-production&lt;br/&gt;gateway, user-, training-, biometric-,&lt;br/&gt;device-aggregator, classifier, data-processor,&lt;br/&gt;ml-generator, open-wearables, postgres, rabbitmq, valkey\&quot;]\n            ING[\&quot;ingress-nginx&lt;br/&gt;(dmz)\&quot;]\n            MON[\&quot;monitoring&lt;br/&gt;prometheus, grafana, alertmanager, jaeger, otel\&quot;]\n            ELK[\&quot;elk&lt;br/&gt;elasticsearch, logstash, kibana, fluent-bit\&quot;]\n            DATA[\&quot;database / minio\&quot;]\n            CM[\&quot;cert-manager\&quot;]\n        end\n\n        JOBS[\&quot;Jobs: migrate-db, seed-admin&lt;br/&gt;CronJobs: postgres-backup, wal-archive-to-minio\&quot;]\n    end\n\n    CM --&gt;|TLS-сертификаты| ING\n    GHCR --&gt;|imagePullSecret| APP\n    EXT[\&quot;Внешний контур\&quot;] --&gt;|Tailscale Funnel| ING\n    ING --&gt; APP\n    APP --&gt; DATA\n    MON -.scrape.-&gt; APP\n    ELK -.logs.-&gt; APP&quot;,&#xa;  &quot;config&quot;: null,&#xa;  &quot;version&quot;: &quot;12&quot;&#xa;}" id="aLPLeyNrY8pnCTlm1Hsn-1">
+        <UserObject label="" mermaidData="{&#xa;  &quot;data&quot;: &quot;flowchart TB\n    DEV[\&quot;Разработчик / GitHub Actions\&quot;] --&gt;|push| CI[\&quot;CI/CD Pipeline\&quot;]\n    CI --&gt;|сборка и push по SHA| GHCR[\&quot;GHCR&lt;br/&gt;ghcr.io/*** /project/*\&quot;]\n    CI --&gt;|SSH + kubeconfig| VPS\n\n    subgraph VPS[\&quot;VPS: k3s (Ubuntu, WSL2)\&quot;]\n        KS[\&quot;Kustomize&lt;br/&gt;base + overlays/production\&quot;] --&gt; NS\n\n        subgraph NS[\&quot;Namespaces\&quot;]\n            APP[\&quot;fitness-platform-production&lt;br/&gt;gateway, user-, training-, biometric-,&lt;br/&gt;device-aggregator, classifier, data-processor,&lt;br/&gt;ml-generator, open-wearables, postgres, rabbitmq, valkey\&quot;]\n            ING[\&quot;ingress-nginx&lt;br/&gt;(dmz)\&quot;]\n            MON[\&quot;monitoring&lt;br/&gt;prometheus, grafana, alertmanager, jaeger, otel\&quot;]\n            DATA[\&quot;database / minio\&quot;]\n            CM[\&quot;cert-manager\&quot;]\n        end\n\n        JOBS[\&quot;Jobs: migrate-db, seed-admin&lt;br/&gt;CronJobs: postgres-backup, wal-archive-to-minio\&quot;]\n    end\n\n    CM --&gt;|TLS-сертификаты| ING\n    GHCR --&gt;|imagePullSecret| APP\n    EXT[\&quot;Внешний контур\&quot;] --&gt;|Tailscale Funnel| ING\n    ING --&gt; APP\n    APP --&gt; DATA\n    MON -.scrape.-&gt; APP&quot;,&#xa;  &quot;config&quot;: null,&#xa;  &quot;version&quot;: &quot;12&quot;&#xa;}" id="aLPLeyNrY8pnCTlm1Hsn-1">
           <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
             <mxGeometry as="geometry" />
           </mxCell>
@@ -6593,11 +6541,6 @@
         <UserObject label="monitoring&#xa;prometheus, grafana, alertmanager, jaeger, otel" mermaidId="n:MON" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="monitoring&#xa;prometheus, grafana, alertmanager, jaeger, otel" id="aLPLeyNrY8pnCTlm1Hsn-6">
           <mxCell parent="aLPLeyNrY8pnCTlm1Hsn-3" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
             <mxGeometry height="108" width="152" x="395" y="117" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="elk&#xa;elasticsearch, logstash, kibana, fluent-bit" mermaidId="n:ELK" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="elk&#xa;elasticsearch, logstash, kibana, fluent-bit" id="aLPLeyNrY8pnCTlm1Hsn-7">
-          <mxCell parent="aLPLeyNrY8pnCTlm1Hsn-3" style="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;labelWidth=120;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
-            <mxGeometry height="108" width="152" x="24" y="117" as="geometry" />
           </mxCell>
         </UserObject>
         <UserObject label="database / minio" mermaidId="n:DATA" mermaidBaseStyle="html=1;whiteSpace=wrap;strokeWidth=2;fillColor=#ffffff;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;fontSize=14;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="database / minio" id="aLPLeyNrY8pnCTlm1Hsn-8">
@@ -6643,16 +6586,6 @@
               <Array as="points">
                 <mxPoint x="471" y="394" />
                 <mxPoint x="305" y="394" />
-              </Array>
-            </mxGeometry>
-          </mxCell>
-        </UserObject>
-        <UserObject label="logs" mermaidId="e:ELK-&gt;APP#0" mermaidBaseStyle="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=16;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=1;entryX=0.24;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;" mermaidBaseValue="logs" id="aLPLeyNrY8pnCTlm1Hsn-14">
-          <mxCell edge="1" parent="aLPLeyNrY8pnCTlm1Hsn-3" source="aLPLeyNrY8pnCTlm1Hsn-7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;curved=0;dashed=1;dashPattern=2 2;fixDash=1;startArrow=none;endArrow=block;endSize=8;jumpStyle=arc;jumpSize=12;strokeColor=#000000;html=1;fontSize=14;labelBackgroundColor=#cccccc;fontFamily=Recursive;fontColor=#28253D;exitX=0.5;exitY=1;entryX=0.24;entryY=0;strokeWidth=2;targetPerimeterSpacing=4;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="aLPLeyNrY8pnCTlm1Hsn-4">
-            <mxGeometry relative="1" as="geometry">
-              <Array as="points">
-                <mxPoint x="100" y="394" />
-                <mxPoint x="227" y="394" />
               </Array>
             </mxGeometry>
           </mxCell>

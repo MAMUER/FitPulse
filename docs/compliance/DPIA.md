@@ -175,7 +175,7 @@ FitPulse — wellness-платформа, которая:
 
 #### Мониторинг
 
-- Elasticsearch + Kibana с retention 3 года.
+- Elasticsearch + Kibana с retention 3 года (запланировано на Phase 2; в Phase 1 логи пишутся в stdout).
 - Alertmanager для аномалий.
 - Prometheus + Grafana для метрик.
 
@@ -190,7 +190,7 @@ FitPulse — wellness-платформа, которая:
 
 - **Внутренний аудит**: quarterly access review, compliance check.
 - **Внешний аудит**: ежегодный аудит 152-ФЗ compliance.
-- **Audit log retention**: 3 года в Elasticsearch hot tier + archive in S3.
+- **Audit log retention**: 3 года в Elasticsearch hot tier + archive in S3 (запланировано на Phase 2; в Phase 1 audit-логи пишутся в stdout).
 
 ## 7. Оценка воздействия на права субъектов
 

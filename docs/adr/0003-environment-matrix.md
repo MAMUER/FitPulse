@@ -28,7 +28,7 @@
 - PostgreSQL топология (StatefulSet с 1 инстансом + WAL archive + daily full backup в S3; replicas не развёрнуты)
 - Valkey топология (Deployment с 1 инстансом; Sentinel/Cluster не развёрнуты)
 - GPU ресурсы (ml-generator работает на CPU; T4/A10 не настроены)
-- Стек мониторинга (docker-compose: Prometheus+Grafana; K8s: ELK+Prometheus+Alertmanager+OnCall)
+- Стек мониторинга (docker-compose: Prometheus+Grafana; K8s: Prometheus+Grafana+Alertmanager+OnCall); централизованное логирование (ELK/Fluent Bit) запланировано на Phase 2
 - Стратегия бэкапов (Dev: нет; Prod: daily full backup + WAL archive в S3/MinIO)
 - SSL/TLS (Dev: HTTP; Prod: Let's Encrypt production)
 - Контроль доступа (Dev: локальный; Prod: Ingress + basic auth; 2FA/hardware token не настроены)

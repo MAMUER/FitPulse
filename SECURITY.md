@@ -110,7 +110,7 @@
 | `KSV-0117` | `configs/k8s/base/ingress-nginx/deployment.yaml` | ingress-nginx обязан слушать привилегированные порты 80/443. |
 | `KSV-01010` | `ingress-nginx/configmap.yaml`, `deployments/valkey-config.yaml`, `configmap.yaml` | В ConfigMap только общедоступные параметры; секреты — в Kubernetes Secrets. |
 | `KSV-0116` | `configs/k8s/base/local-path-provisioner.yaml` | Компонент работает с root GID по дизайну (управление правами на хостовой ФС). |
-| `KSV-0020` / `KSV-0021` | grafana, fluent-bit, seed-admin, migrate-db, rabbitmq, postgres | Официальные образы используют низкие UID/GID по дизайну. |
+| `KSV-0020` / `KSV-0021` | grafana, seed-admin, migrate-db, rabbitmq, postgres | Официальные образы используют низкие UID/GID по дизайну. |
 | `KSV-0039` / `KSV-0040` | `.trivyignore` | Trivy file scanner не сопоставляет LimitRange/ResourceQuota с workload'ами из разных файлов. |
 | `GO-2026-5932` | `go.mod` (транзитивно) | Пакет `golang.org/x/crypto/openpgp` напрямую не импортируется. |
 | `KSV-0106` | `configs/k8s/base/local-path-provisioner.yaml` | `DAC_OVERRIDE` необходима для создания директорий на хостовой ФС. |
@@ -146,13 +146,11 @@
 | `C-0012` / `C-0034` / `C-0048` | local-path-provisioner | Принятый риск | `hostPath` для создания PV. |
 | `C-0013` / `C-0017` | local-path-provisioner | Принятый риск | Привилегированные порты и root для управления директориями PV. |
 | `C-0045` / `C-0055` | local-path-provisioner | Принятый риск | Helper pods с elevated privileges для настройки прав. |
-| `C-0056` / `C-0018` | fluent-bit | Принятый риск | Доступ к `/var/log`, `/var/lib/docker/containers`, `/run/log`. |
 | `C-0016` / `C-0009` | ingress-nginx | Принятый риск | `hostNetwork: true` на bare-metal/VPS. |
 | `C-0021` | `configs/k8s/base/` | Принятый риск | Отдельные ServiceAccount с минимальными правами. |
 | `C-0237` | `configs/k8s/base/` | Исправлено | Image signing через cosign в CI. |
 | `GHSA-qwww-vcr4-c8h2` | `web/package-lock.json` | Ложноположительное | unstable RSC API не используются. |
-| `KSV-0125` | fluent-bit, local-path-provisioner | Ложноположительное | Официальные образы из `docker.io`. |
-| `KSV-0023` | fluent-bit | Принятый риск | HostPath для сбора логов. |
+| `KSV-0125` | local-path-provisioner | Ложноположительное | Официальные образы из `docker.io`. |
 | `KSV-0012` / `KSV-0022` | local-path-provisioner | Принятый риск | root и `DAC_OVERRIDE` для управления правами. |
 | `KSV-0049` | local-path-provisioner | Исправлено | Удалены лишние права в ClusterRole. |
 | `KSV-0048` / `KSV-0042` | local-path-provisioner | Принятый риск | Helper pods и доступ к `pods/log`. |

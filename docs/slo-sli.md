@@ -141,7 +141,6 @@ p95 и p99 задержка HTTP-запросов.
 | --- | --- | --- | --- |
 | Security events | Время обнаружения инцидента (MTTD) | < 5 мин | ✅/❌ |
 | Security events | Время реагирования (MTTR) для SEV-1 | < 1 час | ✅/❌ |
-| Security events | Audit log delivery lag (event → ELK) | < 5 сек | ✅/❌ |
 
 ### 8.2 ML Inference SLO
 

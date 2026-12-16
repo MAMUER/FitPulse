@@ -288,4 +288,65 @@ describe('useSurvey', () => {
       surveyDeferred: false,
     });
   });
+
+  it('surveyNext skips optional maintenance_type field', async () => {
+    setup({
+      survey: {
+        ...makeState().survey,
+        step: 15,
+        maintenanceType: '',
+      },
+    });
+    await act(async () => {
+      await result.current.surveyNext();
+    });
+    expect(update).toHaveBeenCalledWith({
+      survey: expect.objectContaining({ step: 16 }),
+    });
+  });
+
+  it('surveySelect handles empty maintenance_type', () => {
+    setup({
+      survey: {
+        ...makeState().survey,
+        maintenanceType: '',
+      },
+    });
+    result.current.surveySelect('maintenanceType', 'audit', false);
+    expect(update).toHaveBeenCalledWith({
+      survey: expect.objectContaining({ maintenanceType: 'audit' }),
+      surveyDeferred: false,
+    });
+  });
+
+  it('surveyNext handles empty maintenance_type without skipping', async () => {
+    setup({
+      survey: {
+        ...makeState().survey,
+        step: 15,
+        maintenanceType: '',
+      },
+    });
+    await act(async () => {
+      await result.current.surveyNext();
+    });
+    expect(update).toHaveBeenCalledWith({
+      survey: expect.objectContaining({ step: 16 }),
+    });
+  });
+
+  it('surveyNext handles non-optional field when empty', async () => {
+    setup({
+      survey: {
+        ...makeState().survey,
+        step: 3,
+        diet: '',
+      },
+    });
+    await act(async () => {
+      await result.current.surveyNext();
+    });
+    expect(update).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith('Выберите один вариант');
+  });
 });

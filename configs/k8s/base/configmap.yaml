@@ -27,7 +27,7 @@ data:
   POSTGRESQL_TOPOLOGY: "1 инстанс (локальный)"
   VALKEY_TOPOLOGY: "1 узел"
   GPU_RESOURCES: "CPU only"
-  MONITORING_STACK: "Fluent Bit + Prometheus + Grafana"
+  MONITORING_STACK: "Prometheus + Grafana"
   BACKUP_STRATEGY: "CronJob + WAL archiving to MinIO"
   SSL_TLS: "Self-signed сертификаты"
   ACCESS_CONTROL: "Локальный доступ"

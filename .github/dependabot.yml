@@ -209,7 +209,6 @@ updates:
       - dependency-name: "grafana/grafana"
       - dependency-name: "prom/prometheus"
       - dependency-name: "prom/alertmanager"
-      - dependency-name: "fluent/fluent-bit"
       - dependency-name: "prom/node-exporter"
       - dependency-name: "rancher/local-path-provisioner"
       - dependency-name: "rancher/mirrored-pause"

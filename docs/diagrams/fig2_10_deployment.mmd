@@ -10,7 +10,6 @@ flowchart TB
             APP["fitness-platform-production<br/>gateway, user-, training-, biometric-,<br/>device-aggregator, classifier, data-processor,<br/>ml-generator, open-wearables, postgres, rabbitmq, valkey"]
             ING["ingress-nginx<br/>(dmz)"]
             MON["monitoring<br/>prometheus, grafana, alertmanager, jaeger, otel"]
-            ELK["elk<br/>elasticsearch, logstash, kibana, fluent-bit"]
             DATA["database / minio"]
             CM["cert-manager"]
         end
@@ -24,4 +23,3 @@ flowchart TB
     ING --> APP
     APP --> DATA
     MON -.scrape.-> APP
-    ELK -.logs.-> APP

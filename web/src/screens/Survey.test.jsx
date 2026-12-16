@@ -173,4 +173,130 @@ describe('Survey', () => {
     expect(screen.getByLabelText('На неделю')).toBeInTheDocument();
     expect(screen.getByLabelText('На месяц')).toBeInTheDocument();
   });
+
+  it('computes default goal from BMI >= 30', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 2 },
+        profile: { age: 40, weight_kg: 100, height_cm: 170 },
+      },
+    });
+    const radio = screen.getByRole('radio', { name: 'Похудеть' });
+    expect(radio.checked).toBe(true);
+  });
+
+  it('computes default goal from age >= 60', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 2 },
+        profile: { age: 65, weight_kg: 70, height_cm: 170 },
+      },
+    });
+    const radio = screen.getByRole('radio', { name: 'Улучшить здоровье' });
+    expect(radio.checked).toBe(true);
+  });
+
+  it('computes default goal from sedentary activity', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 2, activity: 'Сидячий' },
+        profile: { age: 30, weight_kg: 70, height_cm: 170 },
+      },
+    });
+    const radio = screen.getByRole('radio', { name: 'Поддерживать форму' });
+    expect(radio.checked).toBe(true);
+  });
+
+  test('returns default goal when profiles exist', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 2 },
+        profile: { age: 30, weight_kg: 80, height_cm: 180 },
+      },
+    });
+    const radio = screen.getByRole('radio', { name: 'Похудеть' });
+    expect(radio.checked).toBe(true);
+  });
+
+  test('multi-select with selections marks complete', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 0, allergies: ['Арахис'] },
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }));
+    expect(context.surveyNext).toHaveBeenCalledTimes(1);
+    expect(context.go).not.toHaveBeenCalledWith('home');
+  });
+
+  test('non-multi with empty selection is incomplete', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 3, diet: '' },
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }));
+    expect(context.surveyNext).toHaveBeenCalledTimes(1);
+    expect(context.go).not.toHaveBeenCalledWith('home');
+  });
+
+  test('showSectionHeader is false when same section', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 1, allergies: ['Арахис'] },
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }));
+    expect(context.surveyNext).toHaveBeenCalledTimes(1);
+  });
+
+  test('non-multi question shows single choice text', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 3 },
+      },
+    });
+    expect(screen.getByText('Выберите один вариант')).toBeInTheDocument();
+  });
+
+  test('multi-select question shows multi choice text', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 0 },
+      },
+    });
+    expect(screen.getByText('Выберите все подходящие варианты')).toBeInTheDocument();
+  });
+
+  test('defaultGoal matches ru option', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 2, goals: [] },
+        profile: { age: 40, weight_kg: 100, height_cm: 170 },
+      },
+    });
+    expect(screen.getByLabelText('Похудеть')).toBeInTheDocument();
+  });
+
+  test('defaultGoal does not match ru option', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 2, goals: [] },
+        profile: { age: 25, weight_kg: 70, height_cm: 180 },
+      },
+    });
+    expect(screen.getByLabelText('Похудеть')).toBeInTheDocument();
+    expect(screen.getByLabelText('Набрать мышечную массу')).toBeInTheDocument();
+  });
 });

@@ -53,30 +53,6 @@ patches:
       - op: replace
         path: /spec/replicas
         value: 1
-  - target:
-      kind: StatefulSet
-      name: elasticsearch
-      namespace: elk
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 1
-  - target:
-      kind: Deployment
-      name: kibana
-      namespace: elk
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 1
-  - target:
-      kind: Deployment
-      name: logstash
-      namespace: elk
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 1
   - path: ingress-nginx-watch-namespace-patch.yaml
     target:
       kind: Deployment

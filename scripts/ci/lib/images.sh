@@ -3,24 +3,29 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/utils.sh"
 
-PROBLEM_IMAGES=(
-	"registry.k8s.io/ingress-nginx/controller:v1.11.3"
-	"docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
-	"docker.io/library/postgres:19-alpine"
-	"docker.io/library/rabbitmq:4.4.1-management-alpine"
-	"docker.io/valkey/valkey:9-alpine"
-	"docker.io/grafana/grafana:11.4.0"
-	"docker.io/fluent/fluent-bit:3.2.2"
-	"docker.elastic.co/elasticsearch/elasticsearch:8.17.0"
-	"docker.elastic.co/kibana/kibana:8.17.0"
-	"docker.elastic.co/logstash/logstash:8.17.0"
-	"docker.io/otel/opentelemetry-collector:0.116.0"
-	"docker.io/rancher/mirrored-pause:3.10.2"
-	"docker.io/library/busybox:1.37.0"
-	"docker.m.daocloud.io/library/postgres:19-alpine"
-	"docker.m.daocloud.io/library/rabbitmq:4.4.1-management-alpine"
-	"ghcr.io/mamuer/project/postgres-pgsodium:pg19"
+export RABBITMQ_IMAGE="docker.io/library/rabbitmq:4.4.1-management-alpine"
+export VALKEY_IMAGE="docker.io/valkey/valkey:9-alpine"
+export POSTGRES_CLIENT_IMAGE="docker.io/library/postgres:19-alpine"
+export INGRESS_NGINX_IMAGE="registry.k8s.io/ingress-nginx/controller:v1.15.1"
+export SILO_IMAGE="docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
+export GRAFANA_IMAGE="docker.io/grafana/grafana:13.3.3"
+
+INFRA_IMAGES=(
+	"$RABBITMQ_IMAGE"
+	"$VALKEY_IMAGE"
+	"$POSTGRES_CLIENT_IMAGE"
+	"$INGRESS_NGINX_IMAGE"
+	"$SILO_IMAGE"
+	"$GRAFANA_IMAGE"
 )
+
+export OTEL_COLLECTOR_IMAGE="docker.io/otel/opentelemetry-collector:0.116.0"
+
+PUBLIC_IMAGES=(
+	"$OTEL_COLLECTOR_IMAGE"
+)
+
+PROBLEM_IMAGES=("${INFRA_IMAGES[@]}" "${PUBLIC_IMAGES[@]}" "docker.io/rancher/mirrored-pause:3.10.2" "docker.io/library/busybox:1.37.0" "ghcr.io/mamuer/project/postgres-pgsodium:pg19")
 
 pull_image_with_mirror_fallback() {
 	local img="$1"
@@ -41,49 +46,26 @@ pull_image_with_mirror_fallback() {
 	return 1
 }
 
-import_fluent_bit() {
-	local img="docker.io/fluent/fluent-bit:3.0.0"
-	local tar_file="/tmp/fluent-bit.tar"
-	if bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images ls -q | grep -q '^${img}$'"; then
-		log_info "Image already present on VPS: $img"
-		return 0
-	fi
-
-	if [[ -n "${DOCKER_USERNAME:-}" && -n "${DOCKER_PASSWORD:-}" ]]; then
-		echo "${DOCKER_PASSWORD}" | docker login docker.io -u "${DOCKER_USERNAME}" --password-stdin >/dev/null 2>&1 ||
-			log_warn "Docker Hub login failed, continuing anonymously"
-	fi
-
-	log_info "-> Pulling $img on runner..."
-	if ! pull_image_with_mirror_fallback "$img"; then
-		log_warn "Failed to pull $img on runner; kubelet will retry the image when the pod starts"
-		return 0
-	fi
-
-	docker save "$img" -o "$tar_file"
-	bash scripts/ssh-retry.sh scp "$tar_file" "${VPS_USER}@${VPS_HOST}:/tmp/"
-	bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images import ${tar_file} && sudo rm -f ${tar_file}"
-	log_info "Imported $img"
-}
-
 import_problem_images() {
 	log_info "=== Importing problem images manually via runner ==="
 	if [[ -n "${DOCKER_USERNAME:-}" && -n "${DOCKER_PASSWORD:-}" ]]; then
 		echo "${DOCKER_PASSWORD}" | docker login docker.io -u "${DOCKER_USERNAME}" --password-stdin >/dev/null 2>&1 ||
 			log_warn "Docker Hub login failed, continuing anonymously"
 	fi
+	local present
+	present=$(bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images ls -q" || true)
 	for img in "${PROBLEM_IMAGES[@]}"; do
 		safe_name=$(echo "$img" | tr '/:' '_')
 		tar_file="/tmp/${safe_name}.tar"
 
-		if bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images ls -q | grep -q '^${img}$'"; then
+		if grep -qxF "$img" <<<"$present"; then
 			log_info "Image already present on VPS: $img"
 			continue
 		fi
 
 		log_info "-> [1/4] Pulling $img on runner..."
 		if ! pull_image_with_mirror_fallback "$img"; then
-			log_warn "Failed to pull $img (rate limit or auth) — skipping; VPS will pull directly if needed"
+			log_warn "Failed to pull $img (rate limit or auth) вЂ” skipping; VPS will pull directly if needed"
 			continue
 		fi
 
@@ -95,68 +77,32 @@ import_problem_images() {
 
 		log_info "-> [4/4] Importing image into k3s containerd on VPS..."
 		bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images import /tmp/${safe_name}.tar && sudo rm -f /tmp/${safe_name}.tar"
-
+		present+=$'\n'"$img"
 		log_info "Imported $img"
 	done
 	log_info "=== Problem images import completed ==="
 }
 
-pull_remote_ctr_image() {
-	local img="$1"
-	local tag_as="${2:-}"
-	local remote_script
-	remote_script=$(
-		printf 'IMAGE=%q\nTAG_AS=%q\n' "$img" "$tag_as"
-		cat <<'REMOTE'
-set -euo pipefail
-
-if pull_output=$(sudo k3s ctr -n k8s.io images pull "$IMAGE" 2>&1); then
-	echo "Pulled image: $IMAGE"
-else
-	status=$?
-	echo "::error::Failed to pull $IMAGE; last 40 lines:" >&2
-	printf '%s\n' "$pull_output" | tail -n 40 >&2
-	exit "$status"
-fi
-
-if [[ -n "$TAG_AS" ]]; then
-	sudo k3s ctr -n k8s.io images tag "$IMAGE" "$TAG_AS"
-	echo "Tagged $IMAGE as $TAG_AS"
-fi
-REMOTE
-	)
-	if ! printf '%s\n' "$remote_script" |
-		./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "bash -s"; then
-		return 1
-	fi
-}
-
 pre_pull_public_images() {
-	local images=(
-		"docker.elastic.co/elasticsearch/elasticsearch:8.12.0"
-		"docker.elastic.co/kibana/kibana:8.12.0"
-		"docker.elastic.co/logstash/logstash:8.12.0"
-		"docker.io/fluent/fluent-bit:3.0.0"
-		"docker.io/otel/opentelemetry-collector:0.91.0"
-	)
-	local img
-	for img in "${images[@]}"; do
-		if ./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images ls -q | grep -q '^${img}$'"; then
+	local ssh_target="${VPS_USER}@${VPS_HOST}"
+	local ssh_opts=(-p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=30
+		-o ServerAliveInterval=15 -o ServerAliveCountMax=8)
+	local present
+	present="$(ssh "${ssh_opts[@]}" "$ssh_target" 'sudo k3s ctr -n k8s.io images ls -q' || true)"
+
+	for img in "${PUBLIC_IMAGES[@]}"; do
+		if grep -qxF "$img" <<<"$present"; then
 			log_info "Image already present on VPS: $img"
 			continue
 		fi
-		log_info "-> Pulling $img directly on VPS (download progress hidden)..."
-		if pull_remote_ctr_image "$img"; then
-			continue
+		log_info "-> Pulling $img directly on VPS..."
+		if ssh "${ssh_opts[@]}" "$ssh_target" \
+			"sudo timeout 870 k3s ctr -n k8s.io images pull --platform linux/amd64 '$img' >/dev/null 2>&1"; then
+			log_info "Pulled $img"
+			present+=$'\n'"$img"
+		else
+			log_warn "Failed to pull $img on VPS; the pod will retry via imagePullPolicy"
 		fi
-		local mirror="${img/docker.io\//docker.m.daocloud.io/}"
-		if [[ "$mirror" != "$img" ]]; then
-			log_warn "Direct pull failed; trying mirror $mirror"
-			if pull_remote_ctr_image "$mirror" "$img"; then
-				continue
-			fi
-		fi
-		log_warn "Failed to pull $img on VPS; the pod will retry via imagePullPolicy"
 	done
 	log_info "Public images pre-pull completed"
 }

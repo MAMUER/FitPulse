@@ -40,8 +40,8 @@ skip-check:
   # файловые тома с секретами — задача рефакторинга, а не пробел в защите.
   - CKV_K8S_35
 
-  # fluent-bit читает логи контейнеров хоста, local-path-provisioner меняет владельца
-  # hostPath-томов — обоим нужен root по замыслу (требование апстрима).
+  # local-path-provisioner меняет владельца hostPath-томов — ему нужен root
+  # по замыслу (требование апстрима).
   - CKV_K8S_23
 
   # local-path-provisioner нуждается в DAC_OVERRIDE для управления правами на hostPath.

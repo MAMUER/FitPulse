@@ -10,7 +10,7 @@ cleanup_cluster_resources() {
 	local ns="fitness-platform-production"
 	local stale
 
-	for namespace in "$ns" ingress-nginx minio monitoring elk; do
+	for namespace in "$ns" ingress-nginx minio monitoring; do
 		stale=$(kubectl get rs -n "$namespace" -o json 2>/dev/null |
 			jq -r '.items[]
 				| select((.spec.replicas // 0) == 0)
@@ -55,7 +55,7 @@ cleanup_cluster_resources() {
 		kubectl delete pvc postgres-wal-archive -n "$ns" --wait=false >/dev/null 2>&1 || true
 	fi
 
-	echo "✅ Cleanup complete"
+	echo "Cleanup complete"
 }
 
 apply_manifests() {
@@ -81,9 +81,6 @@ apply_manifests() {
 	for job in migrate-db seed-admin create-open-wearables-db reset-open-wearables-db; do
 		kubectl delete job "$job" -n fitness-platform-production --ignore-not-found=true --wait=false 2>/dev/null || true
 	done
-	if kubectl get namespace elk >/dev/null 2>&1; then
-		kubectl delete job elasticsearch-init -n elk --ignore-not-found=true --wait=true --timeout=30s
-	fi
 
 	echo "Applying manifests idempotently..."
 	cd configs/k8s/overlays/production
@@ -137,7 +134,7 @@ wait_for_rabbitmq() {
 	for i in {1..60}; do
 		POD_NAME=$(kubectl get pods -l app=rabbitmq -n fitness-platform-production -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
 		if [[ -n "$POD_NAME" ]]; then
-			echo "✅ RabbitMQ pod found: $POD_NAME"
+			echo "RabbitMQ pod found: $POD_NAME"
 			break
 		fi
 		echo "Attempt $i/60: waiting for RabbitMQ pod..."
@@ -150,9 +147,9 @@ wait_for_rabbitmq() {
 	fi
 	echo "Waiting for RabbitMQ StatefulSet to be ready..."
 	if kubectl rollout status statefulset/rabbitmq -n fitness-platform-production --timeout=180s; then
-		echo "✅ RabbitMQ is ready"
+		echo "RabbitMQ is ready"
 	else
-		echo "::error::RabbitMQ is not ready — every backend service depends on it" >&2
+		echo "::error::RabbitMQ is not ready. Every backend service depends on it" >&2
 		kubectl get pods -n fitness-platform-production -l app=rabbitmq -o wide >&2 || true
 		kubectl describe statefulset rabbitmq -n fitness-platform-production >&2 || true
 		kubectl get events -n fitness-platform-production --field-selector involvedObject.name=rabbitmq-0 --sort-by=.lastTimestamp 2>/dev/null | tail -20 >&2 || true
@@ -193,7 +190,7 @@ run_migrations() {
 			if job_conditions=$(kubectl get job "$job" -n "$namespace" \
 				-o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>&1); then
 				if grep -q '^Complete=True$' <<<"$job_conditions"; then
-					echo "✅ Database migrations completed successfully"
+					echo "Database migrations completed successfully"
 					if ! kubectl logs "job/$job" -n "$namespace" --all-containers=true \
 						--timestamps --tail=200 2>&1; then
 						echo "::warning::Could not retrieve completed migration logs" >&2
@@ -278,14 +275,14 @@ run_seed_admin() {
 	echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	echo "-> Checking required secrets..."
 	if [[ -z "${SEED_ADMIN_EMAIL}" ]]; then
-		echo "❌ SEED_ADMIN_EMAIL is empty!"
+		echo "SEED_ADMIN_EMAIL is empty!"
 		exit 1
 	fi
 	if [[ -z "${SEED_ADMIN_PASSWORD}" ]]; then
-		echo "❌ SEED_ADMIN_PASSWORD is empty!"
+		echo "SEED_ADMIN_PASSWORD is empty!"
 		exit 1
 	fi
-	echo "✅ Secrets present (values hidden)"
+	echo "Secrets present (values hidden)"
 	echo "-> Cleaning up existing seed-admin job..."
 	kubectl delete job seed-admin -n fitness-platform-production --ignore-not-found=true --wait=true 2>&1 || true
 	sleep 5
@@ -297,7 +294,7 @@ run_seed_admin() {
 	for i in {1..30}; do
 		JOB_CONDITIONS=$(kubectl get job seed-admin -n fitness-platform-production -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>/dev/null || echo "NotFound")
 		if grep -q '^Complete=True$' <<<"$JOB_CONDITIONS"; then
-			echo "✅ Job completed successfully"
+			echo "Job completed successfully"
 			JOB_COMPLETE=true
 			break
 		fi
@@ -344,7 +341,7 @@ SQL
 			SEED_STATUS=1
 		}
 		if [[ "$DB_CHECK" == "t" ]]; then
-			echo "✅ Admin user exists in database (idempotent check passed)"
+			echo "Admin user exists in database (idempotent check passed)"
 		else
 			echo "::error::seed-admin job failed and admin user was not found in database" >&2
 			SEED_STATUS=1
@@ -352,7 +349,7 @@ SQL
 	fi
 	echo "-> Cleaning up completed job..."
 	kubectl delete job seed-admin -n fitness-platform-production --ignore-not-found=true 2>&1 || true
-	echo "✅ seed-admin step completed"
+	echo "Seed-admin step completed"
 	return "$SEED_STATUS"
 }
 
@@ -452,7 +449,7 @@ verify_deployment() {
 			return 1
 		fi
 
-		echo "✅ All application deployments are ready"
+		echo "All application deployments are ready"
 		return 0
 	done
 	echo "::error::Deployment verification failed after $max_attempts attempts" >&2
@@ -582,7 +579,7 @@ deploy_open_wearables() {
 		diagnose_unready_pods fitness-platform-production
 		return 1
 	fi
-	echo "✅ Open Wearables deployed"
+	echo "Open Wearables deployed"
 }
 
 collect_cluster_diagnostics() {
@@ -766,9 +763,9 @@ check_logs() {
 	if [[ $ERROR_FOUND -eq 1 ]]; then
 		echo "::warning::Critical errors detected during readiness checks" >&2
 	else
-		echo "✅ No critical errors found, all services are healthy" >&2
+		echo "No critical errors found, all services are healthy" >&2
 	fi
-	for ns in elk monitoring; do
+	for ns in monitoring; do
 		BAD_PODS=$(kubectl get pods -n "$ns" -o jsonpath='{range .items[*]}{.metadata.name}{" phase="}{.status.phase}{" ready="}{.status.containerStatuses[0].ready}{" job="}{.metadata.ownerReferences[0].kind}{"\n"}{end}' 2>/dev/null | grep -Ev 'phase=Running ready=true|phase=Succeeded|job=Job' || true)
 		if [[ -n "$BAD_PODS" ]]; then
 			echo "::warning::Unhealthy pods in $ns:" >&2
@@ -791,13 +788,22 @@ enable_observability() {
 		echo "Observability scale attempt $attempt/3 failed, retrying..." >&2
 		sleep 5
 	done
-	for attempt in 1 2 3; do
-		if kubectl scale deployment logstash deployment/kibana -n elk --replicas=1 >/dev/null 2>&1; then
-			break
-		fi
-		echo "ELK scale attempt $attempt/3 failed, retrying..." >&2
-		sleep 5
-	done
-	kubectl scale statefulset elasticsearch -n elk --replicas=1 >/dev/null 2>&1 || true
-	echo "✅ observability stack scaled up (non-fatal)"
+	echo "Observability stack scaled up (non-fatal)"
+}
+
+restart_postgres() {
+	local namespace="fitness-platform-production"
+	local ssh_target="${VPS_USER}@${VPS_HOST}"
+	local ssh_opts=(-p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=8)
+
+	echo "🔄 Restarting PostgreSQL StatefulSet to apply new ConfigMap..."
+	ssh "${ssh_opts[@]}" "$ssh_target" "sudo k3s kubectl -n ${namespace} rollout restart statefulset postgres"
+
+	echo "⏳ Waiting for PostgreSQL to be ready..."
+	if ! ssh "${ssh_opts[@]}" "$ssh_target" "sudo k3s kubectl -n ${namespace} rollout status statefulset postgres --timeout=600s"; then
+		echo "::warning::Postgres rollout did not complete within 600s; subsequent steps will verify readiness"
+		return 0
+	fi
+
+	echo "✅ PostgreSQL restarted and ready!"
 }

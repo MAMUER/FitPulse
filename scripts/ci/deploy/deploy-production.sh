@@ -48,7 +48,6 @@ main() {
 	update_image_tags) update_image_tags ;;
 	pre_pull_images) pre_pull_images ;;
 	pre_pull_public_images) pre_pull_public_images ;;
-	import_fluent_bit) import_fluent_bit ;;
 	manifests) apply_manifests ;;
 	apply_manifests) apply_manifests ;;
 	cleanup_cluster) cleanup_cluster_resources ;;
@@ -60,6 +59,7 @@ main() {
 	create_image_pull_secret) create_image_pull_secret ;;
 	wait_for_rabbitmq) wait_for_rabbitmq ;;
 	verify_postgres) verify_postgres ;;
+	restart_postgres) restart_postgres ;;
 	enable_observability) enable_observability ;;
 	run_seed_admin) run_seed_admin ;;
 	restart_app_deployments) restart_app_deployments ;;

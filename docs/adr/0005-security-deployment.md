@@ -16,7 +16,7 @@
    - dmz: внешний трафик (Ingress, WAF)
    - app-zone: микросервисы приложения
    - data-zone: базы данных, кэш, очереди
-   - monitoring-zone: ELK, Prometheus, Grafana
+   - monitoring-zone: Prometheus, Grafana, Alertmanager
 
 2. **RBAC и привилегии**: Kubernetes RBAC с отдельным ServiceAccount на сервис, принцип минимальных привилегий, отдельные аккаунты для CI/CD и runtime.
 

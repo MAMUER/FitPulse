@@ -1,58 +1,34 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
-
-IMAGES=(
-	"docker.io/library/rabbitmq:4.3-management-alpine"
-	"docker.io/valkey/valkey:9-alpine"
-	"docker.io/library/postgres:19-alpine"
-	"registry.k8s.io/ingress-nginx/controller:v1.11.3"
-	"docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
-	"docker.io/grafana/grafana:11.2.0"
-)
+cd "$(dirname "$0")/../../.."
+source scripts/ci/lib/images.sh
 
 SSH_TARGET="${VPS_USER}@${VPS_HOST}"
-SSH_OPTS=(
-	-p "${VPS_PORT:-22}"
-	-o BatchMode=yes
-	-o ConnectTimeout=30
-	-o ServerAliveInterval=15
-	-o ServerAliveCountMax=10
-	-o TCPKeepAlive=yes
-	-o IPQoS=throughput
-	-o StrictHostKeyChecking=yes
-)
+SSH_OPTS=(-p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=30
+	-o ServerAliveInterval=15 -o ServerAliveCountMax=8)
 
-import_via_stream() {
-	local img="$1"
-	local attempt=1 max_attempts=3
-	while true; do
-		echo "-> Streaming $img to VPS k3s (attempt ${attempt}/${max_attempts})..."
-		if docker save "$img" | ssh "${SSH_OPTS[@]}" "$SSH_TARGET" "sudo k3s ctr -n k8s.io images import -"; then
-			return 0
-		fi
-		if [[ $attempt -ge $max_attempts ]]; then
-			return 1
-		fi
-		echo "Retrying stream import in 10s..." >&2
-		sleep 10
-		attempt=$((attempt + 1))
-	done
+remote() { ssh "${SSH_OPTS[@]}" "$SSH_TARGET" "$@"; }
+
+echo "?? Checking images already present in containerd..."
+present="$(remote 'sudo k3s ctr -n k8s.io images ls -q' || true)"
+
+pull_one() {
+	local img="$1" budget="${2:-600}"
+	if grep -qxF "$img" <<<"$present"; then
+		echo "$img already present, skipping"
+		return 0
+	fi
+	echo "$img pulling directly on VPS (budget ${budget}s)..."
+	if remote "sudo timeout $((budget - 30)) k3s ctr -n k8s.io images pull --platform linux/amd64 '$img' >/dev/null 2>&1"; then
+		echo "$img"
+		present+=$'\n'"$img"
+	else
+		echo "$img did not complete within ${budget}s kubelet will pull on pod start"
+	fi
 }
 
-present=$(./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images ls -q" || true)
-for img in "${IMAGES[@]}"; do
-	if grep -qxF "$img" <<<"$present"; then
-		echo "-> $img already present on VPS, skipping"
-		continue
-	fi
-	echo "-> Pulling $img on runner..."
-	if ! docker pull "$img"; then
-		echo "Failed to pull $img, skipping"
-		continue
-	fi
-	if import_via_stream "$img"; then
-		echo "Imported $img"
-	else
-		echo "⚠️ Warning: Failed to stream/import $img, skipping"
-	fi
+for img in "${INFRA_IMAGES[@]}"; do
+	pull_one "$img" 600
 done
+
+echo "? Infrastructure image pre-pull completed"

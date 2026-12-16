@@ -89,6 +89,55 @@ export default function Calendar() {
     }
   };
 
+  const hasEventForDay = (day) =>
+    filteredMonthEvents.some((e) => {
+      const [d] = String(e.key).split('-').map(Number);
+      return d === day;
+    });
+
+  const renderDayDots = (day) => (
+    <span className='fp-dots'>
+      {filteredMonthEvents
+        .filter((e) => {
+          const [d] = String(e.key).split('-').map(Number);
+          return d === day;
+        })
+        .slice(0, 4)
+        .map((event, dotIndex) => (
+          <i
+            className='fp-dot'
+            key={`${day}-dot-${dotIndex}`}
+            style={{
+              background: event.color || typeColor(event.type),
+            }}
+          />
+        ))}
+    </span>
+  );
+
+  const renderDayCell = (day, extraClassName = '', ariaLabel = '') => {
+    const hasFilteredEvent = hasEventForDay(day);
+    const isToday =
+      day === today.getDate() &&
+      monthIndex === today.getMonth() &&
+      year === today.getFullYear();
+    return (
+      <button
+        type='button'
+        key={day}
+        className={`${extraClassName} ${hasFilteredEvent ? 'has-event' : ''} ${
+          isToday ? 'active' : ''
+        } ${selectedDay === day ? 'selected' : ''}`}
+        aria-label={ariaLabel}
+        onClick={() => selectCalendarDay(day)}
+      >
+        {day}
+        {hasFilteredEvent && renderDayDots(day)}
+        {isToday ? <small>{t('Сегодня', 'Today')}</small> : null}
+      </button>
+    );
+  };
+
   return (
     <section className='calendar'>
       <div className='page-title'>
@@ -135,44 +184,10 @@ export default function Calendar() {
             ))}
             {Array.from({ length: daysInMonth }, (_, index) => {
               const day = index + 1;
-              const hasFilteredEvent = filteredMonthEvents.some((e) => {
-                const [d] = String(e.key).split('-').map(Number);
-                return d === day;
-              });
-              const isToday =
-                day === today.getDate() &&
-                monthIndex === today.getMonth() &&
-                year === today.getFullYear();
-              return (
-                <button
-                  type='button'
-                  key={day}
-                  className={`${hasFilteredEvent ? 'has-event' : ''} ${
-                    isToday ? 'active' : ''
-                  } ${selectedDay === day ? 'selected' : ''}`}
-                  onClick={() => selectCalendarDay(day)}
-                >
-                  {day}
-                  {hasFilteredEvent && (
-                    <span className='fp-dots'>
-                      {filteredMonthEvents
-                        .filter((e) => {
-                          const [d] = String(e.key).split('-').map(Number);
-                          return d === day;
-                        })
-                        .slice(0, 4)
-                        .map((event, dotIndex) => (
-                          <i
-                            className='fp-dot'
-                            key={`${day}-dot-${dotIndex}`}
-                            style={{
-                              background: event.color || typeColor(event.type),
-                            }}
-                          />
-                        ))}
-                    </span>
-                  )}
-                </button>
+              return renderDayCell(
+                day,
+                '',
+                `${day} ${getMonthName(monthIndex)}`
               );
             })}
           </div>
@@ -239,46 +254,10 @@ export default function Calendar() {
             ))}
             {Array.from({ length: daysInMonth }, (_, index) => {
               const day = index + 1;
-              const hasFilteredEvent = filteredMonthEvents.some((e) => {
-                const [d] = String(e.key).split('-').map(Number);
-                return d === day;
-              });
-              const isToday =
-                day === today.getDate() &&
-                monthIndex === today.getMonth() &&
-                year === today.getFullYear();
-              return (
-                <button
-                  type='button'
-                  className={`fp-calendar-date ${hasFilteredEvent ? 'active' : ''} ${
-                    selectedDay === day ? 'selected' : ''
-                  }`}
-                  aria-label={`${day} ${getMonthName(monthIndex)}`}
-                  key={day}
-                  onClick={() => selectCalendarDay(day)}
-                >
-                  {day}
-                  {hasFilteredEvent && (
-                    <span className='fp-dots'>
-                      {filteredMonthEvents
-                        .filter((e) => {
-                          const [d] = String(e.key).split('-').map(Number);
-                          return d === day;
-                        })
-                        .slice(0, 4)
-                        .map((event, dotIndex) => (
-                          <i
-                            className='fp-dot'
-                            key={`${day}-dot-${dotIndex}`}
-                            style={{
-                              background: event.color || typeColor(event.type),
-                            }}
-                          />
-                        ))}
-                    </span>
-                  )}
-                  {isToday ? <small>{t('Сегодня', 'Today')}</small> : null}
-                </button>
+              return renderDayCell(
+                day,
+                'fp-calendar-date',
+                `${day} ${getMonthName(monthIndex)}`
               );
             })}
           </div>

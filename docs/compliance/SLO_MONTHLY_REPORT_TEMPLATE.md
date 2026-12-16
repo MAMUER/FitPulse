@@ -63,7 +63,7 @@
 | --- | --- | --- | --- |
 | Security events | Время обнаружения инцидента (MTTD) | < 5 мин | ✅/❌ |
 | Security events | Время реагирования (MTTR) для SEV-1 | < 1 час | ✅/❌ |
-| Security events | Audit log delivery lag (event → ELK) | < 5 сек | ✅/❌ |
+| Security events | Audit log delivery lag (event → centralized storage; ELK — Phase 2) | < 5 сек | ✅/❌ |
 | ML inference | Classifier P99 latency | < 500ms | ✅/❌ |
 | ML inference | ML generator P99 latency | < 1s | ✅/❌ |
 | Vault | Secret read availability | 99.9% | ✅/❌ |

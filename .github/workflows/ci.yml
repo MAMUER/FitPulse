@@ -234,7 +234,7 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: context.issue.number,
-                body: `👋 Привет, @${author}! Спасибо за первое сообщение об ошибке/идею.\nМы проверим ваш репорт в ближайшее время.`
+                body: `Привет, @${author}! Спасибо за первое сообщение об ошибке/идею.\nМы проверим ваш репорт в ближайшее время.`
               });
             }
       - name: Security issue handling
@@ -569,9 +569,9 @@ jobs:
           echo "Required Threshold: ${COVERAGE_THRESHOLD}%"
           
           if awk "BEGIN {exit !(${COVERAGE_PERCENT} >= ${COVERAGE_THRESHOLD})}"; then
-            echo "✅ Coverage threshold met!"
+            echo "Coverage threshold met!"
           else
-            echo "❌ Coverage threshold NOT met!"
+            echo "Coverage threshold NOT met!"
             exit 1
           fi
 
@@ -813,7 +813,7 @@ jobs:
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Security Gate — enforce quality thresholds
+      - name: Security Gate enforce quality thresholds
         run: bash scripts/ci/security/security.sh security_gate
 
   # ============================================================================
@@ -1096,7 +1096,7 @@ jobs:
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
@@ -1130,12 +1130,6 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: bash scripts/ci/deploy/vps-provision.sh configure_swap
-      - name: Configure Elasticsearch vm.max_map_count
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-        run: bash scripts/ci/deploy/vps-provision.sh configure_elasticsearch_sysctl
       - name: Check disk space on VPS
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -1327,7 +1321,7 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version: ${{ env.GO_VERSION }}
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
@@ -1404,11 +1398,6 @@ jobs:
           EXTERNAL_SECRETS_DB_PASSWORD: ${{ secrets.EXTERNAL_SECRETS_DB_PASSWORD }}
           MINIO_SECRET_KEY: ${{ secrets.MINIO_SECRET_KEY }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
-          ELASTICSEARCH_PASSWORD: ${{ secrets.ELASTICSEARCH_PASSWORD }}
-          ELASTICSEARCH_PLATFORM_PASSWORD: ${{ secrets.ELASTICSEARCH_PLATFORM_PASSWORD }}
-          ELASTICSEARCH_AUDITOR_PASSWORD: ${{ secrets.ELASTICSEARCH_AUDITOR_PASSWORD }}
-          KIBANA_SYSTEM_PASSWORD: ${{ secrets.KIBANA_SYSTEM_PASSWORD }}
-          KIBANA_ENCRYPTION_KEY: ${{ secrets.KIBANA_ENCRYPTION_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           YANDEX_REDIRECT_URL: ${{ vars.YANDEX_REDIRECT_URL }}
@@ -1434,22 +1423,13 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: bash scripts/ci/deploy/deploy-production.sh pre_pull_images
-      - name: Pre-pull public images on VPS (ELK/monitoring)
+      - name: Pre-pull public images on VPS (monitoring)
         if: steps.connectivity.outputs.reachable == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: bash scripts/ci/deploy/deploy-production.sh pre_pull_public_images
-      - name: Import fluent-bit image via runner
-        if: steps.connectivity.outputs.reachable == 'true'
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-        run: bash scripts/ci/deploy/deploy-production.sh import_fluent_bit
       - name: Ensure local-path-provisioner is running and StorageClass is ready
         if: steps.connectivity.outputs.reachable == 'true'
         env:
@@ -1480,16 +1460,12 @@ jobs:
         run: bash scripts/ci/deploy/deploy-production.sh apply_manifests
       - name: Restart PostgreSQL to apply pg_hba.conf
         if: steps.connectivity.outputs.reachable == 'true'
-        run: |
-          echo "🔄 Restarting PostgreSQL StatefulSet to apply new ConfigMap..."
-          kubectl rollout restart statefulset postgres -n fitness-platform-production
-
-          echo "⏳ Waiting for PostgreSQL to be ready..."
-          kubectl rollout status statefulset postgres -n fitness-platform-production --timeout=300s
-
-          echo "✅ PostgreSQL restarted and ready!"
-
-      - name: Restart ELK/monitoring workloads
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: bash scripts/ci/deploy/deploy-production.sh restart_postgres
+      - name: Restart monitoring workloads
         if: steps.connectivity.outputs.reachable == 'true'
         run: bash scripts/ci/steps/ci-06.sh
       - name: Wait for RabbitMQ to be ready
@@ -1544,7 +1520,7 @@ jobs:
         run: bash scripts/ci/deploy/deploy-production.sh debug_pod_status
 
   # ============================================================================
-  # ЭТАП 8: ПАРАЛЛЕЛЬНОЕ ТЕСТИРОВАНИЕ ПОСЛЕ РАЗВЁРТЫВАНИЯ
+  # ЭТАП 8: ПАРАЛЛЕЛЬНОЕ ТЕСТИРОВАНИЕ
   # ============================================================================
   test-e2e:
     name: Test Deployment (E2E API)
@@ -1555,7 +1531,7 @@ jobs:
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
@@ -1604,7 +1580,7 @@ jobs:
           node-version: "26"
           cache: "npm"
           cache-dependency-path: "web/package-lock.json"
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
@@ -1640,7 +1616,7 @@ jobs:
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
@@ -1668,7 +1644,7 @@ jobs:
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
@@ -1704,7 +1680,7 @@ jobs:
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
@@ -1718,7 +1694,7 @@ jobs:
         run: bash scripts/ci/test/verify.sh check_csp
 
   # ============================================================================
-  # ЭТАП 9: ПРОВЕРКА БЕЗОПАСНОСТИ ПОСЛЕ РАЗВЁРТЫВАНИЯ И РЕЛИЗ
+  # ЭТАП 9: ПРОВЕРКА CSP И БЕЗОПАСНОСТИ
   # ============================================================================
   kube-bench:
     name: Kube-Bench CIS Benchmark
@@ -1734,7 +1710,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Make retry script executable
         run: chmod +x scripts/ssh-retry.sh
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
@@ -1781,7 +1757,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Make retry script executable
         run: chmod +x scripts/ssh-retry.sh
-      - name: Подключение к сети Tailscale
+      - name: Подключение к Tailscale
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}

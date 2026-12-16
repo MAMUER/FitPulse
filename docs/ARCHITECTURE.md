@@ -346,23 +346,6 @@ sequenceDiagram
 │       │   │       ├── kustomization.yaml
 │       │   │       ├── training-service-vpa.yaml
 │       │   │       └── user-service-vpa.yaml
-│       │   ├── elk/
-│       │   │   ├── elasticsearch-config.yaml
-│       │   │   ├── elasticsearch-init-job.yaml
-│       │   │   ├── elasticsearch-service.yaml
-│       │   │   ├── elasticsearch-statefulset.yaml
-│       │   │   ├── fluent-bit-configmap.yaml
-│       │   │   ├── fluent-bit-daemonset.yaml
-│       │   │   ├── fluent-bit-networkpolicy.yaml
-│       │   │   ├── kibana-deployment.yaml
-│       │   │   ├── kibana-service.yaml
-│       │   │   ├── kibana-serviceaccount.yaml
-│       │   │   ├── kustomization.yaml
-│       │   │   ├── logstash-configmap.yaml
-│       │   │   ├── logstash-deployment.yaml
-│       │   │   ├── logstash-service.yaml
-│       │   │   ├── namespace.yaml
-│       │   │   └── rbac.yaml
 │       │   ├── ingress-nginx/
 │       │   │   ├── clusterrole.yaml
 │       │   │   ├── clusterrolebinding.yaml

@@ -22,7 +22,7 @@
   - Мониторингу (Grafana, Alertmanager, Prometheus)
   - Valkey (ключи, конфигурация)
   - RabbitMQ (пользователи, очереди, permissions)
-  - Elasticsearch/Kibana (если развёрнут; в Phase 1 audit-logger пишет в stdout, ES не развёрнут)
+  - Elasticsearch/Kibana (Phase 2; в Phase 1 audit-logger пишет в stdout)
   - Telegram Bot API (токены, chat IDs, permissions)
 - [ ] Получить audit-логи за квартал (доступы, изменения ролей, действия с ПДн)
 - [ ] Подготовить шаблон отчёта: используйте структуру из раздела 4 ниже (шаблон `docs/compliance/QUARTERLY_ACCESS_REVIEW_REPORT_TEMPLATE.md` может быть создан при необходимости)

@@ -147,22 +147,6 @@ psql -h postgres-service -U postgres -c "GRANT USAGE, SELECT ON SEQUENCE externa
 # EXTERNAL_SECRETS_DB_PASSWORD → <generated-password>
 ```
 
-### ELASTICSEARCH_PASSWORD / ELASTICSEARCH_PLATFORM_PASSWORD / ELASTICSEARCH_AUDITOR_PASSWORD
-
-**Source:** You set these yourself.
-
-```bash
-# Generate random passwords
-openssl rand -base64 32  # ELASTICSEARCH_PASSWORD
-openssl rand -base64 32  # ELASTICSEARCH_PLATFORM_PASSWORD
-openssl rand -base64 32  # ELASTICSEARCH_AUDITOR_PASSWORD
-
-# Add to GitHub Secrets:
-# ELASTICSEARCH_PASSWORD → <elastic-user-password>
-# ELASTICSEARCH_PLATFORM_PASSWORD → <platform-team-password>
-# ELASTICSEARCH_AUDITOR_PASSWORD → <auditor-password>
-```
-
 ### GRAFANA_ADMIN_PASSWORD
 
 **Source:** You set this yourself.
@@ -248,9 +232,6 @@ vault kv put secret/cloudflare api_token="<token>"
 | `KUBECONFIG_DATA` | base64 kubeconfig | Existing k3s cluster |
 | `MINIO_SECRET_KEY` | Silo (MinIO) root password | You generate |
 | `EXTERNAL_SECRETS_DB_PASSWORD` | PostgreSQL password | You generate |
-| `ELASTICSEARCH_PASSWORD` | Elasticsearch elastic user | You generate |
-| `ELASTICSEARCH_PLATFORM_PASSWORD` | Elasticsearch platform-team user | You generate |
-| `ELASTICSEARCH_AUDITOR_PASSWORD` | Elasticsearch auditor user | You generate |
 | `ARGOCD_ADMIN_PASSWORD` | ArgoCD admin password | You generate |
 | `GRAFANA_ADMIN_PASSWORD` | Grafana admin password | You generate |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token | @BotFather |
