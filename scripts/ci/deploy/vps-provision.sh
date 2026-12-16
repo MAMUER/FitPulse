@@ -349,6 +349,13 @@ preload_airgap_images() {
 	fi
 	log_info "-> Detected k3s version: $k3s_ver"
 
+	log_info "🔍 Checking if airgap images already exist in k3s..."
+	if bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images ls | grep -q 'rancher/mirrored-coredns-coredns'"; then
+		log_info "✅ Airgap images already exist in k3s containerd. Skipping download and upload."
+		return 0
+	fi
+	log_info "⬇️ Images not found. Proceeding with download..."
+
 	local encoded_tag="${k3s_ver//+/%2B}"
 	local asset="k3s-airgap-images-amd64.tar.zst"
 	local base_url="https://github.com/k3s-io/k3s/releases/download/${encoded_tag}"
@@ -358,8 +365,8 @@ preload_airgap_images() {
 	log_info "-> Downloading airgap bundle on GitHub Runner (fast network)..."
 	curl -fL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --retry-delay 2 -o "$local_file" "${base_url}/${asset}"
 
-	log_info "-> Uploading airgap bundle to VPS (rsync preferred, resumable)..."
-	local -a rsync_ssh=(ssh -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=10 -o TCPKeepAlive=yes -o IPQoS=throughput)
+	log_info "-> Uploading airgap bundle to VPS (optimized rsync preferred, resumable)..."
+	local -a rsync_ssh=(ssh -c chacha20-poly1305@openssh.com,aes128-gcm@openssh.com -o Compression=no -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=10 -o TCPKeepAlive=yes -o IPQoS=throughput)
 	if [[ "${SSH_STRICT_HOST_KEY_CHECKING:-yes}" == "yes" || "${SSH_STRICT_HOST_KEY_CHECKING:-yes}" == "true" ]]; then
 		rsync_ssh+=(-o StrictHostKeyChecking=yes)
 	else
@@ -401,7 +408,7 @@ preload_airgap_images() {
 	else
 		log_warn "rsync not found on runner; falling back to scp with keepalive options"
 		SSH_RETRY_SCP_TIMEOUT="${SSH_RETRY_SCP_TIMEOUT:-1200}" SSH_RETRY_SCP_MAX_ATTEMPTS="${SSH_RETRY_SCP_MAX_ATTEMPTS:-2}" \
-			SSH_OPTS="${SSH_OPTS:-} -o IPQoS=throughput -o TCPKeepAlive=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=10" \
+			SSH_OPTS="${SSH_OPTS:-} -o IPQoS=throughput -o TCPKeepAlive=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=10 -c chacha20-poly1305@openssh.com,aes128-gcm@openssh.com -o Compression=no" \
 			bash scripts/ssh-retry.sh scp "$local_file" "${VPS_USER}@${VPS_HOST}:${remote_file}"
 	fi
 
