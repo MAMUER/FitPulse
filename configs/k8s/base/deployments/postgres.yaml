@@ -90,8 +90,6 @@ spec:
               mountPath: /var/lib/postgresql/data
             - name: tmp
               mountPath: /tmp
-            - name: tmp
-              mountPath: /var/run/postgresql
             - name: secrets
               mountPath: /etc/secrets
               readOnly: true

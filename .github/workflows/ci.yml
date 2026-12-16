@@ -1485,7 +1485,7 @@ jobs:
           kubectl rollout restart statefulset postgres -n fitness-platform-production
 
           echo "⏳ Waiting for PostgreSQL to be ready..."
-          kubectl rollout status statefulset postgres -n fitness-platform-production --timeout=120s
+          kubectl rollout status statefulset postgres -n fitness-platform-production --timeout=300s
 
           echo "✅ PostgreSQL restarted and ready!"
 
