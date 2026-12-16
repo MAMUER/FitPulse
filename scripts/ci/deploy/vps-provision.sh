@@ -366,7 +366,7 @@ preload_airgap_images() {
 	curl -fL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --retry-delay 2 -o "$local_file" "${base_url}/${asset}"
 
 	log_info "-> Uploading airgap bundle to VPS (optimized rsync preferred, resumable)..."
-	local -a rsync_ssh=(ssh -c chacha20-poly1305@openssh.com,aes128-gcm@openssh.com -o Compression=no -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=10 -o TCPKeepAlive=yes -o IPQoS=throughput)
+	local -a rsync_ssh=(ssh -c 'chacha20-poly1305@openssh.com,aes128-gcm@openssh.com' -o Compression=no -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=10 -o TCPKeepAlive=yes -o IPQoS=throughput)
 	if [[ "${SSH_STRICT_HOST_KEY_CHECKING:-yes}" == "yes" || "${SSH_STRICT_HOST_KEY_CHECKING:-yes}" == "true" ]]; then
 		rsync_ssh+=(-o StrictHostKeyChecking=yes)
 	else

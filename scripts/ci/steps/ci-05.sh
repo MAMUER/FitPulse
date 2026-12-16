@@ -1,5 +1,6 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+
 IMAGES=(
 	"docker.io/library/rabbitmq:4.3-management-alpine"
 	"docker.io/valkey/valkey:9-alpine"
@@ -8,6 +9,36 @@ IMAGES=(
 	"docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
 	"docker.io/grafana/grafana:11.2.0"
 )
+
+SSH_TARGET="${VPS_USER}@${VPS_HOST}"
+SSH_OPTS=(
+	-p "${VPS_PORT:-22}"
+	-o BatchMode=yes
+	-o ConnectTimeout=30
+	-o ServerAliveInterval=15
+	-o ServerAliveCountMax=10
+	-o TCPKeepAlive=yes
+	-o IPQoS=throughput
+	-o StrictHostKeyChecking=yes
+)
+
+import_via_stream() {
+	local img="$1"
+	local attempt=1 max_attempts=3
+	while true; do
+		echo "-> Streaming $img to VPS k3s (attempt ${attempt}/${max_attempts})..."
+		if docker save "$img" | ssh "${SSH_OPTS[@]}" "$SSH_TARGET" "sudo k3s ctr -n k8s.io images import -"; then
+			return 0
+		fi
+		if [[ $attempt -ge $max_attempts ]]; then
+			return 1
+		fi
+		echo "Retrying stream import in 10s..." >&2
+		sleep 10
+		attempt=$((attempt + 1))
+	done
+}
+
 present=$(./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images ls -q" || true)
 for img in "${IMAGES[@]}"; do
 	if grep -qxF "$img" <<<"$present"; then
@@ -15,24 +46,13 @@ for img in "${IMAGES[@]}"; do
 		continue
 	fi
 	echo "-> Pulling $img on runner..."
-	docker pull "$img" || {
+	if ! docker pull "$img"; then
 		echo "Failed to pull $img, skipping"
 		continue
-	}
-	safe_name=$(echo "$img" | tr '/:' '_')
-	docker save "$img" -o "/tmp/${safe_name}.tar" || {
-		echo "Failed to save $img, skipping"
-		continue
-	}
-	echo "-> Uploading $img to VPS..."
-	./scripts/ssh-retry.sh scp "/tmp/${safe_name}.tar" "${VPS_USER}@${VPS_HOST}:/tmp/${safe_name}.tar" || {
-		echo "Failed to upload $img, skipping"
-		continue
-	}
-	echo "-> Importing $img into k3s containerd..."
-	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo k3s ctr -n k8s.io images import /tmp/${safe_name}.tar && sudo rm -f /tmp/${safe_name}.tar" || {
-		echo "Failed to import $img, skipping"
-		continue
-	}
-	echo "Imported $img"
+	fi
+	if import_via_stream "$img"; then
+		echo "Imported $img"
+	else
+		echo "⚠️ Warning: Failed to stream/import $img, skipping"
+	fi
 done

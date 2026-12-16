@@ -1735,9 +1735,7 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
         run: bash scripts/ci/lib/ci-helpers.sh add_vps_to_known_hosts
-      - name: Install kube-bench
-        run: bash scripts/ci/security/security.sh install_kube_bench
-      - name: Upload kube-bench binary and config to VPS
+      - name: Stage kube-bench on VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}

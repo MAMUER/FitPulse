@@ -1,67 +1,47 @@
 #!/bin/bash
 set -euo pipefail
 
-KUBE_BENCH_SRC=/usr/local/bin/kube-bench
-if [[ -L "$KUBE_BENCH_SRC" ]]; then
-	KUBE_BENCH_SRC="$(readlink -f "$KUBE_BENCH_SRC")"
-fi
+# Download kube-bench directly on the VPS (fast VPS internet) instead of
+# transferring ~57MB runner->VPS over Tailscale. Keeps the /tmp layout that
+# ci-14.sh expects: binary at /tmp/kube-bench, config at /tmp/kube-bench-cfg/cfg.
+VERSION="${KUBE_BENCH_VERSION:-v0.13.0}"
+BARE="${VERSION#v}"
+ASSET="kube-bench_${BARE}_linux_amd64.tar.gz"
+CHECKSUMS="kube-bench_${BARE}_checksums.txt"
+BASE_URL="https://github.com/aquasecurity/kube-bench/releases/download/${VERSION}"
+
 # shellcheck disable=SC2153
 REMOTE="${VPS_USER}@${VPS_HOST}"
-REMOTE_BIN=/tmp/kube-bench
 
-./scripts/ssh-retry.sh ssh "$REMOTE" 'rm -rf /tmp/kube-bench /tmp/kube-bench-cfg'
+./scripts/ssh-retry.sh ssh "$REMOTE" "VERSION='${VERSION}' ASSET='${ASSET}' CHECKSUMS='${CHECKSUMS}' BASE_URL='${BASE_URL}' bash -s" <<'EOF'
+set -euo pipefail
+VERSION="${VERSION:?VERSION is required}"
+ASSET="${ASSET:?ASSET is required}"
+CHECKSUMS="${CHECKSUMS:?CHECKSUMS is required}"
+BASE_URL="${BASE_URL:?BASE_URL is required}"
+MARKER="/tmp/kube-bench.version"
 
-upload_binary() {
-	local -a rsync_ssh=(ssh -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=10 -o TCPKeepAlive=yes -o IPQoS=throughput)
-	if [[ "${SSH_STRICT_HOST_KEY_CHECKING:-yes}" == "yes" || "${SSH_STRICT_HOST_KEY_CHECKING:-yes}" == "true" ]]; then
-		rsync_ssh+=(-o StrictHostKeyChecking=yes)
-	else
-		rsync_ssh+=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
-	fi
-	if [[ -n "${BASTION_HOST:-}" && -n "${BASTION_USER:-}" ]]; then
-		rsync_ssh+=(-o "ProxyJump=${BASTION_USER}@${BASTION_HOST}")
-	elif [[ -n "${SSH_JUMP_HOST:-}" ]]; then
-		rsync_ssh+=(-o "ProxyJump=${SSH_JUMP_HOST}")
-	fi
-	if [[ -n "${VPS_PORT:-}" ]]; then
-		rsync_ssh+=(-p "${VPS_PORT}")
-	fi
-	if [[ -n "${SSH_OPTS:-}" ]]; then
-		local -a extra_ssh_opts
-		read -r -a extra_ssh_opts <<<"$SSH_OPTS"
-		rsync_ssh+=("${extra_ssh_opts[@]}")
-	fi
+if [[ -x /tmp/kube-bench && -d /tmp/kube-bench-cfg/cfg ]] && [[ "$(cat "$MARKER" 2>/dev/null || true)" == "$VERSION" ]]; then
+	echo "-> kube-bench ${VERSION} already present on VPS, skipping download."
+	exit 0
+fi
 
-	if command -v rsync >/dev/null 2>&1; then
-		./scripts/ssh-retry.sh ssh "$REMOTE" \
-			"command -v rsync >/dev/null 2>&1 || (sudo apt-get update -y && sudo apt-get install -y rsync)" >/dev/null 2>&1 || true
-
-		local attempt=1 max_attempts="${SSH_RETRY_SCP_MAX_ATTEMPTS:-3}"
-		while true; do
-			echo "-> rsync attempt ${attempt}/${max_attempts}"
-			if rsync -aL --partial --inplace --info=progress2 --timeout=120 \
-				-e "${rsync_ssh[*]}" "$KUBE_BENCH_SRC" "${REMOTE}:${REMOTE_BIN}"; then
-				return 0
-			fi
-			if [[ $attempt -ge $max_attempts ]]; then
-				echo "rsync upload failed after ${max_attempts} attempts, falling back to scp" >&2
-				break
-			fi
-			echo "Retrying rsync in 15s..." >&2
-			sleep 15
-			attempt=$((attempt + 1))
-		done
-	fi
-
-	echo "-> scp fallback" >&2
-	SSH_RETRY_SCP_TIMEOUT="${SSH_RETRY_SCP_TIMEOUT:-1800}" \
-		SSH_RETRY_SCP_MAX_ATTEMPTS="${SSH_RETRY_SCP_MAX_ATTEMPTS:-3}" \
-		SSH_OPTS="${SSH_OPTS:-} -o IPQoS=throughput -o TCPKeepAlive=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=10" \
-		./scripts/ssh-retry.sh scp "$KUBE_BENCH_SRC" "${REMOTE}:${REMOTE_BIN}"
-}
-
-upload_binary
-
-tar -C /usr/local/kube-bench -czf - cfg |
-	./scripts/ssh-retry.sh ssh "$REMOTE" \
-		'rm -rf /tmp/kube-bench-cfg && mkdir -p /tmp/kube-bench-cfg && tar -C /tmp/kube-bench-cfg -xzf -'
+echo "-> Downloading kube-bench ${VERSION} directly on VPS..."
+rm -rf /tmp/kube-bench /tmp/kube-bench-cfg /tmp/kube-bench-dl
+mkdir -p /tmp/kube-bench-dl /tmp/kube-bench-cfg
+curl -fL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --retry-delay 2 \
+	-o "/tmp/${ASSET}" "${BASE_URL}/${ASSET}"
+curl -fL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 --retry-delay 2 \
+	-o "/tmp/${CHECKSUMS}" "${BASE_URL}/${CHECKSUMS}"
+(
+	cd /tmp
+	awk -v name="$ASSET" '$2 == name { print }' "$CHECKSUMS" | sha256sum -c --status -
+)
+echo "-> Verified SHA-256 checksum for ${ASSET}"
+tar -xzf "/tmp/${ASSET}" -C /tmp/kube-bench-dl
+install -m 0755 /tmp/kube-bench-dl/kube-bench /tmp/kube-bench
+cp -a /tmp/kube-bench-dl/cfg /tmp/kube-bench-cfg/cfg
+printf '%s\n' "$VERSION" > "$MARKER"
+rm -rf "/tmp/${ASSET}" "/tmp/${CHECKSUMS}" /tmp/kube-bench-dl
+echo "-> kube-bench ${VERSION} staged on VPS."
+EOF
