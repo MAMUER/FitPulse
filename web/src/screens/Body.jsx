@@ -88,15 +88,23 @@ export default function Body() {
     state.profile?.goalWeight ?? state.profile?.goal_weight ?? null;
   const hasComposition = latest != null;
   const history = state.weightHistory || [];
+  const baseFat = fat != null ? fat : 18;
+  const baseMuscle = muscle != null ? muscle : 30;
+  const baseWeight = weight != null ? weight : 70;
+  const fatMult = 1 + (baseFat - 18) * 0.025; 
+  const muscleMult = 1 + (baseMuscle - 30) * 0.02;
+  const weightMult =
+    baseWeight > 0 ? Math.min(1.4, Math.max(0.6, baseWeight / 70)) : 1;
+
+  const silhouetteWeight = Number.parseFloat(form.weight) || weight || 0;
+
+  const silhouetteScale =
+    silhouetteWeight > 0
+      ? Math.min(1.4, Math.max(0.7, 0.75 + (silhouetteWeight - 50) / 120))
+      : 1;
 
   const handleChange = (field) => (event) =>
     setForm((current) => ({ ...current, [field]: event.target.value }));
-
-  const silhouetteWeight = Number.parseFloat(form.weight) || weight || 0;
-  const silhouetteScale =
-    silhouetteWeight > 0
-      ? Math.min(1.35, Math.max(0.75, 0.75 + (silhouetteWeight - 50) / 120))
-      : 1;
 
   const handleSave = async () => {
     const heightValue = Number.parseFloat(form.height) || heightCm;
@@ -216,47 +224,52 @@ export default function Body() {
             role='img'
             aria-label={t('Схема состава тела', 'Body composition diagram')}
           >
+            {/* Голова — чуть растёт с весом */}
             <ellipse
               cx='100'
               cy='70'
-              rx='40'
-              ry='48'
+              rx={40 * weightMult}
+              ry={48 * weightMult}
               fill='#19d8da22'
               stroke='#19d8da66'
               strokeWidth='2'
             />
+            {/* Грудь и плечи — растут от мышц */}
             <ellipse
               cx='100'
               cy='120'
-              rx='48'
-              ry='52'
+              rx={48 * muscleMult * weightMult}
+              ry={52 * muscleMult * weightMult}
               fill='#6fae2018'
               stroke='#6fae2044'
               strokeWidth='2'
             />
+            {/* Талия — растёт от жира */}
             <ellipse
               cx='100'
               cy='175'
-              rx='52'
-              ry='50'
+              rx={52 * fatMult * weightMult}
+              ry={50 * fatMult * weightMult}
               fill='#ff994718'
               stroke='#ff994744'
               strokeWidth='2'
             />
+            {/* Бедра — растут от жира */}
             <ellipse
               cx='100'
               cy='230'
-              rx='44'
-              ry='44'
+              rx={44 * fatMult * weightMult}
+              ry={44 * fatMult * weightMult}
               fill='#a78bfa18'
               stroke='#a78bfa44'
               strokeWidth='2'
             />
+            {/* Руки — растут от мышц */}
             <ellipse
               cx='58'
               cy='100'
-              rx='18'
-              ry='34'
+              rx={18 * muscleMult * weightMult}
+              ry={34 * muscleMult * weightMult}
               fill='#19d8da22'
               stroke='#19d8da55'
               strokeWidth='1.5'
@@ -264,17 +277,18 @@ export default function Body() {
             <ellipse
               cx='142'
               cy='100'
-              rx='18'
-              ry='34'
+              rx={18 * muscleMult * weightMult}
+              ry={34 * muscleMult * weightMult}
               fill='#19d8da22'
               stroke='#19d8da55'
               strokeWidth='1.5'
             />
+            {/* Ноги — растут от мышц + веса */}
             <ellipse
               cx='58'
               cy='210'
-              rx='18'
-              ry='30'
+              rx={18 * muscleMult * weightMult}
+              ry={30 * weightMult}
               fill='#19d8da22'
               stroke='#19d8da55'
               strokeWidth='1.5'
@@ -282,8 +296,8 @@ export default function Body() {
             <ellipse
               cx='142'
               cy='210'
-              rx='18'
-              ry='30'
+              rx={18 * muscleMult * weightMult}
+              ry={30 * weightMult}
               fill='#19d8da22'
               stroke='#19d8da55'
               strokeWidth='1.5'

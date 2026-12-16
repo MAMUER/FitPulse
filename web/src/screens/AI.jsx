@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useApp } from '../contexts/AppContext';
+import * as api from '../services/api';
 
 const MENU_ITEMS = [
   {
@@ -7,7 +8,8 @@ const MENU_ITEMS = [
     label: 'Недельная программа',
     en: 'Weekly program',
     icon: 'fas fa-calendar-week',
-    prompt: 'Составь персонализированную программу тренировок и питания на 7 дней. Учитывай опрос, цели, ограничения, аллергии, бюджет, инвентарь и место занятий. Сформируй план на каждый день.',
+    prompt:
+      'Составь персонализированную программу тренировок и питания на 7 дней. Учитывай опрос, цели, ограничения, аллергии, бюджет, инвентарь и место занятий. Сформируй план на каждый день.',
     type: 'program',
     durationWeeks: 1,
   },
@@ -16,7 +18,8 @@ const MENU_ITEMS = [
     label: 'Месячная программа',
     en: 'Monthly program',
     icon: 'fas fa-calendar',
-    prompt: 'Составь персонализированную программу тренировок и питания на 4 недели. Учитывай опрос, цели, ограничения, аллергии, бюджет, инвентарь и место занятий. Сформируй план на каждую неделю.',
+    prompt:
+      'Составь персонализированную программу тренировок и питания на 4 недели. Учитывай опрос, цели, ограничения, аллергии, бюджет, инвентарь и место занятий. Сформируй план на каждую неделю.',
     type: 'program',
     durationWeeks: 4,
   },
@@ -25,7 +28,8 @@ const MENU_ITEMS = [
     label: 'Персонализированная диета',
     en: 'Personalized diet',
     icon: 'fas fa-utensils',
-    prompt: 'Составь персонализированное меню на 7 дней с учётом аллергий, ограничений, типа диеты и бюджета на продукты. Укажи калории и БЖУ для каждого приёма пищи.',
+    prompt:
+      'Составь персонализированное меню на 7 дней с учётом аллергий, ограничений, типа диеты и бюджета на продукты. Укажи калории и БЖУ для каждого приёма пищи.',
     type: 'diet',
   },
   {
@@ -33,7 +37,8 @@ const MENU_ITEMS = [
     label: 'Закаливание',
     en: 'Hardening (cold exposure)',
     icon: 'fas fa-snowflake',
-    prompt: 'Составь план закаливания на 7 дней с учётом уровня подготовки и начальной температуры воды. Укажи ежедневную процедуру, длительность и рекомендации.',
+    prompt:
+      'Составь план закаливания на 7 дней с учётом уровня подготовки и начальной температуры воды. Укажи ежедневную процедуру, длительность и рекомендации.',
     type: 'procedure',
   },
   {
@@ -41,17 +46,20 @@ const MENU_ITEMS = [
     label: 'Утренняя зарядка',
     en: 'Morning exercise',
     icon: 'fas fa-sun',
-    prompt: 'Составь план утренней зарядки на 7 дней с учётом длительности и фокуса. Укажи упражнения, повторения и время выполнения.',
+    prompt:
+      'Составь план утренней зарядки на 7 дней с учётом длительности и фокуса. Укажи упражнения, повторения и время выполнения.',
     type: 'procedure',
   },
 ];
 
 export default function Ai() {
-  const { state, t, clearChat, quickAI } = useApp();
+  const { state, t, clearChat, quickAI, loadCalendarEvents, notify } = useApp();
   const messages = state.messages || [];
   const classification = state.aiClassification;
   const plan = state.aiPlan;
   const diet = state.aiDiet;
+
+  const planEventsRef = useRef(null);
 
   const prettyValue = (value) => {
     if (value === null || value === undefined) return '—';
@@ -69,7 +77,9 @@ export default function Ai() {
           {(data.goal_label || data.total_kcal) && (
             <p className='muted fs-10'>
               {data.goal_label || ''}
-              {data.total_kcal ? ` · ${data.total_kcal} ${t('ккал', 'kcal')}` : ''}
+              {data.total_kcal
+                ? ` · ${data.total_kcal} ${t('ккал', 'kcal')}`
+                : ''}
               {data.water_ml ? ` · ${data.water_ml} мл` : ''}
             </p>
           )}
@@ -83,7 +93,9 @@ export default function Ai() {
                 <p className='muted fs-10'>{meal.description}</p>
               )}
               <div className='ai-meal-macros'>
-                <span>{meal.kcal ?? 0} {t('ккал', 'kcal')}</span>
+                <span>
+                  {meal.kcal ?? 0} {t('ккал', 'kcal')}
+                </span>
                 <span>Б {meal.protein_g ?? 0}</span>
                 <span>Ж {meal.fat_g ?? 0}</span>
                 <span>У {meal.carbs_g ?? 0}</span>
@@ -116,6 +128,51 @@ export default function Ai() {
       </div>
     );
   };
+
+  useEffect(() => {
+    if (!plan) return;
+    const weeks = plan.plan_data?.weeks || [];
+    if (weeks.length === 0) return;
+
+    const planKey = JSON.stringify({
+      weeks_count: weeks.length,
+      first_day: weeks[0]?.days?.[0]?.training_date,
+    });
+    if (planEventsRef.current === planKey) return;
+
+    const createCalendarEvents = async () => {
+      let created = 0;
+      for (const week of weeks) {
+        for (const day of week.days || []) {
+          if (day.is_rest_day) continue;
+          const dateStr = day.training_date
+            ? day.training_date.split('T')[0]
+            : null;
+          if (!dateStr) continue;
+          try {
+            await api.createEvent({
+              title: day.training_type || t('Тренировка', 'Training'),
+              date: dateStr,
+              type: 'training',
+              description: `${day.total_duration_minutes} ${t('мин', 'min')} · ${(day.exercises || []).map((e) => e.name).join(', ')}`,
+            });
+            created++;
+          } catch {
+            // Игнорируем ошибки отдельных событий
+          }
+        }
+      }
+      if (created > 0) {
+        await loadCalendarEvents();
+        notify(
+          `${created} ${t('событий добавлено в календарь', 'events added to calendar')}`
+        );
+      }
+      planEventsRef.current = planKey;
+    };
+
+    void createCalendarEvents();
+  }, [plan, loadCalendarEvents, notify, t]);
 
   const handleMenuItem = async (item) => {
     await quickAI(item.prompt);
@@ -173,10 +230,7 @@ export default function Ai() {
               <strong>{t(item.label, item.en)}</strong>
               <span className='ai-menu-hint fs-9 muted'>
                 {item.type === 'program'
-                  ? t(
-                      item.label + '_hint',
-                      item.en + '_hint'
-                    ) || ''
+                  ? t(item.label + '_hint', item.en + '_hint') || ''
                   : ''}
               </span>
             </button>
