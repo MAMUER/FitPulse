@@ -7,6 +7,16 @@ const EXCLUSIVE = new Set([
   'Нет ограничений',
   'No allergies',
   'No restrictions',
+  'Нет инвентаря',
+  'None',
+]);
+
+const OPTIONAL_KEYS = new Set([
+  'hardeningLevel',
+  'hardeningStartTemp',
+  'morningExerciseDuration',
+  'morningExerciseFocus',
+  'foodPreferences',
 ]);
 
 export function useSurvey({ state, update, notify }) {
@@ -58,19 +68,32 @@ export function useSurvey({ state, update, notify }) {
       'restrictions',
       'goals',
       'diet',
-      'activity',
+      'foodBudget',
+      'foodPreferences',
       'sleepHours',
       'waterIntake',
+      'trainingLocation',
+      'equipmentInventory',
       'preferredWorkouts',
       'trainingDays',
+      'trainingHoursPerDay',
+      'hardeningEnabled',
+      'hardeningLevel',
+      'hardeningStartTemp',
+      'morningExerciseEnabled',
+      'morningExerciseDuration',
+      'morningExerciseFocus',
+      'programType',
     ];
     const key = steps[state.survey.step];
     const val = state.survey[key];
-    if (Array.isArray(val) && val.length === 0) {
+    const isOptional = OPTIONAL_KEYS.has(key);
+
+    if (Array.isArray(val) && val.length === 0 && !isOptional) {
       notify(t('Выберите хотя бы один вариант', 'Select at least one option'));
       return;
     }
-    if (typeof val === 'string' && !val) {
+    if (typeof val === 'string' && !val && !isOptional) {
       notify(t('Выберите один вариант', 'Select one option'));
       return;
     }

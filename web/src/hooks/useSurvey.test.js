@@ -16,11 +16,22 @@ function makeState(overrides = {}) {
       restrictions: [],
       goals: [],
       diet: '',
-      activity: '',
+      foodBudget: '',
+      foodPreferences: [],
       sleepHours: '',
       waterIntake: '',
+      trainingLocation: [],
+      equipmentInventory: [],
       preferredWorkouts: [],
       trainingDays: [],
+      trainingHoursPerDay: '',
+      hardeningEnabled: '',
+      hardeningLevel: '',
+      hardeningStartTemp: '',
+      morningExerciseEnabled: '',
+      morningExerciseDuration: '',
+      morningExerciseFocus: '',
+      programType: '',
     },
     ...overrides,
   };
@@ -115,6 +126,17 @@ describe('useSurvey', () => {
     });
   });
 
+  it('surveySelect handles equipment exclusive None', () => {
+    setup({
+      survey: { ...makeState().survey, equipmentInventory: ['Гантели'] },
+    });
+    result.current.surveySelect('equipmentInventory', 'Нет инвентаря', true);
+    expect(update).toHaveBeenCalledWith({
+      survey: expect.objectContaining({ equipmentInventory: ['Нет инвентаря'] }),
+      surveyDeferred: false,
+    });
+  });
+
   it('loadSurveyFromBackend restores answers', async () => {
     setup();
     api.loadSurvey.mockResolvedValue({
@@ -187,8 +209,8 @@ describe('useSurvey', () => {
     setup({
       survey: {
         ...makeState().survey,
-        step: 8,
-        trainingDays: ['mon', 'wed'],
+        step: 19,
+        programType: 'week',
       },
     });
     api.saveSurvey.mockResolvedValue({});
@@ -202,16 +224,32 @@ describe('useSurvey', () => {
     });
     expect(api.saveSurvey).toHaveBeenCalledWith({
       survey: expect.objectContaining({
-        step: 8,
-        trainingDays: ['mon', 'wed'],
+        step: 19,
+        programType: 'week',
       }),
       survey_completed: true,
     });
   });
 
+  it('surveyNext skips optional hardening fields', async () => {
+    setup({
+      survey: {
+        ...makeState().survey,
+        step: 16,
+        hardeningEnabled: 'Да, хочу закаляться',
+      },
+    });
+    await act(async () => {
+      await result.current.surveyNext();
+    });
+    expect(update).toHaveBeenCalledWith({
+      survey: expect.objectContaining({ step: 17 }),
+    });
+  });
+
   it('surveyNext ignores save errors', async () => {
     setup({
-      survey: { ...makeState().survey, step: 8, trainingDays: ['mon'] },
+      survey: { ...makeState().survey, step: 19, programType: 'week' },
     });
     api.saveSurvey.mockRejectedValue(new Error('boom'));
     await act(async () => {

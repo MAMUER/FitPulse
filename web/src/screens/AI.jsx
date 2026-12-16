@@ -1,46 +1,57 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 
+const MENU_ITEMS = [
+  {
+    id: 'program_week',
+    label: 'Недельная программа',
+    en: 'Weekly program',
+    icon: 'fas fa-calendar-week',
+    prompt: 'Составь персонализированную программу тренировок и питания на 7 дней. Учитывай опрос, цели, ограничения, аллергии, бюджет, инвентарь и место занятий. Сформируй план на каждый день.',
+    type: 'program',
+    durationWeeks: 1,
+  },
+  {
+    id: 'program_month',
+    label: 'Месячная программа',
+    en: 'Monthly program',
+    icon: 'fas fa-calendar',
+    prompt: 'Составь персонализированную программу тренировок и питания на 4 недели. Учитывай опрос, цели, ограничения, аллергии, бюджет, инвентарь и место занятий. Сформируй план на каждую неделю.',
+    type: 'program',
+    durationWeeks: 4,
+  },
+  {
+    id: 'diet',
+    label: 'Персонализированная диета',
+    en: 'Personalized diet',
+    icon: 'fas fa-utensils',
+    prompt: 'Составь персонализированное меню на 7 дней с учётом аллергий, ограничений, типа диеты и бюджета на продукты. Укажи калории и БЖУ для каждого приёма пищи.',
+    type: 'diet',
+  },
+  {
+    id: 'hardening',
+    label: 'Закаливание',
+    en: 'Hardening (cold exposure)',
+    icon: 'fas fa-snowflake',
+    prompt: 'Составь план закаливания на 7 дней с учётом уровня подготовки и начальной температуры воды. Укажи ежедневную процедуру, длительность и рекомендации.',
+    type: 'procedure',
+  },
+  {
+    id: 'morning',
+    label: 'Утренняя зарядка',
+    en: 'Morning exercise',
+    icon: 'fas fa-sun',
+    prompt: 'Составь план утренней зарядки на 7 дней с учётом длительности и фокуса. Укажи упражнения, повторения и время выполнения.',
+    type: 'procedure',
+  },
+];
+
 export default function Ai() {
-  const { state, t, sendAI, quickAI, clearChat } = useApp();
-  const [input, setInput] = useState('');
-  const messagesRef = useRef(null);
+  const { state, t, clearChat, quickAI } = useApp();
   const messages = state.messages || [];
   const classification = state.aiClassification;
   const plan = state.aiPlan;
   const diet = state.aiDiet;
-
-  useEffect(() => {
-    if (messagesRef.current) {
-      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  const handleSend = async () => {
-    const text = input.trim();
-    if (!text) return;
-    setInput('');
-    await sendAI(text);
-  };
-
-  const quickQuestions = [
-    ['Меню', 'Составь меню на сегодня', 'Make a menu for today'],
-    [
-      'Тренировки · неделя',
-      'Составь план тренировок на неделю',
-      'Make a workout plan for the week',
-    ],
-    [
-      'Тренировки · месяц',
-      'Составь план тренировок на месяц',
-      'Make a workout plan for the month',
-    ],
-    [
-      'Тело',
-      'Как улучшить композицию тела?',
-      'How to improve body composition?',
-    ],
-  ];
 
   const prettyValue = (value) => {
     if (value === null || value === undefined) return '—';
@@ -58,9 +69,7 @@ export default function Ai() {
           {(data.goal_label || data.total_kcal) && (
             <p className='muted fs-10'>
               {data.goal_label || ''}
-              {data.total_kcal
-                ? ` · ${data.total_kcal} ${t('ккал', 'kcal')}`
-                : ''}
+              {data.total_kcal ? ` · ${data.total_kcal} ${t('ккал', 'kcal')}` : ''}
               {data.water_ml ? ` · ${data.water_ml} мл` : ''}
             </p>
           )}
@@ -74,9 +83,7 @@ export default function Ai() {
                 <p className='muted fs-10'>{meal.description}</p>
               )}
               <div className='ai-meal-macros'>
-                <span>
-                  {meal.kcal ?? 0} {t('ккал', 'kcal')}
-                </span>
+                <span>{meal.kcal ?? 0} {t('ккал', 'kcal')}</span>
                 <span>Б {meal.protein_g ?? 0}</span>
                 <span>Ж {meal.fat_g ?? 0}</span>
                 <span>У {meal.carbs_g ?? 0}</span>
@@ -110,6 +117,10 @@ export default function Ai() {
     );
   };
 
+  const handleMenuItem = async (item) => {
+    await quickAI(item.prompt);
+  };
+
   return (
     <section className='ai'>
       <div className='ai-head'>
@@ -132,7 +143,7 @@ export default function Ai() {
             style={{ marginLeft: 'auto' }}
             onClick={clearChat}
           >
-            <i className='fas fa-trash' /> {t('Очистить чат', 'Clear chat')}
+            <i className='fas fa-trash' /> {t('Очистить', 'Clear')}
           </button>
         )}
       </div>
@@ -144,61 +155,38 @@ export default function Ai() {
         </h3>
         <p style={{ marginTop: 5, color: 'var(--muted)', fontSize: 10 }}>
           {t(
-            'Напиши запрос обычными словами — я подберу подходящий вариант.',
-            "Write your request in plain words — I'll find the best option."
+            'Выберите действие. Программа и диета будут добавлены в календарь.',
+            'Choose an action. Program and diet will be added to calendar.'
           )}
         </p>
-        <div className='quick-questions'>
-          {quickQuestions.map(([label, ru, en]) => (
+        <div className='ai-menu-grid'>
+          {MENU_ITEMS.map((item) => (
             <button
               type='button'
-              key={label}
-              onClick={() => {
-                quickAI(t(ru, en));
-              }}
+              key={item.id}
+              className='ai-menu-card'
+              onClick={() => handleMenuItem(item)}
             >
-              {label}
+              <div className='ai-menu-icon'>
+                <i className={item.icon} />
+              </div>
+              <strong>{t(item.label, item.en)}</strong>
+              <span className='ai-menu-hint fs-9 muted'>
+                {item.type === 'program'
+                  ? t(
+                      item.label + '_hint',
+                      item.en + '_hint'
+                    ) || ''
+                  : ''}
+              </span>
             </button>
           ))}
         </div>
       </section>
 
-      <div className='messages' ref={messagesRef}>
-        {messages.map((message, index) => (
-          <div className={`message ${message.type}`} key={message.id || index}>
-            {message.text}
-          </div>
-        ))}
-      </div>
-
       {renderBlock(classification, t('Классификация', 'Classification'))}
       {renderBlock(plan, t('План тренировок', 'Training plan'))}
       {renderBlock(diet, t('План питания', 'Nutrition plan'))}
-
-      <div className='chat'>
-        <input
-          id='aiInput'
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              void handleSend();
-            }
-          }}
-          placeholder={t(
-            'Например: у меня мало времени',
-            "E.g. I don't have much time"
-          )}
-        />
-        <button
-          type='button'
-          aria-label={t('Отправить', 'Send')}
-          onClick={handleSend}
-        >
-          <i className='fas fa-arrow-up' />
-        </button>
-      </div>
     </section>
   );
 }

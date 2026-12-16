@@ -109,6 +109,7 @@ type PlanExercise struct {
 	Reps            int32
 	RestSeconds     int32
 	Description     string
+	WeightRecommendation string
 	SortOrder       int32
 }
 type Device struct {

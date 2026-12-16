@@ -140,6 +140,12 @@ func (s *trainingServer) GeneratePlan(ctx context.Context, req *pb.GeneratePlanR
 		plan.PlanData = map[string]interface{}{}
 	}
 	plan.PlanData["weeks"] = planWeeksToMaps(weeks)
+
+	if s.shouldPublishCalendar(survey) {
+		events := s.generateCalendarEvents(plan, weeks, survey)
+		plan.PlanData["calendar_events"] = events
+	}
+
 	if _, err := s.trainingRepo.CreatePlan(ctx, plan); err != nil {
 		s.log.Error("Не удалось сохранить план", zap.Error(err))
 		return nil, status.Error(codes.Internal, "failed to create plan")
@@ -707,6 +713,104 @@ func (s *trainingServer) calculatePlanDates(durationWeeks int32) (time.Time, tim
 	startDate := time.Now()
 	endDate := startDate.AddDate(0, 0, int(durationWeeks)*7)
 	return startDate, endDate
+}
+func (s *trainingServer) shouldPublishCalendar(survey map[string]interface{}) bool {
+	if survey == nil {
+		return false
+	}
+	programType := surveyStringLocal(survey, "program_type", "programType")
+	return programType == "week" || programType == "month"
+}
+func (s *trainingServer) generateCalendarEvents(plan *entity.TrainingPlan, weeks []*entity.PlanWeek, survey map[string]interface{}) []map[string]interface{} {
+	var events []map[string]interface{}
+	startDate := plan.CreatedAt
+	durationDays := plan.DurationWeeks * 7
+	hardeningEnabled := false
+	morningEnabled := false
+	if survey != nil {
+		hardeningEnabled = surveyBoolLocal(survey, "hardening_enabled", "hardeningEnabled")
+		morningEnabled = surveyBoolLocal(survey, "morning_exercise_enabled", "morningExerciseEnabled")
+	}
+	dayOffset := 0
+	for _, week := range weeks {
+		for _, day := range week.Days {
+			if day.IsRestDay {
+				continue
+			}
+			eventDate := startDate.AddDate(0, 0, dayOffset)
+			_ = int(day.DayOfWeek)
+			title := fmt.Sprintf("День %d: %s", dayOffset+1, day.TrainingType)
+			if day.TrainingType == "" {
+				title = fmt.Sprintf("День %d: тренировка", dayOffset+1)
+			}
+			events = append(events, map[string]interface{}{
+				"key":        eventDate.Format("2006-01-02"),
+				"title":      title,
+				"type":       "training",
+				"time":       "19:00",
+				"info":       fmt.Sprintf("%d мин", day.TotalDurationMinutes),
+				"color":      "#19d8da",
+				"plan_day_id": day.ID,
+				"plan_id":    plan.ID,
+			})
+			dayOffset++
+		}
+	}
+	if hardeningEnabled {
+		hardeningDays := 0
+		for d := 0; d < durationDays; d++ {
+			eventDate := startDate.AddDate(0, 0, d)
+			events = append(events, map[string]interface{}{
+				"key":   eventDate.Format("2006-01-02"),
+				"title": fmt.Sprintf("Закаливание день %d", d+1),
+				"type":  "recovery",
+				"time":  "08:00",
+				"info":  "Прохладный душ / обтирание",
+				"color": "#a78bfa",
+			})
+			hardeningDays++
+		}
+		_ = hardeningDays
+	}
+	if morningEnabled {
+		for d := 0; d < durationDays; d++ {
+			eventDate := startDate.AddDate(0, 0, d)
+			events = append(events, map[string]interface{}{
+				"key":   eventDate.Format("2006-01-02"),
+				"title": "Утренняя зарядка",
+				"type":  "recovery",
+				"time":  "07:30",
+				"info":  "5–15 мин",
+				"color": "#ff9947",
+			})
+		}
+	}
+	return events
+}
+func surveyStringLocal(survey map[string]interface{}, keys ...string) string {
+	for _, key := range keys {
+		if v, ok := survey[key]; ok {
+			if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
+				return s
+			}
+		}
+	}
+	return ""
+}
+func surveyBoolLocal(survey map[string]interface{}, keys ...string) bool {
+	for _, key := range keys {
+		if v, ok := survey[key]; ok {
+			switch typed := v.(type) {
+			case bool:
+				return typed
+			case string:
+				return strings.EqualFold(typed, "true") || strings.EqualFold(typed, "yes") || strings.EqualFold(typed, "да")
+			case float64:
+				return typed != 0
+			}
+		}
+	}
+	return false
 }
 
 const errDatabaseError = "database error"

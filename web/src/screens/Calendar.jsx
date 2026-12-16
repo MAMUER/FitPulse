@@ -1,8 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Modal from '../components/Modal';
 import MonthSwitcher from '../components/MonthSwitcher';
 import { useApp } from '../contexts/AppContext';
 import { getDateKey, getEventsForMonth, getWeekDays } from '../utils/helpers';
+
+const EVENT_TYPES = [
+  ['all', t => t('Все', 'All')],
+  ['training', t => t('Тренировки', 'Training')],
+  ['food', t => t('Питание', 'Meal')],
+  ['recovery', t => t('Восстановление', 'Recovery')],
+];
 
 export default function Calendar() {
   const {
@@ -19,6 +26,8 @@ export default function Calendar() {
     deleteCalendarEvent,
   } = useApp();
 
+  const [eventFilter, setEventFilter] = useState('all');
+
   useEffect(() => {
     loadCalendarEvents();
     openCalendarPage(false);
@@ -32,9 +41,8 @@ export default function Calendar() {
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const startOffset = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
   const monthEventsByDay = getEventsForMonth(calendarEvents, year, monthIndex);
-  const selectedDay = state.dateModalDate ?? state.selectedCalendarDay;
 
-  const monthEvents = Object.entries(calendarEvents)
+  const allMonthEvents = Object.entries(calendarEvents)
     .flatMap(([key, list]) =>
       Array.isArray(list)
         ? list.map((event, index) => ({ key, index, ...event }))
@@ -46,9 +54,26 @@ export default function Calendar() {
     })
     .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
 
+  const filteredMonthEvents = useMemo(() => {
+    if (eventFilter === 'all') return allMonthEvents;
+    return allMonthEvents.filter((e) => e.type === eventFilter);
+  }, [allMonthEvents, eventFilter]);
+
+  const selectedDay = state.dateModalDate ?? state.selectedCalendarDay;
   const selectedKey =
     selectedDay != null ? getDateKey(year, monthIndex, selectedDay) : null;
-  const selectedEvents = selectedKey ? calendarEvents[selectedKey] || [] : [];
+  const selectedEvents = selectedKey
+    ? calendarEvents[selectedKey] || []
+    : [];
+
+  const typeColor = (type) => {
+    switch (type) {
+      case 'training': return '#19d8da';
+      case 'food': return '#6fae20';
+      case 'recovery': return '#a78bfa';
+      default: return '#19d8da';
+    }
+  };
 
   return (
     <section className='calendar'>
@@ -61,6 +86,19 @@ export default function Calendar() {
             'Tasks, meetings, meals, workouts and recovery.'
           )}
         </p>
+      </div>
+
+      <div className='chips' style={{ marginBottom: 12 }}>
+        {EVENT_TYPES.map(([key, label]) => (
+          <button
+            type='button'
+            key={key}
+            className={`chip ${eventFilter === key ? 'active' : ''}`}
+            onClick={() => setEventFilter(key)}
+          >
+            {label(t)}
+          </button>
+        ))}
       </div>
 
       {!state.calendarOpen && (
@@ -83,7 +121,14 @@ export default function Calendar() {
             ))}
             {Array.from({ length: daysInMonth }, (_, index) => {
               const day = index + 1;
-              const hasEvent = (monthEventsByDay[day] || []).length > 0;
+              const dayEvents = monthEventsByDay[day] || [];
+              const hasEvent = dayEvents.length > 0;
+              const hasFilteredEvent = filteredMonthEvents.some(
+                (e) => {
+                  const [d] = String(e.key).split('-').map(Number);
+                  return d === day;
+                }
+              );
               const isToday =
                 day === today.getDate() &&
                 monthIndex === today.getMonth() &&
@@ -92,12 +137,32 @@ export default function Calendar() {
                 <button
                   type='button'
                   key={day}
-                  className={`${hasEvent ? 'has-event' : ''} ${
+                  className={`${hasFilteredEvent ? 'has-event' : ''} ${
                     isToday ? 'active' : ''
                   } ${selectedDay === day ? 'selected' : ''}`}
                   onClick={() => selectCalendarDay(day)}
                 >
                   {day}
+                  {hasFilteredEvent && (
+                    <span className='fp-dots'>
+                      {filteredMonthEvents
+                        .filter((e) => {
+                          const [d] = String(e.key).split('-').map(Number);
+                          return d === day;
+                        })
+                        .slice(0, 4)
+                        .map((event, dotIndex) => (
+                          <i
+                            className='fp-dot'
+                            key={`${day}-dot-${dotIndex}`}
+                            style={{
+                              background:
+                                event.color || typeColor(event.type),
+                            }}
+                          />
+                        ))}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -165,7 +230,13 @@ export default function Calendar() {
             ))}
             {Array.from({ length: daysInMonth }, (_, index) => {
               const day = index + 1;
-              const list = monthEventsByDay[day] || [];
+              const dayEvents = monthEventsByDay[day] || [];
+              const hasFilteredEvent = filteredMonthEvents.some(
+                (e) => {
+                  const [d] = String(e.key).split('-').map(Number);
+                  return d === day;
+                }
+              );
               const isToday =
                 day === today.getDate() &&
                 monthIndex === today.getMonth() &&
@@ -173,7 +244,7 @@ export default function Calendar() {
               return (
                 <button
                   type='button'
-                  className={`fp-calendar-date ${list.length ? 'active' : ''} ${
+                  className={`fp-calendar-date ${hasFilteredEvent ? 'active' : ''} ${
                     selectedDay === day ? 'selected' : ''
                   }`}
                   aria-label={`${day} ${getMonthName(monthIndex)}`}
@@ -181,15 +252,26 @@ export default function Calendar() {
                   onClick={() => selectCalendarDay(day)}
                 >
                   {day}
-                  <span className='fp-dots'>
-                    {list.slice(0, 4).map((event, dotIndex) => (
-                      <i
-                        className='fp-dot'
-                        key={`${day}-dot-${dotIndex}`}
-                        style={{ background: event.color || '#19d8da' }}
-                      />
-                    ))}
-                  </span>
+                  {hasFilteredEvent && (
+                    <span className='fp-dots'>
+                      {filteredMonthEvents
+                        .filter((e) => {
+                          const [d] = String(e.key).split('-').map(Number);
+                          return d === day;
+                        })
+                        .slice(0, 4)
+                        .map((event, dotIndex) => (
+                          <i
+                            className='fp-dot'
+                            key={`${day}-dot-${dotIndex}`}
+                            style={{
+                              background:
+                                event.color || typeColor(event.type),
+                            }}
+                          />
+                        ))}
+                    </span>
+                  )}
                   {isToday ? <small>{t('Сегодня', 'Today')}</small> : null}
                 </button>
               );
@@ -221,7 +303,7 @@ export default function Calendar() {
             </div>
           </div>
           <div>
-            {monthEvents.length === 0 ? (
+            {filteredMonthEvents.length === 0 ? (
               <p className='muted' style={{ padding: '12px 0' }}>
                 {t(
                   'Событий нет. Добавьте первое.',
@@ -229,11 +311,13 @@ export default function Calendar() {
                 )}
               </p>
             ) : (
-              monthEvents.map((event) => (
+              filteredMonthEvents.map((event) => (
                 <div className='fp-event' key={`${event.key}-${event.index}`}>
                   <span
                     className='fp-event-color'
-                    style={{ '--event-color': event.color || '#19d8da' }}
+                    style={{
+                      '--event-color': event.color || typeColor(event.type),
+                    }}
                   />
                   <div className='fp-event-content'>
                     <strong>{event.title}</strong>
@@ -242,6 +326,27 @@ export default function Calendar() {
                         .filter(Boolean)
                         .join(' · ')}
                     </small>
+                    {event.type && (
+                      <span
+                        className='fp-event-type'
+                        style={{
+                          fontSize: 7,
+                          textTransform: 'uppercase',
+                          opacity: 0.7,
+                        }}
+                      >
+                        {t(
+                          event.type === 'training'
+                            ? 'Тренировка'
+                            : event.type === 'food'
+                            ? 'Питание'
+                            : event.type === 'recovery'
+                            ? 'Восстановление'
+                            : event.type,
+                          event.type
+                        )}
+                      </span>
+                    )}
                   </div>
                   <button
                     type='button'
@@ -287,27 +392,57 @@ export default function Calendar() {
                 {t('Нет событий на эту дату', 'No events on this date')}
               </p>
             ) : (
-              selectedEvents.map((event, index) => (
-                <div className='fp-event' key={`${selectedKey}-${index}`}>
-                  <span
-                    className='fp-event-color'
-                    style={{ '--event-color': event.color || '#19d8da' }}
-                  />
-                  <div className='fp-event-content'>
-                    <strong>{event.title}</strong>
-                    <small>
-                      {[event.time, event.info].filter(Boolean).join(' · ')}
-                    </small>
+              selectedEvents
+                .filter((e) => eventFilter === 'all' || e.type === eventFilter)
+                .map((event, index) => (
+                  <div className='fp-event' key={`${selectedKey}-${index}`}>
+                    <span
+                      className='fp-event-color'
+                      style={{
+                        '--event-color':
+                          event.color || typeColor(event.type),
+                      }}
+                    />
+                    <div className='fp-event-content'>
+                      <strong>{event.title}</strong>
+                      <small>
+                        {[event.time, event.info]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </small>
+                      {event.type && (
+                        <span
+                          className='fp-event-type'
+                          style={{
+                            fontSize: 7,
+                            textTransform: 'uppercase',
+                            opacity: 0.7,
+                          }}
+                        >
+                          {t(
+                            event.type === 'training'
+                              ? 'Тренировка'
+                              : event.type === 'food'
+                              ? 'Питание'
+                              : event.type === 'recovery'
+                              ? 'Восстановление'
+                              : event.type,
+                            event.type
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type='button'
+                      className='secondary'
+                      onClick={() =>
+                        deleteCalendarEvent(selectedKey, index)
+                      }
+                    >
+                      {t('Удалить', 'Delete')}
+                    </button>
                   </div>
-                  <button
-                    type='button'
-                    className='secondary'
-                    onClick={() => deleteCalendarEvent(selectedKey, index)}
-                  >
-                    {t('Удалить', 'Delete')}
-                  </button>
-                </div>
-              ))
+                ))
             )}
             <div className='field' style={{ marginTop: 10 }}>
               <label htmlFor='eventTitle'>{t('Название', 'Title')}</label>

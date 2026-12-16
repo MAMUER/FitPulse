@@ -1478,6 +1478,17 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: bash scripts/ci/deploy/deploy-production.sh apply_manifests
+      - name: Restart PostgreSQL to apply pg_hba.conf
+        if: steps.connectivity.outputs.reachable == 'true'
+        run: |
+          echo "🔄 Restarting PostgreSQL StatefulSet to apply new ConfigMap..."
+          kubectl rollout restart statefulset postgres -n fitness-platform-production
+
+          echo "⏳ Waiting for PostgreSQL to be ready..."
+          kubectl rollout status statefulset postgres -n fitness-platform-production --timeout=120s
+
+          echo "✅ PostgreSQL restarted and ready!"
+
       - name: Restart ELK/monitoring workloads
         if: steps.connectivity.outputs.reachable == 'true'
         run: bash scripts/ci/steps/ci-06.sh

@@ -23,6 +23,19 @@ type PersonalizationInput struct {
 	Allergies      []string
 	Restrictions   []string
 	Biometrics     *Biometrics
+
+	TrainingLocation   []string
+	EquipmentInventory []string
+	TrainingHoursPerDay float64
+	FoodBudget         string
+	FoodPreferences    []string
+	HardeningEnabled   bool
+	HardeningLevel     string
+	HardeningStartTemp string
+	MorningExerciseEnabled bool
+	MorningExerciseDuration float64
+	MorningExerciseFocus   string
+	ProgramType        string
 }
 type Adjustment struct {
 	IntensityFactor float64
@@ -72,6 +85,8 @@ func Personalize(in PersonalizationInput) Adjustment {
 	applySleep(&adj, in.SleepHours, in.Biometrics, note)
 	applyBiometrics(&adj, in.Biometrics, note)
 	applyRestrictions(&adj, in.Restrictions, note)
+	applyEquipment(&adj, in.EquipmentInventory, note)
+	applyTrainingHours(&adj, in.TrainingHoursPerDay, note)
 	applyGoal(&adj, in.Goal)
 	return finalizeAdjustment(adj)
 }
@@ -221,6 +236,135 @@ func applyGoal(adj *Adjustment, goal string) {
 	default:
 	}
 }
+func applyEquipment(adj *Adjustment, equipment []string, note noteFunc) {
+	if len(equipment) == 0 {
+		return
+	}
+	hasWeights := false
+	for _, e := range equipment {
+		eq := strings.ToLower(strings.TrimSpace(e))
+		switch {
+		case strings.Contains(eq, "гантел"), strings.Contains(eq, "dumbbell"),
+			strings.Contains(eq, "штанга"), strings.Contains(eq, "barbell"),
+			strings.Contains(eq, "гир"), strings.Contains(eq, "kettlebell"):
+			hasWeights = true
+		}
+	}
+	if !hasWeights {
+		adj.IntensityFactor *= 0.9
+		adj.SetsFactor *= 0.9
+		note("нет утяжеляющего инвентаря: интенсивность ×0.9, подходы ×0.9 (вес тела)")
+	}
+}
+func applyTrainingHours(adj *Adjustment, hours float64, note noteFunc) {
+	if hours <= 0 {
+		return
+	}
+	switch {
+	case hours <= 30:
+		adj.DurationFactor *= 0.75
+		note("до 30 мин на тренировку: длительность ×0.75")
+	case hours <= 45:
+		adj.DurationFactor *= 0.9
+		note("до 45 мин на тренировку: длительность ×0.9")
+	case hours >= 90:
+		adj.DurationFactor *= 1.1
+		adj.SetsFactor *= 1.1
+		note("90+ мин на тренировку: длительность ×1.1, подходы ×1.1")
+	}
+}
+func WeightRecommendation(goal string, equipment []string, restrictions []string) string {
+	g := strings.ToLower(strings.TrimSpace(goal))
+	hasOrthopedic := false
+	for _, r := range restrictions {
+		if strings.Contains(strings.ToLower(r), "ортопед") || strings.Contains(strings.ToLower(r), "orthopedic") {
+			hasOrthopedic = true
+		}
+	}
+	if hasOrthopedic {
+		return "собственный вес (ортопедические ограничения)"
+	}
+	hasWeights := false
+	for _, e := range equipment {
+		eq := strings.ToLower(strings.TrimSpace(e))
+		if strings.Contains(eq, "гантел") || strings.Contains(eq, "dumbbell") ||
+			strings.Contains(eq, "штанга") || strings.Contains(eq, "barbell") ||
+			strings.Contains(eq, "гир") || strings.Contains(eq, "kettlebell") {
+			hasWeights = true
+		}
+	}
+	switch {
+	case strings.Contains(g, "мышц") || strings.Contains(g, "gain") || strings.Contains(g, "mass"):
+		if hasWeights {
+			return "гири/штанга 70–85% 1ПМ"
+		}
+		return "собственный вес, длительные подходы"
+	case strings.Contains(g, "похуд") || strings.Contains(g, "loss") || strings.Contains(g, "weight"):
+		if hasWeights {
+			return "гантели 2–5 кг, высокие повторы (15–20)"
+		}
+		return "собственный вес, циркулярная тренировка"
+	default:
+		if hasWeights {
+			return "гантели 3–8 кг, средние повторы (10–15)"
+		}
+		return "собственный вес"
+	}
+}
+func HardeningProtocol(level string, startTemp string) []string {
+	switch level {
+	case "beginner", "начинающий":
+		return []string{
+			"День 1–3: тёплый душ 30–40°C, 60 сек",
+			"День 4–7: прохладный душ 20–25°C, 45 сек",
+			"День 8+: прохладное обтирание 18–20°C, 60 сек",
+		}
+	case "intermediate", "продолжающий":
+		return []string{
+			"День 1–3: прохладный душ 20–22°C, 60 сек",
+			"День 4–7: холодный душ 15–18°C, 45 сек",
+			"День 8+: холодное обтирание 12–15°C, 60 сек",
+		}
+	case "advanced", "продвинутый":
+		return []string{
+			"День 1–3: холодный душ 15–18°C, 60 сек",
+			"День 4–7: ледяной душ 10–12°C, 45 сек",
+			"День 8+: обтирание снегом/льдом, 30 сек",
+		}
+	default:
+		return []string{
+			"День 1–3: тёплый душ 35–38°C, 60 сек",
+			"День 4–7: прохладный душ 22–25°C, 45 сек",
+		}
+	}
+}
+func MorningExerciseProtocol(duration float64, focus string) []string {
+	dur := int(duration)
+	sec := func(n int) string { return strconv.Itoa(n) }
+	switch focus {
+	case "mobility", "суставы и подвижность":
+		return []string{
+			"Шейные вращения — " + sec(dur/3) + " сек",
+			"Вращения плечами — " + sec(dur/3) + " сек",
+			"Вращения тазом — " + sec(dur/3) + " сек",
+			"Наклоны туловища — " + sec(dur/3) + " сек",
+		}
+	case "stretching", "растяжка":
+		return []string{
+			"Наклоны вперёд (позвоночник) — " + sec(dur/4) + " сек",
+			"Растяжка задней поверхности бедра — " + sec(dur/4) + " сек",
+			"Открытие грудной клетки — " + sec(dur/4) + " сек",
+			"Растяжка икр — " + sec(dur/4) + " сек",
+		}
+	default:
+		return []string{
+			"Прыжки на месте — " + sec(dur/4) + " сек",
+			"Отжимания от стены — " + sec(dur/4) + " сек",
+			"Приседания — " + sec(dur/4) + " сек",
+			"Планка — " + sec(dur/4) + " сек",
+		}
+	}
+}
 func finalizeAdjustment(adj Adjustment) Adjustment {
 	adj.IntensityFactor = clampUnit(adj.IntensityFactor)
 	adj.DurationFactor = clampUnit(adj.DurationFactor)
@@ -325,11 +469,25 @@ func PersonalizationFromUser(
 	if survey != nil {
 		in.Allergies = stringSliceFromAny(survey["allergies"])
 		in.Restrictions = stringSliceFromAny(survey["restrictions"])
+		in.TrainingLocation = stringSliceFromAny(survey["training_location"])
+		in.EquipmentInventory = stringSliceFromAny(survey["equipment_inventory"])
+		in.FoodBudget = surveyString(survey, "food_budget", "foodBudget")
+		in.FoodPreferences = stringSliceFromAny(survey["food_preferences"])
+		in.HardeningEnabled = surveyBool(survey, "hardening_enabled", "hardeningEnabled")
+		in.HardeningLevel = surveyString(survey, "hardening_level", "hardeningLevel")
+		in.HardeningStartTemp = surveyString(survey, "hardening_start_temp", "hardeningStartTemp")
+		in.MorningExerciseEnabled = surveyBool(survey, "morning_exercise_enabled", "morningExerciseEnabled")
+		in.MorningExerciseDuration = firstNumberFromSurvey(survey["morning_exercise_duration"])
+		in.MorningExerciseFocus = surveyString(survey, "morning_exercise_focus", "morningExerciseFocus")
+		in.ProgramType = surveyString(survey, "program_type", "programType")
 		if in.Goal == "" {
 			in.Goal = surveyString(survey, "goal", "goals")
 		}
 		if sh := firstNumberFromSurvey(survey["sleepHours"]); sh > 0 {
 			in.SleepHours = sh
+		}
+		if th := firstNumberFromSurvey(survey["training_hours_per_day"]); th > 0 {
+			in.TrainingHoursPerDay = th
 		}
 		in.MenstrualPhase = surveyString(survey, "menstrualPhase", "menstrual_phase", "cyclePhase")
 		in.FlowIntensity = surveyString(survey, "flowIntensity", "flow_intensity")
@@ -342,6 +500,22 @@ func PersonalizationFromUser(
 		}
 	}
 	return in
+}
+
+func surveyBool(survey map[string]interface{}, keys ...string) bool {
+	for _, key := range keys {
+		if v, ok := survey[key]; ok {
+			switch typed := v.(type) {
+			case bool:
+				return typed
+			case string:
+				return strings.EqualFold(typed, "true") || strings.EqualFold(typed, "yes") || strings.EqualFold(typed, "да")
+			case float64:
+				return typed != 0
+			}
+		}
+	}
+	return false
 }
 func surveyString(survey map[string]interface{}, keys ...string) string {
 	for _, key := range keys {

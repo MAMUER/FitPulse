@@ -118,6 +118,9 @@
 .fp-no-fa .fa-trash::before {
   content: "⌫";
 }
+.fp-no-fa .fa-weight::before {
+  content: "⚖";
+}
 
 .fp-no-fa .fa-pen::before,
 .fp-no-fa .fa-edit::before {
@@ -4875,4 +4878,172 @@ button:focus-visible {
 
 .survey .survey-options input {
   accent-color: var(--green);
+}
+
+/* ════════════════════════════════════════════
+   SURVEY SECTIONS & PROGRESS
+   ════════════════════════════════════════════ */
+.survey-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+
+.survey-section-badge {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  color: #07100d;
+  font: 700 11px var(--font-display);
+  border-radius: 8px;
+  background: var(--blue);
+  box-shadow: 0 0 14px #19d8da44;
+}
+
+.survey-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.survey-progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.survey-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--blue));
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.survey-progress-text {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* ════════════════════════════════════════════
+   AI MENU GRID
+   ════════════════════════════════════════════ */
+.ai-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ai-menu-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-menu-card {
+    transition: none;
+  }
+}
+
+.ai-menu-card:hover {
+  border-color: var(--blue);
+  background: var(--card-2);
+  transform: translateY(-2px);
+  box-shadow: 0 0 16px #19d8da29;
+}
+
+.ai-menu-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--card-2);
+  font-size: 20px;
+  color: var(--blue);
+}
+
+.ai-menu-hint {
+  display: none;
+  font-size: 8px;
+  opacity: 0.7;
+}
+
+.ai-menu-card:hover .ai-menu-hint {
+  display: block;
+}
+
+/* ════════════════════════════════════════════
+   CHAT INPUT ROW
+   ════════════════════════════════════════════ */
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.chat-input-row input:focus {
+  border-color: var(--blue);
+}
+
+.chat-input-row button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--blue);
+  color: #07100d;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.fp-event-type {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 7px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.exercise-weight {
+  display: inline-block;
+  margin-left: auto;
+  font-size: 8px;
+  color: var(--blue);
+  font-weight: 700;
+  background: var(--card-2);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
 }

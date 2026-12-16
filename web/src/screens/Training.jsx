@@ -254,12 +254,22 @@ export default function Training() {
               </div>
             </div>
             <div className='exercise-list'>
-              {exercises.map((exercise) => (
-                <div className='exercise' key={exercise[0]}>
-                  <strong>{exercise[0]}</strong>
-                  <span>{exercise[1]}</span>
-                </div>
-              ))}
+              {exercises.map((exercise) => {
+                const exName = Array.isArray(exercise) ? exercise[0] : String(exercise);
+                const exDesc = Array.isArray(exercise) ? exercise[1] : '';
+                const exWeight = Array.isArray(exercise) && exercise.length > 2 ? exercise[2] : '';
+                return (
+                  <div className='exercise' key={exName}>
+                    <strong>{exName}</strong>
+                    <span>{exDesc}</span>
+                    {exWeight && (
+                      <span className='exercise-weight'>
+                        <i className='fas fa-weight' /> {exWeight}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             <div className='form-row'>
               <button

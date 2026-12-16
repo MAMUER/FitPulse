@@ -17,11 +17,22 @@ function setup(overrides = {}) {
         restrictions: [],
         goals: [],
         diet: '',
-        activity: '',
+        foodBudget: '',
+        foodPreferences: [],
         sleepHours: '',
         waterIntake: '',
+        trainingLocation: [],
+        equipmentInventory: [],
         preferredWorkouts: [],
         trainingDays: '',
+        trainingHoursPerDay: '',
+        hardeningEnabled: '',
+        hardeningLevel: '',
+        hardeningStartTemp: '',
+        morningExerciseEnabled: '',
+        morningExerciseDuration: '',
+        morningExerciseFocus: '',
+        programType: '',
       },
     },
     t: (ru) => ru,
@@ -42,19 +53,30 @@ describe('Survey', () => {
     setup();
 
     expect(screen.getByText('Персонализированный опрос')).toBeInTheDocument();
-    expect(screen.getByText('1 / 9')).toBeInTheDocument();
-    expect(screen.getByLabelText('Орехи')).toBeInTheDocument();
+    expect(screen.getByText('1 / 20')).toBeInTheDocument();
+    expect(screen.getByLabelText('Арахис')).toBeInTheDocument();
+  });
+
+  it('renders section header when section changes', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 2 },
+      },
+    });
+    expect(screen.getByText('Цели и активность')).toBeInTheDocument();
+    expect(context.go).not.toHaveBeenCalled();
   });
 
   it('records a selected option and advances', () => {
     const context = setup();
 
-    fireEvent.click(screen.getByLabelText('Орехи'));
+    fireEvent.click(screen.getByLabelText('Арахис'));
     fireEvent.click(screen.getByRole('button', { name: 'Далее' }));
 
     expect(context.surveySelect).toHaveBeenCalledWith(
       'allergies',
-      'Орехи',
+      'Арахис',
       true
     );
     expect(context.surveyNext).toHaveBeenCalledTimes(1);
@@ -73,7 +95,7 @@ describe('Survey', () => {
     const context = setup({
       state: {
         language: 'ru',
-        survey: { step: 0, allergies: ['Орехи'] },
+        survey: { step: 0, allergies: ['Арахис'] },
       },
     });
 
@@ -89,7 +111,7 @@ describe('Survey', () => {
     const context = setup({
       state: {
         language: 'ru',
-        survey: { step: 8, trainingDays: '3 дня' },
+        survey: { step: 19, programType: 'week' },
       },
     });
 
@@ -114,12 +136,41 @@ describe('Survey', () => {
     setup({ state: { language: 'ru', survey: { step: 0 } } });
 
     expect(screen.getByText('Персонализированный опрос')).toBeInTheDocument();
-    expect(screen.getByText('1 / 9')).toBeInTheDocument();
+    expect(screen.getByText('1 / 20')).toBeInTheDocument();
   });
 
   it('falls back to an empty string for single-choice questions', () => {
     setup({ state: { language: 'ru', survey: { step: 3 } } });
 
-    expect(screen.getByText('4 / 9')).toBeInTheDocument();
+    expect(screen.getByText('4 / 20')).toBeInTheDocument();
+  });
+
+  it('renders equipment inventory multi-select', () => {
+    const context = setup({
+      state: {
+        language: 'ru',
+        survey: { step: 9 },
+      },
+    });
+
+    fireEvent.click(screen.getByLabelText('Гантели'));
+    fireEvent.click(screen.getByRole('button', { name: 'Далее' }));
+
+    expect(context.surveySelect).toHaveBeenCalledWith(
+      'equipmentInventory',
+      'Гантели',
+      true
+    );
+  });
+
+  it('renders program type section', () => {
+    setup({
+      state: {
+        language: 'ru',
+        survey: { step: 19 },
+      },
+    });
+    expect(screen.getByLabelText('На неделю')).toBeInTheDocument();
+    expect(screen.getByLabelText('На месяц')).toBeInTheDocument();
   });
 });

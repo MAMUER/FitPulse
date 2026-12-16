@@ -82,7 +82,7 @@ spec:
             - name: xpack.security.transport.ssl.enabled
               value: "false"
             - name: ES_JAVA_OPTS
-              value: "-Xms512m -Xmx512m"
+              value: "-Xms1g -Xmx1g"
             - name: ELASTIC_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -134,7 +134,7 @@ spec:
               ephemeral-storage: "2Gi"
             limits:
               cpu: "1000m"
-              memory: "1Gi"
+              memory: "2Gi"
               ephemeral-storage: "4Gi"
       volumes:
         - name: tmp

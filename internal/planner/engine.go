@@ -24,6 +24,23 @@ type Biometrics struct {
 	DiastolicBP float64
 }
 
+type HardeningPlan struct {
+	Level        string
+	StartTemp    string
+	DailySteps   []string
+	CalendarDays []HardeningDay
+}
+type HardeningDay struct {
+	DayOffset int
+	StepIndex int
+	StepText  string
+}
+type MorningExercisePlan struct {
+	DurationMinutes float64
+	Focus           string
+	DailySteps      []string
+}
+
 func toInt32(v int) int32 {
 	if v < math.MinInt32 || v > math.MaxInt32 {
 		panic(fmt.Sprintf("planner: value %d overflows int32", v))
@@ -57,6 +74,13 @@ func GeneratePlanFromTemplate(
 	if len(availableDays) == 0 {
 		availableDays = []int{1, 3, 5}
 	}
+	sessionMinutes := float64(duration) / float64(len(availableDays))
+	if personalization.TrainingHoursPerDay > 0 {
+		targetMinutes := personalization.TrainingHoursPerDay * 60.0
+		if targetMinutes > 0 {
+			sessionMinutes = targetMinutes
+		}
+	}
 	sort.Ints(availableDays)
 	weeks := make([]*entity.PlanWeek, 0, constraints.DurationWeeks)
 	for week := 1; week <= constraints.DurationWeeks; week++ {
@@ -69,19 +93,24 @@ func GeneratePlanFromTemplate(
 			exercises := make([]*entity.PlanExercise, 0, exerciseCount)
 			for exIdx, exName := range tpl.Exercises {
 				exercises = append(exercises, &entity.PlanExercise{
-					ExerciseName:    exName,
-					DurationMinutes: toInt32(duration / len(availableDays) / exerciseCount),
-					Intensity:       intensity,
-					Sets:            3,
-					Reps:            12,
-					RestSeconds:     toInt32(int(float64(duration/len(availableDays)) * tpl.RestRatio)),
-					SortOrder:       toInt32(exIdx),
+					ExerciseName:     exName,
+					DurationMinutes:  toInt32(int(sessionMinutes / float64(exerciseCount))),
+					Intensity:        intensity,
+					Sets:             int32(math.Round(3.0 * adj.SetsFactor)),
+					Reps:             12,
+					RestSeconds:      toInt32(int(float64(sessionMinutes/float64(exerciseCount)) * tpl.RestRatio)),
+					SortOrder:        toInt32(exIdx),
+					WeightRecommendation: WeightRecommendation(
+						personalization.Goal,
+						personalization.EquipmentInventory,
+						personalization.Restrictions,
+					),
 				})
 			}
 			days = append(days, &entity.PlanDay{
 				DayOfWeek:            toInt32(dayOfWeek),
 				IsRestDay:            false,
-				TotalDurationMinutes: toInt32(duration / len(availableDays)),
+				TotalDurationMinutes: toInt32(int(sessionMinutes)),
 				Notes:                "",
 				Exercises:            exercises,
 			})
@@ -89,7 +118,7 @@ func GeneratePlanFromTemplate(
 		weeks = append(weeks, &entity.PlanWeek{
 			WeekNumber:           toInt32(week),
 			TotalTrainingDays:    toInt32(len(availableDays)),
-			TotalDurationMinutes: toInt32(duration / constraints.DurationWeeks),
+			TotalDurationMinutes: toInt32(int(sessionMinutes * float64(len(availableDays)))),
 			Days:                 days,
 		})
 	}
@@ -106,6 +135,47 @@ func GeneratePlanFromTemplate(
 		},
 	}
 	return plan, weeks, nil
+}
+func GenerateHardeningPlan(level string, startTemp string, durationDays int) *HardeningPlan {
+	steps := HardeningProtocol(level, startTemp)
+	days := make([]HardeningDay, 0, durationDays)
+	stepsCount := len(steps)
+	if stepsCount == 0 {
+		return &HardeningPlan{Level: level, StartTemp: startTemp, DailySteps: steps, CalendarDays: days}
+	}
+	for d := 0; d < durationDays; d++ {
+		stepIndex := d / 3
+		if stepIndex >= stepsCount {
+			stepIndex = stepsCount - 1
+		}
+		days = append(days, HardeningDay{
+			DayOffset: d,
+			StepIndex: stepIndex,
+			StepText:  steps[stepIndex],
+		})
+	}
+	return &HardeningPlan{
+		Level:        level,
+		StartTemp:    startTemp,
+		DailySteps:   steps,
+		CalendarDays: days,
+	}
+}
+func GenerateMorningExercisePlan(durationMinutes float64, focus string, durationDays int) *MorningExercisePlan {
+	steps := MorningExerciseProtocol(durationMinutes, focus)
+	days := make([]HardeningDay, 0, durationDays)
+	for d := 0; d < durationDays; d++ {
+		days = append(days, HardeningDay{
+			DayOffset: d,
+			StepIndex: 0,
+			StepText:  steps[d%len(steps)],
+		})
+	}
+	return &MorningExercisePlan{
+		DurationMinutes: durationMinutes,
+		Focus:           focus,
+		DailySteps:      steps,
+	}
 }
 func applyModifiers(baseIntensity float64, adj Adjustment) float64 {
 	intensity := baseIntensity * adj.IntensityFactor
