@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../contexts/AppContext';
 import Ai from './AI';
 
+vi.mock('../contexts/AppContext', () => ({
+  useApp: vi.fn(),
+}));
+
 describe('AI', () => {
   it('renders menu grid with 5 items', () => {
     useApp.mockReturnValue({
@@ -31,7 +35,7 @@ describe('AI', () => {
     });
 
     render(<Ai />);
-    fireEvent.click(screen.getByRole('button', { name: 'Недельная программа' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Недельная программа/ }));
     expect(quickAI).toHaveBeenCalled();
   });
 

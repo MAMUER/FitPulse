@@ -15,6 +15,7 @@ function makeState(overrides = {}) {
       allergies: [],
       restrictions: [],
       goals: [],
+      activity: '',
       diet: '',
       foodBudget: '',
       foodPreferences: [],
@@ -218,24 +219,16 @@ describe('useSurvey', () => {
       await result.current.surveyNext();
     });
     expect(update).toHaveBeenCalledWith({
-      surveyCompleted: true,
-      surveyDeferred: false,
-      screen: 'home',
+      survey: expect.objectContaining({ step: 20 }),
     });
-    expect(api.saveSurvey).toHaveBeenCalledWith({
-      survey: expect.objectContaining({
-        step: 19,
-        programType: 'week',
-      }),
-      survey_completed: true,
-    });
+    expect(api.saveSurvey).not.toHaveBeenCalled();
   });
 
   it('surveyNext skips optional hardening fields', async () => {
     setup({
       survey: {
         ...makeState().survey,
-        step: 16,
+        step: 14,
         hardeningEnabled: 'Да, хочу закаляться',
       },
     });
@@ -243,22 +236,24 @@ describe('useSurvey', () => {
       await result.current.surveyNext();
     });
     expect(update).toHaveBeenCalledWith({
-      survey: expect.objectContaining({ step: 17 }),
+      survey: expect.objectContaining({ step: 15 }),
     });
   });
 
   it('surveyNext ignores save errors', async () => {
     setup({
-      survey: { ...makeState().survey, step: 19, programType: 'week' },
+      survey: {
+        ...makeState().survey,
+        step: 19,
+        programType: 'week',
+      },
     });
     api.saveSurvey.mockRejectedValue(new Error('boom'));
     await act(async () => {
       await result.current.surveyNext();
     });
     expect(update).toHaveBeenCalledWith({
-      surveyCompleted: true,
-      surveyDeferred: false,
-      screen: 'home',
+      survey: expect.objectContaining({ step: 20 }),
     });
   });
 

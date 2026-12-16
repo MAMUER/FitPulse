@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { QUESTIONS } from '../data/surveyQuestions';
 
@@ -19,7 +19,7 @@ function computeDefaultGoal(state) {
   const height = profile.height_cm || 0;
   const activity = survey.activity || '';
 
-  const bmi = weight > 0 && height > 0 ? weight / ((height / 100) ** 2) : null;
+  const bmi = weight > 0 && height > 0 ? weight / (height / 100) ** 2 : null;
 
   if (bmi && bmi >= 30) return 'Похудеть';
   if (age >= 60) return 'Улучшить здоровье';
@@ -32,9 +32,6 @@ export default function Survey() {
     useApp();
   const step = state.survey?.step || 0;
   const question = QUESTIONS[step];
-  const prevQuestion = QUESTIONS[step - 1];
-  const showSectionHeader =
-    question.section && (!prevQuestion || prevQuestion.section !== question.section);
 
   useEffect(() => {
     if (!question) go('home');
@@ -44,12 +41,14 @@ export default function Survey() {
     return null;
   }
 
-  const selected =
-    state.survey?.[question.key] || (question.multi ? [] : '');
+  const prevQuestion = QUESTIONS[step - 1];
+  const showSectionHeader =
+    question?.section &&
+    (!prevQuestion || prevQuestion?.section !== question.section);
+
+  const selected = state.survey?.[question.key] || (question.multi ? [] : '');
   const defaultGoal =
-    question.key === 'goals' && !selected
-      ? computeDefaultGoal(state)
-      : null;
+    question.key === 'goals' && !selected ? computeDefaultGoal(state) : null;
 
   const handleNext = async () => {
     const complete = Array.isArray(selected)
@@ -121,9 +120,7 @@ export default function Survey() {
             ? selected.includes(ru)
             : selected === ru;
           const isDefault =
-            question.key === 'goals' &&
-            !selected.length &&
-            defaultGoal === ru;
+            question.key === 'goals' && !selected.length && defaultGoal === ru;
           return (
             <label key={ru}>
               <input

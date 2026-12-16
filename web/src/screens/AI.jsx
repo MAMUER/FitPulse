@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useApp } from '../contexts/AppContext';
 import * as api from '../services/api';
 
@@ -52,127 +52,139 @@ const MENU_ITEMS = [
   },
 ];
 
-export default function Ai() {
-  const { state, t, clearChat, quickAI, loadCalendarEvents, notify } = useApp();
-  const messages = state.messages || [];
-  const classification = state.aiClassification;
-  const plan = state.aiPlan;
-  const diet = state.aiDiet;
+const prettyValue = (value) => {
+  if (value === null || value === undefined) return '—';
+  if (Array.isArray(value)) return value.join(', ');
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+};
 
-  const planEventsRef = useRef(null);
+const renderData = (data, t) => {
+  if (!data || typeof data !== 'object') return null;
 
-  const prettyValue = (value) => {
-    if (value === null || value === undefined) return '—';
-    if (Array.isArray(value)) return value.join(', ');
-    if (typeof value === 'object') return JSON.stringify(value);
-    return String(value);
-  };
-
-  const renderData = (data) => {
-    if (!data || typeof data !== 'object') return null;
-
-    if (Array.isArray(data.meals)) {
-      return (
-        <div className='ai-meals'>
-          {(data.goal_label || data.total_kcal) && (
-            <p className='muted fs-10'>
-              {data.goal_label || ''}
-              {data.total_kcal
-                ? ` · ${data.total_kcal} ${t('ккал', 'kcal')}`
-                : ''}
-              {data.water_ml ? ` · ${data.water_ml} мл` : ''}
-            </p>
-          )}
-          {data.meals.map((meal, index) => (
-            <div className='ai-meal' key={meal.name || index}>
-              <div className='between'>
-                <strong>{meal.name || t('Приём пищи', 'Meal')}</strong>
-                <span className='muted fs-10'>{meal.time || ''}</span>
-              </div>
-              {meal.description && (
-                <p className='muted fs-10'>{meal.description}</p>
-              )}
-              <div className='ai-meal-macros'>
-                <span>
-                  {meal.kcal ?? 0} {t('ккал', 'kcal')}
-                </span>
-                <span>Б {meal.protein_g ?? 0}</span>
-                <span>Ж {meal.fat_g ?? 0}</span>
-                <span>У {meal.carbs_g ?? 0}</span>
-              </div>
-            </div>
-          ))}
-          {data.note && <p className='muted fs-10'>{data.note}</p>}
-        </div>
-      );
-    }
-
+  if (Array.isArray(data.meals)) {
     return (
-      <dl className='ai-kv'>
-        {Object.entries(data).map(([key, value]) => (
-          <div className='ai-kv-row' key={key}>
-            <dt>{key.replace(/_/g, ' ')}</dt>
-            <dd>{prettyValue(value)}</dd>
+      <div className='ai-meals'>
+        {(data.goal_label || data.total_kcal) && (
+          <p className='muted fs-10'>
+            {data.goal_label || ''}
+            {data.total_kcal
+              ? ` · ${data.total_kcal} ${t('ккал', 'kcal')}`
+              : ''}
+            {data.water_ml ? ` · ${data.water_ml} мл` : ''}
+          </p>
+        )}
+        {data.meals.map((meal, index) => (
+          <div className='ai-meal' key={meal.name || index}>
+            <div className='between'>
+              <strong>{meal.name || t('Приём пищи', 'Meal')}</strong>
+              <span className='muted fs-10'>{meal.time || ''}</span>
+            </div>
+            {meal.description && (
+              <p className='muted fs-10'>{meal.description}</p>
+            )}
+            <div className='ai-meal-macros'>
+              <span>
+                {meal.kcal ?? 0} {t('ккал', 'kcal')}
+              </span>
+              <span>Б {meal.protein_g ?? 0}</span>
+              <span>Ж {meal.fat_g ?? 0}</span>
+              <span>У {meal.carbs_g ?? 0}</span>
+            </div>
           </div>
         ))}
-      </dl>
-    );
-  };
-
-  const renderBlock = (data, title) => {
-    if (!data) return null;
-    return (
-      <div className='ai-block'>
-        <div className='ai-block-title'>{title}</div>
-        {renderData(data)}
+        {data.note && <p className='muted fs-10'>{data.note}</p>}
       </div>
     );
-  };
+  }
+
+  return (
+    <dl className='ai-kv'>
+      {Object.entries(data).map(([key, value]) => (
+        <div className='ai-kv-row' key={key}>
+          <dt>{key.replace(/_/g, ' ')}</dt>
+          <dd>{prettyValue(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
+
+const renderBlock = (data, title, t) => {
+  if (!data) return null;
+  return (
+    <div className='ai-block'>
+      <div className='ai-block-title'>{title}</div>
+      {renderData(data, t)}
+    </div>
+  );
+};
+
+const createEventForDay = async (day, t) => {
+  const dateStr = day.training_date ? day.training_date.split('T')[0] : null;
+  if (!dateStr) return null;
+  try {
+    await api.createEvent({
+      title: day.training_type || t('Тренировка', 'Training'),
+      date: dateStr,
+      type: 'training',
+      description: `${day.total_duration_minutes} ${t('мин', 'min')} · ${(day.exercises || []).map((e) => e.name).join(', ')}`,
+    });
+    return 1;
+  } catch {
+    // Игнорируем ошибки отдельных событий
+    return 0;
+  }
+};
+
+const createCalendarEventsFromWeeks = async (
+  weeks,
+  loadCalendarEvents,
+  notify,
+  t
+) => {
+  let created = 0;
+  for (const week of weeks) {
+    for (const day of week.days || []) {
+      if (day.is_rest_day) continue;
+      created += await createEventForDay(day, t);
+    }
+  }
+  if (created > 0) {
+    await loadCalendarEvents();
+    notify(
+      `${created} ${t('событий добавлено в календарь', 'events added to calendar')}`
+    );
+  }
+  return created;
+};
+
+export default function Ai() {
+  const { state, t, quickAI, loadCalendarEvents, notify, clearChat } = useApp();
+  const plan = state.aiPlan;
+  const planEventsRef = useRef(null);
+
+  const createCalendarEventsFromPlan = useCallback(
+    async (plan, loadCalendarEvents, notify, t) => {
+      if (!plan) return;
+      const weeks = plan.plan_data?.weeks || [];
+      if (weeks.length === 0) return;
+
+      const planKey = JSON.stringify({
+        weeks_count: weeks.length,
+        first_day: weeks[0]?.days?.[0]?.training_date,
+      });
+      if (planEventsRef.current === planKey) return;
+
+      await createCalendarEventsFromWeeks(weeks, loadCalendarEvents, notify, t);
+      planEventsRef.current = planKey;
+    },
+    []
+  );
 
   useEffect(() => {
-    if (!plan) return;
-    const weeks = plan.plan_data?.weeks || [];
-    if (weeks.length === 0) return;
-
-    const planKey = JSON.stringify({
-      weeks_count: weeks.length,
-      first_day: weeks[0]?.days?.[0]?.training_date,
-    });
-    if (planEventsRef.current === planKey) return;
-
-    const createCalendarEvents = async () => {
-      let created = 0;
-      for (const week of weeks) {
-        for (const day of week.days || []) {
-          if (day.is_rest_day) continue;
-          const dateStr = day.training_date
-            ? day.training_date.split('T')[0]
-            : null;
-          if (!dateStr) continue;
-          try {
-            await api.createEvent({
-              title: day.training_type || t('Тренировка', 'Training'),
-              date: dateStr,
-              type: 'training',
-              description: `${day.total_duration_minutes} ${t('мин', 'min')} · ${(day.exercises || []).map((e) => e.name).join(', ')}`,
-            });
-            created++;
-          } catch {
-            // Игнорируем ошибки отдельных событий
-          }
-        }
-      }
-      if (created > 0) {
-        await loadCalendarEvents();
-        notify(
-          `${created} ${t('событий добавлено в календарь', 'events added to calendar')}`
-        );
-      }
-      planEventsRef.current = planKey;
-    };
-
-    void createCalendarEvents();
-  }, [plan, loadCalendarEvents, notify, t]);
+    void createCalendarEventsFromPlan(plan, loadCalendarEvents, notify, t);
+  }, [plan, loadCalendarEvents, notify, t, createCalendarEventsFromPlan]);
 
   const handleMenuItem = async (item) => {
     await quickAI(item.prompt);
@@ -193,12 +205,14 @@ export default function Ai() {
             )}
           </span>
         </div>
-        {messages.length > 0 && (
+        {state.messages?.length > 0 && (
           <button
             type='button'
             className='secondary'
             style={{ marginLeft: 'auto' }}
-            onClick={clearChat}
+            onClick={() => {
+              clearChat();
+            }}
           >
             <i className='fas fa-trash' /> {t('Очистить', 'Clear')}
           </button>
@@ -230,7 +244,7 @@ export default function Ai() {
               <strong>{t(item.label, item.en)}</strong>
               <span className='ai-menu-hint fs-9 muted'>
                 {item.type === 'program'
-                  ? t(item.label + '_hint', item.en + '_hint') || ''
+                  ? t(`${item.label}_hint`, `${item.en}_hint`) || ''
                   : ''}
               </span>
             </button>
@@ -238,9 +252,13 @@ export default function Ai() {
         </div>
       </section>
 
-      {renderBlock(classification, t('Классификация', 'Classification'))}
-      {renderBlock(plan, t('План тренировок', 'Training plan'))}
-      {renderBlock(diet, t('План питания', 'Nutrition plan'))}
+      {renderBlock(
+        state.aiClassification,
+        t('Классификация', 'Classification'),
+        t
+      )}
+      {renderBlock(state.aiPlan, t('План тренировок', 'Training plan'), t)}
+      {renderBlock(state.aiDiet, t('План питания', 'Nutrition plan'), t)}
     </section>
   );
 }

@@ -47,6 +47,59 @@ func toInt32(v int) int32 {
 	}
 	return int32(v)
 }
+
+func buildPlanExercises(tpl templates.TrainingTemplate, sessionMinutes, intensity float64, adj Adjustment, personalization PersonalizationInput) []*entity.PlanExercise {
+	exerciseCount := len(tpl.Exercises)
+	if exerciseCount == 0 {
+		exerciseCount = 1
+	}
+	exercises := make([]*entity.PlanExercise, 0, exerciseCount)
+	for exIdx, exName := range tpl.Exercises {
+		exercises = append(exercises, &entity.PlanExercise{
+			ExerciseName:     exName,
+			DurationMinutes:  toInt32(int(sessionMinutes / float64(exerciseCount))),
+			Intensity:        intensity,
+			Sets:             int32(math.Round(3.0 * adj.SetsFactor)),
+			Reps:             12,
+			RestSeconds:      toInt32(int(float64(sessionMinutes/float64(exerciseCount)) * tpl.RestRatio)),
+			SortOrder:        toInt32(exIdx),
+			WeightRecommendation: WeightRecommendation(
+				personalization.Goal,
+				personalization.EquipmentInventory,
+				personalization.Restrictions,
+			),
+		})
+	}
+	return exercises
+}
+
+func buildPlanDays(availableDays []int, sessionMinutes float64) []*entity.PlanDay {
+	days := make([]*entity.PlanDay, 0, len(availableDays))
+	for _, dayOfWeek := range availableDays {
+		days = append(days, &entity.PlanDay{
+			DayOfWeek:            toInt32(dayOfWeek),
+			IsRestDay:            false,
+			TotalDurationMinutes: toInt32(int(sessionMinutes)),
+			Notes:                "",
+			Exercises:            nil,
+		})
+	}
+	return days
+}
+
+func buildPlanWeeks(availableDays []int, sessionMinutes float64, durationWeeks int) []*entity.PlanWeek {
+	weeks := make([]*entity.PlanWeek, 0, durationWeeks)
+	for week := 1; week <= durationWeeks; week++ {
+		weeks = append(weeks, &entity.PlanWeek{
+			WeekNumber:           toInt32(week),
+			TotalTrainingDays:    toInt32(len(availableDays)),
+			TotalDurationMinutes: toInt32(int(sessionMinutes * float64(len(availableDays)))),
+			Days:                 buildPlanDays(availableDays, sessionMinutes),
+		})
+	}
+	return weeks
+}
+
 func GeneratePlanFromTemplate(
 	classification string,
 	user *entity.User,
@@ -82,46 +135,15 @@ func GeneratePlanFromTemplate(
 		}
 	}
 	sort.Ints(availableDays)
-	weeks := make([]*entity.PlanWeek, 0, constraints.DurationWeeks)
-	for week := 1; week <= constraints.DurationWeeks; week++ {
-		days := make([]*entity.PlanDay, 0, len(availableDays))
-		for _, dayOfWeek := range availableDays {
-			exerciseCount := len(tpl.Exercises)
-			if exerciseCount == 0 {
-				exerciseCount = 1
-			}
-			exercises := make([]*entity.PlanExercise, 0, exerciseCount)
-			for exIdx, exName := range tpl.Exercises {
-				exercises = append(exercises, &entity.PlanExercise{
-					ExerciseName:     exName,
-					DurationMinutes:  toInt32(int(sessionMinutes / float64(exerciseCount))),
-					Intensity:        intensity,
-					Sets:             int32(math.Round(3.0 * adj.SetsFactor)),
-					Reps:             12,
-					RestSeconds:      toInt32(int(float64(sessionMinutes/float64(exerciseCount)) * tpl.RestRatio)),
-					SortOrder:        toInt32(exIdx),
-					WeightRecommendation: WeightRecommendation(
-						personalization.Goal,
-						personalization.EquipmentInventory,
-						personalization.Restrictions,
-					),
-				})
-			}
-			days = append(days, &entity.PlanDay{
-				DayOfWeek:            toInt32(dayOfWeek),
-				IsRestDay:            false,
-				TotalDurationMinutes: toInt32(int(sessionMinutes)),
-				Notes:                "",
-				Exercises:            exercises,
-			})
+	weeks := buildPlanWeeks(availableDays, sessionMinutes, constraints.DurationWeeks)
+
+	// Attach exercises to each day's plan
+	for _, week := range weeks {
+		for _, day := range week.Days {
+			day.Exercises = buildPlanExercises(tpl, sessionMinutes, intensity, adj, personalization)
 		}
-		weeks = append(weeks, &entity.PlanWeek{
-			WeekNumber:           toInt32(week),
-			TotalTrainingDays:    toInt32(len(availableDays)),
-			TotalDurationMinutes: toInt32(int(sessionMinutes * float64(len(availableDays)))),
-			Days:                 days,
-		})
 	}
+
 	plan := &entity.TrainingPlan{
 		Classification: classification,
 		DurationWeeks:  constraints.DurationWeeks,
@@ -136,7 +158,8 @@ func GeneratePlanFromTemplate(
 	}
 	return plan, weeks, nil
 }
-func GenerateHardeningPlan(level string, startTemp string, durationDays int) *HardeningPlan {
+
+func GenerateHardeningPlan(level, startTemp string, durationDays int) *HardeningPlan {
 	steps := HardeningProtocol(level, startTemp)
 	days := make([]HardeningDay, 0, durationDays)
 	stepsCount := len(steps)
@@ -163,14 +186,6 @@ func GenerateHardeningPlan(level string, startTemp string, durationDays int) *Ha
 }
 func GenerateMorningExercisePlan(durationMinutes float64, focus string, durationDays int) *MorningExercisePlan {
 	steps := MorningExerciseProtocol(durationMinutes, focus)
-	days := make([]HardeningDay, 0, durationDays)
-	for d := 0; d < durationDays; d++ {
-		days = append(days, HardeningDay{
-			DayOffset: d,
-			StepIndex: 0,
-			StepText:  steps[d%len(steps)],
-		})
-	}
 	return &MorningExercisePlan{
 		DurationMinutes: durationMinutes,
 		Focus:           focus,

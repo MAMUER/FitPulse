@@ -53,7 +53,7 @@ describe('Survey', () => {
     setup();
 
     expect(screen.getByText('Персонализированный опрос')).toBeInTheDocument();
-    expect(screen.getByText('1 / 20')).toBeInTheDocument();
+    expect(screen.getByText('1 / 21')).toBeInTheDocument();
     expect(screen.getByLabelText('Арахис')).toBeInTheDocument();
   });
 
@@ -61,10 +61,10 @@ describe('Survey', () => {
     const context = setup({
       state: {
         language: 'ru',
-        survey: { step: 2 },
+        survey: { step: 2 }, // goals section
       },
     });
-    expect(screen.getByText('Цели и активность')).toBeInTheDocument();
+    expect(screen.getAllByText('Цели и активность')).toHaveLength(2);
     expect(context.go).not.toHaveBeenCalled();
   });
 
@@ -111,7 +111,7 @@ describe('Survey', () => {
     const context = setup({
       state: {
         language: 'ru',
-        survey: { step: 19, programType: 'week' },
+        survey: { step: 20, programType: 'week' },
       },
     });
 
@@ -136,29 +136,29 @@ describe('Survey', () => {
     setup({ state: { language: 'ru', survey: { step: 0 } } });
 
     expect(screen.getByText('Персонализированный опрос')).toBeInTheDocument();
-    expect(screen.getByText('1 / 20')).toBeInTheDocument();
+    expect(screen.getByText('1 / 21')).toBeInTheDocument();
   });
 
   it('falls back to an empty string for single-choice questions', () => {
     setup({ state: { language: 'ru', survey: { step: 3 } } });
 
-    expect(screen.getByText('4 / 20')).toBeInTheDocument();
+    expect(screen.getByText('4 / 21')).toBeInTheDocument();
   });
 
   it('renders equipment inventory multi-select', () => {
     const context = setup({
       state: {
         language: 'ru',
-        survey: { step: 9 },
+        survey: { step: 10 },
       },
     });
 
-    fireEvent.click(screen.getByLabelText('Гантели'));
+    fireEvent.click(screen.getByLabelText('Гантели 2–5 кг'));
     fireEvent.click(screen.getByRole('button', { name: 'Далее' }));
 
     expect(context.surveySelect).toHaveBeenCalledWith(
       'equipmentInventory',
-      'Гантели',
+      'Гантели 2–5 кг',
       true
     );
   });
@@ -167,7 +167,7 @@ describe('Survey', () => {
     setup({
       state: {
         language: 'ru',
-        survey: { step: 19 },
+        survey: { step: 20 },
       },
     });
     expect(screen.getByLabelText('На неделю')).toBeInTheDocument();

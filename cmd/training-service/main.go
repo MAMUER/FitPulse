@@ -721,16 +721,26 @@ func (s *trainingServer) shouldPublishCalendar(survey map[string]interface{}) bo
 	programType := surveyStringLocal(survey, "program_type", "programType")
 	return programType == "week" || programType == "month"
 }
+const dateLayout = "2006-01-02"
+
 func (s *trainingServer) generateCalendarEvents(plan *entity.TrainingPlan, weeks []*entity.PlanWeek, survey map[string]interface{}) []map[string]interface{} {
 	var events []map[string]interface{}
 	startDate := plan.CreatedAt
 	durationDays := plan.DurationWeeks * 7
-	hardeningEnabled := false
-	morningEnabled := false
-	if survey != nil {
-		hardeningEnabled = surveyBoolLocal(survey, "hardening_enabled", "hardeningEnabled")
-		morningEnabled = surveyBoolLocal(survey, "morning_exercise_enabled", "morningExerciseEnabled")
+
+	events = append(events, s.trainingCalendarEvents(plan, weeks, startDate)...)
+
+	if hardeningEnabled(survey) {
+		events = append(events, s.hardeningCalendarEvents(startDate, durationDays)...)
 	}
+	if morningEnabled(survey) {
+		events = append(events, s.morningExerciseCalendarEvents(startDate, durationDays)...)
+	}
+	return events
+}
+
+func (s *trainingServer) trainingCalendarEvents(plan *entity.TrainingPlan, weeks []*entity.PlanWeek, startDate time.Time) []map[string]interface{} {
+	var events []map[string]interface{}
 	dayOffset := 0
 	for _, week := range weeks {
 		for _, day := range week.Days {
@@ -738,13 +748,12 @@ func (s *trainingServer) generateCalendarEvents(plan *entity.TrainingPlan, weeks
 				continue
 			}
 			eventDate := startDate.AddDate(0, 0, dayOffset)
-			_ = int(day.DayOfWeek)
 			title := fmt.Sprintf("День %d: %s", dayOffset+1, day.TrainingType)
 			if day.TrainingType == "" {
 				title = fmt.Sprintf("День %d: тренировка", dayOffset+1)
 			}
 			events = append(events, map[string]interface{}{
-				"key":        eventDate.Format("2006-01-02"),
+				"key":        eventDate.Format(dateLayout),
 				"title":      title,
 				"type":       "training",
 				"time":       "19:00",
@@ -756,36 +765,47 @@ func (s *trainingServer) generateCalendarEvents(plan *entity.TrainingPlan, weeks
 			dayOffset++
 		}
 	}
-	if hardeningEnabled {
-		hardeningDays := 0
-		for d := 0; d < durationDays; d++ {
-			eventDate := startDate.AddDate(0, 0, d)
-			events = append(events, map[string]interface{}{
-				"key":   eventDate.Format("2006-01-02"),
-				"title": fmt.Sprintf("Закаливание день %d", d+1),
-				"type":  "recovery",
-				"time":  "08:00",
-				"info":  "Прохладный душ / обтирание",
-				"color": "#a78bfa",
-			})
-			hardeningDays++
-		}
-		_ = hardeningDays
-	}
-	if morningEnabled {
-		for d := 0; d < durationDays; d++ {
-			eventDate := startDate.AddDate(0, 0, d)
-			events = append(events, map[string]interface{}{
-				"key":   eventDate.Format("2006-01-02"),
-				"title": "Утренняя зарядка",
-				"type":  "recovery",
-				"time":  "07:30",
-				"info":  "5–15 мин",
-				"color": "#ff9947",
-			})
-		}
+	return events
+}
+
+func (s *trainingServer) hardeningCalendarEvents(startDate time.Time, durationDays int) []map[string]interface{} {
+	var events []map[string]interface{}
+	for d := 0; d < durationDays; d++ {
+		eventDate := startDate.AddDate(0, 0, d)
+		events = append(events, map[string]interface{}{
+			"key":   eventDate.Format(dateLayout),
+			"title": fmt.Sprintf("Закаливание день %d", d+1),
+			"type":  "recovery",
+			"time":  "08:00",
+			"info":  "Прохладный душ / обтирание",
+			"color": "#a78bfa",
+		})
 	}
 	return events
+}
+
+func (s *trainingServer) morningExerciseCalendarEvents(startDate time.Time, durationDays int) []map[string]interface{} {
+	var events []map[string]interface{}
+	for d := 0; d < durationDays; d++ {
+		eventDate := startDate.AddDate(0, 0, d)
+		events = append(events, map[string]interface{}{
+			"key":   eventDate.Format(dateLayout),
+			"title": "Утренняя зарядка",
+			"type":  "recovery",
+			"time":  "07:30",
+			"info":  "5–15 мин",
+			"color": "#ff9947",
+		})
+	}
+	return events
+}
+
+func hardeningEnabled(survey map[string]interface{}) bool {
+	return surveyBoolLocal(survey, "hardening_enabled", "hardeningEnabled")
+}
+
+func morningEnabled(survey map[string]interface{}) bool {
+	return surveyBoolLocal(survey, "morning_exercise_enabled", "morningExerciseEnabled")
 }
 func surveyStringLocal(survey map[string]interface{}, keys ...string) string {
 	for _, key := range keys {

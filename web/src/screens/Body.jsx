@@ -25,6 +25,18 @@ export const METRIC_DEFS = [
   },
 ];
 
+const computeSilhouetteMetrics = (weight, muscle, fat) => {
+  const baseFat = fat != null ? fat : 18;
+  const baseMuscle = muscle != null ? muscle : 30;
+  const baseWeight = weight != null ? weight : 70;
+  return {
+    fatMult: 1 + (baseFat - 18) * 0.025,
+    muscleMult: 1 + (baseMuscle - 30) * 0.02,
+    weightMult:
+      baseWeight > 0 ? Math.min(1.4, Math.max(0.6, baseWeight / 70)) : 1,
+  };
+};
+
 export default function Body() {
   const {
     state,
@@ -88,14 +100,7 @@ export default function Body() {
     state.profile?.goalWeight ?? state.profile?.goal_weight ?? null;
   const hasComposition = latest != null;
   const history = state.weightHistory || [];
-  const baseFat = fat != null ? fat : 18;
-  const baseMuscle = muscle != null ? muscle : 30;
-  const baseWeight = weight != null ? weight : 70;
-  const fatMult = 1 + (baseFat - 18) * 0.025; 
-  const muscleMult = 1 + (baseMuscle - 30) * 0.02;
-  const weightMult =
-    baseWeight > 0 ? Math.min(1.4, Math.max(0.6, baseWeight / 70)) : 1;
-
+  const silhouetteMetrics = computeSilhouetteMetrics(weight, muscle, fat);
   const silhouetteWeight = Number.parseFloat(form.weight) || weight || 0;
 
   const silhouetteScale =
@@ -228,8 +233,8 @@ export default function Body() {
             <ellipse
               cx='100'
               cy='70'
-              rx={40 * weightMult}
-              ry={48 * weightMult}
+              rx={40 * silhouetteMetrics.weightMult}
+              ry={48 * silhouetteMetrics.weightMult}
               fill='#19d8da22'
               stroke='#19d8da66'
               strokeWidth='2'
@@ -238,8 +243,12 @@ export default function Body() {
             <ellipse
               cx='100'
               cy='120'
-              rx={48 * muscleMult * weightMult}
-              ry={52 * muscleMult * weightMult}
+              rx={
+                48 * silhouetteMetrics.muscleMult * silhouetteMetrics.weightMult
+              }
+              ry={
+                52 * silhouetteMetrics.muscleMult * silhouetteMetrics.weightMult
+              }
               fill='#6fae2018'
               stroke='#6fae2044'
               strokeWidth='2'
@@ -248,8 +257,8 @@ export default function Body() {
             <ellipse
               cx='100'
               cy='175'
-              rx={52 * fatMult * weightMult}
-              ry={50 * fatMult * weightMult}
+              rx={52 * silhouetteMetrics.fatMult * silhouetteMetrics.weightMult}
+              ry={50 * silhouetteMetrics.fatMult * silhouetteMetrics.weightMult}
               fill='#ff994718'
               stroke='#ff994744'
               strokeWidth='2'
@@ -258,8 +267,8 @@ export default function Body() {
             <ellipse
               cx='100'
               cy='230'
-              rx={44 * fatMult * weightMult}
-              ry={44 * fatMult * weightMult}
+              rx={44 * silhouetteMetrics.fatMult * silhouetteMetrics.weightMult}
+              ry={44 * silhouetteMetrics.fatMult * silhouetteMetrics.weightMult}
               fill='#a78bfa18'
               stroke='#a78bfa44'
               strokeWidth='2'
@@ -268,8 +277,12 @@ export default function Body() {
             <ellipse
               cx='58'
               cy='100'
-              rx={18 * muscleMult * weightMult}
-              ry={34 * muscleMult * weightMult}
+              rx={
+                18 * silhouetteMetrics.muscleMult * silhouetteMetrics.weightMult
+              }
+              ry={
+                34 * silhouetteMetrics.muscleMult * silhouetteMetrics.weightMult
+              }
               fill='#19d8da22'
               stroke='#19d8da55'
               strokeWidth='1.5'
@@ -277,8 +290,12 @@ export default function Body() {
             <ellipse
               cx='142'
               cy='100'
-              rx={18 * muscleMult * weightMult}
-              ry={34 * muscleMult * weightMult}
+              rx={
+                18 * silhouetteMetrics.muscleMult * silhouetteMetrics.weightMult
+              }
+              ry={
+                34 * silhouetteMetrics.muscleMult * silhouetteMetrics.weightMult
+              }
               fill='#19d8da22'
               stroke='#19d8da55'
               strokeWidth='1.5'
@@ -287,8 +304,10 @@ export default function Body() {
             <ellipse
               cx='58'
               cy='210'
-              rx={18 * muscleMult * weightMult}
-              ry={30 * weightMult}
+              rx={
+                18 * silhouetteMetrics.muscleMult * silhouetteMetrics.weightMult
+              }
+              ry={30 * silhouetteMetrics.weightMult}
               fill='#19d8da22'
               stroke='#19d8da55'
               strokeWidth='1.5'
@@ -296,8 +315,10 @@ export default function Body() {
             <ellipse
               cx='142'
               cy='210'
-              rx={18 * muscleMult * weightMult}
-              ry={30 * weightMult}
+              rx={
+                18 * silhouetteMetrics.muscleMult * silhouetteMetrics.weightMult
+              }
+              ry={30 * silhouetteMetrics.weightMult}
               fill='#19d8da22'
               stroke='#19d8da55'
               strokeWidth='1.5'

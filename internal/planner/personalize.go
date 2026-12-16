@@ -273,26 +273,8 @@ func applyTrainingHours(adj *Adjustment, hours float64, note noteFunc) {
 		note("90+ мин на тренировку: длительность ×1.1, подходы ×1.1")
 	}
 }
-func WeightRecommendation(goal string, equipment []string, restrictions []string) string {
+func weightRecommendationByGoal(goal string, hasWeights bool) string {
 	g := strings.ToLower(strings.TrimSpace(goal))
-	hasOrthopedic := false
-	for _, r := range restrictions {
-		if strings.Contains(strings.ToLower(r), "ортопед") || strings.Contains(strings.ToLower(r), "orthopedic") {
-			hasOrthopedic = true
-		}
-	}
-	if hasOrthopedic {
-		return "собственный вес (ортопедические ограничения)"
-	}
-	hasWeights := false
-	for _, e := range equipment {
-		eq := strings.ToLower(strings.TrimSpace(e))
-		if strings.Contains(eq, "гантел") || strings.Contains(eq, "dumbbell") ||
-			strings.Contains(eq, "штанга") || strings.Contains(eq, "barbell") ||
-			strings.Contains(eq, "гир") || strings.Contains(eq, "kettlebell") {
-			hasWeights = true
-		}
-	}
 	switch {
 	case strings.Contains(g, "мышц") || strings.Contains(g, "gain") || strings.Contains(g, "mass"):
 		if hasWeights {
@@ -311,7 +293,36 @@ func WeightRecommendation(goal string, equipment []string, restrictions []string
 		return "собственный вес"
 	}
 }
-func HardeningProtocol(level string, startTemp string) []string {
+
+func hasOrthopedicRestriction(restrictions []string) bool {
+	for _, r := range restrictions {
+		lower := strings.ToLower(r)
+		if strings.Contains(lower, "ортопед") || strings.Contains(lower, "orthopedic") {
+			return true
+		}
+	}
+	return false
+}
+
+func hasWeightEquipment(equipment []string) bool {
+	for _, e := range equipment {
+		eq := strings.ToLower(strings.TrimSpace(e))
+		if strings.Contains(eq, "гантел") || strings.Contains(eq, "dumbbell") ||
+			strings.Contains(eq, "штанга") || strings.Contains(eq, "barbell") ||
+			strings.Contains(eq, "гир") || strings.Contains(eq, "kettlebell") {
+			return true
+		}
+	}
+	return false
+}
+
+func WeightRecommendation(goal string, equipment, restrictions []string) string {
+	if hasOrthopedicRestriction(restrictions) {
+		return "собственный вес (ортопедические ограничения)"
+	}
+	return weightRecommendationByGoal(goal, hasWeightEquipment(equipment))
+}
+func HardeningProtocol(level, startTemp string) []string {
 	switch level {
 	case "beginner", "начинающий":
 		return []string{

@@ -67,6 +67,7 @@ export function useSurvey({ state, update, notify }) {
       'allergies',
       'restrictions',
       'goals',
+      'activity',
       'diet',
       'foodBudget',
       'foodPreferences',
