@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/ci.yml"
+      - ".github/actions/**"
       - ".github/dependabot.yml"
       - "go.mod"
       - "go.sum"
@@ -23,6 +24,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/ci.yml"
+      - ".github/actions/**"
       - ".github/dependabot.yml"
       - "go.mod"
       - "go.sum"
@@ -113,6 +115,7 @@ jobs:
               - 'Makefile'
             ci:
               - '.github/workflows/**'
+              - '.github/actions/**'
               - '.github/dependabot.yml'
               - 'scripts/**'
               - 'configs/**'
@@ -1097,8 +1100,10 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - name: DEBUG Tailscale Connection
         env:
@@ -1322,8 +1327,10 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - name: Make retry script executable
         run: chmod +x scripts/ssh-retry.sh
@@ -1532,8 +1539,10 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - name: Download kubeconfig artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -1581,8 +1590,10 @@ jobs:
           cache: "npm"
           cache-dependency-path: "web/package-lock.json"
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - name: Resolve VPS hostname
         env:
@@ -1617,8 +1628,10 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - name: Download kubeconfig artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -1645,8 +1658,10 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555
         with:
@@ -1681,8 +1696,10 @@ jobs:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - name: Resolve VPS hostname and add to /etc/hosts
         env:
@@ -1711,8 +1728,10 @@ jobs:
       - name: Make retry script executable
         run: chmod +x scripts/ssh-retry.sh
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555
         with:
@@ -1758,8 +1777,10 @@ jobs:
       - name: Make retry script executable
         run: chmod +x scripts/ssh-retry.sh
       - name: Подключение к Tailscale
-        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        uses: ./.github/actions/tailscale-connect
         with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
       - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555
         with:

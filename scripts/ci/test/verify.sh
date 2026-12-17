@@ -50,29 +50,33 @@ check_csp() {
 }
 
 wait_for_postgres() {
-	echo "Waiting for Postgres pod to be scheduled and running..."
+	echo "Waiting for Postgres pod to be scheduled and ready..."
 	for i in {1..120}; do
-		STATUS=$(kubectl get pod postgres-0 -n fitness-platform-production -o jsonpath='{.status.phase}' 2>/dev/null || echo "NotFound")
-		if [[ "$STATUS" = "Running" ]]; then
-			echo "✅ Postgres pod is Running after ${i}x5 seconds"
+		PHASE=$(kubectl get pod postgres-0 -n fitness-platform-production -o jsonpath='{.status.phase}' 2>/dev/null || echo "NotFound")
+		READY=$(kubectl get pod postgres-0 -n fitness-platform-production -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo "")
+		if [[ "$PHASE" = "Running" && "$READY" = "True" ]]; then
+			echo "✅ Postgres pod is Ready after ${i}x5 seconds"
 			break
 		fi
 		if [[ "$i" -eq 120 ]]; then
-			echo "❌ Timeout waiting for Postgres pod"
+			echo "❌ Timeout waiting for Postgres pod to become Ready"
 			echo "-> PVC Status:"
 			kubectl get pvc -n fitness-platform-production || true
 			kubectl describe pvc postgres-storage-postgres-0 -n fitness-platform-production || true
 			echo "-> Pod Status:"
 			kubectl get pods -n fitness-platform-production -o wide
 			kubectl describe pod postgres-0 -n fitness-platform-production || true
+			echo "-> Postgres logs:"
+			kubectl logs postgres-0 -n fitness-platform-production --tail=100 || true
 			exit 1
 		fi
-		echo "Attempt $i/120: Postgres status=$STATUS, waiting 5s..."
+		echo "Attempt $i/120: Postgres phase=$PHASE ready=${READY:-unknown}, waiting 5s..."
 		sleep 5
 	done
 	echo "Verifying Postgres accepts connections..."
 	for i in {1..30}; do
-		if kubectl exec -n fitness-platform-production postgres-0 -- pg_isready -U postgres &>/dev/null; then
+		if kubectl exec -n fitness-platform-production postgres-0 -- \
+			pg_isready -h 127.0.0.1 -p 5432 -U postgres -q &>/dev/null; then
 			echo "✅ Postgres is ready to accept connections"
 			break
 		fi
@@ -118,13 +122,22 @@ wait_for_pvc() {
 }
 
 wait_for_service() {
-	echo "Waiting for postgres-service endpoint..."
+	echo "Waiting for postgres-service endpoints..."
 	for i in {1..20}; do
-		if kubectl get endpoints postgres-service -n fitness-platform-production -o jsonpath='{.subsets[*].addresses[*].ip}' | grep -q .; then
-			echo "✅ postgres-service has endpoints"
-			break
+		if kubectl get endpointslice -n fitness-platform-production \
+			-l kubernetes.io/service-name=postgres-service \
+			-o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[*]}' 2>/dev/null | grep -q .; then
+			echo "✅ postgres-service has ready endpoints"
+			return 0
 		fi
-		echo "Attempt $i/20: waiting for postgres-service endpoints..."
+		if [[ "$i" -eq 20 ]]; then
+			echo "❌ Timeout waiting for postgres-service ready endpoints"
+			kubectl get endpointslice -n fitness-platform-production \
+				-l kubernetes.io/service-name=postgres-service -o wide || true
+			kubectl get pods -n fitness-platform-production -o wide || true
+			exit 1
+		fi
+		echo "Attempt $i/20: waiting for postgres-service ready endpoints..."
 		sleep 5
 	done
 }

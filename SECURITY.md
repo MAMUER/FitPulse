@@ -209,12 +209,15 @@
 - `runAsNonRoot: false` в Kubernetes — исключение с обоснованием;
 - mutable tags GitHub Actions — см. `.github/workflows/ci.yml`.
 
-#### Предупреждение VS Code про OAuth API-клиент Tailscale
+#### Подключение Tailscale в CI
 
-VS Code подсвечивает предупреждение:
-`"An OAuth API client https://tailscale.com/s/oauth-clients is recommended instead of an authkey"`.
+Все шаги `tailscale/github-action` в `.github/workflows/ci.yml` выполняются через локальное composite-действие `.github/actions/tailscale-connect`, которое сначала использует OAuth API-клиент:
 
-Это предупреждение ожидаемо и безопасно игнорируется. Причина: привязка банковской карты для Tailscale Zero Trust (необходимая для OAuth API-клиента) недоступна, поэтому в CI используется классический `authkey` (`TAILSCALE_AUTH_KEY`) — единственное рабочее решение в текущих условиях. Все шаги `tailscale/github-action` в `.github/workflows/ci.yml` используют `authkey`, а не `oauth-client-id`/`oauth-secret`.
+- `TAILSCALE_OAUTH_CLIENT_ID` — ID OAuth-клиента Tailscale со scope `auth_keys`;
+- `TAILSCALE_OAUTH_CLIENT_SECRET` — секрет этого OAuth-клиента;
+- тег узла `tag:ci` (передаётся в `tags`, при необходимости тег должен быть разрешён в ACL tailnet).
+
+Если OAuth-секреты не заданы, действие автоматически откатывается на устаревший `TAILSCALE_AUTH_KEY`. В этом режиме GitHub Actions по-прежнему выводит предупреждение о deprecated-входе `authkey` — оно исчезнет после добавления OAuth-секретов в настройки репозитория.
 
 ## Тестирование и покрытие
 
