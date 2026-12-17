@@ -40,10 +40,6 @@ spec:
       serviceAccountName: app-service-account
       imagePullSecrets:
         - name: ghcr-pull-secret
-      hostAliases:
-        - ip: "10.42.0.57"
-          hostnames:
-            - "postgres-service"
       volumes:
         - name: secrets
           secret:
@@ -84,14 +80,17 @@ spec:
               export PGSSLMODE=disable
               DB_USER="$(cat /etc/secrets/POSTGRES_USER)"
               DB_NAME="$(cat /etc/secrets/POSTGRES_DB)"
+              connect_err=/tmp/psql-connect.err
               attempt=0
-              until PGPASSWORD="$PGPASSWORD" psql -h postgres-service -p 5432 -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT 1" >/dev/null 2>&1; do
+              until PGPASSWORD="$PGPASSWORD" psql -h postgres-service -p 5432 -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT 1" >/dev/null 2>"$connect_err"; do
                 attempt=$((attempt + 1))
                 if [ "$attempt" -ge 120 ]; then
-                  echo "::error::postgres-service unreachable after ${attempt} attempts" >&2
+                  echo "::error::postgres-service unreachable after ${attempt} attempts: $(tr '\n' ' ' < "$connect_err")" >&2
                   exit 1
                 fi
-                echo "Waiting for postgres-service (attempt ${attempt}/120)..."
+                if [ $((attempt % 15)) -eq 0 ]; then
+                  echo "Still waiting for postgres-service (attempt ${attempt}/120): $(tr '\n' ' ' < "$connect_err")"
+                fi
                 sleep 2
               done
               AVAILABLE="$(PGPASSWORD="$PGPASSWORD" psql -h postgres-service -p 5432 -U "$DB_USER" -d "$DB_NAME" -tAc \

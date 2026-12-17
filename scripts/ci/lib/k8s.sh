@@ -615,7 +615,7 @@ collect_cluster_diagnostics() {
 	kubectl run dns-check-"$(date +%s)" --rm -i --restart=Never \
 		-n "$namespace" --image=docker.io/rancher/mirrored-library-busybox:1.37.0 \
 		--override-type=merge \
-		--overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":65534,"runAsGroup":65534,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"dns-check","image":"docker.io/rancher/mirrored-library-busybox:1.37.0","command":["nslookup","postgres-service.'"$namespace"'.svc.cluster.local"],"securityContext":{"allowPrivilegeEscalation":false,"runAsNonRoot":true,"runAsUser":65534,"runAsGroup":65534,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}]}}' \
+		--overrides='{"metadata":{"labels":{"app":"migrate-db"}},"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":65534,"runAsGroup":65534,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"dns-check","image":"docker.io/rancher/mirrored-library-busybox:1.37.0","command":["nslookup","postgres-service.'"$namespace"'.svc.cluster.local"],"securityContext":{"allowPrivilegeEscalation":false,"runAsNonRoot":true,"runAsUser":65534,"runAsGroup":65534,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}]}}' \
 		2>&1 || true
 	echo "$GH_GROUP_END"
 

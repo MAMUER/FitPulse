@@ -3,6 +3,13 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/utils.sh"
 
+urlencode() {
+	local value="$1"
+	URLENCODE_VALUE="$value" python3 -c \
+		'import os, urllib.parse; print(urllib.parse.quote(os.environ["URLENCODE_VALUE"], safe=""))' \
+		2>/dev/null || printf '%s' "$value"
+}
+
 is_es256_private_key() {
 	local pem="${1:-}"
 	[[ -n "$pem" ]] || return 1
@@ -158,9 +165,14 @@ create_secrets() {
 		POSTGRES_USER_VAL="${POSTGRES_USER:-fitpulse}"
 		POSTGRES_PASS_VAL="${POSTGRES_PASSWORD:-fitpulse-$(date +%s)}"
 		POSTGRES_DB_VAL="${POSTGRES_DB:-fitpulse}"
-		RABBITMQ_USER_VAL="${RABBITMQ_DEFAULT_USER:-fitpulse}"
-		RABBITMQ_PASS_VAL="${RABBITMQ_DEFAULT_PASS:-$(openssl rand -base64 32 2>/dev/null || echo 'change-me-rabbitmq')}"
-		RABBITMQ_URL_VAL="amqp://${RABBITMQ_USER_VAL}:${RABBITMQ_PASS_VAL}@rabbitmq:5672"
+		RABBITMQ_USER_VAL="${RABBITMQ_DEFAULT_USER:-${RABBITMQ_USER:-fitpulse}}"
+		RABBITMQ_PASS_VAL="${RABBITMQ_DEFAULT_PASS:-${RABBITMQ_PASS:-}}"
+		if [[ -z "$RABBITMQ_PASS_VAL" ]]; then
+			RABBITMQ_PASS_VAL="$(openssl rand -hex 32 2>/dev/null || echo 'change-me-rabbitmq')"
+		fi
+		RABBITMQ_USER_URL="$(urlencode "$RABBITMQ_USER_VAL")"
+		RABBITMQ_PASS_URL="$(urlencode "$RABBITMQ_PASS_VAL")"
+		RABBITMQ_URL_VAL="amqp://${RABBITMQ_USER_URL}:${RABBITMQ_PASS_URL}@rabbitmq:5672"
 		VALKEY_PASS_VAL="${VALKEY_PASSWORD:-valkey-$(date +%s)}"
 		APP_BASE_URL_VAL="${APP_BASE_URL:-https://fitpulse.tail6f5dca.ts.net}"
 
@@ -178,8 +190,8 @@ create_secrets() {
 			--from-literal=SMTP_USER="${SMTP_USER:-}" \
 			--from-literal=SMTP_PASSWORD="${SMTP_PASSWORD:-}" \
 			--from-literal=SMTP_FROM="${SMTP_FROM:-noreply@fitpulse.tail6f5dca.ts.net}" \
-			--from-literal=RABBITMQ_DEFAULT_USER="${RABBITMQ_DEFAULT_USER:-fitpulse}" \
-			--from-literal=RABBITMQ_DEFAULT_PASS="${RABBITMQ_DEFAULT_PASS:-$(openssl rand -base64 32 2>/dev/null || echo 'change-me-rabbitmq')}" \
+			--from-literal=RABBITMQ_DEFAULT_USER="$RABBITMQ_USER_VAL" \
+			--from-literal=RABBITMQ_DEFAULT_PASS="$RABBITMQ_PASS_VAL" \
 			--from-literal=YANDEX_CLIENT_ID="${YANDEX_CLIENT_ID:-}" \
 			--from-literal=YANDEX_CLIENT_SECRET="${YANDEX_CLIENT_SECRET:-}" \
 			--from-literal=YANDEX_REDIRECT_URL="${YANDEX_REDIRECT_URL:-}" \
