@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,6 +89,19 @@ describe('Home', () => {
     expect(screen.getByText('Активность сегодня')).toBeInTheDocument();
     expect(screen.getByText('2 / 8 стаканов')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Профиль' })).toBeInTheDocument();
+  });
+
+  it('advances the tip every ten seconds', () => {
+    vi.useFakeTimers();
+    const nextHack = vi.fn();
+    renderHome({ nextHack });
+
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+
+    expect(nextHack).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('routes profile and theme actions from the home header', async () => {

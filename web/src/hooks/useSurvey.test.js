@@ -206,11 +206,11 @@ describe('useSurvey', () => {
     expect(api.saveSurvey).not.toHaveBeenCalled();
   });
 
-  it('surveyNext completes and saves on last step', async () => {
+  it('surveyNext completes and saves on the last step', async () => {
     setup({
       survey: {
         ...makeState().survey,
-        step: 19,
+        step: 20,
         programType: 'week',
       },
     });
@@ -219,9 +219,14 @@ describe('useSurvey', () => {
       await result.current.surveyNext();
     });
     expect(update).toHaveBeenCalledWith({
-      survey: expect.objectContaining({ step: 20 }),
+      surveyCompleted: true,
+      surveyDeferred: false,
+      screen: 'home',
     });
-    expect(api.saveSurvey).not.toHaveBeenCalled();
+    expect(api.saveSurvey).toHaveBeenCalledWith({
+      survey: expect.objectContaining({ step: 20, programType: 'week' }),
+      survey_completed: true,
+    });
   });
 
   it('surveyNext skips optional hardening fields', async () => {
@@ -240,11 +245,11 @@ describe('useSurvey', () => {
     });
   });
 
-  it('surveyNext ignores save errors', async () => {
+  it('surveyNext ignores save errors on the last step', async () => {
     setup({
       survey: {
         ...makeState().survey,
-        step: 19,
+        step: 20,
         programType: 'week',
       },
     });
@@ -253,8 +258,11 @@ describe('useSurvey', () => {
       await result.current.surveyNext();
     });
     expect(update).toHaveBeenCalledWith({
-      survey: expect.objectContaining({ step: 20 }),
+      surveyCompleted: true,
+      surveyDeferred: false,
+      screen: 'home',
     });
+    expect(api.saveSurvey).toHaveBeenCalledTimes(1);
   });
 
   it('surveyPrev goes back a step', () => {

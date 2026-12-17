@@ -349,6 +349,19 @@ describe('Nutrition', () => {
     expect(screen.getByText(/Б 0 г · Ж 0 г · У 0 г/)).toBeInTheDocument();
   });
 
+  it('renders macrosLine with all macro fields', () => {
+    const context = makeContext({
+      state: {
+        dishes: [{ id: 100, name: 'Тест', protein_g: 25, fat_g: 15, carbs_g: 45 }],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText(/Б 25 г · Ж 15 г · У 45 г/)).toBeInTheDocument();
+  });
+
+
   it('uses profile goalCalories when nutritionGoals is empty', () => {
     const context = makeContext({
       state: {
@@ -665,6 +678,62 @@ describe('Nutrition', () => {
 
     render(<Nutrition />);
     expect(screen.getByText('SNACK')).toBeInTheDocument();
+  });
+
+  it('shows the photo preview and replace label after upload', async () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const form = screen.getByText('Добавить своё блюдо').closest('section');
+    const fileInput = form.querySelector('input[type="file"]');
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['hello'], 'small.jpg', { type: 'image/jpeg' })] },
+    });
+
+    expect(await screen.findByText(/Фото добавлено/)).toBeInTheDocument();
+    const img = form.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(img.getAttribute('src')).toContain('data:image');
+  });
+
+  it('prefills the edit form with defaults for incomplete diary entries', () => {
+    const context = makeContext({
+      state: { mealsList: [{ name: 'Без id' }] },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.click(screen.getByText('Изменить'));
+
+    const nameInputs = screen.getAllByLabelText('Название');
+    const timeInputs = screen.getAllByLabelText('Время');
+    expect(nameInputs[nameInputs.length - 1]).toHaveValue('Без id');
+    expect(timeInputs[timeInputs.length - 1]).toHaveValue('');
+  });
+
+  it('shows the slot label fallback for an unknown meal slot', () => {
+    const context = makeContext({
+      state: { selectedMeal: 'custom', language: 'ru' },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(screen.getByText('CUSTOM')).toBeInTheDocument();
+  });
+
+  it('shows an empty progress bar when no calorie goal is set', () => {
+    const context = makeContext({
+      state: {
+        nutritionGoals: {},
+        profile: {},
+        nutritionData: { day: { calories: 100, goal: 0 } },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    expect(document.querySelector('.fp-progress-line i').style.width).toBe('0%');
   });
 
   it('shows no dishes for meal slot message', () => {

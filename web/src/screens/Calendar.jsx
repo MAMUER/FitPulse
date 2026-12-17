@@ -91,7 +91,7 @@ export default function Calendar() {
 
   const hasEventForDay = (day) =>
     filteredMonthEvents.some((e) => {
-      const [d] = String(e.key).split('-').map(Number);
+      const d = Number(String(e.key).split('-')[2]);
       return d === day;
     });
 
@@ -99,7 +99,7 @@ export default function Calendar() {
     <span className='fp-dots'>
       {filteredMonthEvents
         .filter((e) => {
-          const [d] = String(e.key).split('-').map(Number);
+          const d = Number(String(e.key).split('-')[2]);
           return d === day;
         })
         .slice(0, 4)

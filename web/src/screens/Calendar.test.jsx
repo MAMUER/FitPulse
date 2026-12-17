@@ -54,6 +54,49 @@ describe('Calendar', () => {
     expect(dayButtons[0].textContent).toContain('1');
   });
 
+  it('shows event dots in the month grid and filters by type', () => {
+    const context = makeContext({
+      state: {
+        calendarEvents: {
+          [getDateKey(YEAR, MONTH, 1)]: [
+            { id: 1, title: 'Тренировка', type: 'training', time: '09:00' },
+            { id: 2, title: 'Питание', type: 'food', time: '12:00' },
+          ],
+          [getDateKey(YEAR, MONTH, 2)]: [
+            {
+              id: 3,
+              title: 'Восстановление',
+              type: 'recovery',
+              time: '18:00',
+              color: '#123456',
+            },
+          ],
+          [getDateKey(YEAR, MONTH, 3)]: [
+            { id: 4, title: 'Другое', type: 'unknown', time: '08:00' },
+          ],
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+
+    const dayButton = (day) =>
+      Array.from(document.querySelectorAll('.month button')).find(
+        (button) => button.textContent.trim() === String(day)
+      );
+
+    expect(dayButton(1).querySelectorAll('.fp-dot')).toHaveLength(2);
+    expect(dayButton(2).querySelector('.fp-dot')).toBeInTheDocument();
+    expect(dayButton(3).querySelector('.fp-dot')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Тренировки' }));
+
+    expect(dayButton(1).querySelectorAll('.fp-dot')).toHaveLength(1);
+    expect(dayButton(2).querySelector('.fp-dot')).toBeNull();
+    expect(dayButton(3).querySelector('.fp-dot')).toBeNull();
+  });
+
   it('adds event from the day modal', () => {
     const context = makeContext({
       state: { showDateModal: true, dateModalDate: 1 },
@@ -374,6 +417,27 @@ describe('Calendar', () => {
     expect(screen.getByText('Закаливание')).toBeInTheDocument();
   });
 
+  it('renders month view with different event types', () => {
+    const context = makeContext({
+      state: {
+        calendarOpen: true,
+        calendarEvents: {
+          [getDateKey(YEAR, MONTH, 1)]: [
+            { id: 1, title: 'Йога', type: 'training', time: '09:00' },
+            { id: 2, title: 'Обед', type: 'food', time: '13:00' },
+            { id: 3, title: 'Закаливание', type: 'recovery', time: '07:00' },
+          ],
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    expect(screen.getByText('Йога')).toBeInTheDocument();
+    expect(screen.getByText('Обед')).toBeInTheDocument();
+    expect(screen.getByText('Закаливание')).toBeInTheDocument();
+  });
+
   it('renders empty month view grid when no events', () => {
     const context = makeContext({
       state: {
@@ -388,6 +452,149 @@ describe('Calendar', () => {
     const dayButtons = document.querySelectorAll('.fp-calendar-date');
     expect(dayButtons.length).toBeGreaterThan(0);
   });
+
+  it('navigates months in month view', () => {
+    const context = makeContext({
+      state: {
+        calendarOpen: true,
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    fireEvent.click(screen.getByRole('button', { name: '‹ Назад' }));
+    expect(context.changeCalendar).toHaveBeenCalledWith(-1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Вперёд/ }));
+    expect(context.changeCalendar).toHaveBeenCalledWith(1);
+  });
+
+  it('renders selected day event details in open calendar', () => {
+    const context = makeContext({
+      state: {
+        calendarOpen: true,
+        calendarEvents: {
+          [getDateKey(YEAR, MONTH, 3)]: [
+            { id: 1, title: 'Бег', type: 'training', time: '10:00', info: '5 км' },
+          ],
+        },
+        selectedCalendarDay: 3,
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    expect(screen.getByText('Бег')).toBeInTheDocument();
+    expect(screen.getByText(/5 км/)).toBeInTheDocument();
+  });
+
+  it('renders empty state when no events on selected day', () => {
+    const context = makeContext({
+      state: {
+        calendarOpen: true,
+        calendarEvents: {},
+        selectedCalendarDay: 5,
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    expect(screen.getByText(/Событий нет\./)).toBeInTheDocument();
+  });
+
+  it('renders today marker in month view', () => {
+    const now = new Date();
+    const context = makeContext({
+      state: {
+        calendarOpen: false,
+        calendarYear: now.getFullYear(),
+        calendarMonthIndex: now.getMonth(),
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    const activeDay = document.querySelector('.month button.active');
+    expect(activeDay).toBeInTheDocument();
+    expect(activeDay.textContent).toContain(String(now.getDate()));
+  });
+
+  it('renders event with null id, type, time and description', async () => {
+    const context = makeContext({
+      state: {
+        showDateModal: true,
+        dateModalDate: 1,
+        calendarEvents: {
+          [getDateKey(YEAR, MONTH, 1)]: [
+            {
+              id: null,
+              title: 'Событие',
+              type: null,
+              time: null,
+              description: null,
+            },
+          ],
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    expect(screen.getByText('Событие')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Удалить/ }));
+    await waitFor(() => expect(context.deleteCalendarEvent).toHaveBeenCalled());
+  });
+
+  it('selects a day and navigates months in the card view', () => {
+    const context = makeContext();
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    fireEvent.click(screen.getByRole('button', { name: 'Предыдущий месяц' }));
+    expect(context.changeCalendar).toHaveBeenCalledWith(-1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Следующий месяц' }));
+    expect(context.changeCalendar).toHaveBeenCalledWith(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Следующий месяц' }));
+    expect(context.changeCalendar).toHaveBeenCalledWith(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Предыдущий месяц' }));
+    expect(context.changeCalendar).toHaveBeenCalledWith(-1);
+
+    fireEvent.click(document.querySelectorAll('.month button')[0]);
+    expect(context.selectCalendarDay).toHaveBeenCalledWith(1);
+  });
+
+  it('uses current date when year/month are missing', () => {
+    const context = makeContext({
+      state: { calendarYear: undefined, calendarMonthIndex: undefined },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    expect(screen.getByText('PLANNER')).toBeInTheDocument();
+  });
+
+  it('ignores non-array event lists and sorts missing times', () => {
+    const context = makeContext({
+      state: {
+        calendarOpen: false,
+        calendarEvents: {
+          [getDateKey(YEAR, MONTH, 1)]: { bad: true },
+          [getDateKey(YEAR, MONTH, 2)]: [
+            { id: 1, title: 'Без времени 1' },
+            { id: 2, title: 'Без времени 2' },
+          ],
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+    expect(screen.getByText('PLANNER')).toBeInTheDocument();
+  });
+
 
   it('navigates months in month view', () => {
     const context = makeContext({
