@@ -31,3 +31,11 @@ data:
         access: proxy
         url: http://jaeger.monitoring.svc.cluster.local:16686
         editable: true
+      - name: Loki
+        type: loki
+        uid: loki
+        access: proxy
+        url: http://loki.monitoring.svc.cluster.local:3100
+        editable: true
+        jsonData:
+          maxLines: 1000

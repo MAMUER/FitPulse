@@ -16,6 +16,9 @@ version: 2
 # - Не отслеживает версии Go-инструментов, устанавливаемых через `go install` (protoc-gen-go, trufflehog и др.)
 #   Версии этих инструментов зафиксированы в документации и проверяются docs-check.yml
 # - Не проверяет консистентность версий между docs и code (требуется docs-check.yml)
+# - Не отслеживает произвольные image tags в Kubernetes YAML (только Dockerfile FROM через ecosystem "docker").
+#   Monitoring image tags в scripts/ci/lib/images.sh и configs/k8s/base/monitoring/*.yaml
+#   отслеживаются Renovate customManager (renovate.json) и валидируются docs-validate.sh.
 # - Не отслеживает Git-ревизии внешних репозиториев: Dependabot не умеет пинить
 #   `git clone` сторонних проектов. Версия Open Wearables живёт в
 #   scripts/ci/build-push.sh (OPEN_WEARABLES_REF) и обновляется через renovate.json

@@ -151,7 +151,7 @@ Use case / контекст / контейнеры / ER — Рисунки 2.1�
 
 ### 2.3.1 Обоснование выбора технологического стека
 
-**Таблица 2.6:** Go 1.27.5; PostgreSQL 18 (pgsodium [15]); Docker; k3s (HPA [14]); React; OpenTelemetry [16].
+**Таблица 2.6:** Go 1.27.5; PostgreSQL 18 (pgsodium [15]); Docker; k3s (HPA [14]); React; OpenTelemetry + Loki/Promtail [16].
 
 ### 2.3.2 Принципы обеспечения масштабируемости, отказоустойчивости и наблюдаемости
 

@@ -26,7 +26,7 @@
 - [x] Реализованы 6 обязательных Prometheus-метрик
 - [x] Prometheus + Grafana + Alertmanager развёрнуты
 - [x] Jaeger + OpenTelemetry для distributed tracing
-- [ ] Loki/Fluent Bit для централизованного логирования (Phase 2)
+- [x] Loki + Promtail для централизованного логирования (stdout/pod logs -> Loki; OTLP logs -> OTel Collector -> Loki)
 
 ### Безопасность
 

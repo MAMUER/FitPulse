@@ -27,7 +27,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: otel-collector
-          image: docker.io/otel/opentelemetry-collector:0.91.0
+          image: docker.io/otel/opentelemetry-collector:0.167.0
           imagePullPolicy: IfNotPresent
           args:
             - "--config=/etc/otelcol/otel-collector-config.yaml"

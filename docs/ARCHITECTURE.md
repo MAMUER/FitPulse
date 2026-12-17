@@ -395,6 +395,8 @@ sequenceDiagram
 │       │   │   ├── grafana-service.yaml
 │       │   │   ├── jaeger-deployment.yaml
 │       │   │   ├── kustomization.yaml
+│       │   │   ├── loki-configmap.yaml
+│       │   │   ├── loki-deployment.yaml
 │       │   │   ├── oncall-bot-deployment.yaml
 │       │   │   ├── oncall-bot-service.yaml
 │       │   │   ├── oncall-schedule.yaml
@@ -404,7 +406,9 @@ sequenceDiagram
 │       │   │   ├── prometheus-config.yaml
 │       │   │   ├── prometheus-configmap.yaml
 │       │   │   ├── prometheus-deployment.yaml
-│       │   │   └── prometheus-rbac.yaml
+│       │   │   ├── prometheus-rbac.yaml
+│       │   │   ├── promtail-configmap.yaml
+│       │   │   └── promtail-daemonset.yaml
 │       │   ├── namespace-database.yaml
 │       │   ├── namespace-ml-system.yaml
 │       │   ├── namespace.yaml

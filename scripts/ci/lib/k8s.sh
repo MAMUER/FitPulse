@@ -1041,7 +1041,7 @@ disable_observability() {
 	log_info "Disabling observability stack during conservative deploy"
 	ensure_k8s_api_ready 300 || return 0
 	for attempt in 1 2 3; do
-		if kubectl scale deployment prometheus deployment/grafana deployment/opentelemetry-collector deployment/alertmanager deployment/jaeger deployment/oncall-bot -n monitoring --replicas=0 --request-timeout=30s >/dev/null 2>&1; then
+		if kubectl scale deployment prometheus deployment/grafana deployment/opentelemetry-collector deployment/alertmanager deployment/jaeger deployment/oncall-bot deployment/loki -n monitoring --replicas=0 --request-timeout=30s >/dev/null 2>&1; then
 			echo "Observability stack scaled down (non-fatal)"
 			return 0
 		fi
@@ -1059,12 +1059,18 @@ enable_observability() {
 	log_info "Enabling observability stack"
 	ensure_k8s_api_ready 300 || return 0
 	for attempt in 1 2 3; do
-		if kubectl scale deployment prometheus deployment/grafana deployment/opentelemetry-collector deployment/alertmanager deployment/jaeger deployment/oncall-bot -n monitoring --replicas=1 --request-timeout=30s >/dev/null 2>&1; then
+		if kubectl scale deployment prometheus deployment/grafana deployment/opentelemetry-collector deployment/alertmanager deployment/jaeger deployment/oncall-bot deployment/loki -n monitoring --replicas=1 --request-timeout=30s >/dev/null 2>&1; then
 			break
 		fi
 		echo "Observability scale attempt $attempt/3 failed, retrying..." >&2
 		sleep 5
 	done
+	# ConfigMap-backed monitoring components do not restart on apply; force pickup.
+	kubectl -n monitoring rollout restart deployment/opentelemetry-collector deployment/grafana deployment/loki deployment/oncall-bot 2>/dev/null || true
+	kubectl -n monitoring rollout restart daemonset/promtail 2>/dev/null || true
+	kubectl -n monitoring rollout status deployment/loki --timeout=180s 2>/dev/null || echo "::warning::loki rollout status inconclusive" >&2
+	kubectl -n monitoring rollout status daemonset/promtail --timeout=180s 2>/dev/null || echo "::warning::promtail rollout status inconclusive" >&2
+	kubectl -n monitoring rollout status deployment/opentelemetry-collector --timeout=180s 2>/dev/null || echo "::warning::opentelemetry-collector rollout status inconclusive" >&2
 	echo "Observability stack scaled up (non-fatal)"
 }
 

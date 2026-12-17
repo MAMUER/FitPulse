@@ -3,7 +3,10 @@ name: Documentation Check
 # Версии golangci-lint/gci зафиксированы в Makefile и scripts/ci/**.
 # Базовый образ Alpine (alpine:3.x в Dockerfiles) отслеживается Dependabot/Renovate и валидируется docs-validate.sh.
 # Образ RabbitMQ (rabbitmq:*-management-alpine) отслеживается Dependabot/Renovate и валидируется docs-validate.sh.
-# Все отслеживается Renovate (renovate.json).
+# Monitoring images (OTel Collector, Loki, Promtail, Grafana, Prometheus, Alertmanager, Jaeger)
+# фиксируются в scripts/ci/lib/images.sh и configs/k8s/base/monitoring/*.yaml; отслеживаются
+# Renovate customManager (renovate.json) и проверяются docs-validate.sh.
+# Все отслеживается Renovate (renovate.json) / Dependabot там, где это поддерживается экосистемой.
 
 on:
   push:

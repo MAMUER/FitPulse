@@ -8,7 +8,7 @@ export VALKEY_IMAGE="docker.io/valkey/valkey:9-alpine"
 export POSTGRES_CLIENT_IMAGE="docker.io/library/postgres:19-alpine"
 export INGRESS_NGINX_IMAGE="registry.k8s.io/ingress-nginx/controller:v1.15.1"
 export SILO_IMAGE="docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
-export GRAFANA_IMAGE="docker.io/grafana/grafana:13.3.3"
+export GRAFANA_IMAGE="docker.io/grafana/grafana:13.4.0"
 
 INFRA_IMAGES=(
 	"$RABBITMQ_IMAGE"
@@ -19,10 +19,20 @@ INFRA_IMAGES=(
 	"$GRAFANA_IMAGE"
 )
 
-export OTEL_COLLECTOR_IMAGE="docker.io/otel/opentelemetry-collector:0.116.0"
+export OTEL_COLLECTOR_IMAGE="docker.io/otel/opentelemetry-collector:0.167.0"
+export LOKI_IMAGE="docker.io/grafana/loki:3.7.11"
+export PROMTAIL_IMAGE="docker.io/grafana/promtail:3.6.11"
+export PROMETHEUS_IMAGE="docker.io/prom/prometheus:v2.55.1"
+export ALERTMANAGER_IMAGE="docker.io/prom/alertmanager:v0.35.1"
+export JAEGER_IMAGE="docker.io/jaegertracing/all-in-one:1.76.0"
 
 PUBLIC_IMAGES=(
 	"$OTEL_COLLECTOR_IMAGE"
+	"$LOKI_IMAGE"
+	"$PROMTAIL_IMAGE"
+	"$PROMETHEUS_IMAGE"
+	"$ALERTMANAGER_IMAGE"
+	"$JAEGER_IMAGE"
 )
 
 PROBLEM_IMAGES=("${INFRA_IMAGES[@]}" "${PUBLIC_IMAGES[@]}" "docker.io/rancher/mirrored-pause:3.10.2" "docker.io/library/busybox:1.37.0" "ghcr.io/mamuer/project/postgres-pgsodium:pg19")

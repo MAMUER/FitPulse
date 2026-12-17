@@ -18,6 +18,7 @@
 | **CI/CD** | GitHub Actions | — |
 | **Monitoring** | Prometheus + Grafana + Alertmanager | Apache-2.0 |
 | **Tracing** | Jaeger + OpenTelemetry | Apache-2.0 |
+| **Logging** | Loki + Promtail (+ OTLP logs via OTel Collector) | AGPL-3.0 / Apache-2.0 |
 | **Database** | PostgreSQL 19 + pgsodium | PostgreSQL License |
 | **Cache** | Valkey (Redis fork) | BSD-3-Clause |
 | **MQ** | RabbitMQ | MPL-2.0 |

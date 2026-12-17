@@ -31,6 +31,8 @@ data:
         endpoint: jaeger.monitoring.svc.cluster.local:4317
         tls:
           insecure: true
+      otlphttp/loki:
+        endpoint: http://loki.monitoring.svc.cluster.local:3100/otlp
 
     service:
       extensions: [health_check]
@@ -39,3 +41,7 @@ data:
           receivers: [otlp]
           processors: [batch]
           exporters: [otlp/jaeger]
+        logs:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [otlphttp/loki]

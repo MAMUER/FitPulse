@@ -25,3 +25,32 @@ if [[ -n "$DOC_RABBIT" ]] && [[ -n "$CODE_RABBIT" ]] && [[ "$DOC_RABBIT" != "$CO
 	exit 1
 fi
 echo "✅ RabbitMQ versions are consistent"
+
+echo "-> Checking monitoring image version consistency (images.sh <-> manifests)..."
+check_monitoring_image() {
+	local name="$1" image_sh_var="$2" manifest_file="$3" manifest_pattern="$4"
+	local image_sh_version manifest_version
+	image_sh_version=$(grep -oP "${image_sh_var}=\"[^\"]*:\K[^\"]+" scripts/ci/lib/images.sh | head -1)
+	manifest_version=$(grep -oP "$manifest_pattern" "$manifest_file" | head -1)
+	if [[ -z "$image_sh_version" ]]; then
+		echo "❌ ${name} version not found in scripts/ci/lib/images.sh (${image_sh_var})"
+		exit 1
+	fi
+	if [[ -z "$manifest_version" ]]; then
+		echo "❌ ${name} version not found in ${manifest_file}"
+		exit 1
+	fi
+	if [[ "$image_sh_version" != "$manifest_version" ]]; then
+		echo "❌ ${name} version mismatch: images.sh=$image_sh_version, manifest=$manifest_version ($manifest_file)"
+		exit 1
+	fi
+	echo "✅ ${name} versions are consistent ($image_sh_version)"
+}
+
+check_monitoring_image "OTel Collector" "OTEL_COLLECTOR_IMAGE" "configs/k8s/base/monitoring/opentelemetry-collector.yaml" 'image:\s*(?:docker\.io/)?otel/opentelemetry-collector:\K[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Loki" "LOKI_IMAGE" "configs/k8s/base/monitoring/loki-deployment.yaml" 'image:\s*(?:docker\.io/)?grafana/loki:\K[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Promtail" "PROMTAIL_IMAGE" "configs/k8s/base/monitoring/promtail-daemonset.yaml" 'image:\s*(?:docker\.io/)?grafana/promtail:\K[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Grafana" "GRAFANA_IMAGE" "configs/k8s/base/monitoring/grafana-deployment.yaml" 'image:\s*(?:docker\.io/)?grafana/grafana:\K[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Prometheus" "PROMETHEUS_IMAGE" "configs/k8s/base/monitoring/prometheus-deployment.yaml" 'image:\s*(?:docker\.io/)?prom/prometheus:\K[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Alertmanager" "ALERTMANAGER_IMAGE" "configs/k8s/base/monitoring/alertmanager-deployment.yaml" 'image:\s*(?:docker\.io/)?prom/alertmanager:\K[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Jaeger" "JAEGER_IMAGE" "configs/k8s/base/monitoring/jaeger-deployment.yaml" 'image:\s*(?:docker\.io/)?jaegertracing/all-in-one:\K[0-9][0-9A-Za-z._-]+'

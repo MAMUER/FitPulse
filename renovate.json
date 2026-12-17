@@ -265,6 +265,19 @@
     {
       "customType": "regex",
       "fileMatch": [
+        "^scripts/ci/lib/images\\.sh$",
+        "^configs/k8s/base/monitoring/.*\\.ya?ml$"
+      ],
+      "matchStrings": [
+        "(?P<depName>(?:docker\\.io/)?(?:otel/opentelemetry-collector|grafana/loki|grafana/promtail|grafana/grafana|prom/prometheus|prom/alertmanager|jaegertracing/all-in-one)):(?P<currentValue>v?[0-9][0-9A-Za-z._-]*)"
+      ],
+      "datasource": "docker",
+      "versioning": "docker",
+      "depType": "runtime"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
         "^scripts/ci/lib/images\\.sh$"
       ],
       "matchStrings": [
@@ -358,6 +371,27 @@
         "the-momentum/open-wearables"
       ],
       "groupName": "Open Wearables (upstream)",
+      "automerge": false,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchPackageNames": [
+        "otel/opentelemetry-collector",
+        "grafana/loki",
+        "grafana/promtail",
+        "grafana/grafana",
+        "prom/prometheus",
+        "prom/alertmanager",
+        "jaegertracing/all-in-one",
+        "docker.io/otel/opentelemetry-collector",
+        "docker.io/grafana/loki",
+        "docker.io/grafana/promtail",
+        "docker.io/grafana/grafana",
+        "docker.io/prom/prometheus",
+        "docker.io/prom/alertmanager",
+        "docker.io/jaegertracing/all-in-one"
+      ],
+      "groupName": "Monitoring stack images",
       "automerge": false,
       "minimumReleaseAge": "7 days"
     },
