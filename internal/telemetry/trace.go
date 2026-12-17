@@ -34,7 +34,7 @@ func initTracerWithFactories(
 	if endpoint == "" {
 		return noopShutdown
 	}
-	exp, err := newExporter(ctx, otlptracegrpc.WithEndpoint(endpoint))
+	exp, err := newExporter(ctx, otlptracegrpc.WithEndpoint(endpoint), otlptracegrpc.WithInsecure())
 	if err != nil {
 		return noopShutdown
 	}

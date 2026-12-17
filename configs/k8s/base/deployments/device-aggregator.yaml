@@ -115,7 +115,7 @@ spec:
               port: 8083
             initialDelaySeconds: 30
             periodSeconds: 15
-            timeoutSeconds: 10
+            timeoutSeconds: 15
             failureThreshold: 3
           readinessProbe:
             httpGet:
@@ -123,7 +123,7 @@ spec:
               port: 8083
             initialDelaySeconds: 10
             periodSeconds: 10
-            timeoutSeconds: 10
+            timeoutSeconds: 15
           resources:
             requests:
               cpu: "50m"

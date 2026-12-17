@@ -142,6 +142,13 @@ spec:
           port: 50052
         - protocol: TCP
           port: 50053
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 4317
         - protocol: TCP
           port: 8001
         - protocol: TCP
@@ -432,3 +439,10 @@ spec:
           port: 50052
         - protocol: TCP
           port: 50053
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 4317

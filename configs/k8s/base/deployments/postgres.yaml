@@ -129,7 +129,7 @@ spec:
                 - -c
                 - pg_isready -h 127.0.0.1 -p 5432 -U "${POSTGRES_USER:-postgres}"
             periodSeconds: 10
-            timeoutSeconds: 5
+            timeoutSeconds: 15
             failureThreshold: 60
           livenessProbe:
             exec:
@@ -139,7 +139,7 @@ spec:
                 - pg_isready -h 127.0.0.1 -p 5432 -U "${POSTGRES_USER:-postgres}"
             initialDelaySeconds: 30
             periodSeconds: 15
-            timeoutSeconds: 5
+            timeoutSeconds: 15
             failureThreshold: 6
           readinessProbe:
             exec:
@@ -149,7 +149,7 @@ spec:
                 - pg_isready -h 127.0.0.1 -p 5432 -U "${POSTGRES_USER:-postgres}"
             initialDelaySeconds: 10
             periodSeconds: 10
-            timeoutSeconds: 5
+            timeoutSeconds: 15
   volumeClaimTemplates:
     - metadata:
         name: postgres-storage

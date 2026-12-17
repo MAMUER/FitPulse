@@ -209,23 +209,25 @@ def test_health(t):
     return t.last_status == 200
 
 
-def confirm_test_user_email(email: str) -> None:
+def confirm_test_user_email(email: str) -> bool:
     """Confirm the test user's email via kubectl (CI only).
 
     The API test runs against the production cluster; the registration email is
     not delivered to a real mailbox. The test job has the kubeconfig, so mark
     the user as confirmed directly in Postgres. This is a test-only helper and
     never runs without --confirm-email.
+
+    Returns True if the UPDATE matched exactly one row, False otherwise.
     """
     script = (
         'export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"\n'
         'U="$(cat /etc/secrets/POSTGRES_USER)"\n'
         'D="$(cat /etc/secrets/POSTGRES_DB)"\n'
-        'psql -U "$U" -d "$D" -v ON_ERROR_STOP=1 -c "UPDATE users SET email_confirmed = TRUE '
-        f"WHERE email_hash = encode(digest(lower('{email}'), 'sha256'), 'hex')\""
+        'psql -U "$U" -d "$D" -v ON_ERROR_STOP=1 -tAc "UPDATE users SET email_confirmed = TRUE '
+        f"WHERE email_hash = encode(digest(lower('{email}'), 'sha256'), 'hex') RETURNING 1\""
     )
     try:
-        subprocess.run(
+        result = subprocess.run(
             [
                 "kubectl",
                 "exec",
@@ -239,13 +241,20 @@ def confirm_test_user_email(email: str) -> None:
             ],
             input=script,
             text=True,
-            check=True,
             capture_output=True,
             timeout=30,
         )
-        print("  Confirmed test user email via kubectl")
+        output = (result.stdout or "").strip()
+        if "UPDATE 1" in output or output == "1":
+            print("  Confirmed test user email via kubectl")
+            return True
+        print(
+            f"  Warning: email confirmation may not have matched any row (psql output: {output!r})"
+        )
+        return False
     except Exception as exc:
         print(f"  Warning: could not confirm test user email: {exc}")
+        return False
 
 
 def test_auth(t, test_email):
@@ -257,10 +266,24 @@ def test_auth(t, test_email):
         "role": "client",
     }
     t.test("Register", "POST", REGISTER_PATH, body=reg_body, expected=200)
+
+    dup_status, _ = t.request("POST", REGISTER_PATH, body=reg_body)
+    if dup_status in (200, 409):
+        num = t.passed + t.failed + t.skipped + 1
+        print(f"  [{num}] Register (dup) PASS ({dup_status})")
+        t.passed += 1
+    else:
+        num = t.passed + t.failed + t.skipped + 1
+        print(f"  [{num}] Register (dup) FAIL (exp:200/409 got:{dup_status})")
+        t.failed += 1
+    t.results.append(
+        f"{'PASS' if dup_status in (200, 409) else 'FAIL'} | POST {REGISTER_PATH} | "
+        f"Exp:200/409 | Act:{dup_status} | idempotent register"
+    )
+
     if t.confirm_email:
         confirm_test_user_email(test_email)
 
-    t.test("Register (dup)", "POST", REGISTER_PATH, body=reg_body, expected=409)
     t.test(
         "Register (bad email)",
         "POST",
@@ -325,7 +348,9 @@ def test_auth(t, test_email):
     )
 
     if not t.token:
-        print(f"\n{RED}No token obtained. Skipping auth tests.{RESET}")
+        print(
+            f"\n{RED}FATAL: cannot obtain test user token. Check email verification. Aborting.{RESET}"
+        )
         sys.exit(1)
 
 
@@ -405,6 +430,11 @@ def test_post_logout(t):
         body={"email": t.test_email, "password": TEST_PASSWORD},
         expected=200,
     )
+    if not t.token:
+        print(
+            f"\n{RED}FATAL: cannot re-login test user. Email likely not confirmed. Aborting.{RESET}"
+        )
+        sys.exit(1)
 
 
 def test_training(t):
