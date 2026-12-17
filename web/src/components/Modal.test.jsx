@@ -100,7 +100,12 @@ describe('Modal', () => {
   });
 
   it('returns undefined when the dialog ref is not attached', () => {
-    vi.mocked(useRef).mockReturnValueOnce({ current: null });
+    const detachedRef = {};
+    Object.defineProperty(detachedRef, 'current', {
+      get: () => null,
+      set: () => {},
+    });
+    vi.mocked(useRef).mockReturnValueOnce(detachedRef);
     render(
       <Modal label='Модалка' onClose={vi.fn()}>
         <p>Содержимое</p>
@@ -151,6 +156,64 @@ describe('Modal', () => {
     last.focus();
     fireEvent.keyDown(last, { key: 'Tab' });
     expect(closeFn).not.toHaveBeenCalled();
+  });
+
+  it('leaves focus behavior to browser when Tab is not on last focusable', () => {
+    const onClose = vi.fn();
+    render(
+      <Modal label='Модалка' onClose={onClose}>
+        <button>Первая</button>
+        <button>Вторая</button>
+      </Modal>
+    );
+    const dialog = screen.getByRole('dialog');
+    const first = dialog.querySelector('button');
+    first.focus();
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('leaves focus behavior to browser when Shift+Tab is not on first focusable', () => {
+    const onClose = vi.fn();
+    render(
+      <Modal label='Модалка' onClose={onClose}>
+        <button>Первая</button>
+        <button>Вторая</button>
+      </Modal>
+    );
+    const dialog = screen.getByRole('dialog');
+    const buttons = dialog.querySelectorAll('button');
+    const last = buttons[buttons.length - 1];
+    last.focus();
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('skips restoring focus when previous element is not an HTMLElement', () => {
+    const onClose = vi.fn();
+    const hadOwn = Object.prototype.hasOwnProperty.call(document, 'activeElement');
+    const original = Object.getOwnPropertyDescriptor(document, 'activeElement');
+    Object.defineProperty(document, 'activeElement', {
+      configurable: true,
+      get: () => ({ tagName: 'FAKE' }),
+    });
+    try {
+      const { unmount } = render(
+        <Modal label='Модалка' onClose={onClose}>
+          <p>Содержимое</p>
+        </Modal>
+      );
+      unmount();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      if (hadOwn && original) {
+        Object.defineProperty(document, 'activeElement', original);
+      } else {
+        delete document.activeElement;
+      }
+    }
   });
 });
 

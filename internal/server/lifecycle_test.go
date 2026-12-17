@@ -453,3 +453,37 @@ func TestLogFatalFunctionBody(t *testing.T) {
 	assert.True(t, osExitCalled)
 	assert.NotNil(t, logFatal)
 }
+
+func TestOriginalLogFatalCallsExit(t *testing.T) {
+	origLogFatal := logFatal
+	origOsExit := osExit
+	exitCode := 0
+	osExit = func(code int) { exitCode = code }
+	t.Cleanup(func() {
+		osExit = origOsExit
+		logFatal = origLogFatal
+	})
+
+	origLogFatal(silentLogger(), "fatal message", assert.AnError)
+	assert.Equal(t, 1, exitCode)
+}
+
+func TestServeWithWorkContext_WorkErrorLogged(t *testing.T) {
+	mainPort := freePort(t)
+	metricsPort := freePort(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		serveWithWorkContext(ctx, silentLogger(), serveConfig(mainPort, metricsPort), metricsMux(), healthMux(), func(context.Context) error {
+			return assert.AnError
+		})
+	}()
+	waitForEndpoint(t, mainPort, "/health")
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(15 * time.Second):
+		t.Fatal("serveWithWorkContext did not return")
+	}
+}

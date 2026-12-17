@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -744,5 +745,195 @@ describe('Nutrition', () => {
 
     render(<Nutrition />);
     expect(screen.getByText(/Нет блюд для этого приёма пищи/)).toBeInTheDocument();
+  });
+
+  it('uses fallback state values when optional collections are missing', () => {
+    const context = makeContext({
+      t: (_ru, en) => en,
+      state: {
+        meals: undefined,
+        dishes: undefined,
+        nutritionPeriod: undefined,
+        nutritionData: undefined,
+        mealsList: undefined,
+        nutritionGoals: undefined,
+        survey: undefined,
+        profile: undefined,
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+
+    expect(screen.getByText('No entries yet')).toBeInTheDocument();
+    expect(screen.getByText(/not set/)).toBeInTheDocument();
+  });
+
+  it('filters a catalog dish that has no name', () => {
+    const context = makeContext({
+      t: (_ru, en) => en,
+      state: { dishes: [{ id: 9, kcal: 100 }] },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const search = document.getElementById('mealSearch');
+    fireEvent.change(search, { target: { value: 'abc' } });
+
+    expect(screen.getByText('Nothing matches your query')).toBeInTheDocument();
+  });
+
+  it('adds a diary meal with empty calories and default time', async () => {
+    const context = makeContext({
+      t: (_ru, en) => en,
+      state: { mealsList: [] },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const nameInput = document.querySelector('input[aria-label="Name"]');
+    fireEvent.change(nameInput, { target: { value: 'Water' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to diary' }));
+
+    await waitFor(() =>
+      expect(context.createMeal).toHaveBeenCalledWith(
+        'Water',
+        0,
+        expect.any(String)
+      )
+    );
+  });
+
+  it('clears the preview when FileReader result is not a string', () => {
+    const OriginalFileReader = globalThis.FileReader;
+    class MockFileReader {
+      readAsDataURL() {
+        this.result = 42;
+        this.onload();
+      }
+    }
+    globalThis.FileReader = MockFileReader;
+    try {
+      const context = makeContext({ t: (_ru, en) => en });
+      useApp.mockReturnValue(context);
+
+      render(<Nutrition />);
+      const form = screen.getByText('Add your own dish').closest('section');
+      const fileInput = form.querySelector('input[type="file"]');
+      fireEvent.change(fileInput, {
+        target: {
+          files: [new File(['hello'], 'small.jpg', { type: 'image/jpeg' })],
+        },
+      });
+
+      expect(form.querySelector('img')).toBeNull();
+    } finally {
+      globalThis.FileReader = OriginalFileReader;
+    }
+  });
+
+  it('submits an empty dish slot as any', async () => {
+    const context = makeContext({ t: (_ru, en) => en });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.change(document.getElementById('customName'), {
+      target: { value: 'Soup' },
+    });
+    fireEvent.change(document.getElementById('customSlot'), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to catalog' }));
+
+    await waitFor(() =>
+      expect(context.addDishToCatalog).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Soup', meal_slot: 'any' })
+      )
+    );
+  });
+
+  it('keeps dish form values when addDishToCatalog returns false', async () => {
+    const context = makeContext({
+      t: (_ru, en) => en,
+      addDishToCatalog: vi.fn().mockResolvedValue(false),
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.change(document.getElementById('customName'), {
+      target: { value: 'Rejected dish' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to catalog' }));
+
+    await waitFor(() => expect(context.addDishToCatalog).toHaveBeenCalled());
+    expect(document.getElementById('customName').value).toBe('Rejected dish');
+  });
+
+  it('routes a dish without meal_slot to breakfast when chosen', () => {
+    const context = makeContext({
+      t: (_ru, en) => en,
+      state: {
+        selectedMeal: null,
+        dishes: [{ id: 9, name: 'No slot', kcal: 100 }],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose' }));
+
+    expect(context.selectMeal).toHaveBeenCalledWith(
+      'breakfast',
+      'No slot',
+      100,
+      expect.any(String),
+      ''
+    );
+  });
+
+  it('keeps diary form values when createMeal returns false', async () => {
+    let resolveCreateMeal;
+    const createMeal = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveCreateMeal = resolve;
+        })
+    );
+    const context = makeContext({
+      t: (_ru, en) => en,
+      state: { mealsList: [] },
+      createMeal,
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    const nameInput = document.querySelector('input[aria-label="Name"]');
+    const caloriesInput = document.querySelector('input[aria-label="Calories"]');
+    fireEvent.change(nameInput, { target: { value: 'Tea' } });
+    fireEvent.change(caloriesInput, { target: { value: '50' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to diary' }));
+
+    await waitFor(() => expect(createMeal).toHaveBeenCalled());
+    await act(async () => {
+      resolveCreateMeal(false);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(nameInput.value).toBe('Tea');
+    expect(caloriesInput.value).toBe('50');
+  });
+
+  it('prefills missing diary name with an empty string', () => {
+    const context = makeContext({
+      t: (_ru, en) => en,
+      state: { mealsList: [{ id: 5, calories: 100 }] },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+
+    expect(document.querySelector('input[aria-label="Name"]').value).toBe('');
+    expect(document.querySelector('input[aria-label="Calories"]').value).toBe('100');
+    expect(document.querySelector('input[aria-label="Time"]').value).toBe('');
   });
 });

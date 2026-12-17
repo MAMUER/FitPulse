@@ -780,4 +780,67 @@ describe('useAuth', () => {
     expect(update).not.toHaveBeenCalled();
     expect(notify).not.toHaveBeenCalled();
   });
+
+  it('doRegister uses generic message when error response has no message', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'secret123');
+    setValue('regName', 'Test');
+    setChecked('regConsent', true);
+    setChecked('regConsentSpecial', true);
+    api.register.mockResolvedValue({ status: 'error' });
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith(expect.any(String));
+  });
+
+  it('doRegister uses generic message when thrown value has no message', async () => {
+    setValue('regEmail', 'user@example.com');
+    setValue('regPassword', 'secret123');
+    setValue('regConfirm', 'secret123');
+    setValue('regName', 'Test');
+    setChecked('regConsent', true);
+    setChecked('regConsentSpecial', true);
+    api.register.mockRejectedValue({});
+    await act(async () => {
+      await result.current.doRegister();
+    });
+    expect(notify).toHaveBeenCalledWith(expect.any(String));
+  });
+
+  it('submitResetCode rejects missing reset code input', () => {
+    document.getElementById('resetCode')?.remove();
+    act(() => {
+      result.current.submitResetCode();
+    });
+    expect(notify).toHaveBeenCalledWith(expect.any(String));
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('socialLogin uses generic message when thrown value has no message', () => {
+    api.socialLogin.mockImplementation(() => {
+      throw {};
+    });
+    act(() => {
+      result.current.socialLogin('yandex');
+    });
+    expect(notify).toHaveBeenCalledWith(expect.any(String));
+  });
+
+  it('setup2FA uses Unknown error when setup rejection has no message', async () => {
+    api.setup2FA.mockRejectedValue({});
+    await act(async () => {
+      await result.current.setup2FA();
+    });
+    expect(notify).toHaveBeenCalledWith(expect.stringContaining('Unknown error'));
+  });
+
+  it('setup2FA handles critical session rejection without message', async () => {
+    api.createCriticalSession.mockRejectedValue({});
+    await act(async () => {
+      await result.current.setup2FA();
+    });
+    expect(notify).toHaveBeenCalledWith(expect.any(String));
+  });
 });

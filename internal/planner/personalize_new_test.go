@@ -202,3 +202,35 @@ func TestSurveyBool(t *testing.T) {
 	assert.False(t, surveyBool(map[string]interface{}{"x": "no"}, "x"))
 	assert.False(t, surveyBool(map[string]interface{}{}, "x"))
 }
+
+func TestWeightRecommendation_NoWeightsForMuscleGainAndLoss(t *testing.T) {
+	muscle := WeightRecommendation("muscle_gain", nil, nil)
+	assert.Contains(t, muscle, "собственный вес")
+	loss := WeightRecommendation("weight_loss", nil, nil)
+	assert.Contains(t, loss, "циркулярная тренировка")
+}
+
+func TestWeightRecommendation_GeneralHealthWithWeights(t *testing.T) {
+	rec := WeightRecommendation("general_health", []string{"Гантели 3 кг"}, nil)
+	assert.Contains(t, rec, "3–8 кг")
+}
+
+func TestHardeningProtocol_IntermediateAndDefault(t *testing.T) {
+	intermediate := HardeningProtocol("intermediate", "cool")
+	require.Len(t, intermediate, 3)
+	assert.Contains(t, intermediate[0], "20–22°C")
+
+	fallback := HardeningProtocol("unknown", "warm")
+	require.Len(t, fallback, 2)
+	assert.Contains(t, fallback[0], "35–38°C")
+}
+
+func TestMorningExerciseProtocol_MobilityAndStretching(t *testing.T) {
+	mobility := MorningExerciseProtocol(12, "mobility")
+	require.Len(t, mobility, 4)
+	assert.Contains(t, mobility[0], "Шейные вращения")
+
+	stretching := MorningExerciseProtocol(12, "stretching")
+	require.Len(t, stretching, 4)
+	assert.Contains(t, stretching[0], "Наклоны вперёд")
+}

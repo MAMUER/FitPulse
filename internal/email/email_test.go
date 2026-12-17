@@ -944,3 +944,7 @@ func TestSendWithTLSImplSetDeadlineError(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "set SMTP connection deadline")
 }
+
+func TestSanitizeHeaderValueInvalidAddressReturnsCleanedValue(t *testing.T) {
+	assert.Equal(t, "not an address", sanitizeHeaderValue("not\r\n an address"))
+}

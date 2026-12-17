@@ -760,14 +760,14 @@ describe('Training', () => {
                 {
                   title: null,
                   name: null,
-                  level: 'Средний',
-                  duration: '30 мин',
+                  level: '�।���',
+                  duration: '30 ���',
                   calories: 210,
                   time: '09:00',
-                  exercises: [['Бег', '5 мин']],
+                  exercises: [['���', '5 ���']],
                 },
               ],
-              training_goal: 'Цель тренировки',
+              training_goal: '���� �७�஢��',
             },
           },
         ],
@@ -777,5 +777,53 @@ describe('Training', () => {
 
     render(<Training />);
     expect(screen.getByText('День 1')).toBeInTheDocument();
+  });
+
+  it('normalizes non-array and nullish plan_data exercises', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 43,
+            plan_data: {
+              days: [
+                {
+                  title: ['Mixed', 'Mixed'],
+                  exercises: ['Pushup', [null, null]],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('Pushup')).toBeInTheDocument();
+  });
+
+  it('renders legacy string and array exercise entries', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 44,
+            title: ['Legacy', 'Legacy'],
+            level: ['Medium', 'Medium'],
+            duration: '20 min',
+            calories: 100,
+            time: '10:00',
+            offset: 0,
+            exercises: ['Pushup', ['Squat', '3x5']],
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('Pushup')).toBeInTheDocument();
+    expect(screen.getByText('3x5')).toBeInTheDocument();
   });
 });

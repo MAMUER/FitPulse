@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -2078,4 +2079,151 @@ func TestAuth_ResetPasswordHandler_KeyNotFound(t *testing.T) {
 	w := httptest.NewRecorder()
 	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"newpassword"}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
+
+type authConfirmFailUserClient struct {
+	totpEnabledUserClient
+}
+
+func (m *authConfirmFailUserClient) ConfirmTOTP(ctx context.Context, req *user.ConfirmTOTPRequest, opts ...grpc.CallOption) (*user.ConfirmTOTPResponse, error) {
+	return &user.ConfirmTOTPResponse{Success: false, Message: "bad code"}, nil
+}
+
+type valkeyErrorHook struct {
+	process  func(context.Context, redis.Cmder) error
+	pipeline func(context.Context, []redis.Cmder) error
+}
+
+func (h *valkeyErrorHook) DialHook(next redis.DialHook) redis.DialHook {
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
+		return next(ctx, network, addr)
+	}
+}
+
+func (h *valkeyErrorHook) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
+		if h.process != nil {
+			if err := h.process(ctx, cmd); err != nil {
+				return err
+			}
+		}
+		return next(ctx, cmd)
+	}
+}
+
+func (h *valkeyErrorHook) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return func(ctx context.Context, cmds []redis.Cmder) error {
+		if h.pipeline != nil {
+			if err := h.pipeline(ctx, cmds); err != nil {
+				return err
+			}
+		}
+		return next(ctx, cmds)
+	}
+}
+
+func TestAuth_ConfirmTOTPHandler_FailedConfirmation(t *testing.T) {
+	g := authGatewayWithSession(t)
+	g.userClient = &authConfirmFailUserClient{}
+	w := httptest.NewRecorder()
+	g.confirmTOTPHandler(w, authUserJSONRequest(`{"passcode":"000000"}`))
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "bad code")
+}
+
+func TestAuth_RotateRefreshToken_DelWarn(t *testing.T) {
+	g := authValkeyGateway(t)
+	ctx := context.Background()
+	token, err := g.issueRefreshToken(ctx, "user-123")
+	require.NoError(t, err)
+	g.valkeyDB.AddHook(&valkeyErrorHook{process: func(_ context.Context, cmd redis.Cmder) error {
+		if strings.ToLower(cmd.Name()) == "del" {
+			return errors.New("del failed")
+		}
+		return nil
+	}})
+	access, refresh, rotateErr := g.rotateRefreshToken(ctx, token)
+	require.NoError(t, rotateErr)
+	assert.NotEmpty(t, access)
+	assert.NotEmpty(t, refresh)
+}
+
+func TestAuth_RotateRefreshToken_PipelineWarn(t *testing.T) {
+	g := authValkeyGateway(t)
+	ctx := context.Background()
+	token, err := g.issueRefreshToken(ctx, "user-123")
+	require.NoError(t, err)
+	g.valkeyDB.AddHook(&valkeyErrorHook{pipeline: func(_ context.Context, cmds []redis.Cmder) error {
+		for _, cmd := range cmds {
+			if strings.ToLower(cmd.Name()) == "srem" {
+				return errors.New("pipeline failed")
+			}
+		}
+		return nil
+	}})
+	access, refresh, rotateErr := g.rotateRefreshToken(ctx, token)
+	require.NoError(t, rotateErr)
+	assert.NotEmpty(t, access)
+	assert.NotEmpty(t, refresh)
+}
+
+func TestAuth_RotateRefreshToken_IssueRefreshError(t *testing.T) {
+	g := authValkeyGateway(t)
+	ctx := context.Background()
+	token, err := g.issueRefreshToken(ctx, "user-123")
+	require.NoError(t, err)
+	g.valkeyDB.AddHook(&valkeyErrorHook{pipeline: func(_ context.Context, cmds []redis.Cmder) error {
+		setCount := 0
+		for _, cmd := range cmds {
+			if strings.ToLower(cmd.Name()) == "set" {
+				setCount++
+			}
+		}
+		if setCount >= 2 {
+			return errors.New("issue refresh failed")
+		}
+		return nil
+	}})
+	_, _, rotateErr := g.rotateRefreshToken(ctx, token)
+	require.Error(t, rotateErr)
+	assert.Contains(t, rotateErr.Error(), "issue refresh")
+}
+
+func TestAuth_EnforceTOTPRateLimit_ExpireWarn(t *testing.T) {
+	g := authValkeyGateway(t)
+	g.valkeyDB.AddHook(&valkeyErrorHook{process: func(_ context.Context, cmd redis.Cmder) error {
+		if strings.ToLower(cmd.Name()) == "expire" {
+			return errors.New("expire failed")
+		}
+		return nil
+	}})
+	require.NoError(t, g.enforceTOTPRateLimit(context.Background(), "confirm:user-123"))
+}
+
+func TestAuth_VerifyTOTPHandler_DeleteTempTokenWarn(t *testing.T) {
+	g := authValkeyGateway(t)
+	ctx := context.Background()
+	require.NoError(t, g.valkeyDB.Set(ctx, twoFATempPrefix+"temp", "user-123", 5*time.Minute).Err())
+	g.valkeyDB.AddHook(&valkeyErrorHook{process: func(_ context.Context, cmd redis.Cmder) error {
+		if strings.ToLower(cmd.Name()) == "del" {
+			return errors.New("del failed")
+		}
+		return nil
+	}})
+	w := httptest.NewRecorder()
+	g.verifyTOTPHandler(w, authJSONRequest("/api/v1/totp/verify", `{"temp_token":"temp","passcode":"123456"}`))
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestAuth_ForgotPasswordHandler_ValkeySetWarn(t *testing.T) {
+	g := authValkeyGateway(t)
+	g.valkeyDB.AddHook(&valkeyErrorHook{process: func(_ context.Context, cmd redis.Cmder) error {
+		if strings.ToLower(cmd.Name()) == "set" {
+			return errors.New("set failed")
+		}
+		return nil
+	}})
+	w := httptest.NewRecorder()
+	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
+	assert.Equal(t, http.StatusOK, w.Code)
 }
