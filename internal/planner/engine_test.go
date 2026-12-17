@@ -157,3 +157,15 @@ func TestGenerateHardeningPlan_ClampsStepIndex(t *testing.T) {
 	assert.Equal(t, 2, last.StepIndex)
 	assert.Equal(t, plan.DailySteps[2], last.StepText)
 }
+
+func TestGeneratePlanFromTemplate_TrainingHoursPerDay(t *testing.T) {
+	plan, weeks, err := GeneratePlanFromTemplate("recovery", &entity.User{}, nil, nil, PlanConstraints{
+		DurationWeeks: 1,
+		AvailableDays: []int{1},
+	}, PersonalizationInput{TrainingHoursPerDay: 2})
+	require.NoError(t, err)
+	require.NotNil(t, plan)
+	require.NotNil(t, weeks)
+	require.Len(t, weeks[0].Days, 1)
+	assert.Equal(t, int32(120), weeks[0].Days[0].TotalDurationMinutes)
+}

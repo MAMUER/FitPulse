@@ -202,6 +202,8 @@
 | `cmd/gateway/handlers_ml_feedback.go` | 172-173 | Ошибка `json.Marshal` в `applyClassifierDelta` недостижима: структура `deltaRequest` содержит только базовые типы, маршалинг никогда не падает. |
 | `cmd/gateway/handlers_ml_feedback.go` | 177-178 | Ошибка `http.NewRequestWithContext` в `applyClassifierDelta` недостижима: URL собирается из фиксированного базового адреса и константного пути, всегда валиден. |
 | `cmd/gateway/handlers_ml_feedback.go` | 201-202 | Ошибка `rand.Read` в `generateID` недостижима: системный CSPRNG не возвращает ошибку при штатной работе. |
+| `cmd/gateway/handlers_auth.go` | 321-322 | Ошибка `otp.NewKeyFromURL` в `encodeQRCodeBase64` недостижима: библиотека `pquerna/otp` не возвращает ошибку при отсутствии секрета/неполном `otpauth` URL, а генерирует ключ, поэтому ветка разбора ключа QR-кода не воспроизводится в юнит-тестах. |
+| `internal/planner/engine.go` | 166 | Ветка `if stepsCount == 0` в `GenerateHardeningPlan` недостижима: `HardeningProtocol` всегда возвращает непустой срез (ветка `default` покрывает любой уровень). |
 
 #### Semgrep
 
@@ -222,7 +224,7 @@
 ## Тестирование и покрытие
 
 - Go: 39 пакетов, 2050+ тестовых функций, 2 fuzz-теста;
-- Frontend: 52 файла, 850 тестов, покрытие ~93%;
+- Frontend: 52 файла, 969 тестов, покрытие ~99.9%;
 - Python: 37 тестов;
 - Интеграционные: `scripts/api-test.py` (32 проверки), `scripts/ml-e2e.py`;
 - Нагрузочные: `load-test.k6`.

@@ -434,6 +434,27 @@ describe('Nutrition', () => {
     );
   });
 
+  it('keeps diary form values when updateMeal returns false', async () => {
+    const context = makeContext({
+      updateMeal: vi.fn().mockResolvedValue(false),
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Nutrition />);
+    fireEvent.click(screen.getByText('Изменить'));
+
+    const allNameInputs = screen.getAllByLabelText('Название');
+    const diaryNameInput = allNameInputs[allNameInputs.length - 1];
+    fireEvent.change(diaryNameInput, {
+      target: { value: 'Обновлённый Омлет' },
+    });
+
+    fireEvent.click(screen.getAllByText('Сохранить')[0]);
+
+    await waitFor(() => expect(context.updateMeal).toHaveBeenCalled());
+    expect(diaryNameInput.value).toBe('Обновлённый Омлет');
+  });
+
   it('adds a meal with fallback time', async () => {
     const context = makeContext();
     useApp.mockReturnValue(context);
