@@ -14,6 +14,7 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
 spec:
   revisionHistoryLimit: 3
+  progressDeadlineSeconds: 1800
   replicas: 1
   selector:
     matchLabels:
@@ -87,7 +88,7 @@ spec:
               memory: "32Mi"
               ephemeral-storage: "64Mi"
             limits:
-              cpu: "100m"
+              cpu: "500m"
               memory: "128Mi"
               ephemeral-storage: "256Mi"
           securityContext:
@@ -174,13 +175,17 @@ spec:
               value: "/tmp/uv-cache"
             - name: UV_NO_SYNC
               value: "1"
+            - name: UV_OFFLINE
+              value: "1"
+            - name: TELEMETRY_ENABLED
+              value: "false"
           startupProbe:
             httpGet:
               path: /
               port: 8000
             periodSeconds: 10
-            timeoutSeconds: 10
-            failureThreshold: 60
+            timeoutSeconds: 5
+            failureThreshold: 180
           livenessProbe:
             httpGet:
               path: /
@@ -202,6 +207,6 @@ spec:
               memory: "256Mi"
               ephemeral-storage: "100Mi"
             limits:
-              cpu: "300m"
-              memory: "512Mi"
+              cpu: "2"
+              memory: "768Mi"
               ephemeral-storage: "200Mi"

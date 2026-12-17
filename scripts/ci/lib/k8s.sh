@@ -424,7 +424,11 @@ verify_deployment() {
 		echo "Waiting for all application deployments to be ready..."
 		for deploy in "${deployments[@]}"; do
 			status=0
-			check_rollout deployment "$deploy" fitness-platform-production 180s || status=$?
+			local rollout_timeout=180s
+			if [[ "$deploy" == "open-wearables" ]]; then
+				rollout_timeout=30m
+			fi
+			check_rollout deployment "$deploy" fitness-platform-production "$rollout_timeout" || status=$?
 			if ((status == 2)); then
 				retry=1
 				break
@@ -565,9 +569,9 @@ deploy_open_wearables() {
 		fi
 		sleep 10
 	done
-	if ! kubectl rollout status deployment/open-wearables -n fitness-platform-production --timeout=600s; then
+	if ! kubectl rollout status deployment/open-wearables -n fitness-platform-production --timeout=30m; then
 		if [[ "$healed" -ne 0 ]] && open_wearables_has_revision_drift && heal_open_wearables_drift; then
-			if ! kubectl rollout status deployment/open-wearables -n fitness-platform-production --timeout=600s; then
+			if ! kubectl rollout status deployment/open-wearables -n fitness-platform-production --timeout=30m; then
 				echo "::error::Open Wearables backend not ready after database reset; collecting pod diagnostics" >&2
 				diagnose_unready_pods fitness-platform-production
 				return 1
