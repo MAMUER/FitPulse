@@ -61,6 +61,8 @@ spec:
             secretName: app-secrets
         - name: tmp
           emptyDir: {}
+        - name: postgres-run
+          emptyDir: {}
         - name: postgres-config
           configMap:
             name: postgres-config
@@ -90,6 +92,8 @@ spec:
               mountPath: /var/lib/postgresql/data
             - name: tmp
               mountPath: /tmp
+            - name: postgres-run
+              mountPath: /run/postgresql
             - name: secrets
               mountPath: /etc/secrets
               readOnly: true

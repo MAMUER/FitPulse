@@ -54,6 +54,8 @@ spec:
             - name: grafana-datasources
               mountPath: /etc/grafana/provisioning/datasources
               readOnly: true
+            - name: grafana-tmp
+              mountPath: /tmp
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -86,6 +88,8 @@ spec:
               ephemeral-storage: "256Mi"
       volumes:
         - name: grafana-storage
+          emptyDir: {}
+        - name: grafana-tmp
           emptyDir: {}
         - name: grafana-dashboards
           configMap:

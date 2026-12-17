@@ -175,7 +175,7 @@ describe('Survey', () => {
   });
 
   it('computes default goal from BMI >= 30', () => {
-    const context = setup({
+    setup({
       state: {
         language: 'ru',
         survey: { step: 2 },
@@ -187,7 +187,7 @@ describe('Survey', () => {
   });
 
   it('computes default goal from age >= 60', () => {
-    const context = setup({
+    setup({
       state: {
         language: 'ru',
         survey: { step: 2 },
@@ -199,7 +199,7 @@ describe('Survey', () => {
   });
 
   it('computes default goal from sedentary activity', () => {
-    const context = setup({
+    setup({
       state: {
         language: 'ru',
         survey: { step: 2, activity: 'Сидячий' },
@@ -211,7 +211,7 @@ describe('Survey', () => {
   });
 
   test('returns default goal when profiles exist', () => {
-    const context = setup({
+    setup({
       state: {
         language: 'ru',
         survey: { step: 2 },
@@ -258,7 +258,7 @@ describe('Survey', () => {
   });
 
   test('non-multi question shows single choice text', () => {
-    const context = setup({
+    setup({
       state: {
         language: 'ru',
         survey: { step: 3 },
@@ -268,7 +268,7 @@ describe('Survey', () => {
   });
 
   test('multi-select question shows multi choice text', () => {
-    const context = setup({
+    setup({
       state: {
         language: 'ru',
         survey: { step: 0 },
@@ -278,7 +278,7 @@ describe('Survey', () => {
   });
 
   test('defaultGoal matches ru option', () => {
-    const context = setup({
+    setup({
       state: {
         language: 'ru',
         survey: { step: 2, goals: [] },
@@ -289,7 +289,7 @@ describe('Survey', () => {
   });
 
   test('defaultGoal does not match ru option', () => {
-    const context = setup({
+    setup({
       state: {
         language: 'ru',
         survey: { step: 2, goals: [] },

@@ -8,6 +8,7 @@ metadata:
 data:
   postgresql.conf: |
     data_directory = '/var/lib/postgresql/data/pgdata'
+    unix_socket_directories = '/run/postgresql'
     listen_addresses = '*'
     shared_preload_libraries = 'pgsodium'
     max_connections = 50

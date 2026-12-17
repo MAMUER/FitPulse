@@ -23,7 +23,8 @@ done
 if [[ "$ready" != true ]]; then
 	echo "::error::Production API did not become healthy at ${BASE_URL%/}/health"
 	kubectl get pods -n fitness-platform-production -o wide || true
-	kubectl get ingress,svc,endpoints -n fitness-platform-production -o wide || true
+	kubectl get ingress,svc -n fitness-platform-production -o wide || true
+	kubectl get endpointslice -n fitness-platform-production -o wide || true
 	kubectl get events -n fitness-platform-production --sort-by=.lastTimestamp | tail -50 || true
 	exit 1
 fi

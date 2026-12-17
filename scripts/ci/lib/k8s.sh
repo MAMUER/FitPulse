@@ -596,7 +596,6 @@ collect_cluster_diagnostics() {
 	kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide 2>&1 || true
 	kubectl -n kube-system describe pods -l k8s-app=kube-dns 2>&1 || true
 	kubectl -n kube-system get service kube-dns -o yaml 2>&1 || true
-	kubectl -n kube-system get endpoints kube-dns -o yaml 2>&1 || true
 	kubectl -n kube-system get endpointslices.discovery.k8s.io \
 		-l kubernetes.io/service-name=kube-dns -o wide 2>&1 || true
 	kubectl -n kube-system get configmap coredns -o yaml 2>&1 || true
@@ -613,16 +612,16 @@ collect_cluster_diagnostics() {
 	echo "::group::Postgres service DNS resolution"
 	kubectl get endpointslice -n "$namespace" \
 		-l kubernetes.io/service-name=postgres-service -o wide 2>&1 || true
-	kubectl get endpoints postgres-service -n "$namespace" -o wide 2>&1 || true
 	kubectl run dns-check-"$(date +%s)" --rm -i --restart=Never \
 		-n "$namespace" --image=docker.io/rancher/mirrored-library-busybox:1.37.0 \
 		--override-type=merge \
-		--overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"dns-check","image":"docker.io/rancher/mirrored-library-busybox:1.37.0","command":["nslookup","postgres-service.'"$namespace"'.svc.cluster.local"],"securityContext":{"allowPrivilegeEscalation":false,"runAsNonRoot":true,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}]}}' \
+		--overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":65534,"runAsGroup":65534,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"dns-check","image":"docker.io/rancher/mirrored-library-busybox:1.37.0","command":["nslookup","postgres-service.'"$namespace"'.svc.cluster.local"],"securityContext":{"allowPrivilegeEscalation":false,"runAsNonRoot":true,"runAsUser":65534,"runAsGroup":65534,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}]}}' \
 		2>&1 || true
 	echo "$GH_GROUP_END"
 
 	echo "::group::cert-manager and ACME resources"
-	kubectl -n cert-manager get pods,deployments,services,endpoints -o wide 2>&1 || true
+	kubectl -n cert-manager get pods,deployments,services -o wide 2>&1 || true
+	kubectl -n cert-manager get endpointslice -o wide 2>&1 || true
 	kubectl get certificates,certificaterequests,orders,challenges -A -o wide 2>&1 || true
 	echo "--- cert-manager controller logs (last 30 minutes) ---"
 	kubectl -n cert-manager logs deployment/cert-manager --all-containers=true \
@@ -806,8 +805,11 @@ restart_postgres() {
 	echo "Waiting for PostgreSQL to be ready..."
 	if ! printf 'sudo k3s kubectl -n %q rollout status statefulset postgres --timeout=600s\n' "$namespace" |
 		ssh "${ssh_opts[@]}" "$ssh_target" 'bash -s'; then
-		echo "::warning::Postgres rollout did not complete within 600s; subsequent steps will verify readiness"
-		return 0
+		echo "::error::Postgres rollout did not complete within 600s" >&2
+		printf 'sudo k3s kubectl -n %q get pods -o wide\nsudo k3s kubectl -n %q describe pod postgres-0\nsudo k3s kubectl -n %q logs postgres-0 --tail=100\nsudo k3s kubectl -n %q get events --sort-by=.lastTimestamp | tail -30\n' \
+			"$namespace" "$namespace" "$namespace" "$namespace" |
+			ssh "${ssh_opts[@]}" "$ssh_target" 'bash -s' || true
+		return 1
 	fi
 
 	echo "Waiting for PostgreSQL to be ready!"
