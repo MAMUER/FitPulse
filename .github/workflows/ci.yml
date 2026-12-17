@@ -1315,6 +1315,9 @@ jobs:
       )
     environment:
       name: production
+    env:
+      RUN_MODE: ${{ inputs.run_mode || 'full' }}
+      DEPLOY_PROFILE: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_mode == 'recreate-cluster') && 'conservative' || 'default' }}
     outputs:
       reachable: ${{ steps.connectivity.outputs.reachable }}
     steps:
@@ -1431,7 +1434,7 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
         run: bash scripts/ci/deploy/deploy-production.sh pre_pull_images
       - name: Pre-pull public images on VPS (monitoring)
-        if: steps.connectivity.outputs.reachable == 'true'
+        if: steps.connectivity.outputs.reachable == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.run_mode == 'recreate-cluster')
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
@@ -1472,9 +1475,6 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: bash scripts/ci/deploy/deploy-production.sh restart_postgres
-      - name: Restart monitoring workloads
-        if: steps.connectivity.outputs.reachable == 'true'
-        run: bash scripts/ci/steps/ci-06.sh
       - name: Wait for RabbitMQ to be ready
         if: steps.connectivity.outputs.reachable == 'true'
         run: bash scripts/ci/deploy/deploy-production.sh wait_for_rabbitmq
@@ -1515,6 +1515,9 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: bash scripts/ci/deploy/deploy-production.sh verify_deployment
+      - name: Enable observability stack (post-verify)
+        if: steps.connectivity.outputs.reachable == 'true'
+        run: bash scripts/ci/deploy/deploy-production.sh enable_observability
       - name: Check service logs and readiness
         if: steps.connectivity.outputs.reachable == 'true'
         run: bash scripts/ci/deploy/deploy-production.sh check_logs

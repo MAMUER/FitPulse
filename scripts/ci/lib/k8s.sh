@@ -4,10 +4,11 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/utils.sh"
 
 readonly GH_GROUP_END="::endgroup::"
+readonly PRODUCTION_NAMESPACE="fitness-platform-production"
 
 cleanup_cluster_resources() {
 	echo "=== Cleaning up stale cluster resources ==="
-	local ns="fitness-platform-production"
+	local ns="$PRODUCTION_NAMESPACE"
 	local stale
 
 	for namespace in "$ns" ingress-nginx minio monitoring; do
@@ -58,70 +59,123 @@ cleanup_cluster_resources() {
 	echo "Cleanup complete"
 }
 
-apply_manifests() {
-	echo "Waiting for k8s API internal availability..."
-	for i in {1..30}; do
-		if kubectl get --raw /healthz >/dev/null 2>&1; then
-			echo "API internal health OK"
-			break
-		fi
-		echo "Attempt $i/30: waiting for internal API..."
-		sleep 5
+scale_open_wearables_deployments() {
+	local replicas="$1"
+	local deploy
+	ensure_k8s_api_ready 300 || return 1
+	for deploy in open-wearables open-wearables-frontend; do
+		kubectl_retry kubectl scale deployment/"$deploy" -n ${PRODUCTION_NAMESPACE} --replicas="$replicas" --timeout=60s || return 1
 	done
+}
+
+apply_manifests() {
+	local profile
+	profile="$(deploy_profile)"
+	echo "Deploy profile: ${profile}"
+	echo "Waiting for k8s API internal availability..."
+	ensure_k8s_api_stable 300 20 || return 1
 	echo "Waiting for k8s API nodes..."
-	kubectl wait --for=condition=Ready --timeout=5m nodes --all || {
+	if ! wait_for_node_ready 300; then
 		kubectl cluster-info || true
 		kubectl get nodes -o wide || true
-		exit 1
-	}
+		return 1
+	fi
+	if is_conservative_deploy; then
+		echo "Conservative deploy: post-provision settle window (60s) before applying manifests..."
+		sleep 60
+		ensure_k8s_api_stable 300 20 || return 1
+	fi
 
 	cleanup_cluster_resources
 
 	echo "Deleting immutable Jobs for fresh recreation..."
 	for job in migrate-db seed-admin create-open-wearables-db reset-open-wearables-db; do
-		kubectl delete job "$job" -n fitness-platform-production --ignore-not-found=true --wait=false 2>/dev/null || true
+		kubectl_retry kubectl delete job "$job" -n ${PRODUCTION_NAMESPACE} --ignore-not-found=true --wait=false --request-timeout=30s >/dev/null 2>&1 || true
 	done
 
+	if is_conservative_deploy; then
+		echo "Conservative deploy: letting the cluster settle before applying manifests..."
+		sleep 30
+		ensure_k8s_api_stable 300 20 || return 1
+	fi
+
 	echo "Applying manifests idempotently..."
-	cd configs/k8s/overlays/production
-	applied=false
-	for attempt in 1 2 3; do
-		if kustomize build --load-restrictor=LoadRestrictionsNone . | kubectl apply --validate=false --timeout=120s -f -; then
-			applied=true
-			break
-		fi
-		echo "Apply attempt $attempt/3 failed; waiting for the API server to recover..." >&2
-		for i in {1..30}; do
-			if kubectl get --raw /healthz >/dev/null 2>&1; then
+	(
+		cd configs/k8s/overlays/production
+		applied=false
+		for attempt in 1 2 3 4 5; do
+			ensure_k8s_api_stable 300 10 || true
+			if kustomize build --load-restrictor=LoadRestrictionsNone . | kubectl apply --validate=false --request-timeout=180s -f -; then
+				applied=true
 				break
 			fi
-			sleep 5
+			echo "Apply attempt $attempt/5 failed; waiting for the API server to recover..." >&2
+			ensure_k8s_api_stable 300 15 || true
+			sleep $((attempt * 10))
 		done
-		sleep 10
-	done
-	if [[ "$applied" != true ]]; then
-		echo "Failed to apply manifests" >&2
-		kubectl get pods -A -o wide || true
-		exit 1
-	fi
+		if [[ "$applied" != true ]]; then
+			echo "Failed to apply manifests" >&2
+			kubectl get pods -A -o wide || true
+			exit 1
+		fi
+	)
 	echo "Production overlay applied successfully"
+
+	if is_conservative_deploy; then
+		echo "Conservative deploy: holding Open Wearables and observability until core services are healthy..."
+		scale_open_wearables_deployments 0 || true
+		disable_observability || true
+		ensure_k8s_api_stable 300 10 || true
+	fi
 
 	echo "Waiting for ConfigMaps to propagate..."
 	sleep 15
-	cd - >/dev/null
 }
 
 restart_app_deployments() {
 	echo "Rolling restart of application deployments..."
-	for deploy in user-service biometric-service training-service gateway classifier ml-generator device-aggregator data-processor; do
-		kubectl rollout restart deployment/"$deploy" -n fitness-platform-production 2>/dev/null || true
+	local profile
+	profile="$(deploy_profile)"
+	local waves=(
+		"gateway user-service training-service"
+		"biometric-service device-aggregator data-processor"
+		"classifier ml-generator"
+	)
+	local wave deploy rollout_timeout
+	for wave in "${waves[@]}"; do
+		echo "-> Restart wave: ${wave}"
+		ensure_k8s_api_stable 300 10 || return 1
+		for deploy in $wave; do
+			kubectl_retry kubectl rollout restart deployment/"$deploy" -n ${PRODUCTION_NAMESPACE} --request-timeout=30s || true
+		done
+		for deploy in $wave; do
+			rollout_timeout="300s"
+			if [[ "$deploy" == "classifier" || "$deploy" == "ml-generator" ]]; then
+				rollout_timeout="600s"
+			fi
+			echo "-> Waiting for rollout: $deploy (${rollout_timeout})"
+			kubectl_retry kubectl rollout status "deployment/$deploy" -n ${PRODUCTION_NAMESPACE} --timeout="$rollout_timeout" || {
+				echo "::error::Deployment $deploy failed to roll out in wave (${wave})" >&2
+				kubectl get pods -n ${PRODUCTION_NAMESPACE} -l "app=$deploy" -o wide || true
+				kubectl describe deployment "$deploy" -n ${PRODUCTION_NAMESPACE} || true
+				return 1
+			}
+		done
+		if is_conservative_deploy; then
+			echo "Conservative deploy: settling 20s between app waves..."
+			sleep 20
+		else
+			sleep 5
+		fi
 	done
+	echo "Application deployment restarts completed (profile: ${profile})"
 }
 
 restart_rabbitmq_pod() {
 	echo '-> Refreshing RabbitMQ pod to pick up updated StatefulSet spec/volumes...'
-	if kubectl get pod rabbitmq-0 -n fitness-platform-production --ignore-not-found=true >/dev/null 2>&1; then
-		kubectl delete pod rabbitmq-0 -n fitness-platform-production --request-timeout=20s --wait=false >/dev/null 2>&1 || true
+	ensure_k8s_api_stable 300 10 || return 1
+	if kubectl_retry kubectl get pod rabbitmq-0 -n ${PRODUCTION_NAMESPACE} --ignore-not-found=true --request-timeout=20s >/dev/null 2>&1; then
+		kubectl_retry kubectl delete pod rabbitmq-0 -n ${PRODUCTION_NAMESPACE} --request-timeout=30s --wait=false >/dev/null 2>&1 || true
 		sleep 15
 		echo '-> RabbitMQ pod deleted; StatefulSet will recreate it with the current spec'
 	else
@@ -131,8 +185,9 @@ restart_rabbitmq_pod() {
 
 wait_for_rabbitmq() {
 	echo "Waiting for RabbitMQ pod to be scheduled..."
+	ensure_k8s_api_stable 300 10 || return 1
 	for i in {1..60}; do
-		POD_NAME=$(kubectl get pods -l app=rabbitmq -n fitness-platform-production -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
+		POD_NAME=$(kubectl get pods -l app=rabbitmq -n ${PRODUCTION_NAMESPACE} --request-timeout=20s -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || echo "")
 		if [[ -n "$POD_NAME" ]]; then
 			echo "RabbitMQ pod found: $POD_NAME"
 			break
@@ -142,53 +197,54 @@ wait_for_rabbitmq() {
 	done
 	if [[ -z "$POD_NAME" ]]; then
 		echo "::warning::RabbitMQ pod not scheduled. Checking events..."
-		kubectl get events -n fitness-platform-production --sort-by=.lastTimestamp | grep -i rabbitmq || true
-		kubectl describe statefulset rabbitmq -n fitness-platform-production || true
+		kubectl get events -n ${PRODUCTION_NAMESPACE} --sort-by=.lastTimestamp | grep -i rabbitmq || true
+		kubectl describe statefulset rabbitmq -n ${PRODUCTION_NAMESPACE} || true
 	fi
 	echo "Waiting for RabbitMQ StatefulSet to be ready..."
-	if kubectl rollout status statefulset/rabbitmq -n fitness-platform-production --timeout=180s; then
+	if kubectl_retry kubectl rollout status statefulset/rabbitmq -n ${PRODUCTION_NAMESPACE} --timeout=300s; then
 		echo "RabbitMQ is ready"
 	else
 		echo "::error::RabbitMQ is not ready. Every backend service depends on it" >&2
-		kubectl get pods -n fitness-platform-production -l app=rabbitmq -o wide >&2 || true
-		kubectl describe statefulset rabbitmq -n fitness-platform-production >&2 || true
-		kubectl get events -n fitness-platform-production --field-selector involvedObject.name=rabbitmq-0 --sort-by=.lastTimestamp 2>/dev/null | tail -20 >&2 || true
+		kubectl get pods -n ${PRODUCTION_NAMESPACE} -l app=rabbitmq -o wide >&2 || true
+		kubectl describe statefulset rabbitmq -n ${PRODUCTION_NAMESPACE} >&2 || true
+		kubectl get events -n ${PRODUCTION_NAMESPACE} --field-selector involvedObject.name=rabbitmq-0 --sort-by=.lastTimestamp 2>/dev/null | tail -20 >&2 || true
 		return 1
 	fi
 }
 
 verify_postgres() {
 	echo "=== Checking resources in namespace ==="
-	kubectl get all -n fitness-platform-production
+	kubectl get all -n ${PRODUCTION_NAMESPACE}
 	echo "=== Checking StatefulSet specifically ==="
-	if ! kubectl get statefulset postgres -n fitness-platform-production >/dev/null 2>&1; then
+	if ! kubectl get statefulset postgres -n ${PRODUCTION_NAMESPACE} >/dev/null 2>&1; then
 		echo "::warning::StatefulSet 'postgres' not found. Re-applying manifests..."
 		cd configs/k8s/overlays/production
 		kustomize build --load-restrictor=LoadRestrictionsNone . | timeout 120 kubectl apply --validate=false --timeout=30s --force -f - || true
 		echo "Waiting 30s for StatefulSet to appear..."
 		sleep 30
 	fi
-	kubectl get statefulset postgres -n fitness-platform-production -o wide || true
-	kubectl describe statefulset postgres -n fitness-platform-production || true
+	kubectl get statefulset postgres -n ${PRODUCTION_NAMESPACE} -o wide || true
+	kubectl describe statefulset postgres -n ${PRODUCTION_NAMESPACE} || true
 	echo "=== Checking pods ==="
-	kubectl get pods -n fitness-platform-production -o wide
+	kubectl get pods -n ${PRODUCTION_NAMESPACE} -o wide
 }
 
 run_migrations() {
-	local namespace="fitness-platform-production"
+	local namespace="$PRODUCTION_NAMESPACE"
 	local job="migrate-db"
 	local job_conditions job_query_error
 	local outer_attempt
 
 	for outer_attempt in {1..3}; do
 		echo "Running database migrations (V1__full_schema.sql)... attempt ${outer_attempt}/3"
-		kubectl delete job "$job" -n "$namespace" --ignore-not-found=true --wait=true
-		kubectl apply -f configs/k8s/base/jobs/migrate-db.yaml -n "$namespace"
+		ensure_k8s_api_stable 300 10 || return 1
+		kubectl_retry kubectl delete job "$job" -n "$namespace" --ignore-not-found=true --wait=true --request-timeout=60s || true
+		kubectl_retry kubectl apply -f configs/k8s/base/jobs/migrate-db.yaml -n "$namespace" --request-timeout=60s || return 1
 		echo "Waiting for migrate-db job to complete or fail..."
 		for attempt in {1..60}; do
 			job_query_error=""
 			if job_conditions=$(kubectl get job "$job" -n "$namespace" \
-				-o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>&1); then
+				--request-timeout=20s -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>&1); then
 				if grep -q '^Complete=True$' <<<"$job_conditions"; then
 					echo "Database migrations completed successfully"
 					if ! kubectl logs "job/$job" -n "$namespace" --all-containers=true \
@@ -214,6 +270,10 @@ run_migrations() {
 				fi
 			else
 				job_query_error="$job_conditions"
+				if is_transient_k8s_api_error "$job_query_error"; then
+					echo "::warning::Transient API error while reading migrate-db status: $job_query_error" >&2
+					ensure_k8s_api_stable 300 10 || true
+				fi
 			fi
 			if ((attempt % 6 == 0)); then
 				if [[ -n "$job_query_error" ]]; then
@@ -284,28 +344,33 @@ run_seed_admin() {
 		exit 1
 	fi
 	echo "Secrets present (values hidden)"
+	ensure_k8s_api_stable 300 10 || return 1
 	echo "-> Cleaning up existing seed-admin job..."
-	kubectl delete job seed-admin -n fitness-platform-production --ignore-not-found=true --wait=true 2>&1 || true
+	kubectl_retry kubectl delete job seed-admin -n ${PRODUCTION_NAMESPACE} --ignore-not-found=true --wait=true --request-timeout=60s 2>&1 || true
 	sleep 5
 	echo "-> Applying seed-admin Job from YAML..."
-	kubectl apply -f configs/k8s/base/jobs/seed-admin.yaml -n fitness-platform-production 2>&1
+	kubectl_retry kubectl apply -f configs/k8s/base/jobs/seed-admin.yaml -n ${PRODUCTION_NAMESPACE} --request-timeout=60s 2>&1 || return 1
 	echo "-> Monitoring pod status..."
 	MONITOR_START=$(date +%s)
 	JOB_COMPLETE=false
 	for i in {1..30}; do
-		JOB_CONDITIONS=$(kubectl get job seed-admin -n fitness-platform-production -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>/dev/null || echo "NotFound")
+		JOB_CONDITIONS=$(kubectl get job seed-admin -n ${PRODUCTION_NAMESPACE} --request-timeout=20s -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>/dev/null || echo "NotFound")
 		if grep -q '^Complete=True$' <<<"$JOB_CONDITIONS"; then
 			echo "Job completed successfully"
 			JOB_COMPLETE=true
 			break
 		fi
-		if grep -q '^Failed=True$' <<<"$JOB_CONDITIONS" || [[ "$JOB_CONDITIONS" == "NotFound" ]]; then
+		if grep -q '^Failed=True$' <<<"$JOB_CONDITIONS"; then
 			echo "::error::seed-admin job failed before completion" >&2
 			break
 		fi
-		POD_NAME=$(kubectl get pods -n fitness-platform-production -l app=seed-admin -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+		if [[ "$JOB_CONDITIONS" == "NotFound" ]] && is_conservative_deploy; then
+			echo "::warning::seed-admin job not found during polling; API may be unstable" >&2
+			ensure_k8s_api_stable 300 10 || true
+		fi
+		POD_NAME=$(kubectl get pods -n ${PRODUCTION_NAMESPACE} -l app=seed-admin --request-timeout=20s -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
 		if [[ -n "$POD_NAME" ]]; then
-			POD_STATE=$(kubectl get pod "$POD_NAME" -n fitness-platform-production -o jsonpath='{.status.phase}{" "}{range .status.containerStatuses[*]}{.state.waiting.reason}{.state.terminated.reason} restarts={.restartCount}{" "}{end}' 2>/dev/null || echo "Unknown")
+			POD_STATE=$(kubectl get pod "$POD_NAME" -n ${PRODUCTION_NAMESPACE} --request-timeout=20s -o jsonpath='{.status.phase}{" "}{range .status.containerStatuses[*]}{.state.waiting.reason}{.state.terminated.reason} restarts={.restartCount}{" "}{end}' 2>/dev/null || echo "Unknown")
 			echo "  [$(date +%H:%M:%S)] Pod $POD_NAME: ${POD_STATE:-status pending}"
 		else
 			echo "  [$(date +%H:%M:%S)] Waiting for seed-admin pod..."
@@ -319,10 +384,10 @@ run_seed_admin() {
 
 	SEED_STATUS=0
 	if [[ "$JOB_COMPLETE" == "true" ]]; then
-		kubectl logs job/seed-admin -n fitness-platform-production --all-containers --timestamps --tail=200 2>&1 || true
+		kubectl logs job/seed-admin -n ${PRODUCTION_NAMESPACE} --all-containers --timestamps --tail=200 2>&1 || true
 	else
 		echo "::error::seed-admin job did not complete; collecting diagnostics before cleanup" >&2
-		diagnose_job fitness-platform-production seed-admin
+		diagnose_job ${PRODUCTION_NAMESPACE} seed-admin
 		echo "-> Checking whether admin exists using the encrypted-email hash..."
 		seed_check_script=$(
 			cat <<'REMOTE'
@@ -333,7 +398,7 @@ exec psql -U "$(cat /etc/secrets/POSTGRES_USER)" \
 REMOTE
 		)
 		DB_CHECK=$(
-			kubectl exec -i -n fitness-platform-production postgres-0 -- \
+			kubectl exec -i -n ${PRODUCTION_NAMESPACE} postgres-0 -- \
 				sh -c "$seed_check_script" sh "$SEED_ADMIN_EMAIL" 2>&1 <<'SQL'
 		SELECT EXISTS (
 			SELECT 1 FROM users
@@ -352,13 +417,14 @@ SQL
 		fi
 	fi
 	echo "-> Cleaning up completed job..."
-	kubectl delete job seed-admin -n fitness-platform-production --ignore-not-found=true 2>&1 || true
+	kubectl delete job seed-admin -n ${PRODUCTION_NAMESPACE} --ignore-not-found=true 2>&1 || true
 	echo "Seed-admin step completed"
 	return "$SEED_STATUS"
 }
 
 k8s_api_ready() {
-	kubectl get --raw=/healthz --request-timeout=10s &>/dev/null
+	kubectl get --raw=/readyz --request-timeout=10s >/dev/null 2>&1 || \
+		kubectl get --raw=/healthz --request-timeout=10s >/dev/null 2>&1
 }
 
 wait_for_k8s_api() {
@@ -371,6 +437,12 @@ wait_for_k8s_api() {
 		waited=$((waited + 5))
 	done
 	return 1
+}
+
+wait_for_node_ready() {
+	local timeout="${1:-300}"
+	echo "Waiting for Kubernetes node readiness..."
+	kubectl_retry kubectl wait --for=condition=Ready --timeout="${timeout}s" nodes --all
 }
 
 restart_k3s_if_unreachable() {
@@ -386,7 +458,129 @@ restart_k3s_if_unreachable() {
 }
 
 is_transient_k8s_api_error() {
-	grep -Eqi 'ServiceUnavailable|apiserver not ready|unable to handle the request|the server is currently unable|connection refused|connect: connection refused|TLS handshake timeout|i/o timeout|unexpected EOF|client connection lost|etcdserver: request timed out|too many requests' <<<"${1:-}"
+	grep -Eqi 'ServiceUnavailable|apiserver not ready|unable to handle the request|the server is currently unable|connection refused|connect: connection refused|TLS handshake timeout|i/o timeout|unexpected EOF|client connection lost|etcdserver: request timed out|too many requests|context deadline exceeded|resource quota evaluation timed out|Internal error occurred|InternalError|the server has asked for the client to provide credentials|storage is (re)?initializing' <<<"${1:-}"
+}
+
+deploy_profile() {
+	local profile="${DEPLOY_PROFILE:-}"
+	if [[ -z "$profile" ]]; then
+		if [[ "${RUN_MODE:-}" == "recreate-cluster" ]]; then
+			profile="conservative"
+		else
+			profile="default"
+		fi
+	fi
+	printf '%s\n' "$profile"
+}
+
+is_conservative_deploy() {
+	[[ "$(deploy_profile)" == "conservative" ]]
+}
+
+wait_for_k8s_api_stable() {
+	local timeout="${1:-300}" stable_for="${2:-20}" poll="${3:-5}"
+	local waited=0 stable=0
+	while ((waited < timeout)); do
+		if k8s_api_ready && kubectl get --raw=/readyz --request-timeout=10s >/dev/null 2>&1; then
+			stable=$((stable + poll))
+			if ((stable >= stable_for)); then
+				echo "Kubernetes API stable for ${stable_for}s"
+				return 0
+			fi
+		else
+			if ((stable > 0)); then
+				echo "::warning::Kubernetes API became unstable again; resetting stability window" >&2
+			fi
+			stable=0
+		fi
+		sleep "$poll"
+		waited=$((waited + poll))
+	done
+	echo "::warning::Kubernetes API did not stay stable for ${stable_for}s within ${timeout}s" >&2
+	return 1
+}
+
+ensure_k8s_api_ready() {
+	local timeout="${1:-300}"
+	if ! wait_for_k8s_api "$timeout"; then
+		echo "::error::Kubernetes API is not ready after ${timeout}s" >&2
+		return 1
+	fi
+}
+
+ensure_k8s_api_stable() {
+	local timeout="${1:-300}" stable_for="${2:-20}"
+	ensure_k8s_api_ready "$timeout" || return 1
+	if wait_for_k8s_api_stable "$timeout" "$stable_for" 5; then
+		return 0
+	fi
+	if is_conservative_deploy; then
+		echo "::error::Kubernetes API did not stabilize in conservative deploy profile" >&2
+		return 1
+	fi
+	echo "::warning::Continuing despite API stability window not being fully satisfied" >&2
+	return 0
+}
+
+kubectl_retry() {
+	local max_attempts="${KUBECTL_RETRY_MAX_ATTEMPTS:-12}"
+	local delay="${KUBECTL_RETRY_DELAY_SECONDS:-5}"
+	local max_delay="${KUBECTL_RETRY_MAX_DELAY_SECONDS:-30}"
+	local attempt=1 output status
+	while true; do
+		ensure_k8s_api_ready 300 || return 1
+		if output=$("$@" 2>&1); then
+			printf '%s\n' "$output"
+			return 0
+		fi
+		status=$?
+		if ! is_transient_k8s_api_error "$output"; then
+			printf '%s\n' "$output" >&2
+			return "$status"
+		fi
+		if ((attempt >= max_attempts)); then
+			printf '%s\n' "$output" >&2
+			echo "::error::kubectl command failed after ${max_attempts} transient API attempts: $*" >&2
+			return "$status"
+		fi
+		echo "::warning::Transient k8s API error (attempt ${attempt}/${max_attempts}) for: $*" >&2
+		printf '%s\n' "$output" >&2
+		sleep "$delay"
+		if ((delay < max_delay)); then
+			delay=$((delay * 2))
+			if ((delay > max_delay)); then
+				delay="$max_delay"
+			fi
+		fi
+		attempt=$((attempt + 1))
+	done
+}
+
+kubectl_retry_quiet() {
+	local max_attempts="${KUBECTL_RETRY_MAX_ATTEMPTS:-12}"
+	local delay="${KUBECTL_RETRY_DELAY_SECONDS:-5}"
+	local max_delay="${KUBECTL_RETRY_MAX_DELAY_SECONDS:-30}"
+	local attempt=1 status
+	while true; do
+		ensure_k8s_api_ready 300 || return 1
+		if "$@" >/dev/null 2>&1; then
+			return 0
+		fi
+		status=$?
+		if ((attempt >= max_attempts)); then
+			echo "::error::kubectl command failed after ${max_attempts} attempts: $*" >&2
+			return "$status"
+		fi
+		echo "::warning::kubectl command failed (attempt ${attempt}/${max_attempts}), retrying: $*" >&2
+		sleep "$delay"
+		if ((delay < max_delay)); then
+			delay=$((delay * 2))
+			if ((delay > max_delay)); then
+				delay="$max_delay"
+			fi
+		fi
+		attempt=$((attempt + 1))
+	done
 }
 
 check_rollout() {
@@ -428,15 +622,15 @@ verify_deployment() {
 			if [[ "$deploy" == "open-wearables" ]]; then
 				rollout_timeout=30m
 			fi
-			check_rollout deployment "$deploy" fitness-platform-production "$rollout_timeout" || status=$?
+			check_rollout deployment "$deploy" ${PRODUCTION_NAMESPACE} "$rollout_timeout" || status=$?
 			if ((status == 2)); then
 				retry=1
 				break
 			fi
 			if ((status != 0)); then
 				echo "::error::Deployment $deploy did not become ready" >&2
-				kubectl get pods -n fitness-platform-production -l "app=$deploy" -o wide >&2 || true
-				kubectl describe deployment "$deploy" -n fitness-platform-production >&2 || true
+				kubectl get pods -n ${PRODUCTION_NAMESPACE} -l "app=$deploy" -o wide >&2 || true
+				kubectl describe deployment "$deploy" -n ${PRODUCTION_NAMESPACE} >&2 || true
 				return 1
 			fi
 		done
@@ -511,57 +705,115 @@ diagnose_unready_pods() {
 }
 
 run_open_wearables_db_job() {
-	kubectl delete job create-open-wearables-db -n fitness-platform-production --ignore-not-found=true --wait=true
-	kubectl apply -f configs/k8s/base/jobs/create-open-wearables-db.yaml -n fitness-platform-production
+	local namespace="$PRODUCTION_NAMESPACE"
+	local job="create-open-wearables-db"
+	local manifest="configs/k8s/base/jobs/create-open-wearables-db.yaml"
+	local attempt
+
+	echo "Preparing Open Wearables database job..."
+	ensure_k8s_api_stable 300 15 || return 1
+
+	echo "Deleting previous Open Wearables DB job if present..."
+	kubectl_retry kubectl delete job "$job" -n "$namespace" --ignore-not-found=true --wait=true --request-timeout=60s || true
+
+	ensure_k8s_api_stable 300 10 || return 1
+	echo "Applying Open Wearables DB job manifest..."
+	kubectl_retry kubectl apply -f "$manifest" -n "$namespace" --request-timeout=60s || return 1
+
+	echo "Waiting for Open Wearables database job object to be visible..."
+	for attempt in {1..30}; do
+		if kubectl get job "$job" -n "$namespace" --request-timeout=20s >/dev/null 2>&1; then
+			break
+		fi
+		if ((attempt == 30)); then
+			echo "::error::$job was not visible in API after apply" >&2
+			return 1
+		fi
+		sleep 2
+	done
+
 	echo "Waiting for Open Wearables database job..."
-	if ! kubectl wait --for=condition=complete job/create-open-wearables-db -n fitness-platform-production --timeout=180s; then
-		echo "::error::Open Wearables database job failed; collecting diagnostics" >&2
-		diagnose_job fitness-platform-production create-open-wearables-db
-		return 1
-	fi
-	kubectl logs job/create-open-wearables-db -n fitness-platform-production --all-containers --timestamps --tail=100 2>&1 || true
+	for attempt in {1..90}; do
+		local job_conditions
+		job_conditions=$(kubectl get job "$job" -n "$namespace" --request-timeout=20s -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}' 2>&1) || {
+			if is_transient_k8s_api_error "$job_conditions"; then
+				echo "::warning::Transient API error while polling $job: $job_conditions" >&2
+				ensure_k8s_api_stable 300 10 || true
+				sleep 5
+				continue
+			fi
+			echo "::warning::Unable to read $job status: $job_conditions" >&2
+			sleep 5
+			continue
+		}
+		if grep -q '^Complete=True$' <<<"$job_conditions"; then
+			echo "Open Wearables database job completed"
+			kubectl logs "job/$job" -n "$namespace" --all-containers --timestamps --tail=100 2>&1 || true
+			return 0
+		fi
+		if grep -q '^Failed=True$' <<<"$job_conditions"; then
+			echo "::error::Open Wearables database job failed; collecting diagnostics" >&2
+			diagnose_job "$namespace" "$job"
+			return 1
+		fi
+		if ((attempt % 6 == 0)); then
+			echo "  [$(date +%H:%M:%S)] $job still active after $((attempt * 5)) seconds"
+		fi
+		sleep 5
+	done
+
+	echo "::error::Timed out waiting for $job completion" >&2
+	diagnose_job "$namespace" "$job"
+	return 1
 }
 
 open_wearables_has_revision_drift() {
 	local logs
-	logs=$(kubectl logs -n fitness-platform-production -l app=open-wearables --all-containers --tail=200 2>/dev/null || true)
+	logs=$(kubectl logs -n ${PRODUCTION_NAMESPACE} -l app=open-wearables --all-containers --tail=200 2>/dev/null || true)
 	grep -q "Can't locate revision identified by" <<<"$logs"
 }
 
 reset_open_wearables_database() {
-	kubectl wait --for=condition=Ready pod -l app=postgres -n fitness-platform-production --timeout=120s 2>/dev/null || true
-	kubectl delete job reset-open-wearables-db -n fitness-platform-production --ignore-not-found=true --wait=true
-	kubectl apply -f configs/k8s/base/jobs/reset-open-wearables-db.yaml -n fitness-platform-production
-	if ! kubectl wait --for=condition=complete job/reset-open-wearables-db -n fitness-platform-production --timeout=240s; then
+	ensure_k8s_api_stable 300 10 || return 1
+	kubectl wait --for=condition=Ready pod -l app=postgres -n ${PRODUCTION_NAMESPACE} --timeout=120s 2>/dev/null || true
+	kubectl_retry kubectl delete job reset-open-wearables-db -n ${PRODUCTION_NAMESPACE} --ignore-not-found=true --wait=true --request-timeout=60s || return 1
+	kubectl_retry kubectl apply -f configs/k8s/base/jobs/reset-open-wearables-db.yaml -n ${PRODUCTION_NAMESPACE} --request-timeout=60s || return 1
+	if ! kubectl wait --for=condition=complete job/reset-open-wearables-db -n ${PRODUCTION_NAMESPACE} --timeout=240s; then
 		echo "::error::Failed to reset Open Wearables database; collecting diagnostics" >&2
-		diagnose_job fitness-platform-production reset-open-wearables-db
+		diagnose_job ${PRODUCTION_NAMESPACE} reset-open-wearables-db
 		return 1
 	fi
-	kubectl logs job/reset-open-wearables-db -n fitness-platform-production --all-containers --timestamps --tail=100 2>&1 || true
-	kubectl delete job reset-open-wearables-db -n fitness-platform-production --ignore-not-found=true 2>&1 || true
+	kubectl logs job/reset-open-wearables-db -n ${PRODUCTION_NAMESPACE} --all-containers --timestamps --tail=100 2>&1 || true
+	kubectl_retry kubectl delete job reset-open-wearables-db -n ${PRODUCTION_NAMESPACE} --ignore-not-found=true --request-timeout=30s 2>&1 || true
 }
 
 heal_open_wearables_drift() {
 	echo "::warning::Open Wearables database has an alembic revision unknown to the pinned image; recreating the database" >&2
 	reset_open_wearables_database || return 1
 	run_open_wearables_db_job || return 1
-	kubectl rollout restart deployment/open-wearables -n fitness-platform-production
+	kubectl_retry kubectl rollout restart deployment/open-wearables -n ${PRODUCTION_NAMESPACE} --request-timeout=30s
 	return 0
 }
 
 deploy_open_wearables() {
 	echo "=== Deploying Open Wearables ==="
+	ensure_k8s_api_stable 300 15 || return 1
+	if is_conservative_deploy; then
+		echo "Conservative deploy: bringing Open Wearables online after core services..."
+		scale_open_wearables_deployments 1 || return 1
+		sleep 10
+	fi
 	run_open_wearables_db_job || return 1
 	echo "Waiting for Open Wearables deployments to be ready..."
 	local healed=1 ready
 	for _ in {1..12}; do
-		ready=$(kubectl get deployment open-wearables -n fitness-platform-production -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
+		ready=$(kubectl get deployment open-wearables -n ${PRODUCTION_NAMESPACE} --request-timeout=20s -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
 		if [[ "${ready:-0}" -ge 1 ]]; then
 			break
 		fi
 		if open_wearables_has_revision_drift; then
 			if ! heal_open_wearables_drift; then
-				diagnose_unready_pods fitness-platform-production
+				diagnose_unready_pods ${PRODUCTION_NAMESPACE}
 				return 1
 			fi
 			healed=0
@@ -569,29 +821,29 @@ deploy_open_wearables() {
 		fi
 		sleep 10
 	done
-	if ! kubectl rollout status deployment/open-wearables -n fitness-platform-production --timeout=30m; then
+	if ! kubectl_retry kubectl rollout status deployment/open-wearables -n ${PRODUCTION_NAMESPACE} --timeout=30m; then
 		if [[ "$healed" -ne 0 ]] && open_wearables_has_revision_drift && heal_open_wearables_drift; then
-			if ! kubectl rollout status deployment/open-wearables -n fitness-platform-production --timeout=30m; then
+			if ! kubectl_retry kubectl rollout status deployment/open-wearables -n ${PRODUCTION_NAMESPACE} --timeout=30m; then
 				echo "::error::Open Wearables backend not ready after database reset; collecting pod diagnostics" >&2
-				diagnose_unready_pods fitness-platform-production
+				diagnose_unready_pods ${PRODUCTION_NAMESPACE}
 				return 1
 			fi
 		else
 			echo "::error::Open Wearables backend not ready; collecting pod diagnostics" >&2
-			diagnose_unready_pods fitness-platform-production
+			diagnose_unready_pods ${PRODUCTION_NAMESPACE}
 			return 1
 		fi
 	fi
-	if ! kubectl rollout status deployment/open-wearables-frontend -n fitness-platform-production --timeout=600s; then
+	if ! kubectl_retry kubectl rollout status deployment/open-wearables-frontend -n ${PRODUCTION_NAMESPACE} --timeout=600s; then
 		echo "::error::Open Wearables frontend not ready; collecting pod diagnostics" >&2
-		diagnose_unready_pods fitness-platform-production
+		diagnose_unready_pods ${PRODUCTION_NAMESPACE}
 		return 1
 	fi
 	echo "Open Wearables deployed"
 }
 
 collect_cluster_diagnostics() {
-	local namespace="fitness-platform-production"
+	local namespace="$PRODUCTION_NAMESPACE"
 	local workload logs dns_errors
 
 	echo "::group::Kubernetes nodes and CoreDNS"
@@ -722,7 +974,7 @@ debug_pod_status() {
 		restart_k3s_if_unreachable
 		wait_for_k8s_api 120 || true
 	fi
-	diagnose_unready_pods fitness-platform-production
+	diagnose_unready_pods ${PRODUCTION_NAMESPACE}
 	diagnose_unready_pods ingress-nginx
 	collect_cluster_diagnostics
 	collect_vps_diagnostics
@@ -736,16 +988,16 @@ check_logs() {
 	fi
 	sleep 30
 	echo "Checking pod status..."
-	kubectl get pods -n fitness-platform-production -o wide
+	kubectl get pods -n ${PRODUCTION_NAMESPACE} -o wide
 	echo "Checking logs for critical errors..." >&2
 	ERROR_FOUND=0
 	UNREADY_FOUND=0
 	for dep in user-service training-service rabbitmq gateway; do
 		echo "=== Logs for $dep ==="
 		if [[ "$dep" == "rabbitmq" ]]; then
-			LOGS=$(kubectl logs statefulset/rabbitmq -n fitness-platform-production --tail=50 2>&1 || echo "Failed to get logs") >&2
+			LOGS=$(kubectl logs statefulset/rabbitmq -n ${PRODUCTION_NAMESPACE} --tail=50 2>&1 || echo "Failed to get logs") >&2
 		else
-			LOGS=$(kubectl logs deployment/$dep -n fitness-platform-production --tail=50 2>&1 || echo "Failed to get logs") >&2
+			LOGS=$(kubectl logs deployment/$dep -n ${PRODUCTION_NAMESPACE} --tail=50 2>&1 || echo "Failed to get logs") >&2
 		fi
 		echo "$LOGS"
 		if grep -qE "too many colons|deprecated environment variables|RABBITMQ_DEFAULT_PASS_FILE|RABBITMQ_DEFAULT_USER_FILE|RABBITMQ_VM_MEMORY_HIGH_WATERMARK|Failed to listen" <<<"$LOGS"; then
@@ -754,7 +1006,7 @@ check_logs() {
 		fi
 	done
 	for app in user-service training-service biometric-service gateway device-aggregator classifier valkey ml-generator open-wearables open-wearables-frontend; do
-		READY_PODS=$(kubectl get pods -l "app=$app" -n fitness-platform-production -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' 2>/dev/null | grep -c '^True$' || true)
+		READY_PODS=$(kubectl get pods -l "app=$app" -n ${PRODUCTION_NAMESPACE} -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' 2>/dev/null | grep -c '^True$' || true)
 		if [[ "$READY_PODS" -eq 0 ]]; then
 			echo "::warning::No Ready pod found for $app"
 			ERROR_FOUND=1
@@ -785,10 +1037,29 @@ check_logs() {
 	fi
 }
 
-enable_observability() {
-	log_info "Enabling observability stack"
+disable_observability() {
+	log_info "Disabling observability stack during conservative deploy"
+	ensure_k8s_api_ready 300 || return 0
 	for attempt in 1 2 3; do
-		if kubectl scale deployment prometheus deployment/grafana deployment/opentelemetry-collector deployment/alertmanager deployment/jaeger -n monitoring --replicas=1 >/dev/null 2>&1; then
+		if kubectl scale deployment prometheus deployment/grafana deployment/opentelemetry-collector deployment/alertmanager deployment/jaeger deployment/oncall-bot -n monitoring --replicas=0 --request-timeout=30s >/dev/null 2>&1; then
+			echo "Observability stack scaled down (non-fatal)"
+			return 0
+		fi
+		echo "Observability scale-down attempt $attempt/3 failed, retrying..." >&2
+		sleep 5
+	done
+	echo "::warning::Could not scale down observability stack" >&2
+}
+
+enable_observability() {
+	if [[ "${ENABLE_OBSERVABILITY:-true}" == "false" ]]; then
+		log_info "Observability disabled by ENABLE_OBSERVABILITY=false"
+		return 0
+	fi
+	log_info "Enabling observability stack"
+	ensure_k8s_api_ready 300 || return 0
+	for attempt in 1 2 3; do
+		if kubectl scale deployment prometheus deployment/grafana deployment/opentelemetry-collector deployment/alertmanager deployment/jaeger deployment/oncall-bot -n monitoring --replicas=1 --request-timeout=30s >/dev/null 2>&1; then
 			break
 		fi
 		echo "Observability scale attempt $attempt/3 failed, retrying..." >&2
@@ -798,10 +1069,11 @@ enable_observability() {
 }
 
 restart_postgres() {
-	local namespace="fitness-platform-production"
+	local namespace="$PRODUCTION_NAMESPACE"
 	local ssh_target="${VPS_USER}@${VPS_HOST}"
 	local ssh_opts=(-p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=8)
 
+	ensure_k8s_api_stable 300 10 || return 1
 	echo "Restarting PostgreSQL StatefulSet to apply new ConfigMap..."
 	printf 'sudo k3s kubectl -n %q rollout restart statefulset postgres\n' "$namespace" |
 		ssh "${ssh_opts[@]}" "$ssh_target" 'bash -s'

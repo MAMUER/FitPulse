@@ -13,7 +13,7 @@ source "$SCRIPT_DIR/../lib/k8s.sh"
 source "$SCRIPT_DIR/../lib/network.sh"
 
 deploy_all() {
-	log_info "Starting production deployment"
+	log_info "Starting production deployment (profile: $(deploy_profile))"
 	ensure_service_account
 	create_image_pull_secret
 	create_secrets
@@ -23,16 +23,20 @@ deploy_all() {
 	install_ingress_nginx 2>/dev/null || true
 	cleanup_traefik 2>/dev/null || true
 	apply_manifests
-	enable_observability
+	if ! is_conservative_deploy; then
+		enable_observability
+	fi
 	restart_rabbitmq_pod
 	wait_for_rabbitmq
 	verify_postgres
 	run_migrations
 	run_seed_admin
 	restart_app_deployments
-	check_logs 2>/dev/null || true
 	deploy_open_wearables
 	verify_deployment
+	log_info "Enabling observability after core verification"
+	enable_observability
+	check_logs 2>/dev/null || true
 	log_info "Deployment completed successfully"
 }
 
