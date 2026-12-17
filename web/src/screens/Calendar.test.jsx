@@ -683,4 +683,28 @@ describe('Calendar', () => {
       0
     );
   });
+
+  it('filters selected-day modal events when a type chip is active', () => {
+    const context = makeContext({
+      state: {
+        showDateModal: true,
+        dateModalDate: 1,
+        calendarEvents: {
+          [getDateKey(YEAR, MONTH, 1)]: [
+            { id: 1, title: 'Training event', type: 'training', time: '09:00' },
+            { id: 2, title: 'Food event', type: 'food', time: '12:00' },
+          ],
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Calendar />);
+
+    const chips = document.querySelectorAll('.chips button');
+    fireEvent.click(chips[1]);
+
+    expect(screen.getByText('Training event')).toBeInTheDocument();
+    expect(screen.queryByText('Food event')).not.toBeInTheDocument();
+  });
 });

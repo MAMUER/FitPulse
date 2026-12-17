@@ -449,4 +449,104 @@ describe('AI', () => {
     rerender(<Ai />);
     await waitFor(() => expect(api.createEvent).toHaveBeenCalledTimes(2));
   });
+
+  it('renders diet fallbacks for missing goal, meal and macro fields', () => {
+    const context = makeContext({
+      state: {
+        aiDiet: {
+          total_kcal: 1800,
+          meals: [{ description: 'Simple' }],
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Ai />);
+
+    expect(screen.getByText('Simple')).toBeInTheDocument();
+    expect(document.body.textContent).toContain('1800');
+  });
+
+  it('renders diet macro fallbacks without total calories', () => {
+    const context = makeContext({
+      state: {
+        aiDiet: {
+          goal_label: 'Cut',
+          meals: [
+            {
+              name: 'Lunch',
+              time: '12:00',
+              kcal: 500,
+              protein_g: 30,
+              fat_g: 15,
+              carbs_g: 40,
+            },
+          ],
+        },
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Ai />);
+
+    expect(screen.getByText('Cut')).toBeInTheDocument();
+    expect(screen.getByText('Lunch')).toBeInTheDocument();
+  });
+
+  it('renders menu hints when translated hint is empty', () => {
+    const context = makeContext({
+      t: (_ru, en) => (String(en).endsWith('_hint') ? '' : en),
+    });
+    useApp.mockReturnValue(context);
+
+    const { container } = render(<Ai />);
+
+    const hints = Array.from(container.querySelectorAll('.ai-menu-hint'));
+    expect(hints.length).toBeGreaterThan(0);
+    expect(hints.every((hint) => hint.textContent === '')).toBe(true);
+  });
+
+  it('handles weeks without days and days without exercises or date', async () => {
+    api.createEvent.mockReset();
+    api.createEvent.mockResolvedValue({});
+    const loadCalendarEvents = vi.fn();
+    const notify = vi.fn();
+    const context = makeContext({
+      state: {
+        aiPlan: {
+          plan_data: {
+            weeks: [
+              {},
+              {
+                days: [
+                  {},
+                  {
+                    training_date: '2026-06-01T10:00:00',
+                    training_type: 'Cardio',
+                    total_duration_minutes: 20,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+      loadCalendarEvents,
+      notify,
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Ai />);
+
+    await waitFor(() => expect(api.createEvent).toHaveBeenCalledTimes(1));
+    expect(api.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Cardio',
+        date: '2026-06-01',
+        type: 'training',
+      })
+    );
+    expect(loadCalendarEvents).toHaveBeenCalled();
+    expect(notify).toHaveBeenCalled();
+  });
 });

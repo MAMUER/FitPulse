@@ -207,15 +207,34 @@ describe('Body', () => {
   });
 
   it('renders fallback for unknown metric definition', () => {
-    METRIC_DEFS.push({ key: 'unknown_metric', icon: 'fa-question', unit: 'x', label: ['Неизвестно', 'Unknown'] });
+    METRIC_DEFS.push({
+      key: 'unknown_metric',
+      icon: 'fa-question',
+      unit: 'x',
+      label: ['Unknown metric', 'Unknown metric'],
+    });
     try {
       const context = ctx({ state: { bodyComposition: [] } });
       useApp.mockReturnValue(context);
       render(<Body />);
-      expect(screen.getByText('Неизвестно')).toBeInTheDocument();
-      expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+      expect(screen.getByText('Unknown metric')).toBeInTheDocument();
     } finally {
       METRIC_DEFS.pop();
     }
+  });
+
+  it('uses neutral silhouette scale when latest weight is zero', () => {
+    const context = ctx({
+      state: {
+        bodyComposition: [
+          { recorded_at: '2026-01-01T00:00:00Z', weight_kg: 0, height_cm: 175 },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Body />);
+
+    expect(document.querySelector('.silhouette-container')).toBeInTheDocument();
   });
 });

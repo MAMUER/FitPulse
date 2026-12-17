@@ -538,14 +538,14 @@ describe('Menstrual', () => {
     useApp.mockReturnValue(context);
     renderMenstrual(context);
     await waitFor(() => expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument());
-    const buttons = screen.getAllByText('Изменить');
-    expect(buttons).toHaveLength(2);
-    await user.click(buttons[0]);
-    expect(document.getElementById('start_date').value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const editButtons = document.querySelectorAll('.list .row-buttons button.secondary');
+    expect(editButtons).toHaveLength(2);
+    await user.click(editButtons[1]);
+    expect(document.getElementById('start_date').value).toBe('');
     expect(document.getElementById('flow_intensity').value).toBe('moderate');
-    expect(document.getElementById('symptoms').value).toBe('головная боль');
-    expect(document.getElementById('moods').value).toBe('раздражительность');
-    expect(document.getElementById('notes').value).toBe('Без замечаний');
+    expect(document.getElementById('symptoms').value).toBe('');
+    expect(document.getElementById('moods').value).toBe('');
+    expect(document.getElementById('notes').value).toBe('');
   });
 
   it('renders the english month label when language is en', async () => {

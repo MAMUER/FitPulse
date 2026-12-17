@@ -8,6 +8,7 @@ import (
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/MAMUER/project/internal/templates"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestGeneratePlanFromTemplate_ValidClassification(t *testing.T) {
@@ -124,8 +125,7 @@ func TestGeneratePlanFromTemplate_EmptyExercisesTemplate(t *testing.T) {
 	assert.Empty(t, weeks[0].Days[0].Exercises)
 }
 
-func TestGeneratePlanFromTemplate_WithExtraPersonalization(t *testing.T) {
-	extra := PersonalizationInput{
+func TestGeneratePlanFromTemplate_WithExtraPersonalization(t *testing.T) {	extra := PersonalizationInput{
 		Age:        80,
 		SleepHours: 4,
 	}
@@ -148,4 +148,12 @@ func TestGeneratePlanFromTemplate_WithExtraPersonalization(t *testing.T) {
 	joined := strings.Join(notes, " ")
 	assert.Contains(t, joined, "возраст 75+")
 	assert.Contains(t, joined, "сон 4.0 ч")
+}
+
+func TestGenerateHardeningPlan_ClampsStepIndex(t *testing.T) {
+	plan := GenerateHardeningPlan("beginner", "warm", 30)
+	require.Len(t, plan.CalendarDays, 30)
+	last := plan.CalendarDays[len(plan.CalendarDays)-1]
+	assert.Equal(t, 2, last.StepIndex)
+	assert.Equal(t, plan.DailySteps[2], last.StepText)
 }
