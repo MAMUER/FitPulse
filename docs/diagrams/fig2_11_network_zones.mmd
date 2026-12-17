@@ -1,8 +1,10 @@
 flowchart TB
-    EXT["Внешний контур (Tailscale Funnel)"] --> DMZ
+    USER["Пользователь (браузер)"] -->|HTTPS, домен| CF["Cloudflare (DNS/TLS)"]
+    CF -->|Cloudflare Tunnel| CFT["cloudflared (Windows)"]
+    CFT -->|localhost:30081| PP["portproxy (Windows)"]
+    PP -->|NodePort 30081| DMZ
 
     subgraph DMZ["Зона dmz"]
-        ING["ingress-nginx"]
     end
 
     subgraph FE["Зона frontend"]
@@ -32,10 +34,6 @@ flowchart TB
     subgraph MON["Зона monitoring"]
         PROM["prometheus"]
     end
-
-    ING -->|allow-ingress-nginx-to-frontend| FE1
-    ING -->|allow-ingress-nginx-to-gateway| GW
-    ING -.->|allow-ingress-nginx-to-acme-solver| ACME["acme solver"]
 
     GW -->|allow-gateway-to-backends| US
     GW -->|allow-gateway-to-backends| TS

@@ -20,7 +20,6 @@ deploy_all() {
 	import_problem_images
 	pre_pull_images
 	setup_local_path_provisioner 2>/dev/null || true
-	install_ingress_nginx 2>/dev/null || true
 	cleanup_traefik 2>/dev/null || true
 	apply_manifests
 	if ! is_conservative_deploy; then

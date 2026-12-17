@@ -2,7 +2,6 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
-  - ingress-nginx-tls-role.yaml
 
 patches:
   - target:
@@ -53,11 +52,6 @@ patches:
       - op: replace
         path: /spec/replicas
         value: 1
-  - path: ingress-nginx-watch-namespace-patch.yaml
-    target:
-      kind: Deployment
-      name: ingress-nginx-controller
-      namespace: ingress-nginx
   - target:
       group: apps
       version: v1

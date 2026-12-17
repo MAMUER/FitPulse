@@ -40,11 +40,10 @@
 
 ## Реализация
 
-- настройка Network Policies в Kubernetes (`configs/k8s/base/network-policies/security-zones.yaml`) с зонами: dmz, app-zone, data-zone, monitoring-zone, ingress-nginx, open-wearables;
+- настройка Network Policies в Kubernetes (`configs/k8s/base/network-policies/security-zones.yaml`) с зонами: dmz, app-zone, data-zone, monitoring-zone, open-wearables;
 - создание RBAC-ролей и ServiceAccounts (`configs/k8s/base/rbac/rbac.yaml`);
 - реализация шифрования на уровне хранилища (pgsodium) и транспорта (TLS 1.3, hand-rolled mTLS через `internal/grpc`);
 - интеграция security-сканирования в CI/CD пайплайны (Trivy, govulncheck, gosec, semgrep);
-- развёртывание WAF (Ingress NGINX + ModSecurity + OWASP CRS v4 с audit-логами) в кластере с `hostNetwork: true`;
 - Automated CRS updates через Kubernetes CronJob;
 - cert-manager для управления TLS-сертификатами (Let's Encrypt);
 - Статические секреты БД через Kubernetes Secrets; динамическая ротация через Vault запланирована на Phase 2.

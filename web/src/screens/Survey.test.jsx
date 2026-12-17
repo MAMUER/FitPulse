@@ -299,4 +299,16 @@ describe('Survey', () => {
     expect(screen.getByLabelText('Похудеть')).toBeInTheDocument();
     expect(screen.getByLabelText('Набрать мышечную массу')).toBeInTheDocument();
   });
+
+  it('computes default goal when BMI is null (zero weight)', () => {
+    setup({
+      state: {
+        language: 'ru',
+        survey: { step: 2 },
+        profile: { age: 30, weight_kg: 0, height_cm: 170 },
+      },
+    });
+    const radio = screen.getByRole('radio', { name: 'Похудеть' });
+    expect(radio.checked).toBe(true);
+  });
 });

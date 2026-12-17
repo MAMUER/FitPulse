@@ -2227,3 +2227,24 @@ func TestAuth_ForgotPasswordHandler_ValkeySetWarn(t *testing.T) {
 	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
 }
+
+func TestAuth_CriticalSessionHandler_SessionUnavailable(t *testing.T) {
+	g := authValkeyGateway(t) // sessionStore remains nil
+	ctx := context.WithValue(context.Background(), middleware.UserIDKey, "user-123")
+	req := httptest.NewRequestWithContext(ctx, "POST", "/api/v1/auth/critical-session", nil)
+	w := httptest.NewRecorder()
+	g.criticalSessionHandler(w, req)
+	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+}
+
+func TestAuth_EnforceTOTPRateLimit_ValkeyError(t *testing.T) {
+	g := authValkeyGateway(t)
+	g.valkeyDB.AddHook(&valkeyErrorHook{process: func(_ context.Context, cmd redis.Cmder) error {
+		if strings.ToLower(cmd.Name()) == "incr" {
+			return errors.New("incr failed")
+		}
+		return nil
+	}})
+	err := g.enforceTOTPRateLimit(context.Background(), "rate:limit:prefix:user-123")
+	require.NoError(t, err)
+}

@@ -12,7 +12,7 @@
 
 Реализовать следующие меры усиления:
 
-1. **Зоны безопасности**: Полные Network Policies для dmz, app-zone, data-zone, monitoring-zone, ingress-nginx, open-wearables.
+1. **Зоны безопасности**: Полные Network Policies для dmz, app-zone, data-zone, monitoring-zone, open-wearables.
 2. **RBAC**: Принцип минимальных привилегий с выделенными ServiceAccounts и минимальными ролями.
 3. **Шифрование**: pgsodium для PostgreSQL (детерминированное AEAD для PII, envelope encryption для токенов).
 4. **Бэкапы**: ежедневный `pg_dump` (custom format) в S3/MinIO. WAL archive реализован в S3/MinIO. Retention политика для бэкапов не реализована; PITR не реализован.
@@ -29,7 +29,7 @@
 
 ## Реализация
 
-- обновлены Network Policies в `configs/k8s/base/network-policies/security-zones.yaml` с зонами: dmz, app-zone, data-zone, monitoring-zone, ingress-nginx, open-wearables;
+- обновлены Network Policies в `configs/k8s/base/network-policies/security-zones.yaml` с зонами: dmz, app-zone, data-zone, monitoring-zone, open-wearables;
 - усиленный RBAC в `configs/k8s/base/rbac/rbac.yaml`;
 - ежедневный бэкап PostgreSQL через `pg_dump` (custom format) в S3/MinIO (`configs/k8s/base/jobs/postgres-backup-cronjob.yaml`, `configs/k8s/base/jobs/backup-scripts-configmap.yaml`); WAL archive реализован в S3/MinIO (`configs/k8s/base/jobs/postgres-wal-archive-cronjob.yaml`). Retention политика для бэкапов не реализована; PITR не реализован;
 - расширены метрики в `internal/metrics/metrics.go` и `internal/metrics/extended.go`;

@@ -393,6 +393,13 @@ spec:
       ports:
         - protocol: TCP
           port: 8000
+    - from:
+        - podSelector:
+            matchLabels:
+              app: gateway
+      ports:
+        - protocol: TCP
+          port: 8000
   egress:
     - to:
         - namespaceSelector: {}
