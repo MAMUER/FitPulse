@@ -47,10 +47,10 @@ check_monitoring_image() {
 	echo "✅ ${name} versions are consistent ($image_sh_version)"
 }
 
-check_monitoring_image "OTel Collector" "OTEL_COLLECTOR_IMAGE" "configs/k8s/base/monitoring/opentelemetry-collector.yaml" 'image:\s*(?:docker\.io/)?otel/opentelemetry-collector:\K[0-9][0-9A-Za-z._-]+'
-check_monitoring_image "Loki" "LOKI_IMAGE" "configs/k8s/base/monitoring/loki-deployment.yaml" 'image:\s*(?:docker\.io/)?grafana/loki:\K[0-9][0-9A-Za-z._-]+'
-check_monitoring_image "Promtail" "PROMTAIL_IMAGE" "configs/k8s/base/monitoring/promtail-daemonset.yaml" 'image:\s*(?:docker\.io/)?grafana/promtail:\K[0-9][0-9A-Za-z._-]+'
-check_monitoring_image "Grafana" "GRAFANA_IMAGE" "configs/k8s/base/monitoring/grafana-deployment.yaml" 'image:\s*(?:docker\.io/)?grafana/grafana:\K[0-9][0-9A-Za-z._-]+'
-check_monitoring_image "Prometheus" "PROMETHEUS_IMAGE" "configs/k8s/base/monitoring/prometheus-deployment.yaml" 'image:\s*(?:docker\.io/)?prom/prometheus:\K[0-9][0-9A-Za-z._-]+'
-check_monitoring_image "Alertmanager" "ALERTMANAGER_IMAGE" "configs/k8s/base/monitoring/alertmanager-deployment.yaml" 'image:\s*(?:docker\.io/)?prom/alertmanager:\K[0-9][0-9A-Za-z._-]+'
-check_monitoring_image "Jaeger" "JAEGER_IMAGE" "configs/k8s/base/monitoring/jaeger-deployment.yaml" 'image:\s*(?:docker\.io/)?jaegertracing/all-in-one:\K[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "OTel Collector" "OTEL_COLLECTOR_IMAGE" "configs/k8s/base/monitoring/opentelemetry-collector.yaml" 'image:\s*(?:docker\.io/)?otel/opentelemetry-collector:\Kv?[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Loki" "LOKI_IMAGE" "configs/k8s/base/monitoring/loki-deployment.yaml" 'image:\s*(?:docker\.io/)?grafana/loki:\Kv?[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Promtail" "PROMTAIL_IMAGE" "configs/k8s/base/monitoring/promtail-daemonset.yaml" 'image:\s*(?:docker\.io/)?grafana/promtail:\Kv?[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Grafana" "GRAFANA_IMAGE" "configs/k8s/base/monitoring/grafana-deployment.yaml" 'image:\s*(?:docker\.io/)?grafana/grafana:\Kv?[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Prometheus" "PROMETHEUS_IMAGE" "configs/k8s/base/monitoring/prometheus-deployment.yaml" 'image:\s*(?:docker\.io/)?prom/prometheus:\Kv?[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Alertmanager" "ALERTMANAGER_IMAGE" "configs/k8s/base/monitoring/alertmanager-deployment.yaml" 'image:\s*(?:docker\.io/)?prom/alertmanager:\Kv?[0-9][0-9A-Za-z._-]+'
+check_monitoring_image "Jaeger" "JAEGER_IMAGE" "configs/k8s/base/monitoring/jaeger-deployment.yaml" 'image:\s*(?:docker\.io/)?jaegertracing/all-in-one:\Kv?[0-9][0-9A-Za-z._-]+'
