@@ -105,10 +105,6 @@
 
 | Правило | Файл | Обоснование |
 | --- | --- | --- |
-| `KSV-0009` | `configs/k8s/base/ingress-nginx/deployment.yaml` | `hostNetwork: true` необходим ingress-nginx на bare-metal/VPS для приёма трафика на 80/443 без внешнего балансировщика. |
-| `KSV-0109` | `configs/k8s/base/ingress-nginx/configmap.yaml` | Ложноположительное: `server-tokens: "false"` — не секрет, а настройка скрытия версии nginx. |
-| `KSV-0117` | `configs/k8s/base/ingress-nginx/deployment.yaml` | ingress-nginx обязан слушать привилегированные порты 80/443. |
-| `KSV-01010` | `ingress-nginx/configmap.yaml`, `deployments/valkey-config.yaml`, `configmap.yaml` | В ConfigMap только общедоступные параметры; секреты — в Kubernetes Secrets. |
 | `KSV-0116` | `configs/k8s/base/local-path-provisioner.yaml` | Компонент работает с root GID по дизайну (управление правами на хостовой ФС). |
 | `KSV-0020` / `KSV-0021` | grafana, seed-admin, migrate-db, rabbitmq, postgres | Официальные образы используют низкие UID/GID по дизайну. |
 | `KSV-0039` / `KSV-0040` | `.trivyignore` | Trivy file scanner не сопоставляет LimitRange/ResourceQuota с workload'ами из разных файлов. |
@@ -146,7 +142,6 @@
 | `C-0012` / `C-0034` / `C-0048` | local-path-provisioner | Принятый риск | `hostPath` для создания PV. |
 | `C-0013` / `C-0017` | local-path-provisioner | Принятый риск | Привилегированные порты и root для управления директориями PV. |
 | `C-0045` / `C-0055` | local-path-provisioner | Принятый риск | Helper pods с elevated privileges для настройки прав. |
-| `C-0016` / `C-0009` | ingress-nginx | Принятый риск | `hostNetwork: true` на bare-metal/VPS. |
 | `C-0021` | `configs/k8s/base/` | Принятый риск | Отдельные ServiceAccount с минимальными правами. |
 | `C-0237` | `configs/k8s/base/` | Исправлено | Image signing через cosign в CI. |
 | `GHSA-qwww-vcr4-c8h2` | `web/package-lock.json` | Ложноположительное | unstable RSC API не используются. |
@@ -154,7 +149,6 @@
 | `KSV-0012` / `KSV-0022` | local-path-provisioner | Принятый риск | root и `DAC_OVERRIDE` для управления правами. |
 | `KSV-0049` | local-path-provisioner | Исправлено | Удалены лишние права в ClusterRole. |
 | `KSV-0048` / `KSV-0042` | local-path-provisioner | Принятый риск | Helper pods и доступ к `pods/log`. |
-| `KSV-0113` | rbac, ingress-nginx-tls-role | Принятый риск | Доступ к secrets/configmaps ограничен `resourceNames`. |
 
 #### gosec — принятые исключения
 

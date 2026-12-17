@@ -40,14 +40,21 @@ graph TB
 
 ```mermaid
 graph TB
-    TS[Tailscale Funnel] --> N[NodePort 30081]
-    N --> GW[gateway Deployment]
-    GW --> K8S[k3s: 12 deployments]
-    K8S --> PG[(postgres StatefulSet)]
-    K8S --> RM[rabbitmq StatefulSet]
-    K8S --> VK[valkey]
-    K8S --> ING[ingress-nginx]
+    U["Пользователь (браузер)"] -->|HTTPS, домен| CF["Cloudflare (DNS/TLS)"]
+    CF -->|Cloudflare Tunnel| CFT["cloudflared (Windows)"]
+    CFT -->|localhost:30081| PP["portproxy (Windows)"]
+    PP -->|NodePort 30081| GW["gateway (k3s)"]
+
+    DEV["Разработчик (Windows)"] -->|git push| GH["GitHub Actions"]
+    GH -->|Tailscale tailnet| TS["SSH / kubectl API"]
+    TS --> WSL["WSL2 (Ubuntu) / k3s"]
+    WSL --> GW
+    GW --> PG[(postgres StatefulSet)]
+    GW --> RM[rabbitmq StatefulSet]
+    GW --> VK[valkey]
 ```
+
+Публичный доступ: браузер → домен в Cloudflare → Cloudflare Tunnel (`cloudflared` на Windows) → `localhost:30081` (portproxy Windows) → NodePort `30081` в k3s внутри WSL2 → `gateway`. CI/CD: разработчик на Windows делает push в GitHub → GitHub Actions подключается к узлу по Tailscale → выполняет SSH/kubectl-деплой в k3s (WSL2).
 
 ## 4. Поток данных
 

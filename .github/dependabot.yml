@@ -1,4 +1,4 @@
-version: 2
+﻿version: 2
 # Чеклист для поддержания безопасности
 # Раз в месяц: go get -u ./... && go mod tidy
 # Раз в квартал: govulncheck ./... -show verbose
@@ -213,7 +213,6 @@ updates:
       - dependency-name: "rancher/local-path-provisioner"
       - dependency-name: "rancher/mirrored-pause"
       - dependency-name: "rancher/mirrored-coredns-coredns"
-      - dependency-name: "registry.k8s.io/ingress-nginx/controller"
     allow:
       - dependency-type: "direct"
 
@@ -249,24 +248,6 @@ updates:
     allow:
       - dependency-type: "direct"
 
-  # ═══════════════════════════════════════════════════════════════
-  # 5. KUBERNETES MANIFESTS — ingress-nginx
-  # ═══════════════════════════════════════════════════════════════
-  - package-ecosystem: "docker"
-    directory: "/configs/k8s/base/ingress-nginx"
-    schedule:
-      interval: "monthly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Europe/Moscow"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 3
-    commit-message: { prefix: "deps(k8s/ingress-nginx)", include: "scope" }
-    labels: ["dependencies", "docker", "kubernetes", "ingress-nginx"]
-    assignees: ["MAMUER"]
-    allow:
-      - dependency-type: "direct"
 
   # ═══════════════════════════════════════════════════════════════
   # 6. KUBERNETES MANIFESTS — overlays/production

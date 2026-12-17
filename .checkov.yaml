@@ -11,7 +11,7 @@ skip-check:
 
   # --- Общеплатформенные решения ------------------------------------------------
 
-  # Сторонние манифесты (ArgoCD, ingress-nginx, local-path-provisioner) создают
+  # Сторонние манифесты (ArgoCD, local-path-provisioner) создают
   # ресурсы в namespace 'default'; миграция отслеживается отдельно.
   - CKV_K8S_21
 
@@ -47,11 +47,8 @@ skip-check:
   # local-path-provisioner нуждается в DAC_OVERRIDE для управления правами на hostPath.
   - CKV_K8S_25
 
-  # Контроллер ingress-nginx слушает порты хоста (hostNetwork) для LoadBalancer-трафика.
-  - CKV_K8S_19
-
-  # Контейнерам нужна запись в ФС для PID-файлов и операционных команд
-  # (ingress-nginx — /var/run/nginx.pid). Это законные операционные требования.
+  # Контейнерам нужна запись в ФС для PID-файлов и операционных команд.
+  # Это законные операционные требования.
   - CKV_K8S_22
 
   # Аннотации configuration-snippet во Ingress — статическая конфигурация администратора;

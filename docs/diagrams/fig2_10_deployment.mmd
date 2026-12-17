@@ -1,25 +1,27 @@
 flowchart TB
-    DEV["Разработчик / GitHub Actions"] -->|push| CI["CI/CD Pipeline"]
-    CI -->|сборка и push по SHA| GHCR["GHCR<br/>ghcr.io/*** /project/*"]
-    CI -->|SSH + kubeconfig| VPS
+    DEV["Разработчик (Windows)"] -->|git push| GH["GitHub Actions"]
+    GH -->|сборка и push по SHA| GHCR["GHCR<br/>ghcr.io/*** /project/*"]
+    GH -->|Tailscale: SSH + kubectl| WSL
 
-    subgraph VPS["VPS: k3s (Ubuntu, WSL2)"]
-        KS["Kustomize<br/>base + overlays/production"] --> NS
+    subgraph WIN["Windows-хост"]
+        CF["Cloudflare (DNS/TLS, домен)"] -->|Tunnel| CFT["cloudflared"]
+        CFT -->|localhost:30081| PP["portproxy"]
+        PP -->|NodePort 30081| WSL
 
-        subgraph NS["Namespaces"]
-            APP["fitness-platform-production<br/>gateway, user-, training-, biometric-,<br/>device-aggregator, classifier, data-processor,<br/>ml-generator, open-wearables, postgres, rabbitmq, valkey"]
-            ING["ingress-nginx<br/>(dmz)"]
-            MON["monitoring<br/>prometheus, grafana, alertmanager, jaeger, otel"]
-            DATA["database / minio"]
-            CM["cert-manager"]
+        subgraph WSL["WSL2 (Ubuntu): k3s"]
+            KS["Kustomize<br/>base + overlays/production"] --> NS
+
+            subgraph NS["Namespaces"]
+                APP["fitness-platform-production<br/>gateway, user-, training-, biometric-,<br/>device-aggregator, classifier, data-processor,<br/>ml-generator, open-wearables, postgres, rabbitmq, valkey"]
+                MON["monitoring<br/>prometheus, grafana, alertmanager, jaeger, otel"]
+                DATA["database / minio"]
+            end
+
+            JOBS["Jobs: migrate-db, seed-admin<br/>CronJobs: postgres-backup, wal-archive-to-minio"]
         end
-
-        JOBS["Jobs: migrate-db, seed-admin<br/>CronJobs: postgres-backup, wal-archive-to-minio"]
     end
 
-    CM -->|TLS-сертификаты| ING
     GHCR -->|imagePullSecret| APP
-    EXT["Внешний контур"] -->|Tailscale Funnel| ING
-    ING --> APP
+    USER["Пользователь (браузер)"] -->|HTTPS| CF
     APP --> DATA
     MON -.scrape.-> APP

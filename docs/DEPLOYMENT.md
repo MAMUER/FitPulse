@@ -42,14 +42,15 @@ curl -k https://localhost:8443/health
 
 ### Полный стек
 
-- **ОС**: Ubuntu 26.04 LTS (KVM)
-- **Сервер**: 2 vCPU / 4 ГБ RAM / 60 ГБ SSD
-- **Kubernetes**: k3s (рекомендуется для VPS)
-- **Сеть**: HTTPS (порт 8443), TLS 1.3
+- **Хост**: Windows + WSL2 (Ubuntu), k3s внутри WSL2
+- **Ресурсы**: 2 vCPU / 4 ГБ RAM / 60 ГБ SSD (минимум)
+- **Kubernetes**: k3s
+- **Публичный доступ**: домен в Cloudflare → Cloudflare Tunnel (`cloudflared` на Windows) → `localhost:30081` (portproxy) → NodePort `30081` → gateway
+- **CI/CD доступ**: GitHub Actions → Tailscale (tailnet) → SSH/kubectl на узел (без проброса портов)
 
 ## Развертывание на Kubernetes
 
-### 1. Установка k3s (рекомендуется для VPS)
+### 1. Установка k3s (WSL2, Ubuntu)
 
 ```bash
 # Установка k3s
@@ -96,18 +97,10 @@ kubectl create secret generic app-secrets -n fitness-platform-production \
     --from-literal=SMTP_PASSWORD=<app-password> \
     --from-literal=SMTP_FROM=<your-email> \
     --from-literal=SMTP_TLS=true \
-    --from-literal=APP_BASE_URL=https://fitpulse.tail6f5dca.ts.net \
+    --from-literal=APP_BASE_URL=https://<ваш-домен> \
     --from-literal=SEED_ADMIN_EMAIL=<admin-email> \
     --from-literal=SEED_ADMIN_PASSWORD=<admin-password> \
     --from-literal=TOTP_ENCRYPTION_KEY=<32-byte-key>
-```
-
-### 4. Настройка ingress (опционально)
-
-Если используете внешний ingress controller:
-
-```bash
-kubectl apply -f configs/k8s/base/ingress-nginx/ -n fitness-platform-production
 ```
 
 ## Оптимизация для слабых серверов
