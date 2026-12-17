@@ -671,6 +671,84 @@ describe('Training', () => {
     expect(screen.getAllByText('Имя плана').length).toBeGreaterThan(0);
   });
 
+  it('falls back to name and training_goal for plan cards', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 50,
+            title: null,
+            level: ['Уровень', 'Level'],
+            name: 'Имя через name',
+            duration: '30 мин',
+            calories: 100,
+            time: '10:00',
+            exercises: [],
+          },
+          {
+            id: 51,
+            title: null,
+            level: ['Уровень', 'Level'],
+            training_goal: 'Цель через training_goal',
+            duration: '30 мин',
+            calories: 100,
+            time: '10:00',
+            exercises: [],
+          },
+          {
+            id: 52,
+            title: null,
+            level: ['Уровень', 'Level'],
+            duration: '30 мин',
+            calories: 100,
+            time: '10:00',
+            exercises: [],
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('Имя через name', { selector: 'strong' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Цель через training_goal', { selector: 'strong' })
+    ).toBeInTheDocument();
+  });
+
+  it('marks the selected workout as open', () => {
+    const context = makeContext({ state: { selectedWorkout: 1 } });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    const openCards = document.querySelectorAll('.workout-card.open');
+    expect(openCards).toHaveLength(1);
+    expect(openCards[0]).toHaveTextContent('Силовая база');
+  });
+
+  it('shows exercise weight when provided', () => {
+    const context = makeContext({
+      state: {
+        trainingPlans: [
+          {
+            id: 60,
+            title: ['С планом весом', 'Plan with weight'],
+            level: ['Средний', 'Medium'],
+            duration: '30 мин',
+            calories: 200,
+            time: '10:00',
+            offset: 0,
+            exercises: [['Бег', '5 мин', '10 кг']],
+          },
+        ],
+      },
+    });
+    useApp.mockReturnValue(context);
+
+    render(<Training />);
+    expect(screen.getByText('10 кг')).toBeInTheDocument();
+  });
+
   it('renders plan with null title and name', () => {
     const context = makeContext({
       state: {

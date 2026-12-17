@@ -137,6 +137,19 @@ describe('Captcha', () => {
     await waitFor(() => expect(api.render).toHaveBeenCalled());
   });
 
+  it('emits an empty token when an existing script fails to load', async () => {
+    const existing = document.createElement('script');
+    existing.id = SCRIPT_ID;
+    document.head.appendChild(existing);
+
+    const onToken = vi.fn();
+    render(<Captcha onToken={onToken} />);
+
+    existing.dispatchEvent(new Event('error'));
+
+    await waitFor(() => expect(onToken).toHaveBeenCalledWith(''));
+  });
+
   it('emits an empty token when the script fails to load', async () => {
     vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
       setTimeout(() => node.onerror?.(), 0);
