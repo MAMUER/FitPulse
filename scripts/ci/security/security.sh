@@ -345,29 +345,44 @@ run_kube_hunter() {
 }
 
 verify_cosign() {
-	if [[ ! -f /tmp/cosign-keys/cosign.pub ]]; then
-		echo "⚠️ No public key available, skipping verification"
-		exit 0
+	if [[ -z "${IMAGE_TAG:-}" ]]; then
+		echo "::error::IMAGE_TAG is required for cosign verification" >&2
+		return 1
 	fi
-	SERVICES="user-service biometric-service training-service gateway device-aggregator"
-	for svc in $SERVICES; do
+	if [[ ! -f /tmp/cosign-keys/cosign.pub ]]; then
+		echo "::error::No cosign public key available at /tmp/cosign-keys/cosign.pub" >&2
+		return 1
+	fi
+
+	local registry="${REGISTRY:-ghcr.io}"
+	local services=(user-service biometric-service training-service gateway device-aggregator)
+	local svc failures=0 verify_output
+	for svc in "${services[@]}"; do
 		echo "Verifying $svc..."
-		if cosign verify --key /tmp/cosign-keys/cosign.pub \
-			"ghcr.io/mamuer/project/$svc:${IMAGE_TAG}" >/dev/null 2>&1; then
+		if verify_output=$(cosign verify --key /tmp/cosign-keys/cosign.pub \
+			"${registry}/mamuer/project/${svc}:${IMAGE_TAG}" 2>&1); then
 			echo "✅ $svc signature verified"
 		else
-			echo "⚠️ $svc not signed or signature invalid (expected on PRs)"
+			echo "$verify_output" >&2
+			echo "::error::❌ $svc signature missing or invalid for tag ${IMAGE_TAG}" >&2
+			failures=$((failures + 1))
 		fi
 	done
+
+	if [[ "$failures" -gt 0 ]]; then
+		echo "::error::Cosign verification failed for $failures image(s)" >&2
+		return 1
+	fi
+	echo "✅ All image signatures verified"
 }
 
 download_cosign_public_key() {
-	if [[ -z "$COSIGN_PUBLIC_KEY" ]]; then
-		echo "⚠️ COSIGN_PUBLIC_KEY not set, skipping verification"
-		exit 0
+	if [[ -z "${COSIGN_PUBLIC_KEY:-}" ]]; then
+		echo "::error::COSIGN_PUBLIC_KEY is not set" >&2
+		return 1
 	fi
 	mkdir -p /tmp/cosign-keys
-	echo "$COSIGN_PUBLIC_KEY" >/tmp/cosign-keys/cosign.pub
+	printf '%s\n' "$COSIGN_PUBLIC_KEY" >/tmp/cosign-keys/cosign.pub
 }
 
 sign_image_by_digest() {

@@ -30,7 +30,7 @@ run_hadolint() {
 		if ! docker run --rm -v "${GITHUB_WORKSPACE}:/workspace" -w /workspace hadolint/hadolint:v2.12.0 hadolint -c .hadolint.yaml "$dockerfile"; then
 			failed=1
 		fi
-	done < <(find . -type f \( -name 'Dockerfile' -o -name 'Dockerfile.service' \) \
+	done < <(find . -type f \( -name 'Dockerfile' -o -name 'Dockerfile.*' \) \
 		-not -path './.git/*' \
 		-not -path './web/node_modules/*' \
 		-not -path './web/dist/*' \

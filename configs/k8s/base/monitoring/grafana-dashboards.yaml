@@ -17,7 +17,6 @@ data:
           path: /etc/grafana/provisioning/dashboards/json
   slo-overview.json: |
      {
-       "dashboard": {
          "title": "SLO Overview",
          "tags": ["slo", "fittpulse"],
          "timezone": "utc",
@@ -328,5 +327,4 @@ data:
          "title": "SLO Overview",
          "uid": "slo-overview",
          "version": 2
-       }
      }

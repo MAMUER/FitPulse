@@ -75,25 +75,25 @@ spec:
               port: 3000
             initialDelaySeconds: 60
             periodSeconds: 30
-            timeoutSeconds: 10
-            failureThreshold: 3
+            timeoutSeconds: 15
+            failureThreshold: 5
           readinessProbe:
             httpGet:
               path: /api/health
               port: 3000
             initialDelaySeconds: 30
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 5
           resources:
             requests:
               cpu: "100m"
-              memory: "256Mi"
-              ephemeral-storage: "128Mi"
+              memory: "384Mi"
+              ephemeral-storage: "256Mi"
             limits:
               cpu: "1"
-              memory: "1Gi"
-              ephemeral-storage: "256Mi"
+              memory: "1536Mi"
+              ephemeral-storage: "512Mi"
       volumes:
         - name: grafana-storage
           emptyDir: {}
@@ -102,6 +102,11 @@ spec:
         - name: grafana-dashboards
           configMap:
             name: grafana-dashboards
+            items:
+              - key: dashboards.yml
+                path: dashboards.yml
+              - key: slo-overview.json
+                path: json/slo-overview.json
         - name: grafana-datasources
           configMap:
             name: grafana-datasources

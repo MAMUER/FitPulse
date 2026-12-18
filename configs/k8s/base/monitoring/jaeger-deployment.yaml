@@ -61,23 +61,27 @@ spec:
             httpGet:
               path: /
               port: ui
-            initialDelaySeconds: 30
-            periodSeconds: 15
+            initialDelaySeconds: 45
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 5
           readinessProbe:
             httpGet:
               path: /
               port: ui
-            initialDelaySeconds: 10
-            periodSeconds: 10
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 5
           resources:
             requests:
-              cpu: 10m
-              memory: 32Mi
-              ephemeral-storage: 64Mi
-            limits:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 20m
+              memory: 64Mi
               ephemeral-storage: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+              ephemeral-storage: 256Mi
       volumes:
         - name: tmp
           emptyDir: {}

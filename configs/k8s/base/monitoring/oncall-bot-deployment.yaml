@@ -82,9 +82,9 @@ spec:
               memory: "64Mi"
               ephemeral-storage: "128Mi"
             limits:
-              cpu: "100m"
-              memory: "160Mi"
-              ephemeral-storage: "256Mi"
+              cpu: "200m"
+              memory: "256Mi"
+              ephemeral-storage: "384Mi"
       volumes:
         - name: oncall-config
           configMap:

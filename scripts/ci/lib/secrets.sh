@@ -174,7 +174,7 @@ create_secrets() {
 		RABBITMQ_PASS_URL="$(urlencode "$RABBITMQ_PASS_VAL")"
 		RABBITMQ_URL_VAL="amqp://${RABBITMQ_USER_URL}:${RABBITMQ_PASS_URL}@rabbitmq:5672"
 		VALKEY_PASS_VAL="${VALKEY_PASSWORD:-valkey-$(date +%s)}"
-		APP_BASE_URL_VAL="${APP_BASE_URL:-https://fitpulse.tail6f5dca.ts.net}"
+		APP_BASE_URL_VAL="${APP_BASE_URL:-https://fittpulse.ru}"
 
 		kubectl create secret generic app-secrets -n fitness-platform-production \
 			--from-literal=JWT_PRIVATE_KEY_PEM="$JWT_KEY_PRIVATE" \
@@ -185,16 +185,16 @@ create_secrets() {
 			--from-literal=RABBITMQ_URL="$RABBITMQ_URL_VAL" \
 			--from-literal=VALKEY_PASSWORD="$VALKEY_PASS_VAL" \
 			--from-literal=APP_BASE_URL="$APP_BASE_URL_VAL" \
-			--from-literal=SMTP_HOST="${SMTP_HOST:-smtp.example.com}" \
-			--from-literal=SMTP_PORT="${SMTP_PORT:-587}" \
+			--from-literal=SMTP_HOST="${SMTP_HOST:-}" \
+			--from-literal=SMTP_PORT="${SMTP_PORT:-465}" \
 			--from-literal=SMTP_USER="${SMTP_USER:-}" \
 			--from-literal=SMTP_PASSWORD="${SMTP_PASSWORD:-}" \
-			--from-literal=SMTP_FROM="${SMTP_FROM:-noreply@fitpulse.tail6f5dca.ts.net}" \
+			--from-literal=SMTP_FROM="${SMTP_FROM:-noreply@fittpulse.ru}" \
 			--from-literal=RABBITMQ_DEFAULT_USER="$RABBITMQ_USER_VAL" \
 			--from-literal=RABBITMQ_DEFAULT_PASS="$RABBITMQ_PASS_VAL" \
 			--from-literal=YANDEX_CLIENT_ID="${YANDEX_CLIENT_ID:-}" \
 			--from-literal=YANDEX_CLIENT_SECRET="${YANDEX_CLIENT_SECRET:-}" \
-			--from-literal=YANDEX_REDIRECT_URL="${YANDEX_REDIRECT_URL:-}" \
+			--from-literal=YANDEX_REDIRECT_URL="${YANDEX_REDIRECT_URL:-${APP_BASE_URL_VAL}/api/v1/auth/yandex/callback}" \
 			--from-literal=TOTP_ENCRYPTION_KEY="${TOTP_ENCRYPTION_KEY:-$(openssl rand -base64 32 2>/dev/null || echo 'changeme')}" \
 			--from-literal=DB_ENCRYPTION_KEY="${DB_ENCRYPTION_KEY:-$(openssl rand -hex 32 2>/dev/null || echo 'dev-encryption-key-change-me')}" \
 			--from-literal=OPEN_WEARABLES_WEBHOOK_SECRET="${OPEN_WEARABLES_WEBHOOK_SECRET:-}" \
@@ -226,6 +226,18 @@ create_secrets() {
 	kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"OPEN_WEARABLES_SECRET_KEY\":\"${OPEN_WEARABLES_SECRET_KEY:-$(openssl rand -hex 32 2>/dev/null || echo 'change-me-open-wearables-key')}\"}}" >/dev/null 2>&1 || true
 
 	kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"TELEGRAM_BOT_TOKEN\":\"${TELEGRAM_BOT_TOKEN:-}\",\"TELEGRAM_CHAT_ID\":\"${TELEGRAM_CHAT_ID:-}\"}}" >/dev/null 2>&1 || true
+
+	APP_BASE_URL_VAL="${APP_BASE_URL:-https://fittpulse.ru}"
+	SMTP_HOST_VAL="${SMTP_HOST:-}"
+	SMTP_PORT_VAL="${SMTP_PORT:-465}"
+	SMTP_USER_VAL="${SMTP_USER:-}"
+	SMTP_PASSWORD_VAL="${SMTP_PASSWORD:-}"
+	SMTP_FROM_VAL="${SMTP_FROM:-}"
+	YANDEX_CLIENT_ID_VAL="${YANDEX_CLIENT_ID:-}"
+	YANDEX_CLIENT_SECRET_VAL="${YANDEX_CLIENT_SECRET:-}"
+	YANDEX_REDIRECT_URL_VAL="${YANDEX_REDIRECT_URL:-${APP_BASE_URL_VAL}/api/v1/auth/yandex/callback}"
+	kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"APP_BASE_URL\":\"${APP_BASE_URL_VAL}\",\"SMTP_HOST\":\"${SMTP_HOST_VAL}\",\"SMTP_PORT\":\"${SMTP_PORT_VAL}\",\"SMTP_USER\":\"${SMTP_USER_VAL}\",\"SMTP_PASSWORD\":\"${SMTP_PASSWORD_VAL}\",\"SMTP_FROM\":\"${SMTP_FROM_VAL}\",\"YANDEX_CLIENT_ID\":\"${YANDEX_CLIENT_ID_VAL}\",\"YANDEX_CLIENT_SECRET\":\"${YANDEX_CLIENT_SECRET_VAL}\",\"YANDEX_REDIRECT_URL\":\"${YANDEX_REDIRECT_URL_VAL}\"}}" >/dev/null 2>&1 || true
+	echo "✅ app-secrets SMTP/Yandex/APP_BASE_URL synced"
 
 	if [[ -n "${SEED_ADMIN_EMAIL}" && -n "${SEED_ADMIN_PASSWORD}" ]]; then
 		kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"SEED_ADMIN_EMAIL\":\"${SEED_ADMIN_EMAIL}\",\"SEED_ADMIN_PASSWORD\":\"${SEED_ADMIN_PASSWORD}\"}}" >/dev/null 2>&1 || true

@@ -16,6 +16,10 @@ on:
       - "scripts/**"
       - "models/**"
       - ".dockerignore"
+      - "Dockerfile*"
+      - "**/Dockerfile*"
+      - "docker/**"
+      - ".hadolint.yaml"
       - "db/migrations/**"
       - "datasets/**"
       - "*.py"
@@ -36,6 +40,10 @@ on:
       - "scripts/**"
       - "models/**"
       - ".dockerignore"
+      - "Dockerfile*"
+      - "**/Dockerfile*"
+      - "docker/**"
+      - ".hadolint.yaml"
       - "db/migrations/**"
       - "datasets/**"
       - "*.py"
@@ -302,8 +310,7 @@ jobs:
     name: Lint Dockerfiles
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [detect-changes]
-    if: ${{ always() && (needs.detect-changes.outputs.docker == 'true' || github.event_name == 'workflow_dispatch') }}
+    if: github.event_name != 'release' && github.event_name != 'issues'
     permissions:
       contents: read
     steps:
@@ -808,7 +815,7 @@ jobs:
     name: Security Gate (Enforce Thresholds)
     runs-on: ubuntu-latest
     needs:
-      [scan-gosec, scan-govulncheck, scan-trivy-fs, scan-secrets, scan-sbom]
+      [scan-gosec, scan-govulncheck, scan-trivy-fs, scan-secrets, scan-sbom, checkov]
     if: always()
     timeout-minutes: 10
     permissions:
@@ -1411,6 +1418,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           YANDEX_REDIRECT_URL: ${{ vars.YANDEX_REDIRECT_URL }}
+          APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
         run: bash scripts/ci/deploy/deploy-production.sh create_secrets
@@ -1596,15 +1606,56 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
         run: bash scripts/ci/lib/ci-helpers.sh resolve_vps_hostname
+      - name: Prepare target URL
+        id: target
+        run: bash scripts/ci/lib/ci-helpers.sh prepare_target_url
+      - name: Validate Playwright auth environment
+        env:
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+        run: |
+          if [[ -z "${SEED_ADMIN_EMAIL}" || -z "${SEED_ADMIN_PASSWORD}" ]]; then
+            echo "::error::SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD secrets are required for Playwright E2E"
+            exit 1
+          fi
       - name: Install frontend dependencies
         run: cd web && npm ci --ignore-scripts
       - name: Install Playwright browsers
         run: cd web && ./node_modules/.bin/playwright install --with-deps chromium
       - name: Run Playwright E2E tests
         env:
-          BASE_URL: "https://fitpulse.tail6f5dca.ts.net"
+          BASE_URL: ${{ steps.target.outputs.target }}
           PLAYWRIGHT_IGNORE_HTTPS_ERRORS: "true"
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
         run: cd web && npm run test:e2e -- --project=chromium --workers=4
+      - name: Verify Playwright executed tests
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const reportPath = 'web/test-results/playwright-results.json';
+          if (!fs.existsSync(reportPath)) {
+            console.error(`::error::Playwright JSON report not found at ${reportPath}`);
+            process.exit(1);
+          }
+          const { stats = {} } = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+          const passed = (stats.expected ?? 0) + (stats.flaky ?? 0);
+          console.log(
+            `Playwright results: expected=${stats.expected ?? 0} flaky=${stats.flaky ?? 0} skipped=${stats.skipped ?? 0} unexpected=${stats.unexpected ?? 0}`
+          );
+          if ((stats.unexpected ?? 0) > 0) {
+            console.error(`::error::Playwright reported ${stats.unexpected} unexpected failure(s)`);
+            process.exit(1);
+          }
+          if ((stats.skipped ?? 0) > 0) {
+            console.error(`::error::Playwright reported ${stats.skipped} skipped test(s)`);
+            process.exit(1);
+          }
+          if (passed === 0) {
+            console.error('::error::Playwright executed 0 passing tests; refusing to treat skipped-only run as success');
+            process.exit(1);
+          }
+          NODE
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -1797,13 +1848,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [docker, validate-workflow]
-    if: github.event_name == 'pull_request'
+    if: always() && needs.docker.result == 'success' && github.event_name != 'pull_request'
     permissions:
       security-events: write
       contents: read
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Get short SHA
+        id: sha
+        run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Login to GHCR (for reading signed images)
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GHCR_TOKEN }}
       - name: Install cosign
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1814,7 +1874,8 @@ jobs:
         run: bash scripts/ci/security/security.sh download_cosign_public_key
       - name: Verify Docker image signatures
         env:
-          IMAGE_TAG: ${{ github.event.pull_request.head.sha }}
+          IMAGE_TAG: ${{ steps.sha.outputs.short_sha }}
+          REGISTRY: ${{ env.REGISTRY }}
         run: bash scripts/ci/security/security.sh verify_cosign
       - name: Cleanup
         if: always()
@@ -1872,6 +1933,7 @@ jobs:
         super-linter,
         codeql,
         dependency-review,
+        checkov,
         kubescape,
         semgrep,
         osv-scanner,

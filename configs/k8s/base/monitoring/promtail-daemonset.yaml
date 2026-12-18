@@ -107,27 +107,27 @@ spec:
             httpGet:
               path: /ready
               port: 3101
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 5
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 10
             failureThreshold: 5
           livenessProbe:
             httpGet:
               path: /ready
               port: 3101
-            initialDelaySeconds: 20
-            periodSeconds: 15
-            timeoutSeconds: 5
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 10
             failureThreshold: 5
           resources:
             requests:
-              cpu: "25m"
-              memory: "64Mi"
-              ephemeral-storage: "64Mi"
+              cpu: "50m"
+              memory: "96Mi"
+              ephemeral-storage: "128Mi"
             limits:
-              cpu: "200m"
-              memory: "256Mi"
-              ephemeral-storage: "256Mi"
+              cpu: "300m"
+              memory: "384Mi"
+              ephemeral-storage: "512Mi"
       volumes:
         - name: config
           configMap:

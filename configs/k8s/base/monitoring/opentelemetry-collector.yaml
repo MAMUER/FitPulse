@@ -59,27 +59,27 @@ spec:
             httpGet:
               path: /
               port: 13133
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 5
           readinessProbe:
             httpGet:
               path: /
               port: 13133
-            initialDelaySeconds: 5
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 5
           resources:
             requests:
               cpu: "50m"
-              memory: "64Mi"
+              memory: "96Mi"
               ephemeral-storage: "128Mi"
             limits:
-              cpu: "200m"
-              memory: "128Mi"
-              ephemeral-storage: "256Mi"
+              cpu: "300m"
+              memory: "256Mi"
+              ephemeral-storage: "512Mi"
       volumes:
         - name: otel-config
           configMap:
