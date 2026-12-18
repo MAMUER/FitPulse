@@ -1,3 +1,5 @@
+import { isCookieConsentAccepted } from './consent';
+
 const KEY = 'fitpulse-merged-v1';
 
 try {
@@ -33,6 +35,7 @@ function isStorable(value, depth = 0) {
 
 export const loadState = () => {
   try {
+    if (!isCookieConsentAccepted()) return null;
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     return JSON.parse(raw);
@@ -43,6 +46,7 @@ export const loadState = () => {
 
 export const saveState = (state) => {
   try {
+    if (!isCookieConsentAccepted()) return;
     if (!isStorable(state)) return;
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
