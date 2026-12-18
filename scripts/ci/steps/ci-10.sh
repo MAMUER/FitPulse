@@ -52,8 +52,8 @@ done
 
 for d in biometric-service data-processor device-aggregator ml-generator open-wearables; do
 	echo "=== $d: errors ==="
-	kubectl -n "$namespace" logs "deploy/$d" --tail=200 --all-containers 2>/dev/null \
-		| grep -iE 'error|panic|pq:|sqlstate|refused|timeout|OOM' || echo "(clean)"
+	kubectl -n "$namespace" logs "deploy/$d" --tail=200 --all-containers 2>/dev/null |
+		grep -iE 'error|panic|pq:|sqlstate|refused|timeout|OOM' || echo "(clean)"
 	echo "=== $d: restarts ==="
 	kubectl -n "$namespace" get pods -l "app=$d" \
 		-o custom-columns='NAME:.metadata.name,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount,REASON:.status.containerStatuses[0].lastState.terminated.reason'

@@ -188,7 +188,7 @@ func (a *SQLDBAdapter) ExecContext(ctx context.Context, query string, args ...in
 	}
 	return &SQLResultAdapter{result: result}, nil
 }
-func (a *SQLDBAdapter) GetSources(ctx context.Context, userID string) ([]SourceInfo, error) {
+func (a *SQLDBAdapter) GetSources(ctx context.Context, userID string) (sources []SourceInfo, err error) {
 	rows, err := a.db.QueryContext(ctx, getSourcesQuery, userID)
 	if err != nil {
 		return nil, fmt.Errorf("query sources: %w", err)
@@ -196,9 +196,10 @@ func (a *SQLDBAdapter) GetSources(ctx context.Context, userID string) ([]SourceI
 	defer func() {
 		if closeErr := rows.Close(); closeErr != nil && err == nil {
 			err = fmt.Errorf("close sources rows: %w", closeErr)
+			sources = nil
 		}
 	}()
-	sources := make([]SourceInfo, 0)
+	sources = make([]SourceInfo, 0)
 	for rows.Next() {
 		var source string
 		var connectedAt time.Time
