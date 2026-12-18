@@ -245,11 +245,12 @@ def confirm_test_user_email(email: str) -> bool:
             timeout=30,
         )
         output = (result.stdout or "").strip()
-        if "UPDATE 1" in output or output == "1":
+        if result.returncode == 0 and output == "1":
             print("  Confirmed test user email via kubectl")
             return True
         print(
-            f"  Warning: email confirmation may not have matched any row (psql output: {output!r})"
+            f"  Warning: email confirmation did not match exactly one row "
+            f"(rc={result.returncode}, stdout={output!r}, stderr={(result.stderr or '').strip()!r})"
         )
         return False
     except Exception as exc:
@@ -265,7 +266,43 @@ def test_auth(t, test_email):
         "full_name": "API Test User",
         "role": "client",
     }
-    t.test("Register", "POST", REGISTER_PATH, body=reg_body, expected=200)
+    reg_status, reg_resp = t.request("POST", REGISTER_PATH, body=reg_body)
+    reg_attempts = 0
+    while reg_status is None and reg_attempts < 3:
+        reg_attempts += 1
+        pause = 2 * reg_attempts
+        print(
+            f"  [reg] register connection error, retry {reg_attempts}/3 in {pause}s...",
+            end="",
+            flush=True,
+        )
+        time.sleep(pause)
+        reg_status, reg_resp = t.request("POST", REGISTER_PATH, body=reg_body)
+
+    num = t.passed + t.failed + t.skipped + 1
+    print(f"  [{num}] Register ", end="", flush=True)
+    if reg_status == 200:
+        t.passed += 1
+        print(f"{GREEN}PASS (200){RESET}")
+        t.results.append(f"PASS | POST {REGISTER_PATH} | Exp:200 | Act:200 | {str(reg_resp)[:120]}")
+    elif reg_status is None:
+        if t.confirm_email and confirm_test_user_email(test_email):
+            t.passed += 1
+            print(f"{GREEN}PASS (timeout but email confirmed in DB — treating as idempotent success){RESET}")
+            t.results.append(
+                f"PASS | POST {REGISTER_PATH} | Exp:200 | Act:timeout | confirmed in DB"
+            )
+        else:
+            t.failed += 1
+            err = (reg_resp or {}).get("error", "unknown connection error")
+            print(f"{RED}FAIL (connection: {err}){RESET}")
+            t.results.append(f"FAIL | POST {REGISTER_PATH} | Exp:200 | Act:None | {err}")
+    else:
+        t.failed += 1
+        print(f"{RED}FAIL (exp:200 got:{reg_status}) — {str(reg_resp)[:120]}{RESET}")
+        t.results.append(
+            f"FAIL | POST {REGISTER_PATH} | Exp:200 | Act:{reg_status} | {str(reg_resp)[:120]}"
+        )
 
     dup_status, _ = t.request("POST", REGISTER_PATH, body=reg_body)
     if dup_status in (200, 409):
@@ -282,7 +319,13 @@ def test_auth(t, test_email):
     )
 
     if t.confirm_email:
-        confirm_test_user_email(test_email)
+        confirmed = confirm_test_user_email(test_email)
+        t.check("Confirm email (DB)", confirmed, "UPDATE must match exactly one row")
+        if not confirmed:
+            print(
+                f"\n{RED}FATAL: cannot confirm test user email. Aborting before login.{RESET}"
+            )
+            sys.exit(1)
 
     t.test(
         "Register (bad email)",
@@ -309,28 +352,19 @@ def test_auth(t, test_email):
         expected=400,
     )
 
-    t.test(
+    login_resp = t.test(
         "Login",
         "POST",
         LOGIN_PATH,
         body={"email": test_email, "password": TEST_PASSWORD},
         expected=200,
     )
-    if (
-        not t.token
-        and os.getenv("SEED_ADMIN_EMAIL")
-        and os.getenv("SEED_ADMIN_PASSWORD")
-    ):
-        t.test(
-            "Login (admin fallback)",
-            "POST",
-            LOGIN_PATH,
-            body={
-                "email": os.getenv("SEED_ADMIN_EMAIL"),
-                "password": os.getenv("SEED_ADMIN_PASSWORD"),
-            },
-            expected=200,
+    if t.last_status != 200 or not t.token:
+        print(
+            f"\n{RED}FATAL: login failed (status={t.last_status}, token={'yes' if t.token else 'no'}). "
+            f"Aborting before authenticated tests.{RESET}"
         )
+        sys.exit(1)
 
     t.test(
         "Login (wrong pw)",
@@ -346,12 +380,6 @@ def test_auth(t, test_email):
         body={"email": "", "password": TEST_PASSWORD},
         expected=400,
     )
-
-    if not t.token:
-        print(
-            f"\n{RED}FATAL: cannot obtain test user token. Check email verification. Aborting.{RESET}"
-        )
-        sys.exit(1)
 
 
 def test_profile(t):

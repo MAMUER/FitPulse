@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import Modal from '../components/Modal';
 import FriendRequestRow from '../components/FriendRequestRow';
 import MonthSwitcher from '../components/MonthSwitcher';
@@ -7,7 +7,7 @@ import { useApp } from '../contexts/AppContext';
 import { createBiometrics } from '../utils/biometrics';
 
 const WEEKDAYS = {
-  ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+  ru: ['РџРЅ', 'Р’С‚', 'РЎСЂ', 'Р§С‚', 'РџС‚', 'РЎР±', 'Р’СЃ'],
   en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
 };
 
@@ -15,7 +15,6 @@ export const METRICS = [
   {
     key: 'pulse',
     icon: 'fa-heart-pulse',
-    value: '72',
     unit: 'bpm',
     label: ['Пульс', 'Pulse'],
     color: 'var(--red)',
@@ -23,7 +22,6 @@ export const METRICS = [
   {
     key: 'sleep',
     icon: 'fa-moon',
-    value: '7.2',
     unit: ['часа', 'hours'],
     label: ['Сон', 'Sleep'],
     color: 'var(--purple)',
@@ -31,7 +29,6 @@ export const METRICS = [
   {
     key: 'oxygen',
     icon: 'fa-lungs',
-    value: '98',
     unit: '%',
     label: ['Кислород', 'Oxygen'],
     color: 'var(--blue)',
@@ -39,7 +36,6 @@ export const METRICS = [
   {
     key: 'stress',
     icon: 'fa-brain',
-    value: '32',
     unit: ['уровень', 'level'],
     label: ['Стресс', 'Stress'],
     color: 'var(--orange)',
@@ -119,17 +115,17 @@ export default function Home() {
       case 'stress':
         return fmt(latestOf('stress'));
       default:
-        return '—';
+        return 'вЂ”';
     }
   };
-  const stepsVal = fmt(latestOf('steps', 'step_count', 'шаги'));
+  const stepsVal = fmt(latestOf('steps', 'step_count', 'С€Р°РіРё'));
   const kcalVal = fmt(latestOf('calories', 'kcal', 'calories_burned'));
   const sleepVal = fmt(latestOf('sleep', 'sleep_hours'), 1);
   const workoutMinVal =
-    state.trainingMinutes != null ? fmt(state.trainingMinutes) : '—';
+    state.trainingMinutes != null ? fmt(state.trainingMinutes) : 'вЂ”';
   const stressVal = latestOf('stress');
   const readinessScore =
-    stressVal != null ? Math.max(0, 100 - Number(stressVal)) : '—';
+    stressVal != null ? Math.max(0, 100 - Number(stressVal)) : 'вЂ”';
 
   const scrollStories = (direction) => {
     if (stories.length === 0) return;
@@ -147,9 +143,9 @@ export default function Home() {
     <section className='home'>
       <header className='topbar'>
         <div>
-          <div className='eyebrow'>FITPULSE · {t('СЕГОДНЯ', 'TODAY')}</div>
+          <div className='eyebrow'>FITPULSE В· {t('РЎР•Р“РћР”РќРЇ', 'TODAY')}</div>
           <h1 className='profile-greeting-title'>
-            {t('Привет', 'Hello')}
+            {t('РџСЂРёРІРµС‚', 'Hello')}
             {profileName ? `, ${profileName}` : '!'}
           </h1>
         </div>
@@ -157,7 +153,7 @@ export default function Home() {
           <button
             type='button'
             className={`notification${hasUnread ? ' has-unread' : ''}`}
-            aria-label={t('Уведомления', 'Notifications')}
+            aria-label={t('РЈРІРµРґРѕРјР»РµРЅРёСЏ', 'Notifications')}
             onClick={() => setNotifOpen(true)}
           >
             <i className='fas fa-bell' />
@@ -165,7 +161,7 @@ export default function Home() {
           <button
             type='button'
             className='icon'
-            aria-label={t('Сменить тему', 'Toggle theme')}
+            aria-label={t('РЎРјРµРЅРёС‚СЊ С‚РµРјСѓ', 'Toggle theme')}
             onClick={toggleTheme}
           >
             <i
@@ -175,13 +171,13 @@ export default function Home() {
           <button
             type='button'
             className='photo'
-            aria-label={t('Профиль', 'Profile')}
+            aria-label={t('РџСЂРѕС„РёР»СЊ', 'Profile')}
             onClick={() => go('profile')}
           >
             {state.profileImage ? (
               <img src={state.profileImage} alt='' />
             ) : (
-              profileName[0] || 'Я'
+              profileName[0] || 'РЇ'
             )}
           </button>
         </div>
@@ -191,13 +187,13 @@ export default function Home() {
         <div className='guest-banner'>
           <strong>
             {t(
-              'Персонализация не завершена',
+              'РџРµСЂСЃРѕРЅР°Р»РёР·Р°С†РёСЏ РЅРµ Р·Р°РІРµСЂС€РµРЅР°',
               'Personalization is not complete'
             )}
           </strong>
           <span className='muted'>
             {t(
-              'FitPulse пока использует базовые рекомендации. Завершите опрос, чтобы учитывать ваши цели, ограничения и предпочтения.',
+              'FitPulse РїРѕРєР° РёСЃРїРѕР»СЊР·СѓРµС‚ Р±Р°Р·РѕРІС‹Рµ СЂРµРєРѕРјРµРЅРґР°С†РёРё. Р—Р°РІРµСЂС€РёС‚Рµ РѕРїСЂРѕСЃ, С‡С‚РѕР±С‹ СѓС‡РёС‚С‹РІР°С‚СЊ РІР°С€Рё С†РµР»Рё, РѕРіСЂР°РЅРёС‡РµРЅРёСЏ Рё РїСЂРµРґРїРѕС‡С‚РµРЅРёСЏ.',
               'FitPulse is using basic recommendations. Complete the survey to account for your goals, restrictions and preferences.'
             )}
           </span>
@@ -207,17 +203,17 @@ export default function Home() {
             style={{ marginTop: 8 }}
             onClick={() => go('survey')}
           >
-            {t('Продолжить опрос', 'Continue survey')}
+            {t('РџСЂРѕРґРѕР»Р¶РёС‚СЊ РѕРїСЂРѕСЃ', 'Continue survey')}
           </button>
         </div>
       )}
 
       <section className='hero'>
         <div className='eyebrow'>FITPULSE DAILY RHYTHM</div>
-        <h2>{t('Готов к движению', 'Ready to move')}</h2>
+        <h2>{t('Р“РѕС‚РѕРІ Рє РґРІРёР¶РµРЅРёСЋ', 'Ready to move')}</h2>
         <p>
           {t(
-            'Сегодня тело готово к силовой нагрузке и полноценному восстановлению.',
+            'РЎРµРіРѕРґРЅСЏ С‚РµР»Рѕ РіРѕС‚РѕРІРѕ Рє СЃРёР»РѕРІРѕР№ РЅР°РіСЂСѓР·РєРµ Рё РїРѕР»РЅРѕС†РµРЅРЅРѕРјСѓ РІРѕСЃСЃС‚Р°РЅРѕРІР»РµРЅРёСЋ.',
             'Today your body is ready for strength training and full recovery.'
           )}
         </p>
@@ -226,7 +222,7 @@ export default function Home() {
           className='primary'
           onClick={() => go('training')}
         >
-          {t('Начать тренировку', 'Start workout')}{' '}
+          {t('РќР°С‡Р°С‚СЊ С‚СЂРµРЅРёСЂРѕРІРєСѓ', 'Start workout')}{' '}
           <i className='fas fa-arrow-right' />
         </button>
         <div className='readiness'>
@@ -235,16 +231,16 @@ export default function Home() {
       </section>
 
       <div className='between section'>
-        <h3>{t('Истории', 'Stories')}</h3>
+        <h3>{t('РСЃС‚РѕСЂРёРё', 'Stories')}</h3>
         <button type='button' className='link' onClick={showAllStories}>
-          {t('Все истории', 'All stories')}
+          {t('Р’СЃРµ РёСЃС‚РѕСЂРёРё', 'All stories')}
         </button>
       </div>
       <div className='fp-story-carousel'>
         <button
           type='button'
           className='fp-story-arrow left'
-          aria-label={t('Предыдущие истории', 'Previous stories')}
+          aria-label={t('РџСЂРµРґС‹РґСѓС‰РёРµ РёСЃС‚РѕСЂРёРё', 'Previous stories')}
           onClick={() => scrollStories(-1)}
         >
           <i className='fas fa-chevron-left' />
@@ -266,7 +262,7 @@ export default function Home() {
         <button
           type='button'
           className='fp-story-arrow right'
-          aria-label={t('Следующие истории', 'Next stories')}
+          aria-label={t('РЎР»РµРґСѓСЋС‰РёРµ РёСЃС‚РѕСЂРёРё', 'Next stories')}
           onClick={() => scrollStories(1)}
         >
           <i className='fas fa-chevron-right' />
@@ -274,9 +270,9 @@ export default function Home() {
       </div>
 
       <div className='between section'>
-        <h3>{t('Биоритм сегодня', 'Biorhythm today')}</h3>
+        <h3>{t('Р‘РёРѕСЂРёС‚Рј СЃРµРіРѕРґРЅСЏ', 'Biorhythm today')}</h3>
         <button type='button' className='link' onClick={() => go('body')}>
-          {t('Открыть всё', 'View all')}
+          {t('РћС‚РєСЂС‹С‚СЊ РІСЃС‘', 'View all')}
         </button>
       </div>
       <section className='metrics'>
@@ -299,9 +295,9 @@ export default function Home() {
       </section>
 
       <div className='between section'>
-        <h3>{t('Календарь', 'Calendar')}</h3>
+        <h3>{t('РљР°Р»РµРЅРґР°СЂСЊ', 'Calendar')}</h3>
         <button type='button' className='link' onClick={openMonth}>
-          {t('Все дни', 'All days')}
+          {t('Р’СЃРµ РґРЅРё', 'All days')}
         </button>
       </div>
       <section className='card'>
@@ -334,7 +330,7 @@ export default function Home() {
                 type='button'
                 key={day}
                 className={`${hasEvent ? 'has-event' : ''} ${isToday ? 'active' : ''}`}
-                aria-label={`${t('Открыть день', 'Open day')} ${day}`}
+                aria-label={`${t('РћС‚РєСЂС‹С‚СЊ РґРµРЅСЊ', 'Open day')} ${day}`}
                 onClick={openMonth}
               >
                 {day}
@@ -345,28 +341,28 @@ export default function Home() {
       </section>
 
       <div className='between section'>
-        <h3>{t('Активность сегодня', "Today's activity")}</h3>
+        <h3>{t('РђРєС‚РёРІРЅРѕСЃС‚СЊ СЃРµРіРѕРґРЅСЏ', "Today's activity")}</h3>
         <button type='button' className='link' onClick={() => go('body')}>
-          {t('Подробнее', 'Details')}
+          {t('РџРѕРґСЂРѕР±РЅРµРµ', 'Details')}
         </button>
       </div>
       <section className='card'>
         <div className='legend'>
           <span>
             <i className='fas fa-circle' style={{ color: 'var(--green)' }} />
-            {stepsVal} {t('шаг', 'steps')}
+            {stepsVal} {t('С€Р°Рі', 'steps')}
           </span>
           <span>
             <i className='fas fa-circle' style={{ color: 'var(--blue)' }} />
-            {kcalVal} {t('ккал', 'kcal')}
+            {kcalVal} {t('РєРєР°Р»', 'kcal')}
           </span>
           <span>
             <i className='fas fa-circle' style={{ color: 'var(--orange)' }} />
-            {workoutMinVal} {t('мин тренировки', 'min workout')}
+            {workoutMinVal} {t('РјРёРЅ С‚СЂРµРЅРёСЂРѕРІРєРё', 'min workout')}
           </span>
           <span>
             <i className='fas fa-circle' style={{ color: 'var(--purple)' }} />
-            {sleepVal} {t('ч сна', 'h sleep')}
+            {sleepVal} {t('С‡ СЃРЅР°', 'h sleep')}
           </span>
         </div>
       </section>
@@ -374,7 +370,7 @@ export default function Home() {
       <WaterTracker />
 
       <div className='section'>
-        <h3>{t('Лайфхак', 'Life hack')}</h3>
+        <h3>{t('Р›Р°Р№С„С…Р°Рє', 'Life hack')}</h3>
       </div>
       {(() => {
         const hacks = state.hackList || [];
@@ -392,7 +388,7 @@ export default function Home() {
             <p>{hack[2]}</p>
             <button
               type='button'
-              aria-label={t('Следующий лайфхак', 'Next tip')}
+              aria-label={t('РЎР»РµРґСѓСЋС‰РёР№ Р»Р°Р№С„С…Р°Рє', 'Next tip')}
               onClick={nextHack}
             >
               <i className='fas fa-arrow-right' />
@@ -426,15 +422,15 @@ export default function Home() {
             <button
               type='button'
               className='fp-story-close'
-              aria-label={t('Закрыть историю', 'Close story')}
+              aria-label={t('Р—Р°РєСЂС‹С‚СЊ РёСЃС‚РѕСЂРёСЋ', 'Close story')}
               onClick={closeStory}
             >
-              ×
+              Г—
             </button>
             <button
               type='button'
               className='fp-story-view-arrow left'
-              aria-label={t('Предыдущая история', 'Previous story')}
+              aria-label={t('РџСЂРµРґС‹РґСѓС‰Р°СЏ РёСЃС‚РѕСЂРёСЏ', 'Previous story')}
               onClick={prevStory}
             >
               <i className='fas fa-chevron-left' />
@@ -442,7 +438,7 @@ export default function Home() {
             <button
               type='button'
               className='fp-story-view-arrow right'
-              aria-label={t('Следующая история', 'Next story')}
+              aria-label={t('РЎР»РµРґСѓСЋС‰Р°СЏ РёСЃС‚РѕСЂРёСЏ', 'Next story')}
               onClick={nextStory}
             >
               <i className='fas fa-chevron-right' />
@@ -458,29 +454,29 @@ export default function Home() {
       {notifOpen && (
         <Modal
           className='fp-profile-modal'
-          label={t('Уведомления', 'Notifications')}
+          label={t('РЈРІРµРґРѕРјР»РµРЅРёСЏ', 'Notifications')}
           onClose={() => setNotifOpen(false)}
         >
           <section className='fp-profile-box'>
             <div className='between'>
               <div>
                 <div className='eyebrow'>
-                  {t('УВЕДОМЛЕНИЯ', 'NOTIFICATIONS')}
+                  {t('РЈР’Р•Р”РћРњР›Р•РќРРЇ', 'NOTIFICATIONS')}
                 </div>
-                <h3>{t('Заявки в друзья', 'Friend requests')}</h3>
+                <h3>{t('Р—Р°СЏРІРєРё РІ РґСЂСѓР·СЊСЏ', 'Friend requests')}</h3>
               </div>
               <button
                 type='button'
                 className='icon'
-                aria-label={t('Закрыть', 'Close')}
+                aria-label={t('Р—Р°РєСЂС‹С‚СЊ', 'Close')}
                 onClick={() => setNotifOpen(false)}
               >
-                ×
+                Г—
               </button>
             </div>
             {friendRequests.length === 0 ? (
               <p className='muted'>
-                {t('Новых уведомлений нет', 'No new notifications')}
+                {t('РќРѕРІС‹С… СѓРІРµРґРѕРјР»РµРЅРёР№ РЅРµС‚', 'No new notifications')}
               </p>
             ) : (
               friendRequests.map((req) => (

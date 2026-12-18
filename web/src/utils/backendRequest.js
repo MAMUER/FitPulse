@@ -63,9 +63,28 @@ function buildUrl(path) {
   return `${BACKEND_CONFIG.baseUrl}${path}`;
 }
 
-function backendError(status) {
-  const error = new Error(`Backend ${status}`);
+
+async function readErrorMessage(res) {
+  try {
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const data = await res.json();
+      if (typeof data?.message === 'string' && data.message.trim()) return data.message.trim();
+      if (typeof data?.error === 'string' && data.error.trim()) return data.error.trim();
+      if (typeof data?._raw === 'string' && data._raw.trim()) return data._raw.trim();
+      return '';
+    }
+    const text = (await res.text()).trim();
+    return text || '';
+  } catch {
+    return '';
+  }
+}
+
+function backendError(status, message = '') {
+  const error = new Error(message || `Backend ${status}`);
   error.status = status;
+  if (message) error.serverMessage = message;
   return error;
 }
 
@@ -93,13 +112,13 @@ async function backendRequest(path, options = {}) {
     if (refreshed !== null) {
       const retry = await fetch(url, buildRequestInit());
       if (!retry.ok) {
-        throw backendError(retry.status);
+        throw backendError(retry.status, await readErrorMessage(retry));
       }
       return retry.status === 204 ? null : retry.json();
     }
   }
   if (!res.ok) {
-    throw backendError(res.status);
+    throw backendError(res.status, await readErrorMessage(res));
   }
   return res.status === 204 ? null : res.json();
 }

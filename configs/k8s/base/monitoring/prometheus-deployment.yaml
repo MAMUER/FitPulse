@@ -53,7 +53,7 @@ spec:
               ephemeral-storage: 256Mi
             limits:
               cpu: 500m
-              memory: 1Gi
+              memory: 512Mi
               ephemeral-storage: 2Gi
           livenessProbe:
             httpGet:

@@ -3,7 +3,7 @@ export const PASSWORD_MIN_LENGTH = 8;
 const LETTER_RE = /\p{L}/u;
 const UPPER_RE = /\p{Lu}/u;
 const LOWER_RE = /\p{Ll}/u;
-const DIGIT_RE = /\p{Nd}/u;
+const DIGIT_RE = /\d/u;
 const SPECIAL_RE = /[^\p{L}\p{Nd}\s]/u;
 
 const KEYBOARD_ROWS = [
@@ -94,9 +94,9 @@ const COMMON_WORDS = [
 ];
 
 const SEPARATED_DATE_RE =
-  /(0?[1-9]|[12][0-9]|3[01])[.\-_/](0?[1-9]|1[0-2])[.\-_/]([0-9]{2}|[0-9]{4})/;
-const YEAR_RE = /(19|20)[0-9]{2}/;
-const EIGHT_DIGITS_RE = /[0-9]{8}/;
+  /(0?[1-9]|[12]\d|3[01])[.\-_/](0?[1-9]|1[0-2])[.\-_/](\d{2}|\d{4})/;
+const YEAR_RE = /(19|20)\d{2}/;
+const EIGHT_DIGITS_RE = /\d{8}/;
 
 function hasSequentialPattern(lower) {
   const chars = [...lower];
@@ -132,25 +132,25 @@ function hasDateOrYear(password) {
   );
 }
 
+function countBlockRepeats(chars, start, size) {
+  const block = chars.slice(start, start + size).join('');
+  let repeats = 1;
+  while (start + (repeats + 1) * size <= chars.length) {
+    const next = chars
+      .slice(start + repeats * size, start + (repeats + 1) * size)
+      .join('');
+    if (next !== block) break;
+    repeats += 1;
+  }
+  return repeats;
+}
+
 function hasRepeatedPattern(lower) {
   const chars = [...lower];
-  const n = chars.length;
-  for (let start = 0; start < n; start += 1) {
-    for (let size = 1; size <= 4 && start + size * 2 <= n; size += 1) {
-      const block = chars.slice(start, start + size).join('');
-      let repeats = 1;
-      while (start + (repeats + 1) * size <= n) {
-        const next = chars
-          .slice(start + repeats * size, start + (repeats + 1) * size)
-          .join('');
-        if (next !== block) {
-          break;
-        }
-        repeats += 1;
-      }
-      if (size === 1 ? repeats >= 3 : repeats >= 2) {
-        return true;
-      }
+  for (let start = 0; start < chars.length; start += 1) {
+    for (let size = 1; size <= 4 && start + size * 2 <= chars.length; size += 1) {
+      const repeats = countBlockRepeats(chars, start, size);
+      if (size === 1 ? repeats >= 3 : repeats >= 2) return true;
     }
   }
   return false;

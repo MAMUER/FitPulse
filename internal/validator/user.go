@@ -52,11 +52,21 @@ func ValidateRegisterRequest(req *pb.RegisterRequest) error {
 	}
 	return nil
 }
+func ValidateEmail(email string) error {
+	if err := RequireString(email, "email", ErrEmailRequired); err != nil {
+		return err
+	}
+	if !emailRegex.MatchString(email) {
+		return status.Error(codes.InvalidArgument, ErrInvalidEmail.Error())
+	}
+	return nil
+}
+
 func ValidateLoginRequest(req *pb.LoginRequest) error {
 	if req == nil {
 		return NilRequestError()
 	}
-	if err := RequireString(req.Email, "email", ErrEmailRequired); err != nil {
+	if err := ValidateEmail(req.Email); err != nil {
 		return err
 	}
 	if err := RequireString(req.Password, "password", ErrPasswordRequired); err != nil {

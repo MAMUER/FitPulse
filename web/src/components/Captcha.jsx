@@ -66,27 +66,38 @@ export default function Captcha({ onToken, className = 'captcha' }) {
 
     loadTurnstile()
       .then((turnstile) => {
-        if (cancelled) {
+        if (cancelled || !container.isConnected) {
           return;
         }
         widgetId = turnstile.render(container, {
           sitekey: CAPTCHA_SITE_KEY,
           size: 'normal',
-          callback: emit,
-          'expired-callback': () => emit(''),
+          callback: (token) => {
+            if (!cancelled) emit(token);
+          },
+          'expired-callback': () => {
+            if (!cancelled) emit('');
+          },
           'error-callback': () => {
+            if (cancelled) return;
             emit('');
             hide();
           },
         });
+        if (cancelled && widgetId && window.turnstile?.remove) {
+          window.turnstile.remove(widgetId);
+          widgetId = null;
+        }
       })
       .catch(() => {
+        if (cancelled) return;
         emit('');
         hide();
       });
 
     return () => {
       cancelled = true;
+      emit('');
       if (widgetId && window.turnstile?.remove) {
         window.turnstile.remove(widgetId);
       }

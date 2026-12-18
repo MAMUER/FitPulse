@@ -242,9 +242,10 @@ export function useAuth({ state, update, notify, onLogout }) {
         const message = data?.message || 'Ошибка подтверждения';
         notify(message);
         return { status: 'error', message };
-      } catch {
-        notify('Ошибка подтверждения email');
-        return { status: 'error' };
+      } catch (e) {
+        const message = e?.serverMessage || e?.message || 'Ошибка подтверждения email';
+        notify(message);
+        return { status: 'error', message };
       }
     },
     [notify]

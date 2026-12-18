@@ -35,38 +35,68 @@ export async function register(email, password, fullName, role = 'client') {
   });
 }
 
-export function forgotPassword(email) {
-  if (!email?.includes('@')) {
-    throw new Error('Введите корректный email');
-  }
-  return { email };
+const RESET_CODE_RE = /^\d{6}$/;
+
+export function validateEmailFormat(email) {
+  const v = String(email || '').trim();
+  const at = v.indexOf('@');
+  if (at <= 0 || at >= v.length - 3) return false;
+  if (/\s/.test(v)) return false;
+  const domain = v.slice(at + 1);
+  const dot = domain.lastIndexOf('.');
+  return dot > 0 && dot < domain.length - 1;
+}
+
+export async function forgotPassword(email) {
+  return submitResetEmail(email);
 }
 
 export async function submitResetEmail(email) {
-  const data = await backendRequest('/api/v1/auth/forgot-password', {
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!validateEmailFormat(normalized)) {
+    const err = new Error('Введите корректный email');
+    err.field = 'email';
+    throw err;
+  }
+  return backendRequest('/api/v1/auth/forgot-password', {
     method: 'POST',
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email: normalized }),
   });
-  return data;
 }
 
 export function submitResetCode(code) {
-  if (!code) {
-    throw new Error('Введите код');
+  const normalized = String(code || '').trim();
+  if (!RESET_CODE_RE.test(normalized)) {
+    const err = new Error('Код должен состоять из 6 цифр');
+    err.field = 'code';
+    throw err;
   }
-  return { code };
+  return { code: normalized };
 }
 
 export async function submitNewPassword(email, code, newPassword) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedCode = String(code || '').trim();
+  if (!validateEmailFormat(normalizedEmail)) {
+    const err = new Error('Введите корректный email');
+    err.field = 'email';
+    throw err;
+  }
+  if (!RESET_CODE_RE.test(normalizedCode)) {
+    const err = new Error('Код должен состоять из 6 цифр');
+    err.field = 'code';
+    throw err;
+  }
   const passwordError = validatePassword(newPassword);
   if (passwordError) {
-    throw new Error(passwordError);
+    const err = new Error(passwordError);
+    err.field = 'password';
+    throw err;
   }
-  const data = await backendRequest('/api/v1/auth/reset', {
+  return backendRequest('/api/v1/auth/reset', {
     method: 'POST',
-    body: JSON.stringify({ email, code, new_password: newPassword }),
+    body: JSON.stringify({ email: normalizedEmail, code: normalizedCode, new_password: newPassword }),
   });
-  return data;
 }
 
 export function continueAsGuest() {

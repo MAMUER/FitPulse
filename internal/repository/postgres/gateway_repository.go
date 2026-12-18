@@ -250,6 +250,15 @@ func (r *GatewayRepository) LatestMenstrualPhase(ctx context.Context, userID str
 	}
 	return start
 }
+func (r *GatewayRepository) UserExistsByEmailHash(ctx context.Context, emailHash string) (bool, error) {
+	var exists bool
+	if err := r.db.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM users WHERE email_hash = $1)`, emailHash).Scan(&exists); err != nil {
+		return false, apperrors.Internal("failed to check user email", err)
+	}
+	return exists, nil
+}
+
 func (r *GatewayRepository) UpdatePasswordByEmail(ctx context.Context, emailHash, hash string) error {
 	if _, err := r.db.ExecContext(ctx,
 		`UPDATE users SET password_hash = $1 WHERE email_hash = $2`, hash, emailHash); err != nil {

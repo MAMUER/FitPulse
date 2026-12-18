@@ -217,25 +217,36 @@ func containsDateOrYear(password string) bool {
 
 func containsRepeatedPattern(lower string) bool {
 	runes := []rune(lower)
-	n := len(runes)
-	for start := 0; start < n; start++ {
-		for size := 1; size <= 4 && start+size*2 <= n; size++ {
-			block := runes[start : start+size]
-			repeats := 1
-			for start+(repeats+1)*size <= n &&
-				runesEqual(runes[start+repeats*size:start+(repeats+1)*size], block) {
-				repeats++
-			}
-			if size == 1 {
-				if repeats >= 3 {
-					return true
-				}
-			} else if repeats >= 2 {
-				return true
-			}
+	for start := 0; start < len(runes); start++ {
+		if hasRepeatedBlockAt(runes, start) {
+			return true
 		}
 	}
 	return false
+}
+
+func hasRepeatedBlockAt(runes []rune, start int) bool {
+	for size := 1; size <= 4 && start+size*2 <= len(runes); size++ {
+		if repeatedBlockCount(runes, start, size) >= minBlockRepeats(size) {
+			return true
+		}
+	}
+	return false
+}
+
+func repeatedBlockCount(runes []rune, start, size int) int {
+	repeats := 1
+	for start+(repeats+1)*size <= len(runes) && runesEqual(runes[start+repeats*size:start+(repeats+1)*size], runes[start:start+size]) {
+		repeats++
+	}
+	return repeats
+}
+
+func minBlockRepeats(size int) int {
+	if size == 1 {
+		return 3
+	}
+	return 2
 }
 
 func runesEqual(a, b []rune) bool {

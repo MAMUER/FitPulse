@@ -13,15 +13,19 @@ import (
 )
 
 const (
-	msgUnauthorized            = "Необходима авторизация" // NOSONAR: S6418 - user-facing message, not a secret
-	logFailedToEncodeResponse  = "Failed to encode response"
-	errBadRequest              = "Некорректный запрос"
-	msgMethodNotAllowed        = "method not allowed"
-	serviceTrainingUnavailable = "Сервис тренировок временно недоступен"
-	encodeResponseError        = "Ошибка формирования ответа"
-	mlServiceUnavailable       = "ML-сервис временно недоступен"
-	errDatabaseUnavailable     = "База данных недоступна"
-	errDatabaseError           = "Ошибка базы данных"
+	msgUnauthorized                  = "Необходима авторизация" // NOSONAR: S6418 - user-facing message, not a secret
+	logFailedToEncodeResponse        = "Failed to encode response"
+	errBadRequest                    = "Некорректный запрос"
+	msgMethodNotAllowed              = "method not allowed"
+	serviceTrainingUnavailable       = "Сервис тренировок временно недоступен"
+	encodeResponseError              = "Ошибка формирования ответа"
+	mlServiceUnavailable             = "ML-сервис временно недоступен"
+	errDatabaseUnavailable           = "База данных недоступна"
+	errDatabaseError                 = "Ошибка базы данных"
+	msgServiceTemporarilyUnavailable = "Сервис временно недоступен"
+	msgEmailNotRegistered            = "Email не зарегистрирован"
+	msgInvalidResetCode              = "Неверный или истёкший код"
+	msgInvalidResetCodeFormat        = "Код должен состоять из 6 цифр"
 )
 
 func ptrInt32(v int32) *int32       { return &v }
@@ -86,9 +90,9 @@ var grpcCodeToHTTP = map[codes.Code]grpcHTTPMapping{
 	codes.OK:                 {http.StatusOK, "", false},
 	codes.Canceled:           {http.StatusRequestTimeout, "Запрос отменён", false},
 	codes.InvalidArgument:    {http.StatusBadRequest, "", true},
-	codes.NotFound:           {http.StatusNotFound, "Не найдено", false},
+	codes.NotFound:           {http.StatusUnauthorized, msgUnauthorized, false},
 	codes.AlreadyExists:      {http.StatusConflict, "", true},
-	codes.PermissionDenied:   {http.StatusNotFound, "Не найдено", false},
+	codes.PermissionDenied:   {http.StatusUnauthorized, msgUnauthorized, false},
 	codes.Unauthenticated:    {http.StatusUnauthorized, "Неверные учётные данные", false},
 	codes.ResourceExhausted:  {http.StatusTooManyRequests, "Превышен лимит запросов", false},
 	codes.FailedPrecondition: {http.StatusBadRequest, "", true},

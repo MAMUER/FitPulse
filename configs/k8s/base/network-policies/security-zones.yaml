@@ -154,9 +154,36 @@ spec:
         - protocol: TCP
           port: 8002
     - to:
-        - podSelector:
+        - namespaceSelector:
             matchLabels:
-              zone: monitoring-zone
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 4317
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: internal-zone
+  namespace: fitness-platform-production
+spec:
+  podSelector:
+    matchLabels:
+      zone: internal
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
       ports:
         - protocol: TCP
           port: 4317
