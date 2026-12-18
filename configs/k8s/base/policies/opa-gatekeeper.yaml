@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.37.0-standalone/configmap-v1.json
+﻿# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.37.0-standalone/configmap-v1.json
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -132,7 +132,7 @@ data:
         kinds:
           - apiGroups: [""]
             kinds: ["Pod"]
-        namespaces: ["fitness-platform-production", "ingress-nginx", "monitoring"]
+        namespaces: ["fitness-platform-production", "monitoring"]
       parameters:
         labels: ["app", "app.kubernetes.io/name", "app.kubernetes.io/managed-by"]
 
@@ -146,7 +146,7 @@ data:
         kinds:
           - apiGroups: [""]
             kinds: ["Pod"]
-        namespaces: ["fitness-platform-production", "ingress-nginx", "monitoring"]
+        namespaces: ["fitness-platform-production", "monitoring"]
 
   block-privileged-containers.yaml: |
     apiVersion: constraints.gatekeeper.sh/v1beta1
@@ -158,7 +158,7 @@ data:
         kinds:
           - apiGroups: [""]
             kinds: ["Pod"]
-        namespaces: ["fitness-platform-production", "ingress-nginx", "monitoring"]
+        namespaces: ["fitness-platform-production", "monitoring"]
 
   require-non-root.yaml: |
     apiVersion: constraints.gatekeeper.sh/v1beta1
@@ -170,7 +170,7 @@ data:
         kinds:
           - apiGroups: [""]
             kinds: ["Pod"]
-        namespaces: ["fitness-platform-production", "ingress-nginx", "monitoring"]
+        namespaces: ["fitness-platform-production", "monitoring"]
 
   require-readonly-rootfs.yaml: |
     apiVersion: constraints.gatekeeper.sh/v1beta1
@@ -182,7 +182,7 @@ data:
         kinds:
           - apiGroups: [""]
             kinds: ["Pod"]
-        namespaces: ["fitness-platform-production", "ingress-nginx", "monitoring"]
+        namespaces: ["fitness-platform-production", "monitoring"]
 
   sync.yaml: |
     apiVersion: config.gatekeeper.sh/v1alpha1

@@ -13,4 +13,3 @@ resources:
   - postgres-backup-cronjob.yaml
   - postgres-backup-pvc.yaml
   - postgres-wal-archive-cronjob.yaml
-  - update-modsecurity-crs.yaml
