@@ -6,7 +6,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/utils.sh"
 export RABBITMQ_IMAGE="docker.io/library/rabbitmq:4.4.1-management-alpine"
 export VALKEY_IMAGE="docker.io/valkey/valkey:9-alpine"
 export POSTGRES_CLIENT_IMAGE="docker.io/library/postgres:19-alpine"
-export INGRESS_NGINX_IMAGE="registry.k8s.io/ingress-nginx/controller:v1.15.1"
 export SILO_IMAGE="docker.io/pgsty/silo:RELEASE.2026-11-12T00-00-00Z"
 export GRAFANA_IMAGE="docker.io/grafana/grafana:13.4.0"
 
@@ -14,7 +13,6 @@ INFRA_IMAGES=(
 	"$RABBITMQ_IMAGE"
 	"$VALKEY_IMAGE"
 	"$POSTGRES_CLIENT_IMAGE"
-	"$INGRESS_NGINX_IMAGE"
 	"$SILO_IMAGE"
 	"$GRAFANA_IMAGE"
 )

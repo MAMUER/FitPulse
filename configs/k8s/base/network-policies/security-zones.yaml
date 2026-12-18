@@ -283,99 +283,6 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: ingress-nginx-zone
-  namespace: ingress-nginx
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: ingress-nginx
-  policyTypes:
-    - Ingress
-    - Egress
-  ingress:
-    - ports:
-        - protocol: TCP
-          port: 80
-        - protocol: TCP
-          port: 443
-  egress:
-    - to:
-        - namespaceSelector: {}
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    - to:
-        - ipBlock:
-            cidr: 10.43.0.0/16
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 172.16.0.0/12
-      ports:
-        - protocol: TCP
-          port: 6443
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: fitness-platform-production
-          podSelector:
-            matchLabels:
-              zone: dmz
-      ports:
-        - protocol: TCP
-          port: 8080
-        - protocol: TCP
-          port: 3000
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: fitness-platform-production
-          podSelector:
-            matchLabels:
-              zone: internal
-      ports:
-        - protocol: TCP
-          port: 8000
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: fitness-platform-production
-          podSelector:
-            matchLabels:
-              zone: app-zone
-      ports:
-        - protocol: TCP
-          port: 8080
-        - protocol: TCP
-          port: 50051
-        - protocol: TCP
-          port: 50052
-        - protocol: TCP
-          port: 50053
-        - protocol: TCP
-          port: 8001
-        - protocol: TCP
-          port: 8002
-        - protocol: TCP
-          port: 8082
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: fitness-platform-production
-          podSelector:
-            matchLabels:
-              acme.cert-manager.io/http01-solver: "true"
-      ports:
-        - protocol: TCP
-          port: 8089
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
   name: open-wearables-policy
   namespace: fitness-platform-production
 spec:
@@ -390,13 +297,6 @@ spec:
         - podSelector:
             matchLabels:
               zone: dmz
-      ports:
-        - protocol: TCP
-          port: 8000
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              name: ingress-nginx
       ports:
         - protocol: TCP
           port: 8000

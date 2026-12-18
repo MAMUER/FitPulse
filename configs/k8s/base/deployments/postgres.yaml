@@ -14,7 +14,7 @@ metadata:
     app.kubernetes.io/version: "19"
     app.kubernetes.io/managed-by: kustomize
 spec:
-  revisionHistoryLimit: 3
+  revisionHistoryLimit: 2
   serviceName: postgres-service
   replicas: 1
   selector:

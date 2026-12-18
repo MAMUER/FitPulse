@@ -11,7 +11,7 @@ cleanup_cluster_resources() {
 	local ns="$PRODUCTION_NAMESPACE"
 	local stale
 
-	for namespace in "$ns" ingress-nginx minio monitoring; do
+	for namespace in "$ns" minio monitoring; do
 		stale=$(kubectl get rs -n "$namespace" -o json 2>/dev/null |
 			jq -r '.items[]
 				| select((.spec.replicas // 0) == 0)
@@ -639,18 +639,6 @@ verify_deployment() {
 			continue
 		fi
 
-		status=0
-		check_rollout deployment ingress-nginx-controller ingress-nginx 120s || status=$?
-		if ((status == 2)); then
-			sleep 15
-			continue
-		fi
-		if ((status != 0)); then
-			echo "::error::ingress-nginx controller did not become ready" >&2
-			kubectl get pods -n ingress-nginx -o wide >&2 || true
-			return 1
-		fi
-
 		echo "All application deployments are ready"
 		return 0
 	done
@@ -975,7 +963,6 @@ debug_pod_status() {
 		wait_for_k8s_api 120 || true
 	fi
 	diagnose_unready_pods "${PRODUCTION_NAMESPACE}"
-	diagnose_unready_pods ingress-nginx
 	collect_cluster_diagnostics
 	collect_vps_diagnostics
 }
@@ -1013,12 +1000,6 @@ check_logs() {
 			UNREADY_FOUND=1
 		fi
 	done
-	READY_INGRESS_PODS=$(kubectl get pods -l app.kubernetes.io/name=ingress-nginx -n ingress-nginx -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' 2>/dev/null | grep -c '^True$' || true)
-	if [[ "$READY_INGRESS_PODS" -eq 0 ]]; then
-		echo "::warning::No Ready ingress-nginx pod found"
-		ERROR_FOUND=1
-		UNREADY_FOUND=1
-	fi
 	if [[ $ERROR_FOUND -eq 1 ]]; then
 		echo "::warning::Critical errors detected during readiness checks" >&2
 	else
