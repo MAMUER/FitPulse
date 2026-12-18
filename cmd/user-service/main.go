@@ -615,11 +615,8 @@ func (s *userServer) ChangePassword(ctx context.Context, req *pb.ChangePasswordR
 	if req.NewPassword == "" {
 		return nil, status.Error(codes.InvalidArgument, "new_password is required")
 	}
-	if len(req.NewPassword) < 8 {
-		return nil, status.Error(codes.InvalidArgument, "new password must be at least 8 characters")
-	}
-	if !containsUpperCase(req.NewPassword) || !containsLowerCase(req.NewPassword) || !containsDigit(req.NewPassword) {
-		return nil, status.Error(codes.InvalidArgument, "new password must contain uppercase, lowercase, and digit")
+	if err := validator.ValidatePassword(req.NewPassword); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	currentHash, err := s.userRepo.GetPasswordHash(ctx, req.UserId)
 	if err != nil {
@@ -870,30 +867,6 @@ func (s *userServer) GetAchievements(ctx context.Context, req *pb.GetAchievement
 	}
 	return &pb.GetAchievementsResponse{Achievements: pbAchievements}, nil
 }
-func containsUpperCase(s string) bool {
-	for _, r := range s {
-		if r >= 'A' && r <= 'Z' {
-			return true
-		}
-	}
-	return false
-}
-func containsLowerCase(s string) bool {
-	for _, r := range s {
-		if r >= 'a' && r <= 'z' {
-			return true
-		}
-	}
-	return false
-}
-func containsDigit(s string) bool {
-	for _, r := range s {
-		if r >= '0' && r <= '9' {
-			return true
-		}
-	}
-	return false
-}
 func extractLocalPart(email string) string {
 	parts := strings.Split(email, "@")
 	if len(parts) > 0 {
@@ -911,6 +884,9 @@ func generateVerificationToken() string {
 }
 func (s *userServer) RegisterWithInvite(ctx context.Context, req *pb.RegisterWithInviteRequest) (*pb.RegisterResponse, error) {
 	s.log.Info("Register with invite code", zap.String("email", sanitize.LogString(req.GetEmail())))
+	if err := validator.ValidatePassword(req.GetPassword()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
 	isValid, role, _, errMsg, err := s.inviteCodeRepo.ValidateInviteCodeUse(ctx, req.GetInviteCode())
 	if err != nil {
 		s.log.Error("Failed to validate invite code", zap.Error(err))

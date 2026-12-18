@@ -39,7 +39,7 @@ func TestAuth_RegisterHandler_InvalidJSON(t *testing.T) {
 func TestAuth_RegisterHandler_Success(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
-	reqBody := []byte(`{"email":"test@example.com","password":"password123","full_name":"Test","role":"client"}`)
+	reqBody := []byte(`{"email":"test@example.com","password":"Xj7#mQ2!vR","full_name":"Test","role":"client"}`)
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/register", bytes.NewReader(reqBody))
 	req.Header.Set("Content-Type", "application/json")
 	g.registerHandler(w, req)
@@ -50,7 +50,7 @@ func TestAuth_RegisterHandler_GRPCError(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &errorUserServiceClient{err: grpcError(codes.AlreadyExists, "email already exists")}
 	w := httptest.NewRecorder()
-	reqBody := []byte(`{"email":"test@example.com","password":"password123","full_name":"Test","role":"client"}`)
+	reqBody := []byte(`{"email":"test@example.com","password":"Xj7#mQ2!vR","full_name":"Test","role":"client"}`)
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/register", bytes.NewReader(reqBody))
 	req.Header.Set("Content-Type", "application/json")
 	g.registerHandler(w, req)
@@ -60,14 +60,22 @@ func TestAuth_RegisterHandler_InvalidRequest(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &errorUserServiceClient{err: grpcError(codes.Internal, "user service should not be called")}
 	w := httptest.NewRecorder()
-	req := authJSONRequest("/api/v1/register", `{"email":"bad","password":"password123","full_name":"Test User","role":"client"}`)
+	req := authJSONRequest("/api/v1/register", `{"email":"bad","password":"Xj7#mQ2!vR","full_name":"Test User","role":"client"}`)
 	g.registerHandler(w, req)
 	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
+func TestAuth_RegisterHandler_WeakPassword(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	req := authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"T7mQpXvR","full_name":"Test User","role":"client"}`)
+	g.registerHandler(w, req)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "спецсимволы")
 }
 func TestAuth_RegisterHandler_Profanity(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
-	req := authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"password123","full_name":"bitch","role":"client"}`)
+	req := authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"Xj7#mQ2!vR","full_name":"bitch","role":"client"}`)
 	g.registerHandler(w, req)
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 	assert.Contains(t, w.Body.String(), "недопустимые слова")
@@ -83,7 +91,7 @@ func TestAuth_RegisterWithInviteHandler_InvalidJSON(t *testing.T) {
 func TestAuth_RegisterWithInviteHandler_Success(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
-	reqBody := []byte(`{"email":"test@example.com","password":"password123","full_name":"Test","invite_code":"INV-123"}`)
+	reqBody := []byte(`{"email":"test@example.com","password":"Xj7#mQ2!vR","full_name":"Test","invite_code":"INV-123"}`)
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/register/invite", bytes.NewReader(reqBody))
 	req.Header.Set("Content-Type", "application/json")
 	g.registerWithInviteHandler(w, req)
@@ -261,35 +269,35 @@ func TestAuth_RegisterHandler_WithMessage(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &authMessageUserClient{}
 	w := httptest.NewRecorder()
-	g.registerHandler(w, authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"password123","full_name":"Test User","role":"client"}`))
+	g.registerHandler(w, authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"Xj7#mQ2!vR","full_name":"Test User","role":"client"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "Registration complete")
 }
 func TestAuth_RegisterHandler_EncodeFailure(t *testing.T) {
 	g := newTestGateway()
 	w := &authFailingWriter{}
-	g.registerHandler(w, authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"password123","full_name":"Test User","role":"client"}`))
+	g.registerHandler(w, authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"Xj7#mQ2!vR","full_name":"Test User","role":"client"}`))
 	assert.Equal(t, http.StatusInternalServerError, w.status)
 }
 func TestAuth_RegisterWithInviteHandler_GRPCError(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &errorUserServiceClient{err: grpcError(codes.Internal, "invite service down")}
 	w := httptest.NewRecorder()
-	g.registerWithInviteHandler(w, authJSONRequest("/api/v1/register/invite", `{"email":"test@example.com","invite_code":"INV-1"}`))
+	g.registerWithInviteHandler(w, authJSONRequest("/api/v1/register/invite", `{"email":"test@example.com","password":"Xj7#mQ2!vR","invite_code":"INV-1"}`))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 func TestAuth_RegisterWithInviteHandler_WithMessage(t *testing.T) {
 	g := newTestGateway()
 	g.userClient = &authMessageUserClient{}
 	w := httptest.NewRecorder()
-	g.registerWithInviteHandler(w, authJSONRequest("/api/v1/register/invite", `{"email":"test@example.com","invite_code":"INV-1"}`))
+	g.registerWithInviteHandler(w, authJSONRequest("/api/v1/register/invite", `{"email":"test@example.com","password":"Xj7#mQ2!vR","invite_code":"INV-1"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "Invite accepted")
 }
 func TestAuth_RegisterWithInviteHandler_EncodeFailure(t *testing.T) {
 	g := newTestGateway()
 	w := &authFailingWriter{}
-	g.registerWithInviteHandler(w, authJSONRequest("/api/v1/register/invite", `{"email":"test@example.com","invite_code":"INV-1"}`))
+	g.registerWithInviteHandler(w, authJSONRequest("/api/v1/register/invite", `{"email":"test@example.com","password":"Xj7#mQ2!vR","invite_code":"INV-1"}`))
 	assert.Equal(t, http.StatusInternalServerError, w.status)
 }
 func TestAuth_ValidateInviteCodeHandler_GRPCError(t *testing.T) {
@@ -657,27 +665,35 @@ func TestAuth_ResetPasswordHandler_ShortPassword(t *testing.T) {
 	w := httptest.NewRecorder()
 	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"12345"}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "минимум 8 символов")
+}
+func TestAuth_ResetPasswordHandler_WeakPassword(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"T7mQpXvR"}`))
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "спецсимволы")
 }
 func TestAuth_ResetPasswordHandler_Success(t *testing.T) {
 	g := authValkeyGateway(t)
 	code := "123456"
 	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode(code), time.Minute).Err())
 	w := httptest.NewRecorder()
-	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"newpassword"}`))
+	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"Xj7#mQ2!vR"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "ok")
 }
 func TestAuth_ResetPasswordHandler_Unavailable(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
-	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"newpassword"}`))
+	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"Xj7#mQ2!vR"}`))
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
 }
 func TestAuth_ResetPasswordHandler_WrongCode(t *testing.T) {
 	g := authValkeyGateway(t)
 	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode("123456"), time.Minute).Err())
 	w := httptest.NewRecorder()
-	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"999999","new_password":"newpassword"}`))
+	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"999999","new_password":"Xj7#mQ2!vR"}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestAuth_EncodeQRCodeBase64_InvalidURL(t *testing.T) {
@@ -2077,7 +2093,7 @@ func TestAuth_ForgotPasswordHandler_EmailSenderError(t *testing.T) {
 func TestAuth_ResetPasswordHandler_KeyNotFound(t *testing.T) {
 	g := authValkeyGateway(t)
 	w := httptest.NewRecorder()
-	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"newpassword"}`))
+	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"Xj7#mQ2!vR"}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 

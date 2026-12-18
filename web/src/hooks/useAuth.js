@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as api from '../services/api';
 import { t } from '../utils/i18n';
+import { validatePassword } from '../utils/passwordPolicy';
 import { containsProfanity } from '../utils/profanity';
 
 export function useAuth({ state, update, notify, onLogout }) {
@@ -84,8 +85,9 @@ export function useAuth({ state, update, notify, onLogout }) {
       notify('Пароли не совпадают');
       return;
     }
-    if (pass.length < 6) {
-      notify('Пароль должен содержать минимум 6 символов');
+    const passwordError = validatePassword(pass);
+    if (passwordError) {
+      notify(passwordError);
       return;
     }
     if (containsProfanity(fullName)) {
@@ -120,10 +122,22 @@ export function useAuth({ state, update, notify, onLogout }) {
       void navigate('/login');
       notify(
         data?.message ||
-          'Регистрация успешна. Проверьте email для подтверждения.'
+          'Регистрация успешна. Проверьте почту и подтвердите email по ссылке из письма, затем войдите.'
       );
     } catch (e) {
-      notify(e?.message || 'Ошибка регистрации');
+      if (e?.status === 409 || /already exists/i.test(e?.message || '')) {
+        notify('Пользователь с такой почтой уже зарегистрирован. Войдите или восстановите пароль.');
+        return;
+      }
+      if (e?.status === 400) {
+        notify('Проверьте данные регистрации');
+        return;
+      }
+      if (e?.status === 429) {
+        notify('Слишком много попыток. Подождите немного и попробуйте снова.');
+        return;
+      }
+      notify('Ошибка регистрации. Попробуйте ещё раз.');
     }
   }, [state.profile, update, notify, navigate]);
 
@@ -169,8 +183,9 @@ export function useAuth({ state, update, notify, onLogout }) {
     const pass = document.getElementById('newPassword')?.value || '';
     const confirmPass =
       document.getElementById('newPasswordConfirm')?.value || '';
-    if (pass.length < 6) {
-      notify('Пароль должен содержать минимум 6 символов');
+    const passwordError = validatePassword(pass);
+    if (passwordError) {
+      notify(passwordError);
       return;
     }
     if (pass !== confirmPass) {
@@ -220,9 +235,9 @@ export function useAuth({ state, update, notify, onLogout }) {
     async (token) => {
       try {
         const data = await api.confirmEmail(token);
-        if (data?.status === 'ok') {
-          notify('Email подтверждён');
-          return { status: 'ok' };
+        if (data?.status === 'ok' || data?.user_id) {
+          notify('Email подтверждён. Теперь можно войти.');
+          return { status: 'ok', ...(data || {}) };
         }
         const message = data?.message || 'Ошибка подтверждения';
         notify(message);

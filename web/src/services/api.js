@@ -1,5 +1,6 @@
 import { backendRequest } from '../utils/backendRequest';
 import { pathSegment } from '../utils/pathSegment';
+import { validatePassword } from '../utils/passwordPolicy';
 
 export async function login(email, password) {
   return backendRequest('/api/v1/login', {
@@ -19,8 +20,9 @@ export async function register(email, password, fullName, role = 'client') {
   if (!email || !password || !fullName) {
     throw new Error('Заполните все поля');
   }
-  if (password.length < 8) {
-    throw new Error('Пароль должен содержать минимум 8 символов');
+  const passwordError = validatePassword(password);
+  if (passwordError) {
+    throw new Error(passwordError);
   }
   return backendRequest('/api/v1/register', {
     method: 'POST',
@@ -56,8 +58,9 @@ export function submitResetCode(code) {
 }
 
 export async function submitNewPassword(email, code, newPassword) {
-  if (newPassword.length < 6) {
-    throw new Error('Пароль должен содержать минимум 6 символов');
+  const passwordError = validatePassword(newPassword);
+  if (passwordError) {
+    throw new Error(passwordError);
   }
   const data = await backendRequest('/api/v1/auth/reset', {
     method: 'POST',
@@ -485,8 +488,9 @@ export async function changePassword(oldPass, newPass, confirmPass) {
   if (!oldPass) {
     throw new Error('Введите старый пароль');
   }
-  if (newPass.length < 8) {
-    throw new Error('Пароль должен содержать минимум 8 символов');
+  const passwordError = validatePassword(newPass);
+  if (passwordError) {
+    throw new Error(passwordError);
   }
   if (newPass !== confirmPass) {
     throw new Error('Пароли не совпадают');

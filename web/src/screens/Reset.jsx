@@ -101,8 +101,8 @@ export default function Reset({ initialResetting = false }) {
         />
         <p className='muted' style={{ fontSize: 10, marginTop: 4 }}>
           {t(
-            'Минимум 6 символов. Желательно буквы + цифры.',
-            'At least 6 characters. Letters and digits recommended.'
+            'Минимум 8 символов: заглавная и строчная буквы, цифра и спецсимвол. Не используйте последовательности, слова и даты.',
+            'At least 8 characters: uppercase and lowercase letters, a digit and a symbol. Avoid sequences, common words and dates.'
           )}
         </p>
       </div>

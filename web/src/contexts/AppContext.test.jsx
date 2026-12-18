@@ -155,7 +155,7 @@ describe('AppContext', () => {
     expect(screen.getByText('notify')).toBeInTheDocument();
   });
 
-  it('only probes the session when registered and not profileLoaded', () => {
+  it('probes the session when profile is not loaded and user is not a guest', () => {
     const loadProfile = vi.fn();
     const loadBiometrics = vi.fn();
     const loadTrainingPlans = vi.fn();

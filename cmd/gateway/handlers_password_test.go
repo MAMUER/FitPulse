@@ -43,7 +43,8 @@ func TestChangePassword_Validation(t *testing.T) {
 	}{
 		{"empty body", `{}`},
 		{"short new password", `{"old_password":"oldpass123","new_password":"short"}`},
-		{"missing old password", `{"new_password":"newpassword123"}`},
+		{"weak new password without special character", `{"old_password":"oldpass123","new_password":"T7mQpXvR"}`},
+		{"missing old password", `{"new_password":"Xj7#mQ2!vR"}`},
 		{"broken json", `not-json`},
 	}
 	for _, tc := range cases {
@@ -57,6 +58,14 @@ func TestChangePassword_Validation(t *testing.T) {
 		})
 	}
 }
+func TestChangePassword_WeakPasswordMessage(t *testing.T) {
+	g := newTestGateway()
+	w := httptest.NewRecorder()
+	body := `{"old_password":"oldpass123","new_password":"T7mQpXvR"}`
+	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Contains(t, w.Body.String(), "спецсимволы")
+}
 func TestChangePassword_WrongCurrentPassword(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
 	g := newTestGateway()
@@ -67,7 +76,7 @@ func TestChangePassword_WrongCurrentPassword(t *testing.T) {
 		WithArgs("u1").
 		WillReturnRows(sqlmock.NewRows([]string{"password_hash"}).AddRow(hash))
 	w := httptest.NewRecorder()
-	body := `{"old_password":"wrongpass","new_password":"newpassword123"}`
+	body := `{"old_password":"wrongpass","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
 	assert.Contains(t, w.Body.String(), "invalid current password")
@@ -88,7 +97,7 @@ func TestChangePassword_Success(t *testing.T) {
 		WithArgs("u1").
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	w := httptest.NewRecorder()
-	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
+	body := `{"old_password":"oldpass123","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "ok")
@@ -102,7 +111,7 @@ func TestChangePassword_UserNotFound(t *testing.T) {
 		WithArgs("u1").
 		WillReturnError(sql.ErrNoRows)
 	w := httptest.NewRecorder()
-	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
+	body := `{"old_password":"oldpass123","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
 }
@@ -110,7 +119,7 @@ func TestChangePassword_NoRepo(t *testing.T) {
 	g := newTestGateway()
 	g.repo = nil
 	w := httptest.NewRecorder()
-	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
+	body := `{"old_password":"oldpass123","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
 }
@@ -122,7 +131,7 @@ func TestChangePassword_HashReadError(t *testing.T) {
 		WithArgs("u1").
 		WillReturnError(errors.New("db down"))
 	w := httptest.NewRecorder()
-	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
+	body := `{"old_password":"oldpass123","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 	require.NoError(t, mock.ExpectationsWereMet())
@@ -140,7 +149,7 @@ func TestChangePassword_UpdateError(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), "u1").
 		WillReturnError(errors.New("update failed"))
 	w := httptest.NewRecorder()
-	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
+	body := `{"old_password":"oldpass123","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 	require.NoError(t, mock.ExpectationsWereMet())
@@ -161,7 +170,7 @@ func TestChangePassword_RevokeTokensErrorStillSucceeds(t *testing.T) {
 		WithArgs("u1").
 		WillReturnError(errors.New("revoke failed"))
 	w := httptest.NewRecorder()
-	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
+	body := `{"old_password":"oldpass123","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusOK, w.Code)
 	require.NoError(t, mock.ExpectationsWereMet())
@@ -182,7 +191,7 @@ func TestChangePassword_HashNewPasswordError(t *testing.T) {
 	t.Cleanup(func() { hashPassword = origHashPassword })
 
 	w := httptest.NewRecorder()
-	body := `{"old_password":"oldpass123","new_password":"newpassword123"}`
+	body := `{"old_password":"oldpass123","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 	assert.Contains(t, w.Body.String(), "Ошибка базы данных")

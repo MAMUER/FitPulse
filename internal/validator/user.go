@@ -13,7 +13,6 @@ var (
 	ErrEmailRequired    = errors.New("email is required")
 	ErrInvalidEmail     = errors.New("invalid email format")
 	ErrPasswordRequired = errors.New("password is required")
-	ErrPasswordTooShort = errors.New("password must be at least 8 characters")
 	ErrFullNameRequired = errors.New("full name is required")
 	ErrRoleRequired     = errors.New("role is required")
 	ErrInvalidRole      = errors.New("invalid role, must be client or admin")
@@ -38,8 +37,8 @@ func ValidateRegisterRequest(req *pb.RegisterRequest) error {
 	if err := RequireString(req.Password, "password", ErrPasswordRequired); err != nil {
 		return err
 	}
-	if len(req.Password) < 8 {
-		return status.Error(codes.InvalidArgument, ErrPasswordTooShort.Error())
+	if err := ValidatePassword(req.Password); err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	if err := RequireString(req.FullName, "full_name", ErrFullNameRequired); err != nil {
 		return err

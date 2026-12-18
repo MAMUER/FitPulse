@@ -415,6 +415,10 @@ func (g *gateway) registerWithInviteHandler(w http.ResponseWriter, r *http.Reque
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return
 	}
+	if err := validator.ValidatePassword(req.Password); err != nil {
+		http.Error(w, translateError(err.Error()), http.StatusBadRequest)
+		return
+	}
 	resp, err := g.userClient.RegisterWithInvite(r.Context(), &userpb.RegisterWithInviteRequest{
 		Email:      req.Email,
 		Password:   req.Password,
@@ -652,6 +656,7 @@ func (g *gateway) confirmEmailHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{
+		"status":  "ok",
 		"message": "Email confirmed. You can now log in.",
 		"user_id": resp.GetUserId(),
 	}); err != nil {
@@ -1293,8 +1298,8 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "email, code и new_password обязательны", http.StatusBadRequest)
 		return
 	}
-	if len(req.NewPassword) < 8 {
-		http.Error(w, "Пароль должен содержать минимум 8 символов", http.StatusBadRequest)
+	if err := validator.ValidatePassword(req.NewPassword); err != nil {
+		http.Error(w, translateError(err.Error()), http.StatusBadRequest)
 		return
 	}
 	if g.valkeyDB == nil {

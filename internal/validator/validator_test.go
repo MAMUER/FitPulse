@@ -224,7 +224,7 @@ func TestValidateRegisterRequest(t *testing.T) {
 			name: "valid registration",
 			req: &userpb.RegisterRequest{
 				Email:    "test@example.com",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 				FullName: "Test User",
 				Role:     "client",
 			},
@@ -234,7 +234,7 @@ func TestValidateRegisterRequest(t *testing.T) {
 			name: "missing email",
 			req: &userpb.RegisterRequest{
 				Email:    "",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 				FullName: "Test User",
 				Role:     "client",
 			},
@@ -245,7 +245,7 @@ func TestValidateRegisterRequest(t *testing.T) {
 			name: "invalid email format",
 			req: &userpb.RegisterRequest{
 				Email:    "not-an-email",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 				FullName: "Test User",
 				Role:     "client",
 			},
@@ -275,10 +275,21 @@ func TestValidateRegisterRequest(t *testing.T) {
 			errMsg:   "password must be at least 8 characters",
 		},
 		{
+			name: "weak password without special character",
+			req: &userpb.RegisterRequest{
+				Email:    "test@example.com",
+				Password: "T7mQpXvR",
+				FullName: "Test User",
+				Role:     "client",
+			},
+			wantCode: codes.InvalidArgument,
+			errMsg:   "password must contain a special character",
+		},
+		{
 			name: "password exactly 8 chars",
 			req: &userpb.RegisterRequest{
 				Email:    "test@example.com",
-				Password: "12345678",
+				Password: "Zz9!pQ2#",
 				FullName: "Test User",
 				Role:     "client",
 			},
@@ -288,7 +299,7 @@ func TestValidateRegisterRequest(t *testing.T) {
 			name: "missing full name",
 			req: &userpb.RegisterRequest{
 				Email:    "test@example.com",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 				FullName: "",
 				Role:     "client",
 			},
@@ -299,7 +310,7 @@ func TestValidateRegisterRequest(t *testing.T) {
 			name: "missing role",
 			req: &userpb.RegisterRequest{
 				Email:    "test@example.com",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 				FullName: "Test User",
 				Role:     "",
 			},
@@ -310,7 +321,7 @@ func TestValidateRegisterRequest(t *testing.T) {
 			name: "invalid role",
 			req: &userpb.RegisterRequest{
 				Email:    "test@example.com",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 				FullName: "Test User",
 				Role:     "hacker",
 			},
@@ -321,7 +332,7 @@ func TestValidateRegisterRequest(t *testing.T) {
 			name: "valid admin role",
 			req: &userpb.RegisterRequest{
 				Email:    "admin@example.com",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 				FullName: "Admin User",
 				Role:     "admin",
 			},
@@ -360,7 +371,7 @@ func TestValidateLoginRequest(t *testing.T) {
 			name: "valid login",
 			req: &userpb.LoginRequest{
 				Email:    "test@example.com",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 			},
 			wantCode: codes.OK,
 		},
@@ -368,7 +379,7 @@ func TestValidateLoginRequest(t *testing.T) {
 			name: "missing email",
 			req: &userpb.LoginRequest{
 				Email:    "",
-				Password: "securepass123",
+				Password: "Xj7#mQ2!vR",
 			},
 			wantCode: codes.InvalidArgument,
 			errMsg:   "email is required",
@@ -870,4 +881,43 @@ func TestValidateBiometricRecord_WristTemperature(t *testing.T) {
 	st, ok := status.FromError(err)
 	assert.True(t, ok)
 	assert.Equal(t, codes.InvalidArgument, st.Code())
+}
+func TestValidatePassword(t *testing.T) {
+	tests := []struct {
+		name     string
+		password string
+		wantErr  error
+	}{
+		{"valid strong password", "Xj7#mQ2!vR", nil},
+		{"valid exactly eight chars", "Zz9!pQ2#", nil},
+		{"valid cyrillic letters", "Ж7#мQ2!яР", nil},
+		{"empty", "", ErrPasswordTooShort},
+		{"too short but complex", "T7#mQpX", ErrPasswordTooShort},
+		{"missing letters", "7#2!9$1@0", ErrPasswordMissingLetter},
+		{"missing uppercase", "t7#mqpxvr", ErrPasswordMissingUpper},
+		{"missing lowercase", "T7#MQPXVR", ErrPasswordMissingLower},
+		{"missing digit", "Tq#mQpXvR", ErrPasswordMissingDigit},
+		{"missing special", "T7mQpXvR", ErrPasswordMissingSpecial},
+		{"sequential letters", "Xj7#mNabcQ2!", ErrPasswordSequential},
+		{"sequential digits", "Xj7#mN123Q2!", ErrPasswordSequential},
+		{"keyboard sequence", "Xj7#mQweQ2!v", ErrPasswordSequential},
+		{"reverse sequence", "Xj7#mCbaQ2!", ErrPasswordSequential},
+		{"common word", "T7#mPassword9!", ErrPasswordCommonWord},
+		{"common russian word", "T7#mСекрет9!", ErrPasswordCommonWord},
+		{"year", "T7#m1990!Qp", ErrPasswordDate},
+		{"separated date", "T7#m15.08.95!Qp", ErrPasswordDate},
+		{"eight digit date", "T7#m15081995!Q", ErrPasswordDate},
+		{"repeated chars", "Zz9!pppQ", ErrPasswordRepeated},
+		{"repeated block", "Zz9!ababQ", ErrPasswordRepeated},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidatePassword(tt.password)
+			if tt.wantErr == nil {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorIs(t, err, tt.wantErr)
+			}
+		})
+	}
 }

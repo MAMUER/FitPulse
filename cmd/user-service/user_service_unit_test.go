@@ -10,63 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestContainsUpperCase(t *testing.T) {
-	tests := []struct {
-		name string
-		s    string
-		want bool
-	}{
-		{"empty", "", false},
-		{"lowercase", "hello", false},
-		{"uppercase", "HELLO", true},
-		{"mixed", "Hello", true},
-		{"with digit", "Hello1", true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := containsUpperCase(tt.s)
-			assert.Equal(t, tt.want, got)
-		})
-	}
-}
-func TestContainsLowerCase(t *testing.T) {
-	tests := []struct {
-		name string
-		s    string
-		want bool
-	}{
-		{"empty", "", false},
-		{"uppercase", "HELLO", false},
-		{"lowercase", "hello", true},
-		{"mixed", "Hello", true},
-		{"with digit", "HELLO1", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := containsLowerCase(tt.s)
-			assert.Equal(t, tt.want, got)
-		})
-	}
-}
-func TestContainsDigit(t *testing.T) {
-	tests := []struct {
-		name string
-		s    string
-		want bool
-	}{
-		{"empty", "", false},
-		{"letters only", "hello", false},
-		{"with digit", "hello1", true},
-		{"all digits", "12345", true},
-		{"mixed", "a1b2", true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := containsDigit(tt.s)
-			assert.Equal(t, tt.want, got)
-		})
-	}
-}
 func TestExtractLocalPart(t *testing.T) {
 	tests := []struct {
 		name     string

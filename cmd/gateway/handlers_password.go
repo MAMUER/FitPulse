@@ -9,6 +9,7 @@ import (
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/password"
 	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/validator"
 	"go.uber.org/zap"
 )
 
@@ -34,8 +35,8 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "old_password and new_password are required", http.StatusBadRequest)
 		return
 	}
-	if len(req.NewPassword) < 8 {
-		http.Error(w, "password must be at least 8 characters", http.StatusBadRequest)
+	if err := validator.ValidatePassword(req.NewPassword); err != nil {
+		http.Error(w, translateError(err.Error()), http.StatusBadRequest)
 		return
 	}
 	if g.repo == nil {

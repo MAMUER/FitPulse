@@ -9,6 +9,8 @@ import (
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type CircuitBreakerLogger interface {
@@ -21,21 +23,51 @@ func UnaryClientInterceptor(log CircuitBreakerLogger) grpc.UnaryClientIntercepto
 	return func(ctx context.Context, method string, req, reply interface{}, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 		service := extractService(method)
 		cb := loadCircuitBreaker(breakers, service)
-		err := cb.Execute(func() error {
-			return invoker(ctx, method, req, reply, cc, opts...)
-		})
-		if err != nil {
-			if errors.Is(err, ErrCircuitOpen) {
-				log.Warn("gRPC circuit breaker open",
-					zap.String("service", sanitize.LogString(service)),
-					zap.String("method", sanitize.LogString(method)),
-				)
-			}
+		if !cb.allowRequest() {
+			log.Warn("gRPC circuit breaker open",
+				zap.String("service", sanitize.LogString(service)),
+				zap.String("method", sanitize.LogString(method)),
+			)
+			return ErrCircuitOpen
+		}
+		err := invoker(ctx, method, req, reply, cc, opts...)
+		if err != nil && isBusinessError(err) {
+			// Business/validation errors indicate the service responded; do not trip breaker.
+			cb.recordSuccess()
 			return err
 		}
-		return nil
+		cb.recordResult(err)
+		if err != nil && errors.Is(err, ErrCircuitOpen) {
+			log.Warn("gRPC circuit breaker open",
+				zap.String("service", sanitize.LogString(service)),
+				zap.String("method", sanitize.LogString(method)),
+			)
+		}
+		return err
 	}
 }
+
+func isBusinessError(err error) bool {
+	st, ok := status.FromError(err)
+	if !ok {
+		return false
+	}
+	switch st.Code() {
+	case codes.InvalidArgument,
+		codes.NotFound,
+		codes.AlreadyExists,
+		codes.PermissionDenied,
+		codes.Unauthenticated,
+		codes.FailedPrecondition,
+		codes.Aborted,
+		codes.OutOfRange,
+		codes.Canceled:
+		return true
+	default:
+		return false
+	}
+}
+
 func extractService(method string) string {
 	if method == "" {
 		return "unknown"

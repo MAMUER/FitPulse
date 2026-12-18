@@ -37,8 +37,8 @@ export default function Register() {
         />
         <small className='pw-hint'>
           {t(
-            'Минимум 8 символов. Буквы, цифры и спецсимволы повышают надёжность.',
-            'At least 8 characters. Letters, digits and symbols make it stronger.'
+            'Минимум 8 символов: заглавная и строчная буквы, цифра и спецсимвол. Не используйте последовательности, слова и даты.',
+            'At least 8 characters: uppercase and lowercase letters, a digit and a symbol. Avoid sequences, common words and dates.'
           )}
         </small>
       </div>
@@ -84,14 +84,6 @@ export default function Register() {
           >
             {t('Политика', 'Privacy')}
           </button>
-<button
-  type='button'
-  className='legal-link'
-  aria-label='Соглашение'
-  onClick={() => openLegal('terms')}
->
-  {t('Соглашение', 'Terms')}
-</button>
         </span>
       </label>
       <label className='consent-row'>

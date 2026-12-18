@@ -194,7 +194,7 @@ func TestRegisterHandler_Success(t *testing.T) {
 	g := setupGateway()
 	g.userClient = &mockUserServiceClient{}
 	w := httptest.NewRecorder()
-	reqBody := []byte(`{"email":"test@example.com","password":"password123","full_name":"Test","role":"client"}`)
+	reqBody := []byte(`{"email":"test@example.com","password":"Xj7#mQ2!vR","full_name":"Test","role":"client"}`)
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/register", bytes.NewReader(reqBody))
 	req.Header.Set("Content-Type", "application/json")
 	g.registerHandler(w, req)

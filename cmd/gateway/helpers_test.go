@@ -65,7 +65,16 @@ func TestTranslateError(t *testing.T) {
 	assert.Equal(t, "Укажите email", translateError("email is required"))
 	assert.Equal(t, "Укажите пароль", translateError("password is required"))
 	assert.Equal(t, "unknown error msg", translateError("unknown error msg"))
-	assert.Equal(t, "Пароль должен быть не менее 8 символов", translateError("password must be at least 8 chars"))
+	assert.Equal(t, "Пароль должен содержать минимум 8 символов", translateError("password must be at least 8 characters"))
+	assert.Equal(t, "Пароль должен содержать буквы", translateError("password must contain a letter"))
+	assert.Equal(t, "Пароль должен содержать заглавные буквы", translateError("password must contain an uppercase letter"))
+	assert.Equal(t, "Пароль должен содержать строчные буквы", translateError("password must contain a lowercase letter"))
+	assert.Equal(t, "Пароль должен содержать цифры", translateError("password must contain a digit"))
+	assert.Equal(t, "Пароль должен содержать спецсимволы", translateError("password must contain a special character"))
+	assert.Equal(t, "Пароль не должен содержать последовательности символов (например, 1234 или abcd)", translateError("password must not contain sequential characters"))
+	assert.Equal(t, "Пароль не должен содержать распространённые слова", translateError("password must not contain common words"))
+	assert.Equal(t, "Пароль не должен содержать даты и годы рождения", translateError("password must not contain dates or years"))
+	assert.Equal(t, "Пароль не должен содержать повторяющиеся символы", translateError("password must not contain repeated characters"))
 }
 func TestContainsIgnoreCase(t *testing.T) {
 	assert.True(t, containsIgnoreCase("Hello World", "hello"))

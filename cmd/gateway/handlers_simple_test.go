@@ -57,7 +57,7 @@ func TestResetPasswordHandler_Success(t *testing.T) {
 	g := authValkeyGateway(t)
 	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode("123456"), time.Minute).Err())
 	w := httptest.NewRecorder()
-	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/auth/reset", bytes.NewReader([]byte(`{"email":"test@example.com","code":"123456","new_password":"newpass123"}`)))
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/auth/reset", bytes.NewReader([]byte(`{"email":"test@example.com","code":"123456","new_password":"Xj7#mQ2!vR"}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.resetPasswordHandler(w, req)
 	assert.Equal(t, http.StatusOK, w.Code)
