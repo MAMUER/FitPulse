@@ -18,8 +18,8 @@ data:
             labels:
               severity: critical
             annotations:
-              summary: "Service {{ $labels.job }} is down"
-              description: "{{ $labels.job }} has been down for more than 1 minute."
+              summary: "Сервис {{ $labels.app }}{{ if not $labels.app }}{{ $labels.job }}{{ end }} недоступен"
+              description: "{{ $labels.app }}{{ if not $labels.app }}{{ $labels.job }}{{ end }} (ns={{ $labels.kubernetes_namespace }}, pod={{ $labels.kubernetes_pod_name }}, instance={{ $labels.instance }}) не отдаёт метрики более 1 минуты."
 
           - alert: HighErrorRate
             expr: rate(error_total[5m]) / rate(request_total[5m]) > 0.05

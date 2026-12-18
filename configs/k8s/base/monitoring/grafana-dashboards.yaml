@@ -10,11 +10,55 @@ data:
   dashboards.yml: |
     apiVersion: 1
     providers:
-      - name: "fitpulse"
-        folder: "FitPulse"
+      - name: fitpulse
+        orgId: 1
+        folder: FitPulse
         type: file
+        disableDeletion: false
+        updateIntervalSeconds: 30
+        allowUiUpdates: true
         options:
-          path: /etc/grafana/provisioning/dashboards/json
+          path: /etc/grafana/provisioning/dashboards
+          foldersFromFilesStructure: false
+  fitpulse-overview.json: |
+    {
+      "uid": "fitpulse-overview",
+      "title": "FitPulse — Overview",
+      "tags": ["fitpulse"],
+      "schemaVersion": 39,
+      "refresh": "30s",
+      "time": {"from": "now-1h", "to": "now"},
+      "panels": [
+        {
+          "id": 1, "type": "stat", "title": "Targets UP (0 = проблема)",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [{"refId": "A", "expr": "up", "instant": true, "legendFormat": "{{app}}"}],
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "textMode": "name"},
+          "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute",
+            "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}}
+        },
+        {
+          "id": 2, "type": "timeseries", "title": "Goroutines",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [{"refId": "A", "expr": "go_goroutines{job=\"kubernetes-pods\"}", "legendFormat": "{{app}}"}]
+        },
+        {
+          "id": 3, "type": "timeseries", "title": "Heap in use",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [{"refId": "A", "expr": "go_memstats_heap_alloc_bytes{job=\"kubernetes-pods\"}", "legendFormat": "{{app}}"}],
+          "fieldConfig": {"defaults": {"unit": "bytes"}}
+        },
+        {
+          "id": 4, "type": "timeseries", "title": "RPS by service",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "targets": [{"refId": "A", "expr": "sum by (app) (rate(http_requests_total[5m]))", "legendFormat": "{{app}}"}]
+        }
+      ]
+    }
   slo-overview.json: |
      {
          "title": "SLO Overview",

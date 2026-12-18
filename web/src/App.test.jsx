@@ -104,6 +104,33 @@ describe('App', () => {
     expect(screen.getByText('Готов к движению')).toBeInTheDocument();
   });
 
+  it('keeps a protected route while the saved session is restoring', () => {
+    renderApp(
+      {
+        screen: 'home',
+        authenticated: false,
+        registered: true,
+        profileLoaded: false,
+      },
+      '/home'
+    );
+    expect(screen.getByText('Готов к движению')).toBeInTheDocument();
+  });
+
+  it('redirects unauthenticated users away from protected routes', () => {
+    renderApp(
+      {
+        screen: 'home',
+        authenticated: false,
+        registered: false,
+        profileLoaded: false,
+      },
+      '/home'
+    );
+    expect(screen.getByLabelText('Электронная почта')).toBeInTheDocument();
+    expect(screen.queryByText('Готов к движению')).toBeNull();
+  });
+
   it('keeps profile entry in the home header, not the bottom navigation', () => {
     renderApp({ screen: 'home' });
     const navigation = screen.getByRole('navigation');

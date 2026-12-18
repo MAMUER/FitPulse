@@ -378,6 +378,9 @@ describe('useProfile', () => {
         name: 'Михаил Б',
         email: 'new@example.com',
         gender: 'male',
+        age: undefined,
+        height_cm: undefined,
+        weight_kg: undefined,
         status: 'Активен',
         bio: 'Бегун',
         phone: '999',
@@ -385,6 +388,7 @@ describe('useProfile', () => {
       },
       profileLoaded: true,
       authenticated: true,
+      registered: true,
     });
   });
 
@@ -401,6 +405,7 @@ describe('useProfile', () => {
       }),
       profileLoaded: true,
       authenticated: true,
+      registered: true,
     });
   });
 
@@ -413,6 +418,7 @@ describe('useProfile', () => {
     expect(update).toHaveBeenCalledWith({
       profileLoaded: true,
       authenticated: true,
+      registered: true,
     });
   });
 
@@ -660,6 +666,7 @@ describe('useProfile', () => {
     expect(update).toHaveBeenCalledWith({
       profileLoaded: true,
       authenticated: true,
+      registered: true,
     });
   });
 

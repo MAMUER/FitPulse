@@ -4,7 +4,7 @@ import * as api from '../services/api';
 import { t } from '../utils/i18n';
 import { containsProfanity } from '../utils/profanity';
 
-export function useAuth({ state, update, notify }) {
+export function useAuth({ state, update, notify, onLogout }) {
   const navigate = useNavigate();
 
   const doLogin = useCallback(async () => {
@@ -34,15 +34,31 @@ export function useAuth({ state, update, notify }) {
   }, [state.profile, update, notify, navigate]);
 
   const logout = useCallback(async () => {
-    await api.logout();
+    try {
+      await api.logout();
+    } catch {}
+    try {
+      localStorage.clear();
+    } catch {}
+    try {
+      sessionStorage.clear();
+    } catch {}
+    try {
+      if (typeof caches !== 'undefined') {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((key) => caches.delete(key)));
+      }
+    } catch {}
+    onLogout?.();
     update({
       registered: false,
       guest: false,
       authenticated: false,
+      profileLoaded: true,
       screen: 'login',
     });
-    void navigate('/login');
-  }, [update, navigate]);
+    void navigate('/login', { replace: true });
+  }, [update, navigate, onLogout]);
 
   const doRegister = useCallback(async () => {
     const email = document.getElementById('regEmail')?.value.trim();

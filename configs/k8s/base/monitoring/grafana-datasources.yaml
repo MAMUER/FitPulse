@@ -39,3 +39,8 @@ data:
         editable: true
         jsonData:
           maxLines: 1000
+          derivedFields:
+            - name: TraceID
+              matcherRegex: '"trace_id":"(\w+)"'
+              url: '${__value.raw}'
+              datasourceUid: jaeger

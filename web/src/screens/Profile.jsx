@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import Modal from '../components/Modal';
 import FriendRequestRow from '../components/FriendRequestRow';
-import * as api from '../services/api';
+import Modal from '../components/Modal';
+import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
+import * as api from '../services/api';
 
 function friendCardClass(friend) {
   const statusClass = friend.online ? `online-${friend.status}` : '';
@@ -37,6 +38,7 @@ export default function Profile() {
     respondFriendRequest,
     openFriendProfile,
     showAchievement,
+    logout,
   } = useApp();
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -548,6 +550,19 @@ export default function Profile() {
         </button>
       </div>
 
+      <button
+        type='button'
+        className='secondary full'
+        style={{
+          marginTop: 10,
+          borderColor: 'var(--red)',
+          color: 'var(--red)',
+        }}
+        onClick={logout}
+      >
+        <i className='fas fa-sign-out-alt' /> {t('Выйти из аккаунта', 'Logout')}
+      </button>
+
       <div className='section'>
         <h3>{t('Документы и данные', 'Documents & data')}</h3>
       </div>
@@ -593,18 +608,24 @@ export default function Profile() {
                 ×
               </button>
             </div>
-            <label className='form-label'>
-              {t('Текущий пароль', 'Current password')}
-              <input id='oldPass' type='password' />
-            </label>
-            <label className='form-label'>
-              {t('Новый пароль', 'New password')}
-              <input id='newPass' type='password' />
-            </label>
-            <label className='form-label'>
-              {t('Подтвердите новый пароль', 'Confirm new password')}
-              <input id='newPass2' type='password' />
-            </label>
+            <div className='form-label'>
+              <label htmlFor='oldPass'>
+                {t('Текущий пароль', 'Current password')}
+              </label>
+              <PasswordInput id='oldPass' t={t} />
+            </div>
+            <div className='form-label'>
+              <label htmlFor='newPass'>
+                {t('Новый пароль', 'New password')}
+              </label>
+              <PasswordInput id='newPass' t={t} />
+            </div>
+            <div className='form-label'>
+              <label htmlFor='newPass2'>
+                {t('Подтвердите новый пароль', 'Confirm new password')}
+              </label>
+              <PasswordInput id='newPass2' t={t} />
+            </div>
             <button
               type='button'
               className='primary full'
@@ -713,16 +734,19 @@ export default function Profile() {
                 }
               />
             </label>
-            <label className='form-label'>
-              {t('Текущий пароль', 'Current password')}
-              <input
-                type='password'
+            <div className='form-label'>
+              <label htmlFor='emailCurrentPassword'>
+                {t('Текущий пароль', 'Current password')}
+              </label>
+              <PasswordInput
+                id='emailCurrentPassword'
+                t={t}
                 value={emailForm.password}
                 onChange={(e) =>
                   setEmailForm({ ...emailForm, password: e.target.value })
                 }
               />
-            </label>
+            </div>
             <p className='muted fs-10'>
               {t(
                 'Потребуется текущий пароль. После смены все сессии будут отозваны.',

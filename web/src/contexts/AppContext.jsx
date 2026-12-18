@@ -34,6 +34,7 @@ export function resolvePathname(win = globalThis.window) {
 export function AppProvider({ children }) {
   const [state, setState] = useState(() => getInitialState());
   const toastTimer = useRef(null);
+  const sessionCleared = useRef(false);
 
   const update = useCallback((updates) => {
     setState((prev) => {
@@ -65,6 +66,11 @@ export function AppProvider({ children }) {
   );
 
   const save = useCallback(() => {
+    if (state.authenticated) {
+      sessionCleared.current = false;
+    } else if (sessionCleared.current) {
+      return;
+    }
     try {
       saveState({
         screen: state.screen,
@@ -138,7 +144,11 @@ export function AppProvider({ children }) {
     setLanguage(state.language === 'en' ? 'en' : 'ru');
   }, [state.theme, state.language, state.highContrast]);
 
-  const auth = useAuth({ state, update, notify });
+  const handleLogout = useCallback(() => {
+    sessionCleared.current = true;
+  }, []);
+
+  const auth = useAuth({ state, update, notify, onLogout: handleLogout });
   const navigation = useNavigation({ state, update });
   const ui = useUI({ state, update, notify });
   const calendar = useCalendar({
@@ -168,11 +178,9 @@ export function AppProvider({ children }) {
     pathname === '/login' || pathname === '/register' || pathname === '/reset';
 
   useEffect(() => {
-    if (authScreen) return;
-    if (state.registered && !state.profileLoaded) {
-      void profile.loadProfile();
-    }
-  }, [authScreen, state.registered, state.profileLoaded, profile.loadProfile]);
+    if (state.profileLoaded || state.guest) return;
+    void profile.loadProfile();
+  }, [state.profileLoaded, state.guest, profile.loadProfile]);
 
   useEffect(() => {
     if (!state.authenticated) return;

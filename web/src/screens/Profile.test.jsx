@@ -62,6 +62,7 @@ const baseContext = (overrides = {}) => ({
   openFriendProfile: vi.fn(),
   showAchievement: vi.fn(),
   resumeSurvey: vi.fn(),
+  logout: vi.fn().mockResolvedValue(undefined),
   ...overrides,
 });
 
@@ -177,6 +178,15 @@ describe('Profile', () => {
     await waitFor(() => {
       expect(context.go).toHaveBeenCalledWith('login');
     });
+  });
+
+  it('logs out from the profile', () => {
+    const logout = vi.fn().mockResolvedValue(undefined);
+    renderProfile(baseContext({ logout }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Выйти из аккаунта/ }));
+
+    expect(logout).toHaveBeenCalledTimes(1);
   });
 
   it('counts events coming from calendarEvents', () => {

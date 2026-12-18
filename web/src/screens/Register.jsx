@@ -1,25 +1,11 @@
-import { useState } from 'react';
 import AuthLayout from '../components/AuthLayout';
 import Captcha from '../components/Captcha';
+import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
 import { setCaptchaToken } from '../utils/backendRequest';
 
-const eyeButtonStyle = {
-  position: 'absolute',
-  right: 8,
-  top: '50%',
-  transform: 'translateY(-50%)',
-  background: 'none',
-  border: 'none',
-  cursor: 'pointer',
-  color: 'inherit',
-  padding: 4,
-};
-
 export default function Register() {
   const { t, doRegister, socialLogin, go, openLegal } = useApp();
-  const [showPass, setShowPass] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   return (
     <AuthLayout>
@@ -43,27 +29,12 @@ export default function Register() {
       </div>
       <div className='field'>
         <label htmlFor='regPassword'>{t('Пароль', 'Password')}</label>
-        <div style={{ position: 'relative' }}>
-          <input
-            id='regPassword'
-            type={showPass ? 'text' : 'password'}
-            autoComplete='new-password'
-            placeholder={t('Минимум 8 символов', 'At least 8 characters')}
-            style={{ paddingRight: 40 }}
-          />
-          <button
-            type='button'
-            onClick={() => setShowPass((v) => !v)}
-            aria-label={
-              showPass
-                ? t('Скрыть пароль', 'Hide password')
-                : t('Показать пароль', 'Show password')
-            }
-            style={eyeButtonStyle}
-          >
-            <i className={`fas ${showPass ? 'fa-eye-slash' : 'fa-eye'}`} />
-          </button>
-        </div>
+        <PasswordInput
+          id='regPassword'
+          t={t}
+          autoComplete='new-password'
+          placeholder={t('Минимум 8 символов', 'At least 8 characters')}
+        />
         <small className='pw-hint'>
           {t(
             'Минимум 8 символов. Буквы, цифры и спецсимволы повышают надёжность.',
@@ -75,27 +46,12 @@ export default function Register() {
         <label htmlFor='regConfirm'>
           {t('Подтверждение пароля', 'Confirm password')}
         </label>
-        <div style={{ position: 'relative' }}>
-          <input
-            id='regConfirm'
-            type={showConfirm ? 'text' : 'password'}
-            autoComplete='new-password'
-            placeholder={t('Повторите пароль', 'Repeat password')}
-            style={{ paddingRight: 40 }}
-          />
-          <button
-            type='button'
-            onClick={() => setShowConfirm((v) => !v)}
-            aria-label={
-              showConfirm
-                ? t('Скрыть пароль', 'Hide password')
-                : t('Показать пароль', 'Show password')
-            }
-            style={eyeButtonStyle}
-          >
-            <i className={`fas ${showConfirm ? 'fa-eye-slash' : 'fa-eye'}`} />
-          </button>
-        </div>
+        <PasswordInput
+          id='regConfirm'
+          t={t}
+          autoComplete='new-password'
+          placeholder={t('Повторите пароль', 'Repeat password')}
+        />
       </div>
       <label className='consent-row'>
         <input id='regConsent' type='checkbox' />{' '}

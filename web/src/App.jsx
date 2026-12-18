@@ -123,7 +123,16 @@ export default function App() {
     '/profile',
     '/achievements',
   ]);
-  const showAppChrome = chromeScreens.has(pathname);
+  const authPending = !state.profileLoaded && !state.guest;
+  const showAppChrome =
+    chromeScreens.has(pathname) &&
+    (state.authenticated !== false || authPending);
+  const protectedRoute = (element) =>
+    state.authenticated === false && !authPending ? (
+      <Navigate to='/login' replace />
+    ) : (
+      element
+    );
 
   return (
     <>
@@ -131,28 +140,49 @@ export default function App() {
         <Route
           path='/'
           element={
-            state.authenticated ? (
+            authPending ? null : state.authenticated ? (
               <Navigate to='/home' replace />
             ) : (
               <Navigate to='/login' replace />
             )
           }
         />
-        <Route path='/login' element={<Login />} />
-        <Route path='/register' element={<Register />} />
-        <Route path='/reset' element={<Reset />} />
-        <Route path='/survey' element={<Survey />} />
-        <Route path='/home' element={<Home />} />
-        <Route path='/nutrition' element={<Nutrition />} />
-        <Route path='/calendar' element={<Calendar />} />
-        <Route path='/training' element={<Training />} />
-        <Route path='/integrations' element={<Integrations />} />
-        <Route path='/leaderboard' element={<Leaderboard />} />
-        <Route path='/ai' element={<Ai />} />
-        <Route path='/body' element={<Body />} />
-        <Route path='/menstrual' element={<Menstrual />} />
-        <Route path='/profile' element={<Profile />} />
-        <Route path='/achievements' element={<Achievements />} />
+        <Route
+          path='/login'
+          element={
+            state.authenticated ? <Navigate to='/home' replace /> : <Login />
+          }
+        />
+        <Route
+          path='/register'
+          element={
+            state.authenticated ? <Navigate to='/home' replace /> : <Register />
+          }
+        />
+        <Route
+          path='/reset'
+          element={
+            state.authenticated ? <Navigate to='/home' replace /> : <Reset />
+          }
+        />
+        <Route path='/survey' element={protectedRoute(<Survey />)} />
+        <Route path='/home' element={protectedRoute(<Home />)} />
+        <Route path='/nutrition' element={protectedRoute(<Nutrition />)} />
+        <Route path='/calendar' element={protectedRoute(<Calendar />)} />
+        <Route path='/training' element={protectedRoute(<Training />)} />
+        <Route
+          path='/integrations'
+          element={protectedRoute(<Integrations />)}
+        />
+        <Route path='/leaderboard' element={protectedRoute(<Leaderboard />)} />
+        <Route path='/ai' element={protectedRoute(<Ai />)} />
+        <Route path='/body' element={protectedRoute(<Body />)} />
+        <Route path='/menstrual' element={protectedRoute(<Menstrual />)} />
+        <Route path='/profile' element={protectedRoute(<Profile />)} />
+        <Route
+          path='/achievements'
+          element={protectedRoute(<Achievements />)}
+        />
         <Route path='/legal' element={<Legal />} />
         <Route path='/privacy' element={<Legal />} />
         <Route path='/terms' element={<Legal />} />

@@ -189,9 +189,9 @@ spec:
             - name: OTEL_SERVICE_NAME
               value: "gateway"
             - name: OTEL_TRACES_SAMPLER
-              value: "traceidratio"
+              value: "parentbased_traceidratio"
             - name: OTEL_TRACES_SAMPLER_ARG
-              value: "0.01"
+              value: "1.0"
             - name: CAPTCHA_PROVIDER
               valueFrom:
                 configMapKeyRef:

@@ -132,7 +132,7 @@ function getText(key: TextKey, config: (typeof CONFIGS)[number]) {
       body: 'Профиль тела',
       videos: 'Видео-тренировки',
       aiAdvisor: 'AI-советник',
-      logout: 'Выйти',
+      logout: 'Выйти из аккаунта',
       theme: 'Тема',
       language: 'Язык',
       deleteAccount: 'Удалить аккаунт',
@@ -394,6 +394,24 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
         page.getByRole('heading', { name: 'Профиль', exact: true })
       ).toBeVisible();
       await expect(page.locator('#achievements')).toBeAttached();
+    });
+
+    test('profile: logout clears cache and back does not return to profile', async ({
+      page,
+    }) => {
+      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+      await page.goto('/profile');
+      await page
+        .getByRole('button', { name: 'Выйти из аккаунта', exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/login$/);
+      await expect(page.locator('#loginEmail')).toBeVisible();
+      expect(
+        await page.evaluate(() => localStorage.getItem('fitpulse-merged-v1'))
+      ).toBeNull();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/login$/);
+      await expect(page.locator('#loginEmail')).toBeVisible();
     });
 
     test('profile: change-password opens a working modal', async ({ page }) => {

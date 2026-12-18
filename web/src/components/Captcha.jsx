@@ -7,6 +7,18 @@ const SCRIPT_ID = 'cf-turnstile-script';
 const SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
+// The iframe's max-width:100% is resolved against this host. Locking the host
+// width/min-width keeps the 300x65 widget from being squeezed by flex parents.
+const TURNSTILE_HOST_STYLE = {
+  width: '300px',
+  minWidth: '300px',
+  maxWidth: 'none',
+  height: '65px',
+  minHeight: '65px',
+  flex: '0 0 auto',
+  overflow: 'visible',
+};
+
 function loadTurnstile() {
   if (window.turnstile) {
     return Promise.resolve(window.turnstile);
@@ -59,6 +71,7 @@ export default function Captcha({ onToken, className = 'captcha' }) {
         }
         widgetId = turnstile.render(container, {
           sitekey: CAPTCHA_SITE_KEY,
+          size: 'normal',
           callback: emit,
           'expired-callback': () => emit(''),
           'error-callback': () => {
@@ -84,7 +97,11 @@ export default function Captcha({ onToken, className = 'captcha' }) {
     <div
       ref={containerRef}
       className={className}
-      style={hidden ? { display: 'none' } : undefined}
+      style={
+        hidden
+          ? { ...TURNSTILE_HOST_STYLE, display: 'none' }
+          : TURNSTILE_HOST_STYLE
+      }
     />
   );
 }

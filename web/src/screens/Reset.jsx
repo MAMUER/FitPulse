@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
 
 export default function Reset({ initialResetting = false }) {
@@ -92,9 +93,9 @@ export default function Reset({ initialResetting = false }) {
       </div>
       <div className='field'>
         <label htmlFor='newPassword'>{t('Новый пароль', 'New password')}</label>
-        <input
+        <PasswordInput
           id='newPassword'
-          type='password'
+          t={t}
           value={newPass}
           onChange={(e) => setNewPass(e.target.value)}
         />
@@ -109,9 +110,9 @@ export default function Reset({ initialResetting = false }) {
         <label htmlFor='newPasswordConfirm'>
           {t('Подтверждение пароля', 'Confirm password')}
         </label>
-        <input
+        <PasswordInput
           id='newPasswordConfirm'
-          type='password'
+          t={t}
           value={confirmPass}
           onChange={(e) => setConfirmPass(e.target.value)}
         />

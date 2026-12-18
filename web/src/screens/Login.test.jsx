@@ -44,4 +44,31 @@ describe('Login', () => {
     fireEvent.click(screen.getByText(/Яндекс/));
     expect(socialLogin).toHaveBeenCalledWith('yandex');
   });
+
+  it('toggles password visibility', () => {
+    useApp.mockReturnValue({
+      t: (ru, _en) => ru,
+      doLogin: vi.fn(),
+      socialLogin: vi.fn(),
+      forgotPassword: vi.fn(),
+      go: vi.fn(),
+      openLegal: vi.fn(),
+    });
+    render(<Login />);
+
+    const password = screen.getByLabelText('Пароль');
+    expect(password).toHaveAttribute('type', 'password');
+
+    const toggle = screen.getByRole('button', { name: 'Показать пароль' });
+    expect(toggle).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(password).toHaveAttribute('type', 'text');
+    expect(
+      screen.getByRole('button', { name: 'Скрыть пароль' })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Скрыть пароль' }));
+    expect(password).toHaveAttribute('type', 'password');
+  });
 });

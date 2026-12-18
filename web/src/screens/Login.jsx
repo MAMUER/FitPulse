@@ -1,5 +1,6 @@
 import AuthLayout from '../components/AuthLayout';
 import Captcha from '../components/Captcha';
+import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
 import { setCaptchaToken } from '../utils/backendRequest';
 
@@ -19,9 +20,9 @@ export default function Login() {
       </div>
       <div className='field'>
         <label htmlFor='loginPassword'>{t('Пароль', 'Password')}</label>
-        <input
+        <PasswordInput
           id='loginPassword'
-          type='password'
+          t={t}
           autoComplete='current-password'
           placeholder={t('Введите пароль', 'Enter password')}
         />

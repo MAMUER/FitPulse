@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, resolvePathname, useApp } from '../contexts/AppContext';
+import { useAuth } from '../hooks/useAuth';
 import { useHealth } from '../hooks/useHealth';
 import { useProfile } from '../hooks/useProfile';
 import { useTraining } from '../hooks/useTraining';
@@ -85,6 +86,38 @@ describe('AppContext', () => {
     expect(saveState).toHaveBeenLastCalledWith(
       expect.objectContaining({ screen: 'login' })
     );
+  });
+
+  it('does not persist state after logout marks the session cleared', () => {
+    let update;
+    let onLogout;
+    vi.mocked(useAuth).mockImplementationOnce((options) => {
+      update = options.update;
+      onLogout = options.onLogout;
+      return {};
+    });
+    vi.mocked(loadState).mockReturnValue({
+      registered: true,
+      authenticated: true,
+      profileName: 'Old name',
+      email: 'old@example.com',
+    });
+    renderWithProvider();
+    expect(saveState).toHaveBeenCalled();
+    vi.mocked(saveState).mockClear();
+
+    act(() => {
+      onLogout();
+      update({
+        registered: false,
+        guest: false,
+        authenticated: false,
+        profileLoaded: false,
+        screen: 'login',
+      });
+    });
+
+    expect(saveState).not.toHaveBeenCalled();
   });
 
   it('detects the auth screen on /login', () => {

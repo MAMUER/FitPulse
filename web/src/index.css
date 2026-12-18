@@ -5047,3 +5047,96 @@ button:focus-visible {
   border-radius: 6px;
   border: 1px solid var(--line);
 }
+
+/* Hide browser-native password reveal controls so only our toggle is shown */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none !important;
+}
+
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-strong-password-auto-fill-button {
+  visibility: hidden;
+  display: none !important;
+  pointer-events: none;
+}
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  transform: translateY(-50%);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.form-label > label {
+  margin-top: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.form-label .password-toggle {
+  top: calc(50% + 3px);
+}
+
+.password-toggle:hover {
+  color: var(--text);
+}
+
+/* Keep the Turnstile host at its native 300x65 size; its iframe uses
+   max-width: 100% relative to this host, so the host must not shrink. */
+.captcha,
+.cf-turnstile,
+.turnstile-wrapper,
+#turnstile-container {
+  width: 300px;
+  min-width: 300px;
+  max-width: none;
+  height: 65px;
+  min-height: 65px;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.captcha {
+  align-self: center;
+  margin: 8px auto 0;
+}
+
+/* Give the fixed 300px Turnstile host enough room on narrow screens. */
+@media (max-width: 380px) {
+  .auth {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+@media (max-width: 340px) {
+  .auth {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}

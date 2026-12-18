@@ -52,6 +52,7 @@ function Wrapper({ children }) {
 
 let update;
 let notify;
+let onLogout;
 let result;
 
 function setValue(id, value) {
@@ -70,6 +71,7 @@ beforeEach(() => {
   window.location.href = '';
   update = vi.fn();
   notify = vi.fn();
+  onLogout = vi.fn();
   for (const id of INPUT_IDS) {
     const el = document.createElement('input');
     el.id = id;
@@ -77,7 +79,7 @@ beforeEach(() => {
   }
   result = renderHook(
     () => ({
-      ...useAuth({ state, update, notify }),
+      ...useAuth({ state, update, notify, onLogout }),
       location: useLocation(),
     }),
     { wrapper: Wrapper }
@@ -164,15 +166,40 @@ describe('useAuth', () => {
     expect(notify).toHaveBeenCalledWith('Неверный email или пароль');
   });
 
-  it('logout resets state and navigates to login', async () => {
+  it('logout resets state, clears cache and navigates to login', async () => {
+    localStorage.setItem('fitpulse-merged-v1', '{"profileName":"Test"}');
+    localStorage.setItem('extra-key', 'value');
+    sessionStorage.setItem('session-key', 'value');
     await act(async () => {
       await result.current.logout();
     });
     expect(api.logout).toHaveBeenCalled();
+    expect(onLogout).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('fitpulse-merged-v1')).toBeNull();
+    expect(localStorage.getItem('extra-key')).toBeNull();
+    expect(sessionStorage.getItem('session-key')).toBeNull();
     expect(update).toHaveBeenCalledWith({
       registered: false,
       guest: false,
       authenticated: false,
+      profileLoaded: true,
+      screen: 'login',
+    });
+    expect(result.current.location.pathname).toBe('/login');
+  });
+
+  it('logout clears cache even when the backend request fails', async () => {
+    api.logout.mockRejectedValue(new Error('network down'));
+    localStorage.setItem('fitpulse-merged-v1', '{"profileName":"Test"}');
+    await act(async () => {
+      await result.current.logout();
+    });
+    expect(localStorage.getItem('fitpulse-merged-v1')).toBeNull();
+    expect(update).toHaveBeenCalledWith({
+      registered: false,
+      guest: false,
+      authenticated: false,
+      profileLoaded: true,
       screen: 'login',
     });
     expect(result.current.location.pathname).toBe('/login');

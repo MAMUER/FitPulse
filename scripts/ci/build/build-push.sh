@@ -165,7 +165,19 @@ export default {
 SVELTE
 	fi
 
-	sed -i 's|^RUN bun run build|ENV SVELTEKIT_BASE=/open-wearables/\nRUN bun run build|' /tmp/open-wearables/frontend/Dockerfile
+	for ow_vite in /tmp/open-wearables/frontend/vite.config.ts /tmp/open-wearables/frontend/vite.config.js; do
+		if [[ -f "$ow_vite" ]] && grep -q 'paths:' "$ow_vite"; then
+			if grep -q 'paths: { relative: false }' "$ow_vite"; then
+				sed -i "s#paths: { relative: false }#paths: { base: process.env.SVELTEKIT_BASE || '', relative: false }#" "$ow_vite"
+			fi
+			if ! grep -q 'base: process.env.SVELTEKIT_BASE' "$ow_vite"; then
+				echo "::error::Failed to wire SVELTEKIT_BASE into $ow_vite" >&2
+				exit 1
+			fi
+		fi
+	done
+
+	sed -i 's|^RUN bun run build|ENV SVELTEKIT_BASE=/open-wearables\nRUN bun run build|' /tmp/open-wearables/frontend/Dockerfile
 
 	SHA=$(git rev-parse --short HEAD)
 	pids=()

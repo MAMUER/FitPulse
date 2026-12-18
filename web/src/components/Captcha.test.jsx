@@ -50,6 +50,7 @@ describe('Captcha', () => {
     await waitFor(() => expect(window.turnstile.render).toHaveBeenCalled());
     expect(window.turnstile.render.mock.calls[0][1]).toMatchObject({
       sitekey: CAPTCHA_SITE_KEY,
+      size: 'normal',
     });
   });
 
@@ -162,12 +163,26 @@ describe('Captcha', () => {
     await waitFor(() => expect(onToken).toHaveBeenCalledWith(''));
   });
 
+  it('locks the host size so the embedded iframe cannot be squeezed', () => {
+    const { container } = render(<Captcha onToken={vi.fn()} />);
+    const host = container.querySelector('.captcha');
+    expect(host.style.width).toBe('300px');
+    expect(host.style.minWidth).toBe('300px');
+    expect(host.style.height).toBe('65px');
+    expect(host.style.minHeight).toBe('65px');
+    expect(host.style.flex).toBe('0 0 auto');
+    expect(host.style.overflow).toBe('visible');
+  });
+
   it('applies a custom class name', () => {
     const { container } = render(
       <Captcha onToken={vi.fn()} className='custom-captcha' />
     );
-    expect(container.querySelector('.custom-captcha')).toBeInTheDocument();
+    const host = container.querySelector('.custom-captcha');
+    expect(host).toBeInTheDocument();
     expect(container.querySelector('.captcha')).toBeNull();
+    expect(host.style.width).toBe('300px');
+    expect(host.style.minWidth).toBe('300px');
   });
 
   it('returns undefined when the container ref is not attached', () => {

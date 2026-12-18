@@ -285,9 +285,10 @@ export function useProfile({ state, update, notify }) {
           },
           profileLoaded: true,
           authenticated: true,
+          registered: true,
         });
       } else {
-        update({ profileLoaded: true, authenticated: true });
+        update({ profileLoaded: true, authenticated: true, registered: true });
       }
     } catch {
       update({ profileLoaded: true, authenticated: false });

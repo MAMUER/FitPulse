@@ -53,6 +53,8 @@ spec:
               value: "false"
             - name: GF_PLUGINS_PREINSTALL_DISABLED
               value: "true"
+            - name: GF_USERS_DEFAULT_LANGUAGE
+              value: "ru-RU"
           volumeMounts:
             - name: grafana-storage
               mountPath: /var/lib/grafana
@@ -106,7 +108,9 @@ spec:
               - key: dashboards.yml
                 path: dashboards.yml
               - key: slo-overview.json
-                path: json/slo-overview.json
+                path: slo-overview.json
+              - key: fitpulse-overview.json
+                path: fitpulse-overview.json
         - name: grafana-datasources
           configMap:
             name: grafana-datasources
