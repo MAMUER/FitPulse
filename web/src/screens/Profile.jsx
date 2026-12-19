@@ -6,43 +6,31 @@ import { useApp } from '../contexts/AppContext';
 import * as api from '../services/api';
 import { validatePassword } from '../utils/passwordPolicy';
 
+const fieldErrorStyle = { color: 'var(--red)', fontSize: 11, marginTop: 4 };
+
 function friendCardClass(friend) {
   const statusClass = friend.online ? `online-${friend.status}` : '';
   return `friend-card ${statusClass}`.trim();
 }
 
-function getProfileSections({ state, t, openLegal, toggleTheme, toggleLanguage, resumeSurvey, exportUserData, openPasswordModal, openDevices, logout, canEdit, deleteAccount }) {
-  return [
-    {
-      title: t('Аккаунт', 'Account'),
-      items: [
-        { icon: 'fas fa-moon', label: t('Тема', 'Theme'), action: toggleTheme, value: state.theme === 'dark' ? t('Тёмная', 'Dark') : t('Светлая', 'Light') },
-        { icon: 'fas fa-globe', label: t('Язык', 'Language'), action: toggleLanguage, value: state.language === 'en' ? 'English' : 'Русский' },
-        { icon: 'fas fa-universal-access', label: t('Контрастность', 'Contrast'), action: () => (window.location.href = '/profile?contrast=toggle'), value: state.highContrast ? t('Высокая', 'High') : t('Обычная', 'Normal') },
-        { icon: 'fas fa-clipboard-list', label: t('Анкета', 'Survey'), action: resumeSurvey },
-        { icon: 'fas fa-circle-info', label: t('О приложении', 'About app'), action: () => openLegal('app') },
-        { icon: 'fas fa-file-export', label: t('Скачать мои данные', 'Download my data'), action: exportUserData },
-      ],
-    },
-    {
-      title: t('Конфиденциальность', 'Privacy'),
-      items: [
-        { icon: 'fas fa-shield-halved', label: t('Политика обработки ПДн', 'Personal data policy'), action: () => openLegal('privacy') },
-        { icon: 'fas fa-scroll', label: t('Пользовательское соглашение', 'User agreement'), action: () => openLegal('terms') },
-        { icon: 'fas fa-file-signature', label: t('Согласие на обработку ПДн', 'Consent to personal data processing'), action: () => openLegal('consent') },
-        { icon: 'fas fa-heart-pulse', label: t('Согласие на обработку данных о здоровье (ст. 10 152-ФЗ)', 'Consent to health data processing (Art. 10 152-FZ)'), action: () => openLegal('health') },
-      ],
-    },
-    {
-      title: t('Безопасность', 'Security'),
-      items: [
-        { icon: 'fas fa-lock', label: t('Изменить пароль', 'Change password'), action: openPasswordModal },
-        { icon: 'fas fa-mobile-screen', label: t('Мои устройства', 'My devices'), action: openDevices },
-        { icon: 'fas fa-right-from-bracket', label: t('Выйти', 'Log out'), action: logout, danger: true },
-        ...(canEdit ? [{ icon: 'fas fa-user-slash', label: t('Удалить аккаунт', 'Delete account'), action: deleteAccount, danger: true }] : []),
-      ],
-    },
-  ];
+function friendStatusLabel(status, t) {
+  const labels = {
+    gym: t('В зале', 'At gym'),
+    pool: t('В бассейне', 'At pool'),
+    dnd: t('Не беспокоить', 'Do not disturb'),
+    offline: t('Не в сети', 'Offline'),
+  };
+  return labels[status] || t('В сети', 'Online');
+}
+
+function countCalendarEvents(state) {
+  if (Array.isArray(state.events) && state.events.length > 0) {
+    return state.events.length;
+  }
+  return Object.values(state.calendarEvents || {}).reduce(
+    (count, events) => count + (Array.isArray(events) ? events.length : 0),
+    0
+  );
 }
 
 export default function Profile() {
@@ -104,18 +92,13 @@ export default function Profile() {
   };
 
   const handleSaveProfile = async () => {
-    const trimmedName = editForm.name.trim();
-    if (!trimmedName) {
-      notify(t('Введите имя', 'Enter name'));
-      return;
-    }
     setLoading(true);
     const ok = await saveProfile({
-      full_name: trimmedName,
+      full_name: editForm.name,
       gender: editForm.gender,
-      age: editForm.age === '' ? null : Number(editForm.age),
-      height_cm: editForm.height === '' ? null : Number(editForm.height),
-      weight_kg: editForm.weight === '' ? null : Number(editForm.weight),
+      age: Number(editForm.age) || 0,
+      height_cm: Number(editForm.height) || 0,
+      weight_kg: Number(editForm.weight) || 0,
     });
     setLoading(false);
     if (ok) {
@@ -125,25 +108,60 @@ export default function Profile() {
   };
 
   useEffect(() => {
+    if (state.authenticated === false) return;
     loadProfile();
     load2FAStatus();
     loadFriends();
     loadFriendRequests();
     loadAchievements();
-  }, [loadProfile, load2FAStatus, loadFriends, loadFriendRequests, loadAchievements]);
+  }, [
+    state.authenticated,
+    loadProfile,
+    load2FAStatus,
+    loadFriends,
+    loadFriendRequests,
+    loadAchievements,
+  ]);
 
-  const exportUserData = () => {
-    window.open(api.exportUserDataUrl(), '_blank', 'noopener,noreferrer');
-  };
-  const deleteAccount = async () => {
-    if (!window.confirm(t('Удалить аккаунт? Это действие нельзя отменить.', 'Delete account? This cannot be undone.'))) return;
-    try {
-      await api.deleteAccount();
-      notify(t('Аккаунт удалён', 'Account deleted'));
-      logout();
-    } catch (e) {
-      notify(e?.message || t('Ошибка удаления аккаунта', 'Account deletion error'));
+  const name = state.profile?.name || state.profile?.email?.split('@')[0] || '';
+  const friends = state.friends || [];
+  const achievements =
+    state.achievementsBackend && state.achievementsBackend.length > 0
+      ? state.achievementsBackend
+      : state.achievements || [];
+  const eventCount = countCalendarEvents(state);
+  const completedAchievements = achievements.filter((item) => item.done).length;
+  const level = state.level || 1;
+  const points = state.points || 0;
+  const streak = state.streak || 0;
+  const maxStreak = state.maxStreak || 0;
+  const pct = Math.min(100, (points % 1000) / 10);
+
+  const handleDeleteAccount = () => {
+    if (
+      !window.confirm(
+        t(
+          'Вы уверены, что хотите удалить аккаунт? Это действие необратимо.',
+          'Are you sure you want to delete your account? This action is irreversible.'
+        )
+      )
+    ) {
+      return;
     }
+    api
+      .deleteAccount()
+      .then(() => {
+        notify(
+          t(
+            'Аккаунт удалён. Локальные данные очищены.',
+            'Account deleted. Local data has been cleared.'
+          )
+        );
+        go('login');
+      })
+      .catch(() => {
+        notify('Ошибка удаления аккаунта');
+      });
   };
   const handleDisable2FA = async () => {
     if (!code.trim()) {
@@ -164,30 +182,6 @@ export default function Profile() {
     }
     setLoading(false);
   };
-  const handleEnable2FA = async () => {
-    setLoading(true);
-    await setup2FA();
-    setLoading(false);
-  };
-  const handleSearchFriends = async () => {
-    if (!friendSearch.trim()) return;
-    setLoading(true);
-    await searchUsers(friendSearch.trim());
-    setLoading(false);
-  };
-  const handleSendRequest = async (userId) => {
-    setLoading(true);
-    await sendFriendRequest(userId);
-    await loadFriendRequests();
-    setLoading(false);
-  };
-  const handleRespondRequest = async (requestId, action) => {
-    setLoading(true);
-    await respondFriendRequest(requestId, action);
-    await loadFriendRequests();
-    if (action === 'accept') await loadFriends();
-    setLoading(false);
-  };
   const handleSaveEmail = async () => {
     if (!emailForm.email.trim() || !emailForm.password.trim()) {
       notify(t('Заполните email и пароль', 'Fill in email and password'));
@@ -196,7 +190,8 @@ export default function Profile() {
     setLoading(true);
     try {
       const data = await changeEmail(emailForm.email.trim(), emailForm.password);
-      if (data?.status === 'ok') {
+      const ok = data === true || data?.status === 'ok';
+      if (ok) {
         notify(t('Email изменён', 'Email changed'));
         setEmailForm({ email: '', password: '' });
         await loadProfile();
@@ -217,22 +212,6 @@ export default function Profile() {
     setPasswordOpen(false);
     setPasswordErrors({});
   };
-  const openDevices = () => go('integrations');
-
-  const sections = getProfileSections({
-    state,
-    t,
-    openLegal,
-    toggleTheme,
-    toggleLanguage,
-    resumeSurvey: () => go('survey'),
-    exportUserData,
-    openPasswordModal,
-    openDevices,
-    logout,
-    canEdit,
-    deleteAccount,
-  });
 
   const handleSavePassword = async () => {
     const next = {};
@@ -463,7 +442,7 @@ export default function Profile() {
                 className={`status-dot ${friend.online ? friend.status : 'offline'}`}
               />
               {friend.online
-                ? friendStatus(friend.status)
+                ? friendStatusLabel(friend.status, t)
                 : t('Не в сети', 'Offline')}
             </span>
           </button>

@@ -1067,7 +1067,6 @@ enable_observability() {
 	if [[ "$failed" -ne 0 ]]; then
 		echo "::warning::Could not scale up observability stack" >&2
 	fi
-	# ConfigMap-backed monitoring components do not restart on apply; force pickup.
 	for dep in prometheus alertmanager opentelemetry-collector grafana loki oncall-bot; do
 		kubectl -n monitoring rollout restart deployment/"$dep" ||
 			echo "::warning::rollout restart failed for deployment/$dep" >&2

@@ -16,13 +16,11 @@ echo "Report: $REPORT_FILE"
 echo ""
 
 cat >"$REPORT_FILE" <<EOF
-# Chaos Test Report
 
 **Date:** $(date -u +%Y-%m-%dT%H:%M:%SZ)
 **Namespace:** $NAMESPACE
 **Tester:** automated
 
-## Summary
 
 | Test | Status | Recovery Time |
 |------|--------|---------------|
@@ -30,7 +28,6 @@ cat >"$REPORT_FILE" <<EOF
 | Valkey | ⏳ Running | - |
 | Vault | ⏳ Running | - |
 
-## Detailed Results
 
 EOF
 
@@ -66,7 +63,6 @@ echo "Vault: $VAULT_STATUS (${VAULT_TIME})"
 
 cat >>"$REPORT_FILE" <<EOF
 
-### PostgreSQL Failure
 
 **Status:** $PG_STATUS
 **Recovery Time:** ${PG_TIME}s
@@ -77,7 +73,6 @@ cat >>"$REPORT_FILE" <<EOF
 - Verified service connectivity
 - Verified data integrity
 
-### Valkey Failure
 
 **Status:** $VALKEY_STATUS
 **Recovery Time:** ${VALKEY_TIME}s
@@ -88,7 +83,6 @@ cat >>"$REPORT_FILE" <<EOF
 - Verified service connectivity
 - Verified data persistence
 
-### Vault Failure
 
 **Status:** $VAULT_STATUS
 **Recovery Time:** ${VAULT_TIME}s
@@ -98,7 +92,6 @@ cat >>"$REPORT_FILE" <<EOF
 - Verified pod recreation
 - Verified Vault accessibility
 
-## Conclusion
 
 EOF
 

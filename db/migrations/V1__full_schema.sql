@@ -82,21 +82,14 @@ CREATE TABLE IF NOT EXISTS email_verifications (
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     email_encrypted BYTEA,
     email_nonce     BYTEA,
-    email_hash       VARCHAR(64),
+    email_hash      VARCHAR(64),
     token           VARCHAR(255) UNIQUE NOT NULL,
-    token_encrypted  BYTEA,
+    token_encrypted BYTEA,
     token_nonce     BYTEA,
     expires_at      TIMESTAMPTZ NOT NULL,
     used            BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TIMESTAMPTZ DEFAULT NOW()
 );
-
-ALTER TABLE email_verifications
-    ADD COLUMN IF NOT EXISTS email_encrypted BYTEA,
-    ADD COLUMN IF NOT EXISTS email_nonce BYTEA,
-    ADD COLUMN IF NOT EXISTS email_hash VARCHAR(64),
-    ADD COLUMN IF NOT EXISTS token_encrypted BYTEA,
-    ADD COLUMN IF NOT EXISTS token_nonce BYTEA;
 
 CREATE INDEX IF NOT EXISTS idx_email_verifications_token ON email_verifications(token);
 CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications(user_id);
@@ -175,7 +168,7 @@ CREATE TABLE IF NOT EXISTS user_contraindications (
     PRIMARY KEY (user_id, contraindication)
 );
 
--- ===================== Устройства =====================
+-- ===================== Биометрика =====================
 CREATE TABLE IF NOT EXISTS devices (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -198,46 +191,17 @@ CREATE TABLE IF NOT EXISTS biometric_data (
     timestamp   TIMESTAMPTZ NOT NULL,
     device_type VARCHAR(50),
     source      VARCHAR(100) NOT NULL DEFAULT 'unknown',  -- NOSONAR: S1192
-    created_at  TIMESTAMPTZ DEFAULT NOW()
+    created_at  TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT biometric_data_source_check CHECK (source IN (
+        'apple_health', 'garmin', 'health_connect', 'open_wearables',
+        'fitbit', 'withings', 'manual', 'unknown'  -- NOSONAR: S1192
+    ))
 );
 
 CREATE INDEX IF NOT EXISTS idx_biometric_user_metric_time ON biometric_data(user_id, metric_type, timestamp, source);
 CREATE INDEX IF NOT EXISTS idx_biometric_timestamp ON biometric_data(timestamp);
-
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_indexes
-        WHERE schemaname = current_schema()
-          AND indexname = 'uq_biometric_data_dedup'
-    ) THEN
-        DELETE FROM biometric_data a
-        USING biometric_data b
-        WHERE a.ctid < b.ctid
-          AND a.user_id = b.user_id
-          AND a.metric_type = b.metric_type
-          AND a."timestamp" = b."timestamp"
-          AND a.source = b.source;
-
-        CREATE UNIQUE INDEX uq_biometric_data_dedup
-            ON biometric_data(user_id, metric_type, "timestamp", source);
-    END IF;
-END $$;
-
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'biometric_data_source_check'
-    ) THEN
-        ALTER TABLE biometric_data
-            ADD CONSTRAINT biometric_data_source_check
-            CHECK (source IN (
-                'apple_health', 'garmin', 'health_connect', 'open_wearables',
-                'fitbit', 'withings', 'manual', 'unknown'  -- NOSONAR: S1192
-            ));
-    END IF;
-END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_biometric_data_dedup
+    ON biometric_data(user_id, metric_type, "timestamp", source);
 
 CREATE TABLE IF NOT EXISTS device_ingest_log (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -255,7 +219,7 @@ CREATE TABLE IF NOT EXISTS training_plans (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id             UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name                VARCHAR(255),
-    classification VARCHAR(255),
+    classification      VARCHAR(255),
     training_goal       VARCHAR(50) CHECK (training_goal IS NULL OR training_goal IN (
         'weight_loss', 'muscle_gain', 'endurance', 'strength', 'flexibility', 'general_fitness',
         'recovery', 'endurance_e1e2', 'threshold_e3', 'strength_hiit'
@@ -268,17 +232,15 @@ CREATE TABLE IF NOT EXISTS training_plans (
     start_date          DATE,
     end_date            DATE,
     status              VARCHAR(50) DEFAULT 'active' CHECK (status IN ('active', 'completed', 'cancelled', 'paused')),
+    available_days      INTEGER[],
+    plan_data           JSONB,
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at          TIMESTAMPTZ DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_training_plans_user ON training_plans(user_id);
 CREATE INDEX IF NOT EXISTS idx_training_plans_status ON training_plans(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_training_plans_classification ON training_plans(classification);
-
-ALTER TABLE training_plans
-    ADD COLUMN IF NOT EXISTS available_days INTEGER[],
-    ADD COLUMN IF NOT EXISTS plan_data       JSONB,
-    ADD COLUMN IF NOT EXISTS updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 CREATE TABLE IF NOT EXISTS training_plan_weeks (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -594,23 +556,21 @@ CREATE TABLE IF NOT EXISTS friends (
 CREATE INDEX IF NOT EXISTS idx_friends_user ON friends(user_id);
 CREATE INDEX IF NOT EXISTS idx_friends_pair ON friends(user_id, friend_name);
 
--- Каталог блюд (питание) — глобальные и пользовательские блюда с калориями и макронутриентами
 CREATE TABLE IF NOT EXISTS dishes (
-    id           SERIAL PRIMARY KEY,
+    id            SERIAL PRIMARY KEY,
     owner_user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    name         TEXT NOT NULL,
-    meal_slot    TEXT NOT NULL DEFAULT 'any',
-    kcal         INTEGER NOT NULL DEFAULT 0,
-    protein_g    INTEGER NOT NULL DEFAULT 0,
-    fat_g        INTEGER NOT NULL DEFAULT 0,
-    carbs_g      INTEGER NOT NULL DEFAULT 0,
-    created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    name          TEXT NOT NULL,
+    meal_slot     TEXT NOT NULL DEFAULT 'any',
+    kcal          INTEGER NOT NULL DEFAULT 0,
+    protein_g     INTEGER NOT NULL DEFAULT 0,
+    fat_g         INTEGER NOT NULL DEFAULT 0,
+    carbs_g       INTEGER NOT NULL DEFAULT 0,
+    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_dishes_owner ON dishes(owner_user_id);
 CREATE INDEX IF NOT EXISTS idx_dishes_name ON dishes(name);
 
--- Заполнить небольшой глобальный каталог, чтобы интерфейс сразу содержал реальные данные.
 INSERT INTO dishes (owner_user_id, name, meal_slot, kcal, protein_g, fat_g, carbs_g)
 SELECT NULL, v.name, v.meal_slot, v.kcal, v.protein_g, v.fat_g, v.carbs_g
 FROM (VALUES
@@ -625,37 +585,21 @@ FROM (VALUES
 ) AS v(name, meal_slot, kcal, protein_g, fat_g, carbs_g)
 WHERE NOT EXISTS (SELECT 1 FROM dishes WHERE owner_user_id IS NULL);
 
--- Дневник питания — приёмы пищи пользователя (сохраняются по пользователю)
 CREATE TABLE IF NOT EXISTS nutrition_meals (
     id         SERIAL PRIMARY KEY,
     user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name       TEXT NOT NULL,
     calories   INTEGER NOT NULL DEFAULT 0,
     meal_time  TEXT NOT NULL DEFAULT '',
+    grams      INTEGER NOT NULL DEFAULT 0,
+    meal_slot  TEXT NOT NULL DEFAULT '',
+    eaten      BOOLEAN NOT NULL DEFAULT FALSE,
+    dish_id    INTEGER REFERENCES dishes(id) ON DELETE SET NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_nutrition_meals_user
     ON nutrition_meals(user_id, created_at DESC);
-
--- Необязательное фото/иллюстрация блюда: data URL из загрузки или внешний URL.
-ALTER TABLE dishes ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '';
-
-UPDATE dishes AS d
-SET image_url = v.image_url
-FROM (VALUES
-    ('Овсянка с ягодами',   '/images/meal-1517964603305-11c0f6f66012.jpg'),
-    ('Омлет со шпинатом',   '/images/meal-1490645935967-10de6ba17061.jpg'),
-    ('Курица с гречкой',    '/images/meal-1547592180-85f173990554.jpg'),
-    ('Индейка с киноа',     '/images/meal-1512621776951-a57141f2eefd.jpg'),
-    ('Боул с лососем',      '/images/meal-1490474418585-ba9bad8fd0ea.jpg'),
-    ('Треска с овощами',    '/images/meal-1519708227418-c8fd9a32b7a2.jpg'),
-    ('Йогурт и ягоды',      '/images/meal-1488477181946-6428a0291777.jpg'),
-    ('Протеиновый смузи',   '/images/meal-1553530666-ba11a7da3888.jpg')
-) AS v(name, image_url)
-WHERE d.owner_user_id IS NULL
-  AND d.name = v.name
-  AND d.image_url = '';
 
 -- Социальные функции: таблица лидеров и заявки в друзья
 CREATE TABLE IF NOT EXISTS leaderboard (

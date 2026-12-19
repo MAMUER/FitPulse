@@ -85,8 +85,8 @@ func TestChatHandler_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.chatHandler(w, chatRequest(t, "", `{"message":"привет"}`))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
-	assert.Contains(t, w.Body.String(), msgUnauthorized)
+	assert.Equal(t, http.StatusNotFound, w.Code)
+	assert.Contains(t, w.Body.String(), "Не найдено")
 }
 func TestChatHandler_EncodeError(t *testing.T) {
 	g := newTestGateway()

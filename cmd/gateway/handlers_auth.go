@@ -50,8 +50,15 @@ const (
 	refreshFingerprintPrefix    = "refresh:fp:"
 	refreshIssuedPrefix         = "refresh:issued:"
 	refreshRevokedPrefix        = "refresh:revoked:"
+	refreshGracePrefix          = "refresh:grace:"
+	refreshGraceTTL             = 30 * time.Second
 	twoFATempPrefix             = "2fa_temp:"
 )
+
+type refreshGraceEntry struct {
+	UserID  string `json:"user_id"`
+	Refresh string `json:"refresh"`
+}
 
 type totpRateLimiter struct {
 	limiter   *rate.Limiter
@@ -133,6 +140,9 @@ func (g *gateway) issueRefreshToken(ctx context.Context, userID string) (string,
 func (g *gateway) rotateRefreshToken(ctx context.Context, oldToken string) (string, string, error) {
 	userID, err := g.valkeyDB.Get(ctx, refreshTokenPrefix+oldToken).Result()
 	if err != nil {
+		if access, refresh, ok := g.replayRefreshGrace(ctx, oldToken); ok {
+			return access, refresh, nil
+		}
 		fingerprint := g.tokenProvider.ComputeTokenFingerprint(oldToken)
 		fpUserID, fpErr := g.valkeyDB.Get(ctx, refreshFingerprintPrefix+fingerprint).Result()
 		if fpErr == nil && fpUserID != "" {
@@ -140,6 +150,7 @@ func (g *gateway) rotateRefreshToken(ctx context.Context, oldToken string) (stri
 			isRevoked, memberErr := g.valkeyDB.SIsMember(ctx, revokedKey, fingerprint).Result()
 			if memberErr == nil && isRevoked {
 				g.invalidateAllUserSessions(ctx, fpUserID)
+				_ = g.valkeyDB.Del(ctx, refreshGracePrefix+oldToken).Err()
 				g.log.Warn("Refresh token reuse detected, all sessions invalidated",
 					zap.String("user_id", sanitize.LogString(fpUserID)))
 				return "", "", errors.New("refresh token reuse detected")
@@ -147,29 +158,51 @@ func (g *gateway) rotateRefreshToken(ctx context.Context, oldToken string) (stri
 		}
 		return "", "", errors.New("invalid refresh token")
 	}
-	if err := g.valkeyDB.Del(ctx, refreshTokenPrefix+oldToken).Err(); err != nil {
-		g.log.Warn("Failed to delete rotated refresh token key", zap.Error(err))
-	}
-	oldFingerprint := g.tokenProvider.ComputeTokenFingerprint(oldToken)
-	revokedKey := refreshRevokedPrefix + userID
-	issuedKey := refreshIssuedPrefix + userID
-	pipe := g.valkeyDB.Pipeline()
-	pipe.SAdd(ctx, revokedKey, oldFingerprint)
-	pipe.Expire(ctx, revokedKey, 7*24*time.Hour)
-	pipe.SRem(ctx, issuedKey, oldToken)
-	pipe.Del(ctx, refreshFingerprintPrefix+oldFingerprint)
-	if _, err := pipe.Exec(ctx); err != nil {
-		g.log.Warn("Failed to persist refresh token rotation state", zap.Error(err))
+	newAccess, err := g.issueJWT(ctx, userID)
+	if err != nil {
+		return "", "", err
 	}
 	newRefresh, err := g.issueRefreshToken(ctx, userID)
 	if err != nil {
 		return "", "", err
 	}
-	newAccess, err := g.issueJWT(ctx, userID)
-	if err != nil {
-		return "", "", err
+	oldFingerprint := g.tokenProvider.ComputeTokenFingerprint(oldToken)
+	revokedKey := refreshRevokedPrefix + userID
+	issuedKey := refreshIssuedPrefix + userID
+	gracePayload, marshalErr := json.Marshal(refreshGraceEntry{UserID: userID, Refresh: newRefresh})
+	if marshalErr != nil {
+		return "", "", fmt.Errorf("encode refresh grace state: %w", marshalErr)
+	}
+	pipe := g.valkeyDB.TxPipeline()
+	pipe.Del(ctx, refreshTokenPrefix+oldToken)
+	pipe.SAdd(ctx, revokedKey, oldFingerprint)
+	pipe.Expire(ctx, revokedKey, 7*24*time.Hour)
+	pipe.SRem(ctx, issuedKey, oldToken)
+	pipe.Set(ctx, refreshGracePrefix+oldToken, gracePayload, refreshGraceTTL)
+	if _, err := pipe.Exec(ctx); err != nil {
+		g.log.Warn("Failed to persist refresh token rotation state", zap.Error(err))
 	}
 	return newAccess, newRefresh, nil
+}
+
+func (g *gateway) replayRefreshGrace(ctx context.Context, oldToken string) (string, string, bool) {
+	raw, err := g.valkeyDB.Get(ctx, refreshGracePrefix+oldToken).Result()
+	if err != nil || raw == "" {
+		return "", "", false
+	}
+	var grace refreshGraceEntry
+	if err := json.Unmarshal([]byte(raw), &grace); err != nil {
+		return "", "", false
+	}
+	if grace.UserID == "" || grace.Refresh == "" {
+		return "", "", false
+	}
+	access, err := g.issueJWT(ctx, grace.UserID)
+	if err != nil {
+		g.log.Warn("Failed to replay refresh grace token", zap.Error(err))
+		return "", "", false
+	}
+	return access, grace.Refresh, true
 }
 func (g *gateway) invalidateAllUserSessions(ctx context.Context, userID string) {
 	if g.sessionStore != nil {
@@ -1099,6 +1132,19 @@ func setRefreshCookie(w http.ResponseWriter, refreshToken string) {
 		MaxAge:   7 * 24 * 60 * 60,
 	})
 }
+func clearAuthCookies(w http.ResponseWriter) {
+	for _, name := range []string{accessTokenCookieName, refreshTokenCookieName} {
+		http.SetCookie(w, &http.Cookie{
+			Name:     name,
+			Value:    "",
+			Path:     "/",
+			HttpOnly: true,
+			Secure:   true,
+			SameSite: http.SameSiteStrictMode,
+			MaxAge:   -1,
+		})
+	}
+}
 
 // @Summary      Disable TOTP two-factor authentication
 // @Description  Disables two-factor authentication after verifying current passcode
@@ -1200,7 +1246,8 @@ func (g *gateway) refreshHandler(w http.ResponseWriter, r *http.Request) {
 	accessToken, newRefresh, err := g.rotateRefreshToken(r.Context(), refreshToken)
 	if err != nil {
 		g.log.Warn("Refresh token rotation failed", zap.Error(err))
-		http.Error(w, "Неверный или истёкший refresh token", http.StatusUnauthorized)
+		clearAuthCookies(w)
+		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	accessCookie := &http.Cookie{

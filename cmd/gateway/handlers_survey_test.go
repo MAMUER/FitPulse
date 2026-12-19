@@ -41,7 +41,7 @@ func TestSaveSurveyHandler_Unauthorized(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/survey", bytes.NewReader([]byte(`{}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.saveSurveyHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestSaveSurveyHandler_InvalidJSON(t *testing.T) {
 	g := setupSurveyGateway()
@@ -64,7 +64,7 @@ func TestLoadSurveyHandler_Unauthorized(t *testing.T) {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/survey", nil)
 	g.loadSurveyHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestMustStruct(t *testing.T) {
 	m := map[string]interface{}{"goal": "weight_loss"}

@@ -1,4 +1,4 @@
-package postgres
+﻿package postgres
 
 import (
 	"context"
@@ -19,18 +19,30 @@ func newGatewayRepoMock(t *testing.T) (*GatewayRepository, sqlmock.Sqlmock) {
 	t.Cleanup(func() { _ = dbConn.Close() })
 	return NewGatewayRepository(dbConn), mock
 }
+
+func mealRowColumns() []string {
+	return []string{"id", "name", "calories", "meal_time", "grams", "meal_slot", "eaten", "dish_id", "created_at"}
+}
+
 func TestGatewayRepository_ListMeals(t *testing.T) {
 	repo, mock := newGatewayRepoMock(t)
-	rows := sqlmock.NewRows([]string{"id", "name", "calories", "meal_time", "created_at"}).
-		AddRow(1, "Овсянка", 350, "08:00", time.Now()).
-		AddRow(2, "Курица", 500, "13:00", time.Now())
-	mock.ExpectQuery(`(?s)SELECT id, name, calories, meal_time, created_at.*FROM nutrition_meals`).
+	now := time.Now()
+	rows := sqlmock.NewRows(mealRowColumns()).
+		AddRow(1, "Овсянка", 350, "08:00", 250, "breakfast", true, int64(4), now).
+		AddRow(2, "Курица", 500, "13:00", 300, "lunch", false, nil, now)
+	mock.ExpectQuery(`(?s)SELECT id, name, calories, meal_time, grams.*FROM nutrition_meals`).
 		WithArgs("user-1").
 		WillReturnRows(rows)
 	out, err := repo.ListMeals(context.Background(), "user-1")
 	require.NoError(t, err)
-	assert.Len(t, out, 2)
+	require.Len(t, out, 2)
 	assert.Equal(t, "Овсянка", out[0].Name)
+	assert.Equal(t, 250, out[0].Grams)
+	assert.Equal(t, "breakfast", out[0].MealSlot)
+	assert.True(t, out[0].Eaten)
+	require.True(t, out[0].DishID.Valid)
+	assert.Equal(t, int64(4), out[0].DishID.Int64)
+	assert.False(t, out[1].DishID.Valid)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 func TestGatewayRepository_ListMeals_Error(t *testing.T) {
@@ -42,43 +54,64 @@ func TestGatewayRepository_ListMeals_Error(t *testing.T) {
 	require.Error(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func sampleMealInput() MealInput {
+	return MealInput{
+		Name:     "Борщ",
+		Calories: 400,
+		Time:     "12:00",
+		Grams:    300,
+		MealSlot: "lunch",
+		Eaten:    true,
+		DishID:   sql.NullInt64{Int64: 7, Valid: true},
+	}
+}
+
 func TestGatewayRepository_CreateMeal(t *testing.T) {
 	repo, mock := newGatewayRepoMock(t)
 	now := time.Now()
+	in := sampleMealInput()
 	mock.ExpectQuery(`(?s)INSERT INTO nutrition_meals`).
-		WithArgs("user-1", "Борщ", 400, "12:00").
-		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "calories", "meal_time", "created_at"}).
-			AddRow(5, "Борщ", 400, "12:00", now))
-	m, err := repo.CreateMeal(context.Background(), "user-1", "Борщ", 400, "12:00")
+		WithArgs("user-1", "Борщ", 400, "12:00", 300, "lunch", true, in.DishID).
+		WillReturnRows(sqlmock.NewRows(mealRowColumns()).
+			AddRow(5, "Борщ", 400, "12:00", 300, "lunch", true, int64(7), now))
+	m, err := repo.CreateMeal(context.Background(), "user-1", in)
 	require.NoError(t, err)
 	assert.Equal(t, int64(5), m.ID)
+	assert.Equal(t, 300, m.Grams)
+	assert.True(t, m.Eaten)
+	require.True(t, m.DishID.Valid)
+	assert.Equal(t, int64(7), m.DishID.Int64)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 func TestGatewayRepository_CreateMeal_Error(t *testing.T) {
 	repo, mock := newGatewayRepoMock(t)
+	in := sampleMealInput()
 	mock.ExpectQuery(`(?s)INSERT INTO nutrition_meals`).
-		WithArgs("user-1", "Борщ", 400, "12:00").
+		WithArgs("user-1", "Борщ", 400, "12:00", 300, "lunch", true, in.DishID).
 		WillReturnError(errors.New("insert failed"))
-	_, err := repo.CreateMeal(context.Background(), "user-1", "Борщ", 400, "12:00")
+	_, err := repo.CreateMeal(context.Background(), "user-1", in)
 	require.Error(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 func TestGatewayRepository_UpdateMeal(t *testing.T) {
 	repo, mock := newGatewayRepoMock(t)
+	in := sampleMealInput()
 	mock.ExpectExec(`(?s)UPDATE nutrition_meals SET`).
-		WithArgs("Суп", 300, "19:00", int64(7), "user-1").
+		WithArgs("Борщ", 400, "12:00", 300, "lunch", true, in.DishID, int64(7), "user-1").
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	affected, err := repo.UpdateMeal(context.Background(), 7, "user-1", "Суп", 300, "19:00")
+	affected, err := repo.UpdateMeal(context.Background(), 7, "user-1", in)
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), affected)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 func TestGatewayRepository_UpdateMeal_Error(t *testing.T) {
 	repo, mock := newGatewayRepoMock(t)
+	in := sampleMealInput()
 	mock.ExpectExec(`(?s)UPDATE nutrition_meals SET`).
-		WithArgs("Суп", 300, "19:00", int64(7), "user-1").
+		WithArgs("Борщ", 400, "12:00", 300, "lunch", true, in.DishID, int64(7), "user-1").
 		WillReturnError(errors.New("update failed"))
-	_, err := repo.UpdateMeal(context.Background(), 7, "user-1", "Суп", 300, "19:00")
+	_, err := repo.UpdateMeal(context.Background(), 7, "user-1", in)
 	require.Error(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
@@ -103,8 +136,8 @@ func TestGatewayRepository_DeleteMeal_Error(t *testing.T) {
 }
 func TestGatewayRepository_ListDishes(t *testing.T) {
 	repo, mock := newGatewayRepoMock(t)
-	rows := sqlmock.NewRows([]string{"id", "name", "meal_slot", "kcal", "protein_g", "fat_g", "carbs_g", "image_url"}).
-		AddRow(1, "Салат", "lunch", 250, 10, 5, 20, "")
+	rows := sqlmock.NewRows([]string{"id", "name", "meal_slot", "kcal", "protein_g", "fat_g", "carbs_g"}).
+		AddRow(1, "Салат", "lunch", 250, 10, 5, 20)
 	mock.ExpectQuery(`(?s)SELECT id, name, meal_slot, kcal.*FROM dishes`).
 		WithArgs("user-1", "", "").
 		WillReturnRows(rows)
@@ -137,7 +170,7 @@ func TestGatewayRepository_CreateDish(t *testing.T) {
 	repo, mock := newGatewayRepoMock(t)
 	in := DishInput{Name: "Борщ", Slot: "lunch", Kcal: 300, Protein: 15, Fat: 10, Carbs: 40}
 	mock.ExpectQuery(`(?s)INSERT INTO dishes`).
-		WithArgs("user-1", "Борщ", "lunch", 300, 15, 10, 40, "").
+		WithArgs("user-1", "Борщ", "lunch", 300, 15, 10, 40).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(42))
 	id, err := repo.CreateDish(context.Background(), "user-1", in)
 	require.NoError(t, err)
@@ -356,7 +389,7 @@ func TestGatewayRepository_Errors(t *testing.T) {
 		WithArgs("u1").WillReturnError(errors.New("a"))
 	require.Error(t, repo.DeleteAccount(context.Background(), "u1", nil))
 	mock.ExpectQuery(`(?s)INSERT INTO dishes`).
-		WithArgs("u1", "n", "s", 1, 1, 1, 1, "").
+		WithArgs("u1", "n", "s", 1, 1, 1, 1).
 		WillReturnError(errors.New("d"))
 	_, err = repo.CreateDish(context.Background(), "u1", DishInput{Name: "n", Slot: "s", Kcal: 1, Protein: 1, Fat: 1, Carbs: 1})
 	require.Error(t, err)

@@ -1,18 +1,25 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/profanity"
+	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 )
 
-const msgMealNotFound = "Блюдо не найдено"
+const (
+	msgMealNotFound = "Блюдо не найдено"
+	msgProfaneName  = "Название содержит недопустимые слова"
+)
 
 func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
@@ -27,6 +34,20 @@ type mealRequest struct {
 	Name     string `json:"name"`
 	Calories int    `json:"calories"`
 	Time     string `json:"time"`
+	Grams    int    `json:"grams"`
+	MealSlot string `json:"meal_slot"`
+	Eaten    bool   `json:"eaten"`
+	DishID   *int64 `json:"dish_id"`
+}
+
+func normalizeMealSlot(slot string) string {
+	normalized := strings.ToLower(strings.TrimSpace(slot))
+	switch normalized {
+	case "breakfast", "lunch", "snack", "dinner", "any":
+		return normalized
+	default:
+		return ""
+	}
 }
 
 func decodeMealRequest(w http.ResponseWriter, r *http.Request) (mealRequest, bool) {
@@ -35,11 +56,23 @@ func decodeMealRequest(w http.ResponseWriter, r *http.Request) (mealRequest, boo
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return req, false
 	}
+	req.Name = strings.TrimSpace(req.Name)
 	if req.Name == "" {
 		req.Name = "Блюдо"
 	}
+	if profanity.Contains(req.Name) {
+		http.Error(w, msgProfaneName, http.StatusBadRequest)
+		return req, false
+	}
 	if req.Calories < 0 {
 		req.Calories = 0
+	}
+	if req.Grams < 0 {
+		req.Grams = 0
+	}
+	req.MealSlot = normalizeMealSlot(req.MealSlot)
+	if req.DishID != nil && *req.DishID <= 0 {
+		req.DishID = nil
 	}
 	if req.Time == "" {
 		req.Time = time.Now().Format("15:04")
@@ -47,11 +80,65 @@ func decodeMealRequest(w http.ResponseWriter, r *http.Request) (mealRequest, boo
 	return req, true
 }
 
+func mealFromRequest(req mealRequest) meal {
+	var dishID *int64
+	if req.DishID != nil && *req.DishID > 0 {
+		id := *req.DishID
+		dishID = &id
+	}
+	return meal{
+		Name:     req.Name,
+		Calories: req.Calories,
+		Time:     req.Time,
+		Grams:    req.Grams,
+		MealSlot: req.MealSlot,
+		Eaten:    req.Eaten,
+		DishID:   dishID,
+	}
+}
+
+func mealInputFromRequest(req mealRequest) pgrepo.MealInput {
+	input := pgrepo.MealInput{
+		Name:     req.Name,
+		Calories: req.Calories,
+		Time:     req.Time,
+		Grams:    req.Grams,
+		MealSlot: req.MealSlot,
+		Eaten:    req.Eaten,
+	}
+	if req.DishID != nil && *req.DishID > 0 {
+		input.DishID = sql.NullInt64{Int64: *req.DishID, Valid: true}
+	}
+	return input
+}
+
+func mealFromRow(row pgrepo.MealRow) meal {
+	out := meal{
+		ID:        strconv.FormatInt(row.ID, 10),
+		Name:      row.Name,
+		Calories:  row.Calories,
+		Time:      row.Time,
+		Grams:     row.Grams,
+		MealSlot:  row.MealSlot,
+		Eaten:     row.Eaten,
+		CreatedAt: row.CreatedAt,
+	}
+	if row.DishID.Valid {
+		id := row.DishID.Int64
+		out.DishID = &id
+	}
+	return out
+}
+
 type meal struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
 	Calories  int       `json:"calories"`
 	Time      string    `json:"time"`
+	Grams     int       `json:"grams"`
+	MealSlot  string    `json:"meal_slot"`
+	Eaten     bool      `json:"eaten"`
+	DishID    *int64    `json:"dish_id"`
 	CreatedAt time.Time `json:"created_at"`
 }
 type calendarEvent struct {
@@ -85,18 +172,19 @@ func newSimpleStore() *simpleStore {
 	}
 }
 func (s *simpleStore) addMeal(userID, name string, calories int) meal {
+	return s.addMealWithFields(userID, meal{Name: name, Calories: calories})
+}
+func (s *simpleStore) addMealWithFields(userID string, input meal) meal {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.nextMeal++
-	m := meal{
-		ID:        "meal-" + strconv.FormatInt(int64(s.nextMeal), 10),
-		Name:      name,
-		Calories:  calories,
-		Time:      time.Now().Format("15:04"),
-		CreatedAt: time.Now(),
+	input.ID = "meal-" + strconv.FormatInt(int64(s.nextMeal), 10)
+	if input.Time == "" {
+		input.Time = time.Now().Format("15:04")
 	}
-	s.meals[userID] = append(s.meals[userID], m)
-	return m
+	input.CreatedAt = time.Now()
+	s.meals[userID] = append(s.meals[userID], input)
+	return input
 }
 func (s *simpleStore) getMeals(userID string) []meal {
 	s.mu.RLock()
@@ -104,14 +192,19 @@ func (s *simpleStore) getMeals(userID string) []meal {
 	return append([]meal{}, s.meals[userID]...)
 }
 func (s *simpleStore) updateMeal(userID, mealID, name string, calories int, mealTime string) (meal, bool) {
+	return s.updateMealFields(userID, mealID, meal{
+		Name: name, Calories: calories, Time: mealTime,
+	})
+}
+func (s *simpleStore) updateMealFields(userID, mealID string, input meal) (meal, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	meals := s.meals[userID]
 	for i := range meals {
 		if meals[i].ID == mealID {
-			meals[i].Name = name
-			meals[i].Calories = calories
-			meals[i].Time = mealTime
+			input.ID = meals[i].ID
+			input.CreatedAt = meals[i].CreatedAt
+			meals[i] = input
 			s.meals[userID] = meals
 			return meals[i], true
 		}
@@ -211,13 +304,7 @@ func (g *gateway) listMealsHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		meals := make([]meal, 0, len(rows))
 		for _, m := range rows {
-			meals = append(meals, meal{
-				ID:        strconv.FormatInt(m.ID, 10),
-				Name:      m.Name,
-				Calories:  m.Calories,
-				Time:      m.Time,
-				CreatedAt: m.CreatedAt,
-			})
+			meals = append(meals, mealFromRow(m))
 		}
 		g.writeJSON(w, http.StatusOK, map[string]interface{}{
 			"status": "success",
@@ -250,7 +337,7 @@ func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if g.repo != nil {
-		m, err := g.repo.CreateMeal(r.Context(), userID, req.Name, req.Calories, req.Time)
+		m, err := g.repo.CreateMeal(r.Context(), userID, mealInputFromRequest(req))
 		if err != nil {
 			g.log.Error("Failed to create meal", zap.Error(err))
 			http.Error(w, "failed to create meal", http.StatusInternalServerError)
@@ -258,18 +345,11 @@ func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		g.writeJSON(w, http.StatusCreated, map[string]interface{}{
 			"status": "success",
-			"meal": meal{
-				ID:        strconv.FormatInt(m.ID, 10),
-				Name:      m.Name,
-				Calories:  m.Calories,
-				Time:      m.Time,
-				CreatedAt: m.CreatedAt,
-			},
+			"meal":   mealFromRow(m),
 		})
 		return
 	}
-	created := globalStore.addMeal(userID, req.Name, req.Calories)
-	created.Time = req.Time
+	created := globalStore.addMealWithFields(userID, mealFromRequest(req))
 	g.writeJSON(w, http.StatusCreated, map[string]interface{}{
 		"status": "success",
 		"meal":   created,
@@ -301,7 +381,7 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if g.repo != nil {
-		affected, err := g.repo.UpdateMeal(r.Context(), id, userID, req.Name, req.Calories, req.Time)
+		affected, err := g.repo.UpdateMeal(r.Context(), id, userID, mealInputFromRequest(req))
 		if err != nil {
 			g.log.Error("Failed to update meal", zap.Error(err))
 			http.Error(w, "failed to update meal", http.StatusInternalServerError)
@@ -314,7 +394,7 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok"})
 		return
 	}
-	updated, ok := globalStore.updateMeal(userID, mealID, req.Name, req.Calories, req.Time)
+	updated, ok := globalStore.updateMealFields(userID, mealID, mealFromRequest(req))
 	if !ok {
 		http.Error(w, msgMealNotFound, http.StatusNotFound)
 		return

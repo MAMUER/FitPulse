@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/MAMUER/project/internal/middleware"
+	"github.com/MAMUER/project/internal/profanity"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"go.uber.org/zap"
 )
@@ -73,7 +74,6 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 		ProteinG int    `json:"protein_g"`
 		FatG     int    `json:"fat_g"`
 		CarbsG   int    `json:"carbs_g"`
-		ImageURL string `json:"image_url"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
@@ -84,14 +84,13 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
 		return
 	}
+	if profanity.Contains(name) {
+		http.Error(w, msgProfaneName, http.StatusBadRequest)
+		return
+	}
 	slot := strings.TrimSpace(req.MealSlot)
 	if slot == "" {
 		slot = "any"
-	}
-	imageURL := strings.TrimSpace(req.ImageURL)
-	if len(imageURL) > 400_000 {
-		http.Error(w, "слишком большое фото", http.StatusRequestEntityTooLarge)
-		return
 	}
 	count, err := g.repo.CountDishes(r.Context(), userID)
 	if err != nil {
@@ -104,13 +103,12 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, err := g.repo.CreateDish(r.Context(), userID, pgrepo.DishInput{
-		Name:     name,
-		Slot:     slot,
-		ImageURL: imageURL,
-		Kcal:     req.Kcal,
-		Protein:  req.ProteinG,
-		Fat:      req.FatG,
-		Carbs:    req.CarbsG,
+		Name:    name,
+		Slot:    slot,
+		Kcal:    req.Kcal,
+		Protein: req.ProteinG,
+		Fat:     req.FatG,
+		Carbs:   req.CarbsG,
 	})
 	if err != nil {
 		g.log.Error("Failed to add dish", zap.Error(err))

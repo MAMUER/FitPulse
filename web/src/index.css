@@ -1750,6 +1750,96 @@ h3,
   font-weight: 800;
 }
 
+.meal-slot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.meal-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.meal-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.meal-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-2);
+}
+
+.meal-entry.eaten {
+  border-color: #6fae2066;
+  background: #6fae2012;
+}
+
+.meal-entry-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.meal-entry-info strong {
+  font-size: 11px;
+}
+
+.meal-grams {
+  margin-left: 6px;
+  color: var(--blue);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.meal-entry-info small {
+  display: block;
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meal-entry .row-buttons {
+  display: flex;
+  flex-shrink: 0;
+  gap: 5px;
+}
+
+.meal-entry .secondary {
+  padding: 6px 8px;
+  font-size: 9px;
+}
+
+.meal-entry .eaten-toggle.active {
+  color: #07100d;
+  border-color: transparent;
+  background: var(--green-light);
+}
+
+.meal-add {
+  align-self: flex-start;
+  padding: 6px 9px;
+  color: var(--blue);
+  border: 1px dashed #19d8da66;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 9px;
+  font-weight: 800;
+}
+
 .warning {
   display: flex;
   gap: 9px;

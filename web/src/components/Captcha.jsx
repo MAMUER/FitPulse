@@ -7,8 +7,6 @@ const SCRIPT_ID = 'cf-turnstile-script';
 const SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
-// The iframe's max-width:100% is resolved against this host. Locking the host
-// width/min-width keeps the 300x65 widget from being squeezed by flex parents.
 const TURNSTILE_HOST_STYLE = {
   width: '300px',
   minWidth: '300px',

@@ -1,9 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 
-# Download kube-bench directly on the VPS (fast VPS internet) instead of
-# transferring ~57MB runner->VPS over Tailscale. Keeps the /tmp layout that
-# ci-14.sh expects: binary at /tmp/kube-bench, config at /tmp/kube-bench-cfg/cfg.
 VERSION="${KUBE_BENCH_VERSION:-v0.13.0}"
 BARE="${VERSION#v}"
 ASSET="kube-bench_${BARE}_linux_amd64.tar.gz"

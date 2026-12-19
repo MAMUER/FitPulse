@@ -88,9 +88,73 @@ function backendError(status, message = '') {
   return error;
 }
 
+let refreshPromise = null;
+let sessionInvalid = false;
+let sessionExpiredHandler = null;
+
+const NO_REFRESH_PATHS = new Set([
+  '/api/v1/login',
+  '/api/v1/logout',
+  '/api/v1/register',
+  '/api/v1/auth/refresh',
+  '/api/v1/auth/forgot-password',
+  '/api/v1/auth/reset',
+  '/api/v1/auth/2fa/verify',
+  '/api/v1/auth/confirm',
+]);
+
+const SESSION_RESTORE_PATHS = new Set([
+  '/api/v1/login',
+  '/api/v1/auth/2fa/verify',
+  '/api/v1/auth/refresh',
+]);
+
+export function setSessionExpiredHandler(handler) {
+  sessionExpiredHandler = typeof handler === 'function' ? handler : null;
+}
+
+export function resetSessionExpiry() {
+  sessionInvalid = false;
+}
+
+function expireSession() {
+  if (sessionInvalid) return;
+  sessionInvalid = true;
+  try {
+    sessionExpiredHandler?.();
+  } catch {
+  }
+}
+
+async function refreshSession() {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const res = await fetch(buildUrl('/api/v1/auth/refresh'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...captchaHeaders(),
+        },
+      });
+      if (!res.ok) return null;
+      if (res.status === 204) return null;
+      const data = await res.json();
+      sessionInvalid = false;
+      return data;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
 async function backendRequest(path, options = {}) {
   const { retryOnNotFound, ...requestOptions } = options;
-  const refreshOn404 = retryOnNotFound ?? path.startsWith('/api/v1/');
+  const pathname = path.split('?')[0];
+  const skipRefresh = NO_REFRESH_PATHS.has(pathname);
+  const refreshOn404 =
+    !skipRefresh && (retryOnNotFound ?? path.startsWith('/api/v1/'));
   const url = buildUrl(path);
   const buildRequestInit = () => ({
     ...requestOptions,
@@ -103,12 +167,15 @@ async function backendRequest(path, options = {}) {
   });
 
   const res = await fetch(url, buildRequestInit());
+  if (res.ok && SESSION_RESTORE_PATHS.has(pathname)) {
+    sessionInvalid = false;
+  }
   const shouldRefresh =
-    res.status === 401 || (refreshOn404 && res.status === 404);
-  if (shouldRefresh && path !== '/api/v1/auth/refresh') {
-    const refreshed = await backendRequest('/api/v1/auth/refresh', {
-      method: 'POST',
-    });
+    !skipRefresh &&
+    !sessionInvalid &&
+    (res.status === 401 || (refreshOn404 && res.status === 404));
+  if (shouldRefresh) {
+    const refreshed = await refreshSession();
     if (refreshed !== null) {
       const retry = await fetch(url, buildRequestInit());
       if (!retry.ok) {
@@ -116,6 +183,7 @@ async function backendRequest(path, options = {}) {
       }
       return retry.status === 204 ? null : retry.json();
     }
+    expireSession();
   }
   if (!res.ok) {
     throw backendError(res.status, await readErrorMessage(res));

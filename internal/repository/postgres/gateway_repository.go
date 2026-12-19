@@ -21,12 +21,26 @@ type MealRow struct {
 	Name      string
 	Calories  int
 	Time      string
+	Grams     int
+	MealSlot  string
+	Eaten     bool
+	DishID    sql.NullInt64
 	CreatedAt time.Time
+}
+
+type MealInput struct {
+	Name     string
+	Calories int
+	Time     string
+	Grams    int
+	MealSlot string
+	Eaten    bool
+	DishID   sql.NullInt64
 }
 
 func (r *GatewayRepository) ListMeals(ctx context.Context, userID string) ([]MealRow, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, name, calories, meal_time, created_at
+		SELECT id, name, calories, meal_time, grams, meal_slot, eaten, dish_id, created_at
 		FROM nutrition_meals
 		WHERE user_id = $1
 		ORDER BY created_at DESC, id DESC`, userID)
@@ -37,31 +51,42 @@ func (r *GatewayRepository) ListMeals(ctx context.Context, userID string) ([]Mea
 	out := make([]MealRow, 0)
 	for rows.Next() {
 		var m MealRow
-		if err := rows.Scan(&m.ID, &m.Name, &m.Calories, &m.Time, &m.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&m.ID, &m.Name, &m.Calories, &m.Time, &m.Grams,
+			&m.MealSlot, &m.Eaten, &m.DishID, &m.CreatedAt,
+		); err != nil {
 			return nil, apperrors.Internal("failed to scan meal", err)
 		}
 		out = append(out, m)
 	}
 	return out, rows.Err()
 }
-func (r *GatewayRepository) CreateMeal(ctx context.Context, userID, name string, calories int, mealTime string) (MealRow, error) {
+func (r *GatewayRepository) CreateMeal(ctx context.Context, userID string, in MealInput) (MealRow, error) {
 	var m MealRow
 	err := r.db.QueryRowContext(ctx, `
-		INSERT INTO nutrition_meals (user_id, name, calories, meal_time)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, name, calories, meal_time, created_at`,
-		userID, name, calories, mealTime,
-	).Scan(&m.ID, &m.Name, &m.Calories, &m.Time, &m.CreatedAt)
+		INSERT INTO nutrition_meals
+			(user_id, name, calories, meal_time, grams, meal_slot, eaten, dish_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		RETURNING id, name, calories, meal_time, grams, meal_slot, eaten, dish_id, created_at`,
+		userID, in.Name, in.Calories, in.Time, in.Grams,
+		in.MealSlot, in.Eaten, in.DishID,
+	).Scan(
+		&m.ID, &m.Name, &m.Calories, &m.Time, &m.Grams,
+		&m.MealSlot, &m.Eaten, &m.DishID, &m.CreatedAt,
+	)
 	if err != nil {
 		return m, apperrors.Internal("failed to create meal", err)
 	}
 	return m, nil
 }
-func (r *GatewayRepository) UpdateMeal(ctx context.Context, id int64, userID, name string, calories int, mealTime string) (int64, error) {
+func (r *GatewayRepository) UpdateMeal(ctx context.Context, id int64, userID string, in MealInput) (int64, error) {
 	res, err := r.db.ExecContext(ctx, `
-		UPDATE nutrition_meals SET name = $1, calories = $2, meal_time = $3
-		WHERE id = $4 AND user_id = $5`,
-		name, calories, mealTime, id, userID)
+		UPDATE nutrition_meals
+		SET name = $1, calories = $2, meal_time = $3, grams = $4,
+			meal_slot = $5, eaten = $6, dish_id = $7
+		WHERE id = $8 AND user_id = $9`,
+		in.Name, in.Calories, in.Time, in.Grams,
+		in.MealSlot, in.Eaten, in.DishID, id, userID)
 	if err != nil {
 		return 0, apperrors.Internal("failed to update meal", err)
 	}
@@ -76,7 +101,7 @@ func (r *GatewayRepository) DeleteMeal(ctx context.Context, id int64, userID str
 }
 func (r *GatewayRepository) ListDishes(ctx context.Context, userID, slot, query string) ([]map[string]interface{}, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, name, meal_slot, kcal, protein_g, fat_g, carbs_g, image_url
+		SELECT id, name, meal_slot, kcal, protein_g, fat_g, carbs_g
 		FROM dishes
 		WHERE (owner_user_id IS NULL OR owner_user_id = $1)
 		  AND ($2 = '' OR meal_slot = $2 OR meal_slot = 'any')
@@ -89,14 +114,14 @@ func (r *GatewayRepository) ListDishes(ctx context.Context, userID, slot, query 
 	out := make([]map[string]interface{}, 0)
 	for rows.Next() {
 		var id int64
-		var name, mealSlot, imageURL string
+		var name, mealSlot string
 		var kcal, protein, fat, carbs int
-		if err := rows.Scan(&id, &name, &mealSlot, &kcal, &protein, &fat, &carbs, &imageURL); err != nil {
+		if err := rows.Scan(&id, &name, &mealSlot, &kcal, &protein, &fat, &carbs); err != nil {
 			return nil, apperrors.Internal("failed to scan dish", err)
 		}
 		out = append(out, map[string]interface{}{
 			"id": id, "name": name, "meal_slot": mealSlot, "kcal": kcal,
-			"protein_g": protein, "fat_g": fat, "carbs_g": carbs, "image_url": imageURL,
+			"protein_g": protein, "fat_g": fat, "carbs_g": carbs,
 		})
 	}
 	return out, rows.Err()
@@ -110,21 +135,20 @@ func (r *GatewayRepository) CountDishes(ctx context.Context, userID string) (int
 }
 
 type DishInput struct {
-	Name     string
-	Slot     string
-	ImageURL string
-	Kcal     int
-	Protein  int
-	Fat      int
-	Carbs    int
+	Name    string
+	Slot    string
+	Kcal    int
+	Protein int
+	Fat     int
+	Carbs   int
 }
 
 func (r *GatewayRepository) CreateDish(ctx context.Context, userID string, in DishInput) (int64, error) {
 	var id int64
 	err := r.db.QueryRowContext(ctx, `
-		INSERT INTO dishes (owner_user_id, name, meal_slot, kcal, protein_g, fat_g, carbs_g, image_url)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-		userID, in.Name, in.Slot, in.Kcal, in.Protein, in.Fat, in.Carbs, in.ImageURL).Scan(&id)
+		INSERT INTO dishes (owner_user_id, name, meal_slot, kcal, protein_g, fat_g, carbs_g)
+		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+		userID, in.Name, in.Slot, in.Kcal, in.Protein, in.Fat, in.Carbs).Scan(&id)
 	if err != nil {
 		return 0, apperrors.Internal("failed to create dish", err)
 	}

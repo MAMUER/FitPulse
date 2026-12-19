@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as api from '../services/api';
+import { setSessionExpiredHandler } from '../utils/backendRequest';
 import { t } from '../utils/i18n';
 import { validatePassword } from '../utils/passwordPolicy';
 import { containsProfanity } from '../utils/profanity';
@@ -104,6 +105,27 @@ function readRegisterInput(arg) {
 
 export function useAuth({ state, update, notify, onLogout }) {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      onLogout?.();
+      update({
+        registered: false,
+        guest: false,
+        authenticated: false,
+        profileLoaded: true,
+        screen: 'login',
+      });
+      notify?.(
+        t(
+          'Сессия истекла. Войдите снова.',
+          'Session expired. Please sign in again.'
+        )
+      );
+      void navigate('/login', { replace: true });
+    });
+    return () => setSessionExpiredHandler(null);
+  }, [update, notify, onLogout, navigate]);
 
   const doLogin = useCallback(async (arg) => {
     const email = lowerEmail(arg?.email ?? readTrimmed('loginEmail'));
@@ -252,7 +274,9 @@ export function useAuth({ state, update, notify, onLogout }) {
       const data = await api.confirmEmail(token);
       if (data?.status === 'ok' || data?.user_id) {
         notify(t('Email подтверждён. Теперь можно войти.', 'Email confirmed. You can now sign in.'));
-        return { status: 'ok', ...data };
+        const result = Object.assign({}, data);
+        result.status = 'ok';
+        return result;
       }
       const message = data?.message || t('Ошибка подтверждения', 'Confirmation error');
       notify(message);

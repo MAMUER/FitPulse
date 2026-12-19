@@ -37,7 +37,7 @@ func TestForgotPasswordHandler_MissingEmail(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestForgotPasswordHandler_Success(t *testing.T) {
-	g := setupSimpleGateway()
+	g, _ := authPasswordResetGateway(t, true)
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/auth/forgot-password", bytes.NewReader([]byte(`{"email":"test@example.com"}`)))
 	req.Header.Set("Content-Type", "application/json")
@@ -54,7 +54,8 @@ func TestResetPasswordHandler_InvalidPayload(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestResetPasswordHandler_Success(t *testing.T) {
-	g := authValkeyGateway(t)
+	g, mock := authPasswordResetGateway(t, true)
+	expectPasswordUpdate(mock)
 	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode("123456"), time.Minute).Err())
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/auth/reset", bytes.NewReader([]byte(`{"email":"test@example.com","code":"123456","new_password":"Xj7#mQ2!vR"}`)))
@@ -139,7 +140,7 @@ func TestListMealsHandler_Unauthorized(t *testing.T) {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/meals", nil)
 	g.listMealsHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestListMealsHandler_Success(t *testing.T) {
 	g := setupSimpleGateway()
@@ -157,7 +158,7 @@ func TestCreateMealHandler_Unauthorized(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/meals", bytes.NewReader([]byte(`{"name":"Омлет","calories":300}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.createMealHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestCreateMealHandler_BadRequest(t *testing.T) {
 	g := setupSimpleGateway()
@@ -198,7 +199,7 @@ func TestDeleteMealHandler_Unauthorized(t *testing.T) {
 	req := httptest.NewRequestWithContext(ctx, "DELETE", "/api/v1/meals/meal-1", nil)
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
 	g.deleteMealHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestDeleteMealHandler_MissingMealID(t *testing.T) {
 	g := setupSimpleGateway()
@@ -240,7 +241,7 @@ func TestListCalendarEventsHandler_Unauthorized(t *testing.T) {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/events", nil)
 	g.listCalendarEventsHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestListCalendarEventsHandler_Success(t *testing.T) {
 	g := setupSimpleGateway()
@@ -258,7 +259,7 @@ func TestCreateCalendarEventHandler_Unauthorized(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/events", bytes.NewReader([]byte(`{"title":"Тренировка"}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.createCalendarEventHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestCreateCalendarEventHandler_BadRequest(t *testing.T) {
 	g := setupSimpleGateway()
@@ -299,7 +300,7 @@ func TestUpdateCalendarEventHandler_Unauthorized(t *testing.T) {
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
 	req.Header.Set("Content-Type", "application/json")
 	g.updateCalendarEventHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestUpdateCalendarEventHandler_MissingEventID(t *testing.T) {
 	g := setupSimpleGateway()
@@ -348,7 +349,7 @@ func TestDeleteCalendarEventHandler_Unauthorized(t *testing.T) {
 	req := httptest.NewRequestWithContext(ctx, "DELETE", "/api/v1/events/event-1", nil)
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
 	g.deleteCalendarEventHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestDeleteCalendarEventHandler_MissingEventID(t *testing.T) {
 	g := setupSimpleGateway()

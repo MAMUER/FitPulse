@@ -106,7 +106,7 @@ func TestSimpleListMealsHandler(t *testing.T) {
 	t.Run("unauthorized", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.listMealsHandler(w, simpleUnauthedRequest("GET", "/api/v1/meals"))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
 	t.Run("lists user meals", func(t *testing.T) {
 		w := httptest.NewRecorder()
@@ -122,7 +122,7 @@ func TestSimpleCreateMealHandler(t *testing.T) {
 	t.Run("unauthorized", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.createMealHandler(w, simpleUnauthedRequest("POST", "/api/v1/meals"))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
 	t.Run("invalid json", func(t *testing.T) {
 		w := httptest.NewRecorder()
@@ -158,7 +158,7 @@ func TestSimpleDeleteMealHandler(t *testing.T) {
 	t.Run("unauthorized", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.deleteMealHandler(w, simpleUnauthedRequest("DELETE", "/api/v1/meals/meal-1"))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
 	t.Run("missing meal id", func(t *testing.T) {
 		w := httptest.NewRecorder()
@@ -184,7 +184,7 @@ func TestSimpleUpdateMealHandler(t *testing.T) {
 	t.Run("unauthorized", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.updateMealHandler(w, simpleUnauthedRequest("PUT", "/api/v1/nutrition/meals/meal-1"))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
 
 	t.Run("invalid meal id", func(t *testing.T) {
@@ -234,7 +234,7 @@ func TestSimpleCalendarEventHandlers(t *testing.T) {
 	t.Run("list unauthorized", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.listCalendarEventsHandler(w, simpleUnauthedRequest("GET", "/api/v1/calendar/events"))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
 	t.Run("list events", func(t *testing.T) {
 		w := httptest.NewRecorder()
@@ -247,7 +247,7 @@ func TestSimpleCalendarEventHandlers(t *testing.T) {
 	t.Run("create unauthorized", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.createCalendarEventHandler(w, simpleUnauthedRequest("POST", "/api/v1/calendar/events"))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
 	t.Run("create invalid json", func(t *testing.T) {
 		w := httptest.NewRecorder()
@@ -279,7 +279,7 @@ func TestSimpleCalendarEventHandlers(t *testing.T) {
 	t.Run("update unauthorized", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.updateCalendarEventHandler(w, simpleUnauthedRequest("PUT", "/api/v1/calendar/events/event-1"))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
 	t.Run("update missing event id", func(t *testing.T) {
 		w := httptest.NewRecorder()
@@ -309,7 +309,7 @@ func TestSimpleCalendarEventHandlers(t *testing.T) {
 	t.Run("delete unauthorized", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.deleteCalendarEventHandler(w, simpleUnauthedRequest("DELETE", "/api/v1/calendar/events/event-1"))
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusNotFound, w.Code)
 	})
 	t.Run("delete missing event id", func(t *testing.T) {
 		w := httptest.NewRecorder()

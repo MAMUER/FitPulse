@@ -490,7 +490,37 @@ describe('nutrition', () => {
     });
     expect(mocked).toHaveBeenCalledWith('/api/v1/nutrition/meals', {
       method: 'POST',
-      body: JSON.stringify({ name: 'Овсянка', calories: 360, time: '08:00' }),
+      body: JSON.stringify({
+        name: 'Овсянка',
+        calories: 360,
+        time: '08:00',
+        grams: 0,
+        meal_slot: '',
+        eaten: false,
+        dish_id: null,
+      }),
+    });
+  });
+
+  it('createMeal accepts a full meal payload', async () => {
+    await api.createMeal({
+      name: 'Омлет',
+      calories: 390,
+      time: '08:30',
+      grams: 150,
+      meal_slot: 'breakfast',
+      eaten: true,
+      dish_id: 2,
+    });
+    const [, init] = mocked.mock.calls[0];
+    expect(JSON.parse(init.body)).toEqual({
+      name: 'Омлет',
+      calories: 390,
+      time: '08:30',
+      grams: 150,
+      meal_slot: 'breakfast',
+      eaten: true,
+      dish_id: 2,
     });
   });
 
@@ -744,10 +774,7 @@ describe('dishes and meals', () => {
         name: 'Овсянка',
         meal_slot: 'any',
         kcal: 0,
-        protein_g: 0,
-        fat_g: 0,
-        carbs_g: 0,
-        image_url: '',
+
       }),
     });
   });
@@ -756,7 +783,40 @@ describe('dishes and meals', () => {
     await api.updateMeal('m1', { name: 'Обед', calories: 500, time: '13:00' });
     expect(mocked).toHaveBeenCalledWith('/api/v1/nutrition/meals/m1', {
       method: 'PUT',
-      body: JSON.stringify({ name: 'Обед', calories: 500, time: '13:00' }),
+      body: JSON.stringify({
+        name: 'Обед',
+        calories: 500,
+        time: '13:00',
+        grams: 0,
+        meal_slot: '',
+        eaten: false,
+        dish_id: null,
+      }),
+    });
+  });
+
+  it('updateMeal puts portion fields and eaten flag', async () => {
+    await api.updateMeal(7, {
+      name: 'Курица',
+      calories: 480,
+      time: '13:00',
+      grams: 250,
+
+      meal_slot: 'lunch',
+      eaten: true,
+      dish_id: 3,
+    });
+    const [, init] = mocked.mock.calls[0];
+    expect(mocked.mock.calls[0][0]).toBe('/api/v1/nutrition/meals/7');
+    expect(JSON.parse(init.body)).toEqual({
+      name: 'Курица',
+      calories: 480,
+      time: '13:00',
+      grams: 250,
+
+      meal_slot: 'lunch',
+      eaten: true,
+      dish_id: 3,
     });
   });
 
@@ -764,7 +824,15 @@ describe('dishes and meals', () => {
     await api.updateMeal('m1', { name: 'Обед' });
     expect(mocked).toHaveBeenCalledWith('/api/v1/nutrition/meals/m1', {
       method: 'PUT',
-      body: JSON.stringify({ name: 'Обед', calories: 0, time: '' }),
+      body: JSON.stringify({
+        name: 'Обед',
+        calories: 0,
+        time: '',
+        grams: 0,
+        meal_slot: '',
+        eaten: false,
+        dish_id: null,
+      }),
     });
   });
 });

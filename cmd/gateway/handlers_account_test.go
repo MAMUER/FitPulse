@@ -17,8 +17,8 @@ func TestDeleteAccount_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.deleteAccountHandler(w, catalogReq(context.Background(), "DELETE", "/api/v1/account", ""))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
-	assert.Contains(t, w.Body.String(), msgUnauthorized)
+	assert.Equal(t, http.StatusNotFound, w.Code)
+	assert.Contains(t, w.Body.String(), "Не найдено")
 }
 func TestDeleteAccount_NilDB(t *testing.T) {
 	g := newTestGateway()

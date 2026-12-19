@@ -1,7 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../services/api';
-import { getDateKey } from '../utils/helpers';
 import { useNutrition } from './useNutrition';
 
 vi.mock('../services/api', () => ({
@@ -19,6 +18,7 @@ function makeState(overrides = {}) {
       breakfast: { time: '08:00' },
       lunch: { time: '13:00' },
     },
+    mealsList: [],
     calendarEvents: {},
     ...overrides,
   };
@@ -27,47 +27,19 @@ function makeState(overrides = {}) {
 let state;
 let update;
 let notify;
-let getMonthName;
 let result;
 
 function setup(overrides = {}) {
   state = makeState(overrides);
   update = vi.fn();
   notify = vi.fn();
-  getMonthName = vi.fn(() => 'Октябрь');
   result = renderHook(() =>
-    useNutrition({ state, update, notify, getMonthName, language: 'ru' })
+    useNutrition({ state, update, notify })
   ).result;
-}
-
-function todayKey() {
-  const d = new Date();
-  return getDateKey(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
-function todayDateLabel() {
-  const d = new Date();
-  return `${d.getDate()} ${getMonthName(d.getMonth(), 'ru')}`;
-}
-
-function setValue(id, value) {
-  const el = document.getElementById(id);
-  if (el) el.value = value;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  globalThis.getDateKey = (year, monthIndex, day) =>
-    getDateKey(year, monthIndex, day);
-  for (const id of ['customName', 'customKcal', 'customMacros', 'customSlot']) {
-    let el = document.getElementById(id);
-    if (!el) {
-      el = document.createElement('input');
-      el.id = id;
-      document.body.appendChild(el);
-    }
-    el.value = '';
-  }
 });
 
 describe('useNutrition', () => {
@@ -80,11 +52,11 @@ describe('useNutrition', () => {
       'loadMeals',
       'openMeal',
       'removeMeal',
-      'saveCustomMeal',
       'saveNutritionGoals',
       'selectMeal',
       'setNutritionPeriod',
       'setTrainingPeriod',
+      'toggleMealEaten',
       'updateMeal',
     ]);
   });
@@ -97,229 +69,6 @@ describe('useNutrition', () => {
     await act(async () => result.current.loadMeals());
 
     expect(update).toHaveBeenCalledWith({ mealsList: meals });
-  });
-
-  it('does not request meals for guests', async () => {
-    setup({ guest: true });
-
-    await act(async () => result.current.loadMeals());
-
-    expect(api.loadMeals).not.toHaveBeenCalled();
-    expect(update).toHaveBeenCalledWith({ mealsList: [] });
-  });
-
-  it('creates and removes meals, refreshing the list', async () => {
-    setup();
-    api.createMeal.mockResolvedValue({ id: 1 });
-    api.removeMeal.mockResolvedValue({ removed: true });
-    api.loadMeals.mockResolvedValue([]);
-
-    await act(async () => result.current.createMeal('Овсянка', 360, '08:00'));
-    await act(async () => result.current.removeMeal(1));
-
-    expect(api.createMeal).toHaveBeenCalledWith('Овсянка', 360, '08:00');
-    expect(api.removeMeal).toHaveBeenCalledWith(1);
-    expect(api.loadMeals).toHaveBeenCalledTimes(2);
-  });
-
-  it('setNutritionPeriod updates period', () => {
-    setup();
-    result.current.setNutritionPeriod('day');
-    expect(update).toHaveBeenCalledWith({ nutritionPeriod: 'day' });
-  });
-
-  it('setTrainingPeriod updates period', () => {
-    setup();
-    result.current.setTrainingPeriod('month');
-    expect(update).toHaveBeenCalledWith({ trainingPeriod: 'month' });
-  });
-
-  it('openMeal selects slot', () => {
-    setup();
-    result.current.openMeal('lunch');
-    expect(update).toHaveBeenCalledWith({ selectedMeal: 'lunch' });
-  });
-
-  it('selectMeal fills slot and adds calendar entry', () => {
-    setup();
-    result.current.selectMeal(
-      'lunch',
-      'Курица',
-      450,
-      'Б 30 · Ж 10 · У 5',
-      'img'
-    );
-    expect(update).toHaveBeenCalledWith({
-      meals: {
-        breakfast: { time: '08:00' },
-        lunch: {
-          time: '13:00',
-          title: 'Курица',
-          kcal: 450,
-          macros: 'Б 30 · Ж 10 · У 5',
-          image: 'img',
-        },
-      },
-      selectedMeal: null,
-      calendarEvents: {
-        [todayKey()]: [
-          {
-            type: 'food',
-            title: 'Курица',
-            info: '450 ккал · Б 30 · Ж 10 · У 5',
-            time: '13:00',
-            date: todayDateLabel(),
-            color: '#f5d45d',
-          },
-        ],
-      },
-    });
-    expect(getMonthName).toHaveBeenCalledWith(expect.any(Number), 'ru');
-  });
-
-  it('selectMeal appends to existing events', () => {
-    setup({
-      calendarEvents: {
-        [todayKey()]: [{ type: 'food', title: 'Завтрак', time: '08:00' }],
-      },
-    });
-    result.current.selectMeal('breakfast', 'Овсянка', 300, 'Б 10', null);
-    const payload = update.mock.calls[0][0];
-    expect(payload.calendarEvents[todayKey()]).toHaveLength(2);
-    expect(payload.calendarEvents[todayKey()][1]).toEqual(
-      expect.objectContaining({ title: 'Овсянка', time: '08:00' })
-    );
-  });
-
-  it('saveCustomMeal stores meal from inputs', () => {
-    setup();
-    setValue('customName', 'Омлет');
-    setValue('customKcal', '320');
-    setValue('customMacros', 'Б 20 · Ж 15 · У 3');
-    setValue('customSlot', 'breakfast');
-    result.current.saveCustomMeal();
-    expect(update).toHaveBeenCalledWith({
-      meals: {
-        breakfast: {
-          time: '08:00',
-          title: 'Омлет',
-          kcal: 320,
-          macros: 'Б 20 · Ж 15 · У 3',
-        },
-        lunch: { time: '13:00' },
-      },
-      calendarEvents: {
-        [todayKey()]: [
-          expect.objectContaining({
-            title: 'Омлет',
-            info: '320 ккал · Б 20 · Ж 15 · У 3',
-            time: '08:00',
-          }),
-        ],
-      },
-    });
-    expect(notify).toHaveBeenCalledWith('Блюдо добавлено в меню и календарь');
-  });
-
-  it('saveCustomMeal appends to existing day events', () => {
-    setup({
-      calendarEvents: {
-        [todayKey()]: [{ type: 'food', title: 'Завтрак', time: '08:00' }],
-      },
-    });
-    setValue('customName', 'Омлет');
-    setValue('customKcal', '320');
-    setValue('customMacros', 'Б 20 · Ж 15 · У 3');
-    setValue('customSlot', 'breakfast');
-    result.current.saveCustomMeal();
-    const payload = update.mock.calls[0][0];
-    expect(payload.calendarEvents[todayKey()]).toHaveLength(2);
-    expect(payload.calendarEvents[todayKey()][0]).toEqual(
-      expect.objectContaining({ title: 'Завтрак' })
-    );
-    expect(payload.calendarEvents[todayKey()][1]).toEqual(
-      expect.objectContaining({ title: 'Омлет' })
-    );
-  });
-
-  it('saveCustomMeal uses defaults for blank fields', () => {
-    setup();
-    result.current.saveCustomMeal();
-    expect(update).toHaveBeenCalledWith({
-      meals: {
-        breakfast: {
-          time: '08:00',
-          title: 'Своё блюдо',
-          kcal: 0,
-          macros: 'Б 0 г · Ж 0 г · У 0 г',
-        },
-        lunch: { time: '13:00' },
-      },
-      calendarEvents: {
-        [todayKey()]: [
-          expect.objectContaining({
-            title: 'Своё блюдо',
-            info: '0 ккал · Б 0 г · Ж 0 г · У 0 г',
-          }),
-        ],
-      },
-    });
-  });
-
-  it('saveCustomMeal falls back to breakfast slot', () => {
-    setup();
-    setValue('customName', 'Смузи');
-    setValue('customKcal', '180');
-    setValue('customSlot', '');
-    result.current.saveCustomMeal();
-    const payload = update.mock.calls[0][0];
-    expect(payload.meals.breakfast).toEqual(
-      expect.objectContaining({ title: 'Смузи', kcal: 180 })
-    );
-  });
-
-  it('loadMeals reports a load failure', async () => {
-    setup();
-    api.loadMeals.mockRejectedValueOnce(new Error('network down'));
-    await act(async () => {
-      await result.current.loadMeals();
-    });
-    expect(notify).toHaveBeenCalledWith('Ошибка загрузки блюд');
-  });
-
-  it('createMeal returns false and reports a failure', async () => {
-    setup();
-    api.createMeal.mockRejectedValueOnce(new Error('write failed'));
-    let ok;
-    await act(async () => {
-      ok = await result.current.createMeal('Рис', 300, '12:00');
-    });
-    expect(ok).toBe(false);
-    expect(notify).toHaveBeenCalledWith('Ошибка добавления блюда');
-  });
-
-  it('removeMeal returns false and reports a failure', async () => {
-    setup();
-    api.removeMeal.mockRejectedValueOnce(new Error('delete failed'));
-    let ok;
-    await act(async () => {
-      ok = await result.current.removeMeal(1);
-    });
-    expect(ok).toBe(false);
-    expect(notify).toHaveBeenCalledWith('Ошибка удаления блюда');
-  });
-});
-
-describe('useNutrition — update, dishes catalog and goals', () => {
-  it('loadMeals accepts a bare array payload', async () => {
-    setup();
-    api.loadMeals.mockResolvedValue([{ id: 1, name: 'Овсянка' }]);
-    await act(async () => {
-      await result.current.loadMeals();
-    });
-    expect(update).toHaveBeenCalledWith({
-      mealsList: [{ id: 1, name: 'Овсянка' }],
-    });
   });
 
   it('loadMeals accepts the { meals } payload', async () => {
@@ -338,6 +87,120 @@ describe('useNutrition — update, dishes catalog and goals', () => {
       await result.current.loadMeals();
     });
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it('does not request meals for guests', async () => {
+    setup({ guest: true });
+
+    await act(async () => result.current.loadMeals());
+
+    expect(api.loadMeals).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith({ mealsList: [] });
+  });
+
+  it('loadMeals reports a load failure', async () => {
+    setup();
+    api.loadMeals.mockRejectedValueOnce(new Error('network down'));
+    await act(async () => {
+      await result.current.loadMeals();
+    });
+    expect(notify).toHaveBeenCalledWith('Ошибка загрузки блюд');
+  });
+
+  it('creates a meal object and refreshes the list', async () => {
+    setup();
+    api.createMeal.mockResolvedValue({ id: 1 });
+    api.loadMeals.mockResolvedValue({ meals: [] });
+    const meal = {
+      name: 'Овсянка',
+      calories: 360,
+      time: '08:00',
+      grams: 250,
+      meal_slot: 'breakfast',
+    };
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.createMeal(meal);
+    });
+    expect(ok).toBe(true);
+    expect(api.createMeal).toHaveBeenCalledWith(meal);
+    expect(api.loadMeals).toHaveBeenCalledTimes(1);
+  });
+
+  it('createMeal supports the legacy positional signature', async () => {
+    setup();
+    api.createMeal.mockResolvedValue({ id: 1 });
+    api.loadMeals.mockResolvedValue({ meals: [] });
+    await act(async () => {
+      await result.current.createMeal('Овсянка', 360, '08:00');
+    });
+    expect(api.createMeal).toHaveBeenCalledWith({
+      name: 'Овсянка',
+      calories: 360,
+      time: '08:00',
+    });
+  });
+
+  it('createMeal rejects blank and profane names and guests', async () => {
+    setup();
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.createMeal({ name: '   ' });
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Введите название блюда');
+
+    notify.mockClear();
+    await act(async () => {
+      ok = await result.current.createMeal({ name: 'Блядский суп' });
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith(
+      'Название содержит недопустимые слова'
+    );
+    expect(api.createMeal).not.toHaveBeenCalled();
+
+    setup({ guest: true });
+    await act(async () => {
+      ok = await result.current.createMeal({ name: 'Суп' });
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Войдите, чтобы добавлять блюда');
+  });
+
+  it('createMeal returns false and reports a failure', async () => {
+    setup();
+    api.createMeal.mockRejectedValueOnce(new Error('write failed'));
+    let ok;
+    await act(async () => {
+      ok = await result.current.createMeal({ name: 'Рис', calories: 300 });
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Ошибка добавления блюда');
+  });
+
+  it('removes meals and refreshes the list', async () => {
+    setup();
+    api.removeMeal.mockResolvedValue({ removed: true });
+    api.loadMeals.mockResolvedValue([]);
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.removeMeal(1);
+    });
+    expect(ok).toBe(true);
+    expect(api.removeMeal).toHaveBeenCalledWith(1);
+    expect(api.loadMeals).toHaveBeenCalledTimes(1);
+  });
+
+  it('removeMeal returns false and reports a failure', async () => {
+    setup();
+    api.removeMeal.mockRejectedValueOnce(new Error('delete failed'));
+    let ok;
+    await act(async () => {
+      ok = await result.current.removeMeal(1);
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Ошибка удаления блюда');
   });
 
   it('updateMeal notifies and refreshes on success', async () => {
@@ -364,8 +227,217 @@ describe('useNutrition — update, dishes catalog and goals', () => {
     expect(notify).toHaveBeenCalledWith('Ошибка обновления записи');
   });
 
-  it('loadDishes clears the catalog for guests', async () => {
+  it('toggleMealEaten flips the flag and refreshes', async () => {
+    const meal = {
+      id: 'm1',
+      name: 'Омлет',
+      calories: 350,
+      time: '08:00',
+      grams: 150,
+      meal_slot: 'breakfast',
+      eaten: false,
+      dish_id: 2,
+    };
+    setup({ mealsList: [meal] });
+    api.updateMeal.mockResolvedValue({ status: 'ok' });
+    api.loadMeals.mockResolvedValue({ meals: [] });
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.toggleMealEaten(meal);
+    });
+    expect(ok).toBe(true);
+    expect(api.updateMeal).toHaveBeenCalledWith('m1', {
+      ...meal,
+      eaten: true,
+    });
+    expect(api.loadMeals).toHaveBeenCalled();
+  });
+
+  it('toggleMealEaten unmarks an eaten dish', async () => {
+    const meal = { id: 'm2', name: 'Яблоко', eaten: true };
+    setup({ mealsList: [meal] });
+    api.updateMeal.mockResolvedValue({ status: 'ok' });
+    api.loadMeals.mockResolvedValue({ meals: [] });
+    await act(async () => {
+      await result.current.toggleMealEaten(meal);
+    });
+    expect(api.updateMeal).toHaveBeenCalledWith('m2', {
+      id: 'm2',
+      name: 'Яблоко',
+      eaten: false,
+    });
+  });
+
+  it('toggleMealEaten returns false without id and reports failures', async () => {
     setup();
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.toggleMealEaten({});
+    });
+    expect(ok).toBe(false);
+
+    api.updateMeal.mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      ok = await result.current.toggleMealEaten({ id: 'm1', eaten: false });
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Ошибка обновления записи');
+  });
+
+  it('selectMeal scales dish macros to the portion and creates a meal', async () => {
+    setup();
+    api.createMeal.mockResolvedValue({ status: 'success' });
+    api.loadMeals.mockResolvedValue({ meals: [] });
+    const dish = {
+      id: 2,
+      name: 'Омлет',
+      kcal: 350,
+    };
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.selectMeal('lunch', dish, 200);
+    });
+    expect(ok).toBe(true);
+    expect(api.createMeal).toHaveBeenCalledWith({
+      name: 'Омлет',
+      calories: 700,
+      time: '13:00',
+      grams: 200,
+      meal_slot: 'lunch',
+      eaten: false,
+      dish_id: 2,
+    });
+    expect(api.updateMeal).not.toHaveBeenCalled();
+    expect(api.loadMeals).toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith({ selectedMeal: null });
+    expect(notify).toHaveBeenCalledWith('Блюдо добавлено в меню');
+  });
+
+  it('selectMeal defaults to 100 g and catalog time fallback', async () => {
+    setup();
+    api.createMeal.mockResolvedValue({});
+    api.loadMeals.mockResolvedValue({ meals: [] });
+    await act(async () => {
+      await result.current.selectMeal(
+        'dinner',
+        { name: 'Треска', kcal: 430 },
+        ''
+      );
+    });
+    expect(api.createMeal).toHaveBeenCalledWith({
+      name: 'Треска',
+      calories: 430,
+      time: '19:00',
+      grams: 100,
+      meal_slot: 'dinner',
+      eaten: false,
+      dish_id: null,
+    });
+  });
+
+  it('selectMeal replaces an existing slot entry when requested', async () => {
+    const existing = {
+      id: 'm1',
+      name: 'Овсянка',
+      time: '09:15',
+      eaten: true,
+      meal_slot: 'breakfast',
+    };
+    setup({ mealsList: [existing] });
+    api.updateMeal.mockResolvedValue({ status: 'ok' });
+    api.loadMeals.mockResolvedValue({ meals: [] });
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.selectMeal(
+        'breakfast',
+        {
+          id: 5,
+          name: 'Сырники',
+          kcal: 400,
+        },
+        150,
+        'm1'
+      );
+    });
+    expect(ok).toBe(true);
+    expect(api.updateMeal).toHaveBeenCalledWith('m1', {
+      name: 'Сырники',
+      calories: 600,
+      time: '09:15',
+      grams: 150,
+      meal_slot: 'breakfast',
+      eaten: true,
+      dish_id: 5,
+    });
+    expect(api.createMeal).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith('Блюдо заменено');
+  });
+
+  it('selectMeal rejects guests, empty names, profanity and reports failures', async () => {
+    setup();
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.selectMeal('lunch', { name: '  ' }, 100);
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Введите название блюда');
+
+    notify.mockClear();
+    await act(async () => {
+      ok = await result.current.selectMeal('lunch', { name: 'Fuck salad' }, 100);
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith(
+      'Название содержит недопустимые слова'
+    );
+    expect(api.createMeal).not.toHaveBeenCalled();
+
+    setup({ guest: true });
+    await act(async () => {
+      ok = await result.current.selectMeal('lunch', { name: 'Салат' }, 100);
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Войдите, чтобы добавлять блюда');
+
+    setup();
+    api.createMeal.mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      ok = await result.current.selectMeal('lunch', { name: 'Салат' }, 100);
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Ошибка добавления блюда');
+  });
+
+  it('selectMeal reports replace failures separately', async () => {
+    setup({ mealsList: [{ id: 'm1', meal_slot: 'lunch' }] });
+    api.updateMeal.mockRejectedValue(new Error('offline'));
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.selectMeal('lunch', { name: 'Салат' }, 100, 'm1');
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Ошибка замены блюда');
+  });
+
+  it('setNutritionPeriod updates period', () => {
+    setup();
+    result.current.setNutritionPeriod('week');
+    expect(update).toHaveBeenCalledWith({ nutritionPeriod: 'week' });
+  });
+
+  it('setTrainingPeriod updates period', () => {
+    setup();
+    result.current.setTrainingPeriod('month');
+    expect(update).toHaveBeenCalledWith({ trainingPeriod: 'month' });
+  });
+
+  it('openMeal selects slot', () => {
+    setup();
+    result.current.openMeal('lunch');
+    expect(update).toHaveBeenCalledWith({ selectedMeal: 'lunch' });
+  });
+
+  it('loadDishes clears the catalog for guests', async () => {
     setup({ guest: true });
     await act(async () => {
       await result.current.loadDishes('breakfast', 'овс');
@@ -400,7 +472,6 @@ describe('useNutrition — update, dishes catalog and goals', () => {
   });
 
   it('addDishToCatalog refuses for guests', async () => {
-    setup();
     setup({ guest: true });
     let ok = true;
     await act(async () => {
@@ -411,16 +482,37 @@ describe('useNutrition — update, dishes catalog and goals', () => {
     expect(api.addDish).not.toHaveBeenCalled();
   });
 
+  it('addDishToCatalog validates name and profanity', async () => {
+    setup();
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.addDishToCatalog({ name: '  ' });
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith('Введите название блюда');
+
+    notify.mockClear();
+    await act(async () => {
+      ok = await result.current.addDishToCatalog({ name: 'Блядский суп' });
+    });
+    expect(ok).toBe(false);
+    expect(notify).toHaveBeenCalledWith(
+      'Название содержит недопустимые слова'
+    );
+    expect(api.addDish).not.toHaveBeenCalled();
+  });
+
   it('addDishToCatalog adds and refreshes', async () => {
     setup();
-    api.addDish.mockResolvedValue({});
-    api.loadDishes.mockResolvedValue({ dishes: [] });
+    api.addDish.mockResolvedValue({ status: 'ok', id: 10 });
+    api.loadDishes.mockResolvedValue({ dishes: [{ id: 10, name: 'Борщ' }] });
     let ok = false;
     await act(async () => {
-      ok = await result.current.addDishToCatalog({ name: 'Борщ' });
+      ok = await result.current.addDishToCatalog({ name: ' Борщ ' });
     });
     expect(ok).toBe(true);
     expect(api.addDish).toHaveBeenCalledWith({ name: 'Борщ' });
+    expect(api.loadDishes).toHaveBeenCalled();
     expect(notify).toHaveBeenCalledWith('Блюдо добавлено в ваш каталог');
   });
 

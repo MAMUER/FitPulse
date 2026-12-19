@@ -6,31 +6,33 @@ const t = (ru, _en) => ru;
 const macrosLine = (dish) => `Б ${dish.protein} Ж ${dish.fat} У ${dish.carbs}`;
 
 describe('DishCard', () => {
-  it('renders an image when image_url is present', () => {
+  it('renders dish info and choose action', () => {
     render(
       <DishCard
-        dish={{ id: 1, name: 'Борщ', kcal: 200, image_url: 'borsch.jpg' }}
+        dish={{ id: 1, name: 'Борщ', kcal: 200 }}
         t={t}
         macrosLine={macrosLine}
-        onChoose={vi.fn()}
+        onChoose={() => {}}
       />
     );
-    const img = screen.getByRole('img', { name: 'Борщ' });
-    expect(img).toHaveAttribute('src', 'borsch.jpg');
+
+    expect(screen.getByText('Борщ')).toBeInTheDocument();
+    expect(screen.getByText('200 kcal · Б 0 г · Ж 0 г · У 0 г')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Выбрать' })).toBeInTheDocument();
   });
 
-  it('renders a placeholder icon when image_url is missing', () => {
-    const { container } = render(
+  it('renders a placeholder icon', () => {
+    render(
       <DishCard
-        dish={{ id: 2, name: 'Салат', kcal: 120 }}
+        dish={{ id: 2, name: 'Салат', kcal: 100 }}
         t={t}
         macrosLine={macrosLine}
-        onChoose={vi.fn()}
+        onChoose={() => {}}
       />
     );
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('.fa-utensils')).not.toBeNull();
-    expect(screen.getByText('Салат')).toBeInTheDocument();
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(document.querySelector('.fa-utensils')).not.toBeNull();
   });
 
   it('calls onChoose with the dish when the button is clicked', () => {

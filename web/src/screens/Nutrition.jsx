@@ -1,26 +1,17 @@
 import { useEffect, useState } from 'react';
-import Modal from '../components/Modal';
 import DishCard from '../components/DishCard';
+import Modal from '../components/Modal';
 import WaterTracker from '../components/WaterTracker';
 import { useApp } from '../contexts/AppContext';
+import { containsProfanity } from '../utils/profanity';
 
 const SLOTS = ['breakfast', 'lunch', 'snack', 'dinner'];
 
-const SLOT_LABELS = {
-  breakfast: ['Завтрак', 'Breakfast'],
-  lunch: ['Обед', 'Lunch'],
-  snack: ['Полдник', 'Snack'],
-  dinner: ['Ужин', 'Dinner'],
-};
-
-const FALLBACK_MEAL = {
-  label: '',
-  icon: 'fa-utensils',
-  time: '',
-  title: '',
-  kcal: 0,
-  macros: '',
-  image: '',
+const SLOT_META = {
+  breakfast: { labels: ['Завтрак', 'Breakfast'], icon: 'fa-mug-hot', time: '08:00' },
+  lunch: { labels: ['Обед', 'Lunch'], icon: 'fa-bowl-food', time: '13:00' },
+  snack: { labels: ['Полдник', 'Snack'], icon: 'fa-apple-whole', time: '16:30' },
+  dinner: { labels: ['Ужин', 'Dinner'], icon: 'fa-fish', time: '19:00' },
 };
 
 const EMPTY_DISH_FORM = {
@@ -29,15 +20,52 @@ const EMPTY_DISH_FORM = {
   protein: '',
   fat: '',
   carbs: '',
-  slot: 'breakfast',
-  image: '',
 };
 
 function macrosLine(dish) {
-  const p = dish.protein_g ?? 0;
-  const f = dish.fat_g ?? 0;
-  const c = dish.carbs_g ?? 0;
+  const p = dish?.protein_g ?? 0;
+  const f = dish?.fat_g ?? 0;
+  const c = dish?.carbs_g ?? 0;
   return `Б ${p} г · Ж ${f} г · У ${c} г`;
+}
+
+function nonNegativeInt(value) {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+function resolveEntrySlot(entry) {
+  if (SLOTS.includes(entry?.meal_slot)) return entry.meal_slot;
+  const [hours] = String(entry?.time || '')
+    .split(':')
+    .map(Number);
+  if (!Number.isFinite(hours)) return 'breakfast';
+  if (hours < 11) return 'breakfast';
+  if (hours < 15) return 'lunch';
+  if (hours < 18) return 'snack';
+  return 'dinner';
+}
+
+function slotLabelFor(slot, t) {
+  const meta = SLOT_META[slot];
+  return meta ? t(meta.labels[0], meta.labels[1]) : slot;
+}
+
+function mealForSlot(slot, mealMap, translate) {
+  const meta = SLOT_META[slot] || {
+    labels: [slot, slot],
+    icon: 'fa-utensils',
+    time: '',
+  };
+  return {
+    label: translate(meta.labels[0], meta.labels[1]),
+    icon: meta.icon,
+    time: meta.time,
+    title: '',
+    kcal: 0,
+    macros: '',
+    ...mealMap[slot],
+  };
 }
 
 export default function Nutrition() {
@@ -54,18 +82,14 @@ export default function Nutrition() {
     selectMeal,
     setNutritionPeriod,
     quickAI,
-    createMeal,
     removeMeal,
-    updateMeal,
+    toggleMealEaten,
     addDishToCatalog,
   } = useApp();
 
-  const [query, setQuery] = useState('');
-  const [mealName, setMealName] = useState('');
-  const [mealCalories, setMealCalories] = useState('');
-  const [mealTime, setMealTime] = useState('');
-  const [editingMealId, setEditingMealId] = useState(null);
   const [dishForm, setDishForm] = useState(EMPTY_DISH_FORM);
+  const [pickerGrams, setPickerGrams] = useState('100');
+  const [pickerMode, setPickerMode] = useState('replace');
 
   useEffect(() => {
     loadMeals();
@@ -84,7 +108,7 @@ export default function Nutrition() {
     fats: 0,
     carbs: 0,
   };
-  const diary = state.mealsList || [];
+  const todayEntries = state.mealsList || [];
   const goals = state.nutritionGoals || {};
   const goalCalories =
     goals.calories || state.profile?.goalCalories || data.goal || 0;
@@ -98,68 +122,32 @@ export default function Nutrition() {
     ? Math.min(100, Math.round((displayCalories / goalCalories) * 100))
     : 0;
 
+  const entriesBySlot = {};
+  for (const entry of todayEntries) {
+    const slot = resolveEntrySlot(entry);
+    if (!entriesBySlot[slot]) entriesBySlot[slot] = [];
+    entriesBySlot[slot].push(entry);
+  }
+
   const selectedMealSlot = state.selectedMeal;
   const selectedMealData = selectedMealSlot
-    ? { ...FALLBACK_MEAL, ...meals[selectedMealSlot] }
+    ? mealForSlot(selectedMealSlot, meals, t)
     : null;
-
-  const mealFor = (slot) => ({ ...FALLBACK_MEAL, ...meals[slot] });
-
-  const matchesQuery = (title) =>
-    !query.trim() ||
-    String(title || '')
-      .toLowerCase()
-      .includes(query.trim().toLowerCase());
-
-  const filteredDishes = dishes.filter((dish) => matchesQuery(dish.name || ''));
-
-  const handleAddToDiary = async () => {
-    const name = mealName.trim();
-    if (!name) {
-      notify(t('Введите название блюда', 'Enter a dish name'));
-      return;
-    }
-    const calories = Number.parseInt(mealCalories, 10) || 0;
-    const time =
-      mealTime ||
-      new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const ok = editingMealId
-      ? await updateMeal(editingMealId, { name, calories, time })
-      : await createMeal(name, calories, time);
-    if (ok) {
-      setMealName('');
-      setMealCalories('');
-      setMealTime('');
-      setEditingMealId(null);
-    }
-  };
 
   const askAIMenu = () => {
     go('ai');
     quickAI(t('Составь меню на сегодня', 'Make a menu for today'));
   };
 
+  const openPicker = (slot, mode) => {
+    setPickerMode(mode);
+    setPickerGrams('100');
+    openMeal(slot);
+  };
+
   const updateDishField = (field) => (event) => {
     const value = event.target.value;
     setDishForm((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const onDishPhoto = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.size > 300_000) {
-      notify(
-        t('Фото слишком большое (макс. 300 КБ)', 'Photo too large (max 300 KB)')
-      );
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result;
-      const image = typeof result === 'string' ? result : '';
-      setDishForm((prev) => ({ ...prev, image }));
-    };
-    reader.readAsDataURL(file);
   };
 
   const submitDish = async () => {
@@ -168,36 +156,42 @@ export default function Nutrition() {
       notify(t('Введите название блюда', 'Enter a dish name'));
       return;
     }
+    if (containsProfanity(name)) {
+      notify(
+        t(
+          'Название содержит недопустимые слова',
+          'Name contains inappropriate words'
+        )
+      );
+      return;
+    }
     const ok = await addDishToCatalog({
       name,
-      kcal: Number.parseInt(dishForm.kcal, 10) || 0,
-      protein_g: Number.parseInt(dishForm.protein, 10) || 0,
-      fat_g: Number.parseInt(dishForm.fat, 10) || 0,
-      carbs_g: Number.parseInt(dishForm.carbs, 10) || 0,
-      meal_slot: dishForm.slot || 'any',
-      image_url: dishForm.image || '',
+      kcal: nonNegativeInt(dishForm.kcal),
+      protein_g: nonNegativeInt(dishForm.protein),
+      fat_g: nonNegativeInt(dishForm.fat),
+      carbs_g: nonNegativeInt(dishForm.carbs),
+      meal_slot: 'any',
     });
     if (ok) setDishForm(EMPTY_DISH_FORM);
   };
 
-  const chooseDish = (slot, dish) => {
-    selectMeal(
-      slot,
-      dish.name,
-      dish.kcal,
-      macrosLine(dish),
-      dish.image_url || ''
-    );
+  const chooseDish = async (dish) => {
+    if (!selectedMealSlot) return;
+    const existing =
+      pickerMode === 'replace' ? (entriesBySlot[selectedMealSlot] || [])[0] : null;
+    if (existing?.id) {
+      await selectMeal(selectedMealSlot, dish, pickerGrams, existing.id);
+    } else {
+      await selectMeal(selectedMealSlot, dish, pickerGrams);
+    }
   };
 
   const slotDishes = selectedMealSlot
-    ? dishes.filter(
-        (dish) =>
-          matchesQuery(dish.name) &&
-          (!dish.meal_slot ||
-            dish.meal_slot === 'any' ||
-            dish.meal_slot === selectedMealSlot)
-      )
+    ? dishes.filter((dish) => {
+        const dishSlot = dish?.meal_slot || 'any';
+        return dishSlot === 'any' || dishSlot === selectedMealSlot;
+      })
     : [];
 
   return (
@@ -303,83 +297,97 @@ export default function Nutrition() {
       </div>
       <section className='meal-plan'>
         {SLOTS.map((slot) => {
-          const meal = mealFor(slot);
+          const meal = mealForSlot(slot, meals, t);
           const optional = slot === 'snack';
+          const entries = entriesBySlot[slot] || [];
+          const eatenCount = entries.filter((entry) => entry.eaten).length;
           return (
             <article
-              className={`meal ${optional ? 'optional' : ''}`}
+              className={`meal meal-slot ${optional ? 'optional' : ''}`}
               key={slot}
+              data-slot={slot}
             >
-              <div className='meal-icon'>
-                <i className={`fas ${meal.icon}`} />
+              <div className='meal-row'>
+                <div className='meal-icon'>
+                  <i className={`fas ${meal.icon}`} />
+                </div>
+                <div className='meal-info'>
+                  <strong>
+                    {meal.label}
+                    {optional ? ` · ${t('опционально', 'optional')}` : ''}
+                  </strong>
+                  <small>
+                    {entries.length === 0
+                      ? `${meal.title || t('не выбрано', 'not chosen')} · ${meal.kcal} ${t('ккал', 'kcal')}${meal.macros ? ` · ${meal.macros}` : ''}`
+                      : `${eatenCount}/${entries.length} ${t('съедено', 'eaten')}`}
+                  </small>
+                </div>
+                <span className='meal-time'>{meal.time}</span>
+                <button
+                  type='button'
+                  className='change'
+                  onClick={() => openPicker(slot, 'replace')}
+                >
+                  {t('Сменить', 'Change')}
+                </button>
               </div>
-              <div className='meal-info'>
-                <strong>
-                  {meal.label}
-                  {optional ? ` · ${t('опционально', 'optional')}` : ''}
-                </strong>
-                <small>
-                  {meal.title || t('не выбрано', 'not chosen')} · {meal.kcal}{' '}
-                  {t('ккал', 'kcal')}
-                  {meal.macros ? ` · ${meal.macros}` : ''}
-                </small>
-              </div>
-              <span className='meal-time'>{meal.time}</span>
+
+              {entries.length > 0 && (
+                <div className='meal-entries'>
+                  {entries.map((entry, index) => (
+                    <div
+                      className={`meal-entry ${entry.eaten ? 'eaten' : ''}`}
+                      key={entry.id || `${entry.name}-${index}`}
+                    >
+                      <div className='meal-entry-info'>
+                        <div>
+                          <strong>{entry.name}</strong>
+                          <span className='meal-grams'>
+                            {entry.grams || 0} {t('г', 'g')}
+                          </span>
+                        </div>
+                        <small>
+                          {entry.calories || 0} {t('ккал', 'kcal')} ·{' '}
+                          {macrosLine(entry)}
+                          {entry.time ? ` · ${entry.time}` : ''}
+                        </small>
+                      </div>
+                      <div className='row-buttons'>
+                        <button
+                          type='button'
+                          className={`secondary eaten-toggle ${entry.eaten ? 'active' : ''}`}
+                          aria-pressed={Boolean(entry.eaten)}
+                          onClick={() => toggleMealEaten(entry)}
+                        >
+                          {entry.eaten
+                            ? t('Снять отметку', 'Unmark eaten')
+                            : t('Отметить съеденным', 'Mark eaten')}
+                        </button>
+                        <button
+                          type='button'
+                          className='icon'
+                          aria-label={t('Удалить', 'Remove')}
+                          onClick={() => removeMeal(entry.id)}
+                        >
+                          <i className='fas fa-trash' />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <button
                 type='button'
-                className='change'
-                onClick={() => openMeal(slot)}
+                className='meal-add'
+                onClick={() => openPicker(slot, 'add')}
               >
-                {t('Сменить', 'Change')}
+                <i className='fas fa-plus' /> {t('Добавить блюдо', 'Add dish')}
               </button>
             </article>
           );
         })}
       </section>
-
-      <div className='section'>
-        <h3>{t('Каталог блюд', 'Dish catalog')}</h3>
-      </div>
-      <div className='field' style={{ marginTop: 10 }}>
-        <label htmlFor='mealSearch'>
-          {t('Поиск блюда в каталоге', 'Search the dish catalog')}
-        </label>
-        <input
-          id='mealSearch'
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t('Например: омлет', 'E.g. omelet')}
-        />
-      </div>
-      <div className='ai-suggestions'>
-        {filteredDishes.length === 0 ? (
-          <p className='muted' style={{ fontSize: 11 }}>
-            {query.trim()
-              ? t('Ничего не найдено по запросу', 'Nothing matches your query')
-              : t(
-                  'Каталог пуст. Добавьте своё блюдо ниже.',
-                  'The catalog is empty. Add your own dish below.'
-                )}
-          </p>
-        ) : (
-          filteredDishes.map((dish) => (
-            <DishCard
-              key={dish.id}
-              dish={dish}
-              t={t}
-              macrosLine={macrosLine}
-              onChoose={(d) =>
-                chooseDish(
-                  dish.meal_slot && dish.meal_slot !== 'any'
-                    ? dish.meal_slot
-                    : 'breakfast',
-                  d
-                )
-              }
-            />
-          ))
-        )}
-      </div>
 
       <section className='card form-card'>
         <h3>{t('Добавить своё блюдо', 'Add your own dish')}</h3>
@@ -403,6 +411,7 @@ export default function Nutrition() {
           id='customKcal'
           type='number'
           inputMode='numeric'
+          min='0'
           value={dishForm.kcal}
           onChange={updateDishField('kcal')}
           placeholder='420'
@@ -414,6 +423,7 @@ export default function Nutrition() {
               id='customProtein'
               type='number'
               inputMode='numeric'
+              min='0'
               value={dishForm.protein}
               onChange={updateDishField('protein')}
               placeholder='30'
@@ -425,6 +435,7 @@ export default function Nutrition() {
               id='customFat'
               type='number'
               inputMode='numeric'
+              min='0'
               value={dishForm.fat}
               onChange={updateDishField('fat')}
               placeholder='18'
@@ -436,46 +447,13 @@ export default function Nutrition() {
               id='customCarbs'
               type='number'
               inputMode='numeric'
+              min='0'
               value={dishForm.carbs}
               onChange={updateDishField('carbs')}
               placeholder='20'
             />
           </div>
         </div>
-        <label htmlFor='customSlot'>
-          {t('Приём пищи (необязательно)', 'Meal type (optional)')}
-        </label>
-        <select
-          id='customSlot'
-          value={dishForm.slot}
-          onChange={updateDishField('slot')}
-        >
-          <option value='any'>{t('Любой', 'Any')}</option>
-          <option value='breakfast'>{t('Завтрак', 'Breakfast')}</option>
-          <option value='lunch'>{t('Обед', 'Lunch')}</option>
-          <option value='dinner'>{t('Ужин', 'Dinner')}</option>
-          <option value='snack'>{t('Полдник', 'Snack')}</option>
-        </select>
-        <label className='upload-btn' style={{ marginTop: 10 }}>
-          <i className='fas fa-camera' />{' '}
-          {dishForm.image
-            ? t('Фото добавлено — заменить', 'Photo added — replace')
-            : t('Добавить фото (необязательно)', 'Add photo (optional)')}
-          <input type='file' accept='image/*' onChange={onDishPhoto} />
-        </label>
-        {dishForm.image ? (
-          <img
-            src={dishForm.image}
-            alt=''
-            style={{
-              width: 64,
-              height: 64,
-              objectFit: 'cover',
-              borderRadius: 8,
-              marginTop: 8,
-            }}
-          />
-        ) : null}
         {canEdit && (
           <button
             type='button'
@@ -484,89 +462,6 @@ export default function Nutrition() {
             onClick={submitDish}
           >
             {t('Добавить в каталог', 'Add to catalog')}
-          </button>
-        )}
-      </section>
-
-      <div className='section'>
-        <h3>{t('Дневник питания', 'Nutrition diary')}</h3>
-        <p className='muted' style={{ fontSize: 10, marginTop: -4 }}>
-          {t(
-            'Сюда попадают блюда, которые вы съели сегодня.',
-            'Meals you have eaten today appear here.'
-          )}
-        </p>
-      </div>
-      <section className='card'>
-        {diary.length === 0 ? (
-          <p className='muted' style={{ fontSize: 11 }}>
-            {t('Записей пока нет', 'No entries yet')}
-          </p>
-        ) : (
-          diary.map((entry, index) => (
-            <div className='body-row' key={entry.id || index}>
-              <span>
-                <b>{entry.name}</b>
-                {` · ${entry.calories || 0} ${t('ккал', 'kcal')}`}
-                {entry.time ? ` · ${entry.time}` : ''}
-              </span>
-              <div className='row-buttons'>
-                <button
-                  type='button'
-                  className='secondary'
-                  onClick={() => {
-                    setEditingMealId(entry.id);
-                    setMealName(entry.name || '');
-                    setMealCalories(String(entry.calories || ''));
-                    setMealTime(entry.time || '');
-                  }}
-                >
-                  {t('Изменить', 'Edit')}
-                </button>
-                <button
-                  type='button'
-                  className='icon'
-                  aria-label={t('Удалить', 'Remove')}
-                  onClick={() => removeMeal(entry.id)}
-                >
-                  <i className='fas fa-trash' />
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-        <div className='form-row' style={{ marginTop: 10 }}>
-          <input
-            aria-label={t('Название', 'Name')}
-            value={mealName}
-            onChange={(event) => setMealName(event.target.value)}
-            placeholder={t('Например: Овсянка', 'e.g. Oatmeal')}
-          />
-          <input
-            aria-label={t('Калории', 'Calories')}
-            type='number'
-            inputMode='numeric'
-            value={mealCalories}
-            onChange={(event) => setMealCalories(event.target.value)}
-            placeholder='0'
-          />
-          <input
-            aria-label={t('Время', 'Time')}
-            type='time'
-            value={mealTime}
-            onChange={(event) => setMealTime(event.target.value)}
-          />
-        </div>
-        {canEdit && (
-          <button
-            type='button'
-            className='secondary full'
-            style={{ marginTop: 8 }}
-            onClick={handleAddToDiary}
-          >
-            {editingMealId
-              ? t('Сохранить', 'Save')
-              : t('Добавить в дневник', 'Add to diary')}
           </button>
         )}
       </section>
@@ -581,10 +476,7 @@ export default function Nutrition() {
             <div className='between'>
               <div>
                 <div className='eyebrow'>
-                  {(SLOT_LABELS[selectedMealSlot] || [
-                    selectedMealSlot,
-                    selectedMealSlot,
-                  ])[state.language === 'en' ? 1 : 0].toUpperCase()}
+                  {slotLabelFor(selectedMealSlot, t).toUpperCase()}
                 </div>
                 <h3>{t('Выбери блюдо', 'Choose a dish')}</h3>
               </div>
@@ -599,10 +491,21 @@ export default function Nutrition() {
             </div>
             <p className='muted' style={{ fontSize: 10, marginTop: -6 }}>
               {t(
-                'Выберите блюдо из вашего каталога.',
-                'Pick a dish from your catalog.'
+                'Выберите блюдо из вашего каталога и укажите порцию.',
+                'Pick a dish from your catalog and set the portion.'
               )}
             </p>
+            <div className='field'>
+              <label htmlFor='portionGrams'>{t('Порция, г', 'Portion, g')}</label>
+              <input
+                id='portionGrams'
+                type='number'
+                inputMode='numeric'
+                min='1'
+                value={pickerGrams}
+                onChange={(event) => setPickerGrams(event.target.value)}
+              />
+            </div>
             {slotDishes.length === 0 ? (
               <p className='muted' style={{ fontSize: 11 }}>
                 {t(
@@ -617,7 +520,7 @@ export default function Nutrition() {
                   dish={dish}
                   t={t}
                   macrosLine={macrosLine}
-                  onChoose={(d) => chooseDish(selectedMealSlot, d)}
+                  onChoose={(d) => chooseDish(d)}
                 />
               ))
             )}

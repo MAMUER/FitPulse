@@ -297,7 +297,6 @@ export async function addDish(dish) {
       protein_g: dish.protein_g || 0,
       fat_g: dish.fat_g || 0,
       carbs_g: dish.carbs_g || 0,
-      image_url: dish.image_url || '',
     }),
   });
 }
@@ -370,19 +369,33 @@ export async function loadMeals() {
   return data;
 }
 
-export async function createMeal(name, calories, time = '') {
+function mealBody(meal) {
+  return {
+    name: meal.name || '',
+    calories: meal.calories || 0,
+    time: meal.time || '',
+    grams: meal.grams || 0,
+    meal_slot: meal.meal_slot || '',
+    eaten: Boolean(meal.eaten),
+    dish_id: meal.dish_id ?? null,
+  };
+}
+
+export async function createMeal(mealOrName, calories, time = '') {
+  const raw =
+    typeof mealOrName === 'object' && mealOrName !== null
+      ? mealOrName
+      : { name: mealOrName, calories, time };
+  const body = mealBody(raw);
+  if (!body.time) {
+    body.time = new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
   const data = await backendRequest('/api/v1/nutrition/meals', {
     method: 'POST',
-    body: JSON.stringify({
-      name,
-      calories,
-      time:
-        time ||
-        new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-    }),
+    body: JSON.stringify(body),
   });
   return data;
 }
@@ -402,11 +415,7 @@ export async function updateMeal(mealId, meal) {
     `/api/v1/nutrition/meals/${pathSegment(mealId)}`,
     {
       method: 'PUT',
-      body: JSON.stringify({
-        name: meal.name,
-        calories: meal.calories || 0,
-        time: meal.time || '',
-      }),
+      body: JSON.stringify(mealBody(meal)),
     }
   );
   return data;

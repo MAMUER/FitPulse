@@ -137,7 +137,6 @@ func GeneratePlanFromTemplate(
 	sort.Ints(availableDays)
 	weeks := buildPlanWeeks(availableDays, sessionMinutes, constraints.DurationWeeks)
 
-	// Attach exercises to each day's plan
 	for _, week := range weeks {
 		for _, day := range week.Days {
 			day.Exercises = buildPlanExercises(tpl, sessionMinutes, intensity, adj, personalization)

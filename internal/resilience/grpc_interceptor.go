@@ -32,7 +32,6 @@ func UnaryClientInterceptor(log CircuitBreakerLogger) grpc.UnaryClientIntercepto
 		}
 		err := invoker(ctx, method, req, reply, cc, opts...)
 		if err != nil && isBusinessError(err) {
-			// Business/validation errors indicate the service responded; do not trip breaker.
 			cb.recordSuccess()
 			return err
 		}

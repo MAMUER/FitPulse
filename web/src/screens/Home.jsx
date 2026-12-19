@@ -70,12 +70,14 @@ export default function Home() {
   const [notifOpen, setNotifOpen] = useState(false);
 
   useEffect(() => {
+    if (state.authenticated === false) return;
     loadBiometrics();
     loadTrainingPlans();
     loadAchievements();
     loadProgress();
     loadFriendRequests();
   }, [
+    state.authenticated,
     loadBiometrics,
     loadTrainingPlans,
     loadAchievements,

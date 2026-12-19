@@ -9,7 +9,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
@@ -47,9 +46,9 @@ func TestDishes_GetDishesHandler_Success(t *testing.T) {
 	g := newTestGateway()
 	g.repo = pgrepo.NewGatewayRepository(db)
 	mock.ExpectQuery("SELECT id, name, meal_slot").
-		WillReturnRows(
-			sqlmock.NewRows([]string{"id", "name", "meal_slot", "kcal", "protein_g", "fat_g", "carbs_g", "image_url"}).
-				AddRow(int64(1), "Овсянка", "breakfast", 300, 10, 5, 60, ""),
+				WillReturnRows(
+			sqlmock.NewRows([]string{"id", "name", "meal_slot", "kcal", "protein_g", "fat_g", "carbs_g"}).
+				AddRow(int64(1), "Овсянка", "breakfast", 300, 10, 5, 60),
 		)
 	w := httptest.NewRecorder()
 	g.getDishesHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/dishes?slot=breakfast&q=овс", ""))
@@ -70,7 +69,7 @@ func TestDishes_AddDishHandler_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.addDishHandler(w, catalogReq(context.Background(), "POST", "/api/v1/dishes", `{"name":"x"}`))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestDishes_AddDishHandler_NilDB(t *testing.T) {
 	g := newTestGateway()
@@ -93,16 +92,6 @@ func TestDishes_AddDishHandler_EmptyName(t *testing.T) {
 	w := httptest.NewRecorder()
 	g.addDishHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/dishes", `{"name":"   "}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-}
-func TestDishes_AddDishHandler_ImageTooLarge(t *testing.T) {
-	db, _ := newCatalogMockDB(t)
-	g := newTestGateway()
-	g.repo = pgrepo.NewGatewayRepository(db)
-	big := strings.Repeat("a", 400_001)
-	body := `{"name":"Блюдо","image_url":"` + big + `"}`
-	w := httptest.NewRecorder()
-	g.addDishHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/dishes", body))
-	assert.Equal(t, http.StatusRequestEntityTooLarge, w.Code)
 }
 func TestDishes_AddDishHandler_CountError(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
@@ -206,7 +195,7 @@ func TestFriends_AddFriendHandler_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.addFriendHandler(w, catalogReq(context.Background(), "POST", "/api/v1/friends", `{"friend_name":"x"}`))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestFriends_AddFriendHandler_NilDB(t *testing.T) {
 	g := newTestGateway()
@@ -256,7 +245,7 @@ func TestFriends_RemoveFriendHandler_Unauthorized(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.removeFriendHandler(w, catalogReq(context.Background(), "DELETE", "/api/v1/friends/1", ""))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestFriends_RemoveFriendHandler_NilDB(t *testing.T) {
 	g := newTestGateway()

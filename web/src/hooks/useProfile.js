@@ -3,6 +3,38 @@ import * as api from '../services/api';
 import { t } from '../utils/i18n';
 import { validatePassword } from '../utils/passwordPolicy';
 
+function fieldValue(provided, id) {
+  if (provided !== undefined && provided !== null) return String(provided);
+  const el = document.getElementById(id);
+  if (!el) return '';
+  return String(el.value);
+}
+
+function validatePasswordForm({ oldPass, nextPass, confirmPass }) {
+  if (!oldPass.trim()) {
+    return { field: 'oldPassword', message: t('Укажите текущий пароль', 'Enter current password') };
+  }
+  const passwordError = validatePassword(nextPass);
+  if (passwordError) return { field: 'newPassword', message: passwordError };
+  if (!confirmPass) {
+    return { field: 'confirmPassword', message: t('Подтвердите новый пароль', 'Confirm new password') };
+  }
+  if (nextPass !== confirmPass) {
+    return { field: 'confirmPassword', message: t('Пароли не совпадают', 'Passwords do not match') };
+  }
+  return null;
+}
+
+function passwordApiError(e) {
+  const message = e?.serverMessage || e?.message || t('Не удалось сменить пароль', 'Failed to change password');
+  const lower = String(message).toLowerCase();
+  if (lower.includes('текущ') || lower.includes('current') || lower.includes('неверн')) {
+    return { field: 'oldPassword', message };
+  }
+  if (lower.includes('парол')) return { field: 'newPassword', message };
+  return { field: 'form', message };
+}
+
 export function useProfile({ state, update, notify }) {
   const editProfile = useCallback(async () => {
     const p = state.profile;
@@ -40,35 +72,20 @@ export function useProfile({ state, update, notify }) {
     }
   }, [state.profile, update, notify]);
 
-  const readPasswordForm = useCallback((arg) => ({
-    oldPass: String(arg?.oldPassword ?? document.getElementById('oldPass')?.value ?? ''),
-    nextPass: String(arg?.newPassword ?? document.getElementById('newPass')?.value ?? ''),
-    confirmPass: String(arg?.confirmPassword ?? document.getElementById('newPass2')?.value ?? ''),
-    inline: Boolean(arg && typeof arg === 'object'),
-  }), []);
-
-  const passwordValidationError = useCallback(({ oldPass, nextPass, confirmPass }) => {
-    if (!oldPass.trim()) return { field: 'oldPassword', message: t('Укажите текущий пароль', 'Enter current password') };
-    const passwordError = validatePassword(nextPass);
-    if (passwordError) return { field: 'newPassword', message: passwordError };
-    if (!confirmPass) return { field: 'confirmPassword', message: t('Подтвердите новый пароль', 'Confirm new password') };
-    if (nextPass !== confirmPass) return { field: 'confirmPassword', message: t('Пароли не совпадают', 'Passwords do not match') };
-    return null;
-  }, []);
-
-  const mapPasswordApiError = useCallback((e) => {
-    const message = e?.serverMessage || e?.message || t('Не удалось сменить пароль', 'Failed to change password');
-    const lower = String(message).toLowerCase();
-    if (lower.includes('текущ') || lower.includes('current') || lower.includes('неверн')) {
-      return { field: 'oldPassword', message };
-    }
-    if (lower.includes('парол')) return { field: 'newPassword', message };
-    return { field: 'form', message };
+  const readPasswordForm = useCallback((arg) => {
+    const inline = Boolean(arg && typeof arg === 'object');
+    const values = inline ? arg : {};
+    return {
+      oldPass: fieldValue(values.oldPassword, 'oldPass'),
+      nextPass: fieldValue(values.newPassword, 'newPass'),
+      confirmPass: fieldValue(values.confirmPassword, 'newPass2'),
+      inline,
+    };
   }, []);
 
   const changePassword = useCallback(async (arg) => {
     const form = readPasswordForm(arg);
-    const validationError = passwordValidationError(form);
+    const validationError = validatePasswordForm(form);
     if (validationError) {
       if (form.inline) return validationError;
       notify(validationError.message);
@@ -77,7 +94,7 @@ export function useProfile({ state, update, notify }) {
     try {
       await api.changePassword(form.oldPass, form.nextPass, form.confirmPass);
     } catch (e) {
-      const apiError = mapPasswordApiError(e);
+      const apiError = passwordApiError(e);
       if (form.inline) return apiError;
       notify(apiError.message);
       return false;
@@ -85,7 +102,7 @@ export function useProfile({ state, update, notify }) {
     update({ profile: { ...state.profile, password: '' } });
     notify(t('Пароль изменён', 'Password changed'));
     return form.inline ? null : true;
-  }, [state.profile, update, notify, readPasswordForm, passwordValidationError, mapPasswordApiError]);
+  }, [state.profile, update, notify, readPasswordForm]);
 
   const deleteAccount = useCallback(() => {
     if (

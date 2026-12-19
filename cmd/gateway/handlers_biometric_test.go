@@ -21,7 +21,7 @@ func TestBiometric_ProxyToBiometricWithUser_Unauthorized(t *testing.T) {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/biometric/webhook", nil)
 	g.proxyToBiometricWithUser(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestBiometric_ProxyToBiometricWithUser_Success(t *testing.T) {
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -67,7 +67,7 @@ func TestBiometric_AddBiometricRecordHandler_Unauthorized(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/biometric/records", bytes.NewReader([]byte(`{}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.addBiometricRecordHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestBiometric_AddBiometricRecordHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
@@ -117,7 +117,7 @@ func TestBiometric_GetBiometricRecordsHandler_Unauthorized(t *testing.T) {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/biometric/records", nil)
 	g.getBiometricRecordsHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestBiometric_GetBiometricRecordsHandler_Success(t *testing.T) {
 	g := newTestGateway()
