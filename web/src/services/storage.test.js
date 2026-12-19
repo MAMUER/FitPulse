@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const KEY = 'fitpulse-merged-v1';
+const CONSENT_KEY = 'cookie-consent';
 
 async function loadStorage() {
   return import('./storage.js');
@@ -9,6 +10,7 @@ async function loadStorage() {
 describe('storage', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(CONSENT_KEY, 'accepted');
     vi.resetModules();
     vi.unstubAllGlobals();
   });
@@ -67,12 +69,23 @@ describe('storage', () => {
     expect(localStorage.getItem(KEY)).toBe('true');
 
     localStorage.clear();
+    localStorage.setItem(CONSENT_KEY, 'accepted');
     saveState(null);
     expect(localStorage.getItem(KEY)).toBe('null');
   });
 
+  it('does not load or save when consent is declined', async () => {
+    localStorage.setItem(CONSENT_KEY, 'declined');
+    localStorage.setItem(KEY, '{"screen":"home"}');
+    const { loadState, saveState } = await loadStorage();
+    expect(loadState()).toBeNull();
+    saveState({ screen: 'profile' });
+    expect(localStorage.getItem(KEY)).toBe('{"screen":"home"}');
+  });
+
   it('removes stale versioned keys on module load', async () => {
     const store = new Map([
+      [CONSENT_KEY, 'accepted'],
       ['fitpulse-merged-v0', '{"old":true}'],
       ['fitpulse-merged-v2', '{"old":true}'],
       [KEY, '{"current":true}'],

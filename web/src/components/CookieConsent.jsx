@@ -1,38 +1,49 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
+import {
+  CONSENT_ACCEPTED,
+  CONSENT_DECLINED,
+  applyCookieConsent,
+  getCookieConsent,
+  hasConsentDecision,
+  setCookieConsent,
+} from '../services/consent';
+
+function readDecisionMade() {
+  try {
+    // Probe storage access; safe wrappers would hide access errors and show a banner we cannot persist.
+    localStorage.getItem('cookie-consent');
+    return hasConsentDecision();
+  } catch {
+    return true;
+  }
+}
 
 export default function CookieConsent() {
   const { t } = useApp();
   const [visible, setVisible] = useState(false);
-  const [accepted, setAccepted] = useState(() => {
-    try {
-      return localStorage.getItem('cookie-consent') === 'accepted';
-    } catch {
-      return true;
-    }
-  });
+  const [decisionMade] = useState(readDecisionMade);
 
   useEffect(() => {
-    if (!accepted) {
+    const value = getCookieConsent();
+    if (!decisionMade) {
       setVisible(true);
+      return;
     }
-  }, [accepted]);
+    if (value === CONSENT_DECLINED) {
+      applyCookieConsent(CONSENT_DECLINED);
+    }
+  }, [decisionMade]);
 
   const handleAccept = () => {
-    try {
-      localStorage.setItem('cookie-consent', 'accepted');
-    } catch {
-    }
-    setAccepted(true);
+    setCookieConsent(CONSENT_ACCEPTED);
+    applyCookieConsent(CONSENT_ACCEPTED);
     setVisible(false);
   };
 
   const handleDecline = () => {
-    try {
-      localStorage.setItem('cookie-consent', 'declined');
-    } catch {
-    }
-    setAccepted(true);
+    setCookieConsent(CONSENT_DECLINED);
+    applyCookieConsent(CONSENT_DECLINED);
     setVisible(false);
   };
 
@@ -43,8 +54,8 @@ export default function CookieConsent() {
       <div className='cookie-consent-body'>
         <p>
           {t(
-            'Мы используем файлы cookie для улучшения работы сервиса. Продолжая использовать FitPulse, вы соглашаетесь с нашей ',
-            'We use cookies to improve the service. By continuing to use FitPulse, you agree to our '
+            'Мы используем файлы cookie и локальное хранилище браузера для работы сервиса и сохранения ваших настроек. Продолжая использовать FitPulse, вы соглашаетесь с нашей ',
+            'We use cookies and browser local storage to operate the service and save your settings. By continuing to use FitPulse, you agree to our '
           )}
           <a
             className='legal-link'
@@ -54,6 +65,12 @@ export default function CookieConsent() {
           >
             {t('Политикой конфиденциальности', 'Privacy Policy')}.
           </a>
+        </p>
+        <p className='cookie-consent-note'>
+          {t(
+            'При отклонении необязательные данные браузера (локальные настройки/кэш) удаляются; необходимые cookies авторизации могут использоваться для входа в аккаунт.',
+            'If you decline, optional browser data (local settings/cache) is removed; essential authentication cookies may still be used to sign you in.'
+          )}
         </p>
         <div className='cookie-consent-actions'>
           <button type='button' className='primary' onClick={handleAccept}>

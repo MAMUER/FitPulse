@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 const localStorageMock = (() => {
   let store = {};
   return {
-    getItem: (key) => store[key] ?? null,
+    getItem: (key) => (Object.hasOwn(store, key) ? store[key] : null),
     setItem: (key, value) => {
       store[key] = String(value);
     },
@@ -12,6 +12,10 @@ const localStorageMock = (() => {
     },
     clear: () => {
       store = {};
+    },
+    key: (index) => Object.keys(store)[index] ?? null,
+    get length() {
+      return Object.keys(store).length;
     },
   };
 })();
