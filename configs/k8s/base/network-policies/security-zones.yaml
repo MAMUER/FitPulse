@@ -181,12 +181,14 @@ spec:
         - protocol: TCP
           port: 53
     - to:
-        - namespaceSelector:
+        - podSelector:
             matchLabels:
-              kubernetes.io/metadata.name: monitoring
+              zone: data-zone
       ports:
         - protocol: TCP
-          port: 4317
+          port: 5432
+        - protocol: TCP
+          port: 6379
     - to:
         - namespaceSelector:
             matchLabels:

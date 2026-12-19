@@ -4,10 +4,45 @@ import Modal from '../components/Modal';
 import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
 import * as api from '../services/api';
+import { validatePassword } from '../utils/passwordPolicy';
 
 function friendCardClass(friend) {
   const statusClass = friend.online ? `online-${friend.status}` : '';
   return `friend-card ${statusClass}`.trim();
+}
+
+function getProfileSections({ state, t, openLegal, toggleTheme, toggleLanguage, resumeSurvey, exportUserData, openPasswordModal, openDevices, logout, canEdit, deleteAccount }) {
+  return [
+    {
+      title: t('Аккаунт', 'Account'),
+      items: [
+        { icon: 'fas fa-moon', label: t('Тема', 'Theme'), action: toggleTheme, value: state.theme === 'dark' ? t('Тёмная', 'Dark') : t('Светлая', 'Light') },
+        { icon: 'fas fa-globe', label: t('Язык', 'Language'), action: toggleLanguage, value: state.language === 'en' ? 'English' : 'Русский' },
+        { icon: 'fas fa-universal-access', label: t('Контрастность', 'Contrast'), action: () => (window.location.href = '/profile?contrast=toggle'), value: state.highContrast ? t('Высокая', 'High') : t('Обычная', 'Normal') },
+        { icon: 'fas fa-clipboard-list', label: t('Анкета', 'Survey'), action: resumeSurvey },
+        { icon: 'fas fa-circle-info', label: t('О приложении', 'About app'), action: () => openLegal('app') },
+        { icon: 'fas fa-file-export', label: t('Скачать мои данные', 'Download my data'), action: exportUserData },
+      ],
+    },
+    {
+      title: t('Конфиденциальность', 'Privacy'),
+      items: [
+        { icon: 'fas fa-shield-halved', label: t('Политика обработки ПДн', 'Personal data policy'), action: () => openLegal('privacy') },
+        { icon: 'fas fa-scroll', label: t('Пользовательское соглашение', 'User agreement'), action: () => openLegal('terms') },
+        { icon: 'fas fa-file-signature', label: t('Согласие на обработку ПДн', 'Consent to personal data processing'), action: () => openLegal('consent') },
+        { icon: 'fas fa-heart-pulse', label: t('Согласие на обработку данных о здоровье (ст. 10 152-ФЗ)', 'Consent to health data processing (Art. 10 152-FZ)'), action: () => openLegal('health') },
+      ],
+    },
+    {
+      title: t('Безопасность', 'Security'),
+      items: [
+        { icon: 'fas fa-lock', label: t('Изменить пароль', 'Change password'), action: openPasswordModal },
+        { icon: 'fas fa-mobile-screen', label: t('Мои устройства', 'My devices'), action: openDevices },
+        { icon: 'fas fa-right-from-bracket', label: t('Выйти', 'Log out'), action: logout, danger: true },
+        ...(canEdit ? [{ icon: 'fas fa-user-slash', label: t('Удалить аккаунт', 'Delete account'), action: deleteAccount, danger: true }] : []),
+      ],
+    },
+  ];
 }
 
 export default function Profile() {
@@ -54,115 +89,171 @@ export default function Profile() {
     weight: '',
   });
   const [emailForm, setEmailForm] = useState({ email: '', password: '' });
+  const [passwordForm, setPasswordForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
+  const [passwordErrors, setPasswordErrors] = useState({});
 
   const openEditProfile = () => {
     setEditForm({
       name: state.profile?.name || '',
       gender: state.profile?.gender || '',
-      age: state.profile?.age ? String(state.profile.age) : '',
-      height: state.profile?.height_cm ? String(state.profile.height_cm) : '',
-      weight: state.profile?.weight_kg ? String(state.profile.weight_kg) : '',
+      age: state.profile?.age ?? '',
+      height: state.profile?.height_cm ?? '',
+      weight: state.profile?.weight_kg ?? '',
     });
     setEditOpen(true);
   };
 
   const handleSaveProfile = async () => {
+    const trimmedName = editForm.name.trim();
+    if (!trimmedName) {
+      notify(t('Введите имя', 'Enter name'));
+      return;
+    }
     setLoading(true);
     const ok = await saveProfile({
-      full_name: editForm.name,
+      full_name: trimmedName,
       gender: editForm.gender,
-      age: Number(editForm.age) || 0,
-      height_cm: Number(editForm.height) || 0,
-      weight_kg: Number(editForm.weight) || 0,
+      age: editForm.age === '' ? null : Number(editForm.age),
+      height_cm: editForm.height === '' ? null : Number(editForm.height),
+      weight_kg: editForm.weight === '' ? null : Number(editForm.weight),
     });
     setLoading(false);
-    if (ok) setEditOpen(false);
-  };
-
-  const handleSaveEmail = async () => {
-    setLoading(true);
-    const ok = await changeEmail(emailForm.email, emailForm.password);
-    setLoading(false);
-    if (ok) setEmailForm({ email: '', password: '' });
+    if (ok) {
+      setEditOpen(false);
+      await loadProfile();
+    }
   };
 
   useEffect(() => {
     loadProfile();
-    loadFriends();
     load2FAStatus();
-    void loadAchievements();
-    void loadFriendRequests();
-  }, []);
+    loadFriends();
+    loadFriendRequests();
+    loadAchievements();
+  }, [loadProfile, load2FAStatus, loadFriends, loadFriendRequests, loadAchievements]);
 
-  const name = state.profile?.name || state.profile?.email?.split('@')[0] || '';
-  const friends = state.friends || [];
-  const achievements =
-    state.achievementsBackend && state.achievementsBackend.length > 0
-      ? state.achievementsBackend
-      : state.achievements || [];
-  const eventCount =
-    state.events?.length ||
-    Object.values(state.calendarEvents || {}).reduce(
-      (count, events) => count + (Array.isArray(events) ? events.length : 0),
-      0
-    );
-  const completedAchievements = achievements.filter((item) => item.done).length;
-  const level = state.level || 1;
-  const points = state.points || 0;
-  const streak = state.streak || 0;
-  const maxStreak = state.maxStreak || 0;
-  const pct = Math.min(100, (points % 1000) / 10);
-  const friendStatus = (status) => {
-    const labels = {
-      gym: t('В зале', 'At gym'),
-      pool: t('В бассейне', 'At pool'),
-      dnd: t('Не беспокоить', 'Do not disturb'),
-      offline: t('Не в сети', 'Offline'),
-    };
-    return labels[status] || t('В сети', 'Online');
+  const exportUserData = () => {
+    window.open(api.exportUserDataUrl(), '_blank', 'noopener,noreferrer');
   };
-
+  const deleteAccount = async () => {
+    if (!window.confirm(t('Удалить аккаунт? Это действие нельзя отменить.', 'Delete account? This cannot be undone.'))) return;
+    try {
+      await api.deleteAccount();
+      notify(t('Аккаунт удалён', 'Account deleted'));
+      logout();
+    } catch (e) {
+      notify(e?.message || t('Ошибка удаления аккаунта', 'Account deletion error'));
+    }
+  };
   const handleDisable2FA = async () => {
-    setLoading(true);
-    await disable2FA(code);
-    setCode('');
-    setLoading(false);
-  };
-
-  const handleDeleteAccount = () => {
-    if (
-      !confirm(
-        t(
-          'Вы уверены, что хотите удалить аккаунт? Это действие необратимо.',
-          'Are you sure you want to delete your account? This action is irreversible.'
-        )
-      )
-    ) {
+    if (!code.trim()) {
+      notify(t('Введите код из приложения', 'Enter code from app'));
       return;
     }
-    api
-      .deleteAccount()
-      .then(() => {
-        notify(
-          t(
-            'Аккаунт удалён. Локальные данные очищены.',
-            'Account deleted. Local data has been cleared.'
-          )
-        );
-        go('login');
-      })
-      .catch(() => {
-        notify('Ошибка удаления аккаунта');
-      });
+    setLoading(true);
+    try {
+      const res = await disable2FA(code.trim());
+      if (res?.status === 'ok') {
+        notify(t('2FA отключена', '2FA disabled'));
+        setCode('');
+      } else {
+        notify(res?.message || t('Неверный код', 'Invalid code'));
+      }
+    } catch (e) {
+      notify(e?.message || t('Ошибка отключения 2FA', '2FA disable error'));
+    }
+    setLoading(false);
   };
+  const handleEnable2FA = async () => {
+    setLoading(true);
+    await setup2FA();
+    setLoading(false);
+  };
+  const handleSearchFriends = async () => {
+    if (!friendSearch.trim()) return;
+    setLoading(true);
+    await searchUsers(friendSearch.trim());
+    setLoading(false);
+  };
+  const handleSendRequest = async (userId) => {
+    setLoading(true);
+    await sendFriendRequest(userId);
+    await loadFriendRequests();
+    setLoading(false);
+  };
+  const handleRespondRequest = async (requestId, action) => {
+    setLoading(true);
+    await respondFriendRequest(requestId, action);
+    await loadFriendRequests();
+    if (action === 'accept') await loadFriends();
+    setLoading(false);
+  };
+  const handleSaveEmail = async () => {
+    if (!emailForm.email.trim() || !emailForm.password.trim()) {
+      notify(t('Заполните email и пароль', 'Fill in email and password'));
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await changeEmail(emailForm.email.trim(), emailForm.password);
+      if (data?.status === 'ok') {
+        notify(t('Email изменён', 'Email changed'));
+        setEmailForm({ email: '', password: '' });
+        await loadProfile();
+      } else {
+        notify(data?.message || t('Ошибка смены email', 'Email change error'));
+      }
+    } catch (e) {
+      notify(e?.message || t('Ошибка смены email', 'Email change error'));
+    }
+    setLoading(false);
+  };
+  const openPasswordModal = () => {
+    setPasswordErrors({});
+    setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+    setPasswordOpen(true);
+  };
+  const closePasswordModal = () => {
+    setPasswordOpen(false);
+    setPasswordErrors({});
+  };
+  const openDevices = () => go('integrations');
+
+  const sections = getProfileSections({
+    state,
+    t,
+    openLegal,
+    toggleTheme,
+    toggleLanguage,
+    resumeSurvey: () => go('survey'),
+    exportUserData,
+    openPasswordModal,
+    openDevices,
+    logout,
+    canEdit,
+    deleteAccount,
+  });
 
   const handleSavePassword = async () => {
+    const next = {};
+    if (!passwordForm.oldPassword.trim()) next.oldPassword = t('Укажите текущий пароль', 'Enter current password');
+    const passwordError = validatePassword(passwordForm.newPassword);
+    if (!passwordForm.newPassword) next.newPassword = t('Укажите новый пароль', 'Enter new password');
+    else if (passwordError) next.newPassword = passwordError;
+    if (!passwordForm.confirmPassword) next.confirmPassword = t('Подтвердите новый пароль', 'Confirm new password');
+    else if (passwordForm.newPassword !== passwordForm.confirmPassword) next.confirmPassword = t('Пароли не совпадают', 'Passwords do not match');
+    setPasswordErrors(next);
+    if (Object.keys(next).length > 0) return;
     setLoading(true);
-    const ok = await changePassword();
+    const res = await changePassword(passwordForm);
     setLoading(false);
-    if (ok) {
-      setPasswordOpen(false);
+    if (res === null || res === true) {
+      closePasswordModal();
+      setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+      return;
     }
+    if (res?.field) setPasswordErrors({ [res.field]: res.message });
+    else setPasswordErrors({ form: res?.message || t('Не удалось сменить пароль', 'Failed to change password') });
   };
 
   return (
@@ -531,7 +622,7 @@ export default function Profile() {
         <button
           type='button'
           className='secondary full'
-          onClick={() => setPasswordOpen(true)}
+          onClick={openPasswordModal}
         >
           <i className='fas fa-key' /> {t('Изменить пароль', 'Change password')}
         </button>
@@ -594,7 +685,7 @@ export default function Profile() {
         <Modal
           className='fp-profile-modal'
           label={t('Смена пароля', 'Change password')}
-          onClose={() => setPasswordOpen(false)}
+          onClose={closePasswordModal}
         >
           <section className='fp-profile-box'>
             <div className='between'>
@@ -603,35 +694,66 @@ export default function Profile() {
                 type='button'
                 className='icon'
                 aria-label={t('Закрыть', 'Close')}
-                onClick={() => setPasswordOpen(false)}
+                onClick={closePasswordModal}
               >
                 ×
               </button>
             </div>
             <div className='form-label'>
-              <label htmlFor='oldPass'>
-                {t('Текущий пароль', 'Current password')}
-              </label>
-              <PasswordInput id='oldPass' t={t} />
+              <label htmlFor='oldPass'>{t('Текущий пароль', 'Current password')}</label>
+              <PasswordInput
+                id='oldPass'
+                t={t}
+                value={passwordForm.oldPassword}
+                onChange={(e) => {
+                  setPasswordForm((p) => ({ ...p, oldPassword: e.target.value }));
+                  setPasswordErrors((p) => ({ ...p, oldPassword: '', form: '' }));
+                }}
+              />
+              {passwordErrors.oldPassword ? <p className='muted' style={fieldErrorStyle}>{passwordErrors.oldPassword}</p> : null}
             </div>
             <div className='form-label'>
-              <label htmlFor='newPass'>
-                {t('Новый пароль', 'New password')}
-              </label>
-              <PasswordInput id='newPass' t={t} />
+              <label htmlFor='newPass'>{t('Новый пароль', 'New password')}</label>
+              <PasswordInput
+                id='newPass'
+                t={t}
+                value={passwordForm.newPassword}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setPasswordForm((p) => ({ ...p, newPassword: value }));
+                  setPasswordErrors((p) => ({
+                    ...p,
+                    newPassword: '',
+                    confirmPassword: p.confirmPassword && value && p.confirmPassword !== value ? t('Пароли не совпадают', 'Passwords do not match') : '',
+                    form: '',
+                  }));
+                }}
+              />
+              {passwordErrors.newPassword ? <p className='muted' style={fieldErrorStyle}>{passwordErrors.newPassword}</p> : null}
             </div>
             <div className='form-label'>
-              <label htmlFor='newPass2'>
-                {t('Подтвердите новый пароль', 'Confirm new password')}
-              </label>
-              <PasswordInput id='newPass2' t={t} />
+              <label htmlFor='newPass2'>{t('Подтвердите новый пароль', 'Confirm new password')}</label>
+              <PasswordInput
+                id='newPass2'
+                t={t}
+                value={passwordForm.confirmPassword}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setPasswordForm((p) => ({ ...p, confirmPassword: value }));
+                  setPasswordErrors((p) => ({
+                    ...p,
+                    confirmPassword: value && passwordForm.newPassword && value !== passwordForm.newPassword ? t('Пароли не совпадают', 'Passwords do not match') : '',
+                    form: '',
+                  }));
+                }}
+              />
+              {(passwordErrors.confirmPassword || (passwordForm.confirmPassword && passwordForm.newPassword && passwordForm.confirmPassword !== passwordForm.newPassword)) ? (
+                <p className='muted' style={fieldErrorStyle}>{passwordErrors.confirmPassword || t('Пароли не совпадают', 'Passwords do not match')}</p>
+              ) : null}
             </div>
-            <button
-              type='button'
-              className='primary full'
-              onClick={handleSavePassword}
-            >
-              {t('Сохранить', 'Save')}
+            {passwordErrors.form ? <p className='muted' style={fieldErrorStyle}>{passwordErrors.form}</p> : null}
+            <button type='button' className='primary full' onClick={handleSavePassword} disabled={loading}>
+              {loading ? t('Сохранение...', 'Saving...') : t('Сохранить', 'Save')}
             </button>
           </section>
         </Modal>

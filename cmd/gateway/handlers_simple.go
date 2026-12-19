@@ -17,7 +17,7 @@ const msgMealNotFound = "Блюдо не найдено"
 func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, "Не найдено", http.StatusNotFound)
 		return "", false
 	}
 	return userID, true

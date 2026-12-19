@@ -1,7 +1,6 @@
 package main
 
 import (
-	"regexp"
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -17,6 +16,7 @@ import (
 	"image/png"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -519,22 +519,19 @@ func (g *gateway) loginHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errMsg, httpCode)
 		return
 	}
-	if g.repo == nil {
-		g.log.Error("Login unavailable: repository is nil")
-		http.Error(w, msgServiceTemporarilyUnavailable, http.StatusServiceUnavailable)
-		return
-	}
-	emailHash := sha256.Sum256([]byte(req.Email))
-	emailHashHex := hex.EncodeToString(emailHash[:])
-	exists, existsErr := g.repo.UserExistsByEmailHash(r.Context(), emailHashHex)
-	if existsErr != nil {
-		g.log.Error("Failed to check email for login", zap.Error(existsErr))
-		http.Error(w, errDatabaseUnavailable, http.StatusServiceUnavailable)
-		return
-	}
-	if !exists {
-		http.Error(w, msgEmailNotRegistered, http.StatusUnauthorized)
-		return
+	if g.repo != nil {
+		emailHash := sha256.Sum256([]byte(req.Email))
+		emailHashHex := hex.EncodeToString(emailHash[:])
+		exists, existsErr := g.repo.UserExistsByEmailHash(r.Context(), emailHashHex)
+		if existsErr != nil {
+			g.log.Error("Failed to check email for login", zap.Error(existsErr))
+			http.Error(w, errDatabaseUnavailable, http.StatusServiceUnavailable)
+			return
+		}
+		if !exists {
+			http.Error(w, msgEmailNotRegistered, http.StatusUnauthorized)
+			return
+		}
 	}
 	resp, err := g.userClient.Login(r.Context(), &userpb.LoginRequest{
 		Email:    req.Email,
@@ -546,7 +543,7 @@ func (g *gateway) loginHandler(w http.ResponseWriter, r *http.Request) {
 		g.log.Error("Login failed", zap.Error(err), zap.String("email", sanitize.LogString(email)))
 		if httpCode == http.StatusUnauthorized && strings.Contains(errMsg, "Email not confirmed") {
 			g.log.Warn("Login attempt with unconfirmed email", zap.String("email", sanitize.LogString(email)))
-			http.Error(w, "Email не подтверждён. Проверьте вашу почту.", httpCode)
+			http.Error(w, "Email не подтверждён. Проверьте вашу почту.", http.StatusUnauthorized)
 			return
 		}
 		g.log.Error("Login request failed", zap.Int("http_code", httpCode), zap.String("error", sanitize.LogString(errMsg)))

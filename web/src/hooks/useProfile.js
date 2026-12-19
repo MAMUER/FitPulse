@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import * as api from '../services/api';
 import { t } from '../utils/i18n';
+import { validatePassword } from '../utils/passwordPolicy';
 
 export function useProfile({ state, update, notify }) {
   const editProfile = useCallback(async () => {
@@ -39,20 +40,52 @@ export function useProfile({ state, update, notify }) {
     }
   }, [state.profile, update, notify]);
 
-  const changePassword = useCallback(async () => {
-    const oldPass = document.getElementById('oldPass')?.value || '';
-    const np = document.getElementById('newPass')?.value || '';
-    const np2 = document.getElementById('newPass2')?.value || '';
+  const readPasswordForm = useCallback((arg) => ({
+    oldPass: String(arg?.oldPassword ?? document.getElementById('oldPass')?.value ?? ''),
+    nextPass: String(arg?.newPassword ?? document.getElementById('newPass')?.value ?? ''),
+    confirmPass: String(arg?.confirmPassword ?? document.getElementById('newPass2')?.value ?? ''),
+    inline: Boolean(arg && typeof arg === 'object'),
+  }), []);
+
+  const passwordValidationError = useCallback(({ oldPass, nextPass, confirmPass }) => {
+    if (!oldPass.trim()) return { field: 'oldPassword', message: t('Укажите текущий пароль', 'Enter current password') };
+    const passwordError = validatePassword(nextPass);
+    if (passwordError) return { field: 'newPassword', message: passwordError };
+    if (!confirmPass) return { field: 'confirmPassword', message: t('Подтвердите новый пароль', 'Confirm new password') };
+    if (nextPass !== confirmPass) return { field: 'confirmPassword', message: t('Пароли не совпадают', 'Passwords do not match') };
+    return null;
+  }, []);
+
+  const mapPasswordApiError = useCallback((e) => {
+    const message = e?.serverMessage || e?.message || t('Не удалось сменить пароль', 'Failed to change password');
+    const lower = String(message).toLowerCase();
+    if (lower.includes('текущ') || lower.includes('current') || lower.includes('неверн')) {
+      return { field: 'oldPassword', message };
+    }
+    if (lower.includes('парол')) return { field: 'newPassword', message };
+    return { field: 'form', message };
+  }, []);
+
+  const changePassword = useCallback(async (arg) => {
+    const form = readPasswordForm(arg);
+    const validationError = passwordValidationError(form);
+    if (validationError) {
+      if (form.inline) return validationError;
+      notify(validationError.message);
+      return false;
+    }
     try {
-      await api.changePassword(oldPass, np, np2);
+      await api.changePassword(form.oldPass, form.nextPass, form.confirmPass);
     } catch (e) {
-      notify(e?.message || 'Не удалось сменить пароль');
+      const apiError = mapPasswordApiError(e);
+      if (form.inline) return apiError;
+      notify(apiError.message);
       return false;
     }
     update({ profile: { ...state.profile, password: '' } });
-    notify('Пароль изменён');
-    return true;
-  }, [state.profile, update, notify]);
+    notify(t('Пароль изменён', 'Password changed'));
+    return form.inline ? null : true;
+  }, [state.profile, update, notify, readPasswordForm, passwordValidationError, mapPasswordApiError]);
 
   const deleteAccount = useCallback(() => {
     if (

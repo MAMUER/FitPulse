@@ -24,7 +24,7 @@ func (g *gateway) proxyToBiometricWithUser(w http.ResponseWriter, r *http.Reques
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
 		g.log.Error(errUnauthorized, zap.String("handler", "proxyToBiometricWithUser"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	q := r.URL.Query()
@@ -54,7 +54,7 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
 		g.log.Error(errUnauthorized, zap.String("handler", "addBiometricRecord"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	var req struct {
@@ -119,7 +119,7 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
 		g.log.Error(errUnauthorized, zap.String("handler", "getBiometricRecords"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	metricType := r.URL.Query().Get("metric_type")

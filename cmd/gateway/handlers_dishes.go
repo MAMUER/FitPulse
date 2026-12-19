@@ -59,7 +59,7 @@ func (g *gateway) getDishesHandler(w http.ResponseWriter, r *http.Request) {
 func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	if g.repo == nil {

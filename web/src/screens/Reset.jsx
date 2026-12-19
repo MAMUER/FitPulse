@@ -167,6 +167,7 @@ export default function Reset({ initialResetting = false }) {
           </p>
         ) : null}
       </div>
+      {errors.code ? <p className='muted' style={fieldErrorStyle}>{errors.code}</p> : null}
       {errors.form ? <p className='muted' style={fieldErrorStyle}>{errors.form}</p> : null}
       <button
         type='button'

@@ -85,7 +85,7 @@ func (g *gateway) getFriendsHandler(w http.ResponseWriter, r *http.Request) {
 func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	if !g.friendsTableAvailable() {
@@ -133,7 +133,7 @@ func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 func (g *gateway) removeFriendHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	if !g.friendsTableAvailable() {

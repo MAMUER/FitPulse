@@ -207,24 +207,31 @@ describe('Profile', () => {
 
   it('saves the password and closes the modal', async () => {
     const context = baseContext();
-    context.changePassword = vi.fn(() => Promise.resolve(true));
+    context.changePassword = vi.fn(() => Promise.resolve(null));
     renderProfile(context);
 
     fireEvent.click(
-      screen.getAllByRole('button', { name: 'Изменить пароль', exact: true })[0]
+      screen.getAllByRole('button', { name: '\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u043e\u043b\u044c', exact: true })[0]
     );
-    expect(screen.getByRole('dialog', { name: 'Смена пароля' })).toBeVisible();
+    const dialog = screen.getByRole('dialog', { name: '\u0421\u043c\u0435\u043d\u0430 \u043f\u0430\u0440\u043e\u043b\u044f' });
+    expect(dialog).toBeVisible();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Сохранить', exact: true })
-    );
+    fireEvent.change(within(dialog).getByLabelText('\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u043f\u0430\u0440\u043e\u043b\u044c'), { target: { value: 'OldPass1!' } });
+    fireEvent.change(within(dialog).getByLabelText('\u041d\u043e\u0432\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c'), { target: { value: 'Xj7#mQ2!vR' } });
+    fireEvent.change(within(dialog).getByLabelText('\u041f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u043d\u043e\u0432\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c'), { target: { value: 'Xj7#mQ2!vR' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c', exact: true }));
 
     await waitFor(() => {
-      expect(context.changePassword).toHaveBeenCalled();
-      expect(screen.queryByRole('dialog', { name: 'Смена пароля' })).toBeNull();
+      expect(context.changePassword).toHaveBeenCalledWith({
+        oldPassword: 'OldPass1!',
+        newPassword: 'Xj7#mQ2!vR',
+        confirmPassword: 'Xj7#mQ2!vR',
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: '\u0421\u043c\u0435\u043d\u0430 \u043f\u0430\u0440\u043e\u043b\u044f' })).toBeNull();
     });
   });
-
   it('closes the password modal with the close button', () => {
     renderProfile(baseContext());
 
@@ -591,23 +598,26 @@ describe('Profile', () => {
   });
 
   it('keeps password modal open when password change fails and closes when succeeds', async () => {
-    const changePassword = vi.fn().mockResolvedValue(false);
+    const changePassword = vi.fn().mockResolvedValue({ field: 'oldPassword', message: '\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043f\u0430\u0440\u043e\u043b\u044c' });
     renderProfile(baseContext({ changePassword }));
-    fireEvent.click(screen.getByRole('button', { name: /Изменить пароль/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Смена пароля' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
+    fireEvent.click(screen.getAllByRole('button', { name: /\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u043e\u043b\u044c/ })[0]);
+    const dialog = screen.getByRole('dialog', { name: '\u0421\u043c\u0435\u043d\u0430 \u043f\u0430\u0440\u043e\u043b\u044f' });
+    fireEvent.change(within(dialog).getByLabelText('\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u043f\u0430\u0440\u043e\u043b\u044c'), { target: { value: 'OldPass1!' } });
+    fireEvent.change(within(dialog).getByLabelText('\u041d\u043e\u0432\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c'), { target: { value: 'Xj7#mQ2!vR' } });
+    fireEvent.change(within(dialog).getByLabelText('\u041f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u043d\u043e\u0432\u044b\u0439 \u043f\u0430\u0440\u043e\u043b\u044c'), { target: { value: 'Xj7#mQ2!vR' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c' }));
     await waitFor(() => {
       expect(changePassword).toHaveBeenCalled();
     });
-    expect(screen.getByRole('dialog', { name: 'Смена пароля' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: '\u0421\u043c\u0435\u043d\u0430 \u043f\u0430\u0440\u043e\u043b\u044f' })).toBeVisible();
+    expect(within(screen.getByRole('dialog', { name: '\u0421\u043c\u0435\u043d\u0430 \u043f\u0430\u0440\u043e\u043b\u044f' })).getByText('\u041d\u0435\u0432\u0435\u0440\u043d\u044b\u0439 \u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043f\u0430\u0440\u043e\u043b\u044c')).toBeInTheDocument();
 
-    changePassword.mockResolvedValue(true);
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Смена пароля' })).getByRole('button', { name: 'Сохранить' }));
+    changePassword.mockResolvedValue(null);
+    fireEvent.click(within(screen.getByRole('dialog', { name: '\u0421\u043c\u0435\u043d\u0430 \u043f\u0430\u0440\u043e\u043b\u044f' })).getByRole('button', { name: '\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c' }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Смена пароля' })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: '\u0421\u043c\u0435\u043d\u0430 \u043f\u0430\u0440\u043e\u043b\u044f' })).toBeNull();
     });
   });
-
   it('handles non-array calendar event entries in event count', () => {
     renderProfile(
       baseContext({

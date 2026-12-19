@@ -637,12 +637,17 @@ def main():
         action="store_true",
         help="Confirm the test user's email via kubectl (CI only)",
     )
+    parser.add_argument(
+        "--email",
+        default=None,
+        help="Use a fixed test email instead of a random one (CI)",
+    )
     args = parser.parse_args()
 
     t = TestRunner(
         args.base_url, insecure=args.insecure, confirm_email=args.confirm_email
     )
-    test_email = f"apitest-{random.SystemRandom().randint(1000, 9999)}@example.com"
+    test_email = args.email or f"apitest-{random.SystemRandom().randint(1000, 9999)}@example.com"
     t.test_email = test_email
 
     print(f"\n{BOLD}{CYAN}{'=' * 50}{RESET}")
