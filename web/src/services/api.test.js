@@ -41,7 +41,7 @@ describe('auth', () => {
 
   it('register posts and returns data', async () => {
     mocked.mockResolvedValue({ status: 'ok' });
-    await expect(api.register('a@b.com', 'secret12', 'Alice')).resolves.toEqual(
+    await expect(api.register('a@b.com', 'Xk7#mQ2!', 'Alice')).resolves.toEqual(
       {
         status: 'ok',
       }
@@ -50,7 +50,7 @@ describe('auth', () => {
       method: 'POST',
       body: JSON.stringify({
         email: 'a@b.com',
-        password: 'secret12',
+        password: 'Xk7#mQ2!',
         full_name: 'Alice',
         role: 'client',
       }),
@@ -75,7 +75,7 @@ describe('auth', () => {
 
   it('register accepts an eight character password', async () => {
     mocked.mockResolvedValue({ status: 'ok' });
-    await expect(api.register('a@b.com', '12345678', 'Alice')).resolves.toEqual(
+    await expect(api.register('a@b.com', 'Xk7#mQ2!', 'Alice')).resolves.toEqual(
       {
         status: 'ok',
       }
@@ -86,13 +86,20 @@ describe('auth', () => {
     );
   });
 
-  it('forgotPassword validates email', () => {
-    expect(api.forgotPassword('a@b.com')).toEqual({ email: 'a@b.com' });
-    expect(() => api.forgotPassword('')).toThrow('Введите корректный email');
-    expect(() => api.forgotPassword('ab.com')).toThrow(
+  it('forgotPassword validates email', async () => {
+    mocked.mockResolvedValue({ email: 'a@b.com' });
+    await expect(api.forgotPassword(' A@B.com ')).resolves.toEqual({
+      email: 'a@b.com',
+    });
+    await expect(api.forgotPassword('')).rejects.toThrow(
       'Введите корректный email'
     );
-    expect(() => api.forgotPassword()).toThrow('Введите корректный email');
+    await expect(api.forgotPassword('ab.com')).rejects.toThrow(
+      'Введите корректный email'
+    );
+    await expect(api.forgotPassword()).rejects.toThrow(
+      'Введите корректный email'
+    );
   });
 
   it('submitResetEmail returns data', async () => {
@@ -115,25 +122,27 @@ describe('auth', () => {
 
   it('submitResetCode validates code', () => {
     expect(api.submitResetCode('123456')).toEqual({ code: '123456' });
-    expect(() => api.submitResetCode('')).toThrow('Введите код');
+    expect(() => api.submitResetCode('')).toThrow(
+      'Код должен состоять из 6 цифр'
+    );
   });
 
   it('submitNewPassword validates and posts', async () => {
     mocked.mockResolvedValue({ done: true });
     await expect(
-      api.submitNewPassword('a@b.com', '123456', 'newsecret')
+      api.submitNewPassword('a@b.com', '123456', 'Xk7#mQ2!')
     ).resolves.toEqual({ done: true });
     expect(mocked).toHaveBeenCalledWith('/api/v1/auth/reset', {
       method: 'POST',
       body: JSON.stringify({
         email: 'a@b.com',
         code: '123456',
-        new_password: 'newsecret',
+        new_password: 'Xk7#mQ2!',
       }),
     });
     await expect(
       api.submitNewPassword('a@b.com', '123456', '12345')
-    ).rejects.toThrow('Пароль должен содержать минимум 6 символов');
+    ).rejects.toThrow('Пароль должен содержать минимум 8 символов');
   });
 
   it('continueAsGuest returns guest payload', () => {
@@ -271,20 +280,23 @@ describe('profile', () => {
   it('changePassword validates input', async () => {
     mocked.mockResolvedValue({ status: 'ok' });
     await expect(
-      api.changePassword('old', 'newsecret', 'newsecret')
+      api.changePassword('old', 'Xk7#mQ2!', 'Xk7#mQ2!')
     ).resolves.toEqual({ status: 'ok' });
     expect(mocked).toHaveBeenCalledWith('/api/v1/auth/change-password', {
       method: 'POST',
-      body: JSON.stringify({ old_password: 'old', new_password: 'newsecret' }),
+      body: JSON.stringify({
+        old_password: 'old',
+        new_password: 'Xk7#mQ2!',
+      }),
     });
     await expect(
-      api.changePassword('', 'newsecret', 'newsecret')
+      api.changePassword('', 'Xk7#mQ2!', 'Xk7#mQ2!')
     ).rejects.toThrow('Введите старый пароль');
     await expect(api.changePassword('old', '12345', '12345')).rejects.toThrow(
       'Пароль должен содержать минимум 8 символов'
     );
     await expect(
-      api.changePassword('old', 'newsecret', 'other')
+      api.changePassword('old', 'Xk7#mQ2!', 'other')
     ).rejects.toThrow('Пароли не совпадают');
   });
 
@@ -765,7 +777,7 @@ describe('dishes and meals', () => {
     );
   });
 
-  it('addDish fills defaults', async () => {
+  it('addDish omits zero macros', async () => {
     await api.addDish({ name: 'Овсянка' });
     expect(mocked).toHaveBeenCalledWith('/api/v1/dishes', {
       method: 'POST',
@@ -773,7 +785,27 @@ describe('dishes and meals', () => {
         name: 'Овсянка',
         meal_slot: 'any',
         kcal: 0,
+      }),
+    });
+  });
 
+  it('addDish sends per-100g macros when present', async () => {
+    await api.addDish({
+      name: 'Омлет',
+      kcal: 350,
+      protein_g: 24,
+      fat_g: 22,
+      carbs_g: 6,
+    });
+    expect(mocked).toHaveBeenCalledWith('/api/v1/dishes', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Омлет',
+        meal_slot: 'any',
+        kcal: 350,
+        protein_g: 24,
+        fat_g: 22,
+        carbs_g: 6,
       }),
     });
   });

@@ -15,7 +15,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func TestBiometric_ProxyToBiometricWithUser_Unauthorized(t *testing.T) {
+func TestBiometric_ProxyToBiometricWithUser_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	withProxy(g, "http://localhost:99999")
 	w := httptest.NewRecorder()
@@ -60,7 +60,7 @@ func TestBiometric_ProxyToBiometricWithUser_WithWebhookSecret(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Equal(t, "test-secret-123", receivedSecret)
 }
-func TestBiometric_AddBiometricRecordHandler_Unauthorized(t *testing.T) {
+func TestBiometric_AddBiometricRecordHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	withBiometricClient(g)
 	w := httptest.NewRecorder()
@@ -111,7 +111,7 @@ func TestBiometric_AddBiometricRecordHandler_GRPCError(t *testing.T) {
 	g.addBiometricRecordHandler(w, req)
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestBiometric_GetBiometricRecordsHandler_Unauthorized(t *testing.T) {
+func TestBiometric_GetBiometricRecordsHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	withBiometricClient(g)
 	w := httptest.NewRecorder()

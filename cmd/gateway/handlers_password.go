@@ -8,7 +8,6 @@ import (
 
 	userpb "github.com/MAMUER/project/api/gen/user"
 	"github.com/MAMUER/project/internal/auth/password"
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/validator"
 	"go.uber.org/zap"
 )
@@ -16,10 +15,8 @@ import (
 var hashPassword = password.HashArgon2id
 
 func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
-	if !ok || userID == "" {
-		g.log.Error(errUnauthorized, zap.String("handler", "changePassword"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+	userID, ok := requireUserID(w, r)
+	if !ok {
 		return
 	}
 	var req struct {
@@ -76,10 +73,8 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, map[string]interface{}{"status": "ok"})
 }
 func (g *gateway) changeEmailHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
-	if !ok || userID == "" {
-		g.log.Error(errUnauthorized, zap.String("handler", "changeEmail"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+	userID, ok := requireUserID(w, r)
+	if !ok {
 		return
 	}
 	var req struct {

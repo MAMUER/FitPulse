@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/num"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
@@ -14,6 +15,7 @@ import (
 
 const (
 	msgUnauthorized                  = "Необходима авторизация" // NOSONAR: S6418 - user-facing message, not a secret
+	msgNotFound                      = "Не найдено"
 	logFailedToEncodeResponse        = "Failed to encode response"
 	errBadRequest                    = "Некорректный запрос"
 	msgMethodNotAllowed              = "method not allowed"
@@ -39,6 +41,19 @@ func (g *gateway) writeJSON(w http.ResponseWriter, status int, payload interface
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
 	}
+}
+
+// requireUserID extracts the authenticated user ID from the request context.
+// Protected handlers mask a missing identity as 404 so unauthenticated callers
+// cannot probe which resources exist; AuthMiddleware still returns 401 at the
+// authentication boundary so the client can refresh its session.
+func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
+	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	if !ok || userID == "" {
+		http.Error(w, msgNotFound, http.StatusNotFound)
+		return "", false
+	}
+	return userID, true
 }
 func parsePagination(r *http.Request) (page, pageSize int) {
 	page = 1

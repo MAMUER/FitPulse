@@ -9,7 +9,6 @@ import (
 
 	trainingpb "github.com/MAMUER/project/api/gen/training"
 	userpb "github.com/MAMUER/project/api/gen/user"
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -62,10 +61,8 @@ func (g *gateway) generatePlanHandler(w http.ResponseWriter, r *http.Request) {
 			g.log.Warn("Failed to close request body", zap.Error(closeErr))
 		}
 	}()
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "generatePlan"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	req, writeErr := parseGeneratePlanRequest(w, r) // nolint:bodyclose
@@ -173,10 +170,8 @@ func writeGeneratePlanError(g *gateway, w http.ResponseWriter, err error, userID
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/training/plans [get]
 func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "listPlans"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	page, pageSize := parsePagination(r)
@@ -261,10 +256,8 @@ func unmarshalPlanData(planDataProto *trainingpb.PlanData) (map[string]interface
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/training/complete [post]
 func (g *gateway) completeWorkoutHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "completeWorkout"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	var req completeWorkoutRequest
@@ -306,10 +299,8 @@ func (g *gateway) completeWorkoutHandler(w http.ResponseWriter, r *http.Request)
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/training/progress [get]
 func (g *gateway) getProgressHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "getProgress"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	client, err := g.getTrainingClient()
@@ -397,10 +388,8 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/achievements [get]
 func (g *gateway) getAchievementsHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "getAchievements"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	resp, err := g.userClient.GetAchievements(r.Context(), &userpb.GetAchievementsRequest{

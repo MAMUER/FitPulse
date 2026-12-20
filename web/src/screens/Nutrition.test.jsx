@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../contexts/AppContext';
 import Nutrition from './Nutrition';
@@ -14,7 +14,6 @@ const meals = {
     time: '08:00',
     title: 'Овсянка',
     kcal: 420,
-    macros: 'Б 18 г · Ж 12 г · У 60 г',
   },
   lunch: {
     label: 'Обед',
@@ -22,7 +21,6 @@ const meals = {
     time: '13:20',
     title: 'Курица с рисом',
     kcal: 650,
-    macros: 'Б 42 г · Ж 18 г · У 72 г',
   },
   snack: {
     label: 'Полдник',
@@ -30,7 +28,6 @@ const meals = {
     time: '16:30',
     title: 'Яблоко',
     kcal: 95,
-    macros: 'Б 1 г · Ж 0 г · У 24 г',
   },
   dinner: {
     label: 'Ужин',
@@ -38,7 +35,6 @@ const meals = {
     time: '19:30',
     title: 'Лосось',
     kcal: 520,
-    macros: 'Б 38 г · Ж 24 г · У 30 г',
   },
 };
 
@@ -78,9 +74,6 @@ const lunchEntry = {
   calories: 200,
   time: '08:00',
   grams: 120,
-  protein_g: 14,
-  fat_g: 10,
-  carbs_g: 2,
   meal_slot: 'breakfast',
   eaten: false,
 };
@@ -164,7 +157,7 @@ describe('Nutrition', () => {
     expect(context.loadDishes).toHaveBeenCalled();
     expect(screen.getByText('План питания')).toBeInTheDocument();
     expect(screen.getByText('1 685')).toBeInTheDocument();
-    expect(screen.getByText(/Овсянка/)).toBeInTheDocument();
+    expect(screen.getByText(/Курица с рисом/)).toBeInTheDocument();
     expect(screen.getByText(/Лосось/)).toBeInTheDocument();
     expect(screen.getByText('Яйца')).toBeInTheDocument();
   });
@@ -190,13 +183,13 @@ describe('Nutrition', () => {
     expect(context.setNutritionPeriod).toHaveBeenCalledWith('week');
   });
 
-  it('shows portion grams and macros for menu entries', () => {
+  it('shows portion grams and calories for menu entries', () => {
     renderWith();
 
     const entry = screen.getByText('Яйца').closest('.meal-entry');
     expect(within(entry).getByText('120 г')).toBeInTheDocument();
     expect(within(entry).getByText(/200 ккал/)).toBeInTheDocument();
-    expect(within(entry).getByText(/Б 14 г · Ж 10 г · У 2 г/)).toBeInTheDocument();
+    expect(within(entry).queryByText(/Б \d/)).not.toBeInTheDocument();
     expect(within(entry).getByText(/08:00/)).toBeInTheDocument();
   });
 
@@ -254,7 +247,7 @@ describe('Nutrition', () => {
       },
     });
     expect(within(slotArticle('breakfast')).getByText('Без времени')).toBeInTheDocument();
-    expect(within(slotArticle('breakfast')).getByText(/0 г/)).toBeInTheDocument();
+    expect(within(slotArticle('breakfast')).getByText('0 г')).toBeInTheDocument();
   });
 
   it('hides the planned dish once actual entries exist', () => {
@@ -285,6 +278,9 @@ describe('Nutrition', () => {
     expect(within(dialog).getByText('Выбери блюдо')).toBeInTheDocument();
     expect(within(dialog).getByText('ОБЕД')).toBeInTheDocument();
     expect(within(dialog).getByText('Индейка')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText('590 ккал · на 100 г: Б 48 · Ж 12 · У 55')
+    ).toBeInTheDocument();
     expect(within(dialog).queryByText('Омлет')).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText('Порция, г')).toHaveValue(100);
   });
@@ -380,7 +376,7 @@ describe('Nutrition', () => {
     });
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Универсальный салат')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Б 0 г · Ж 0 г · У 0 г/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/150 ккал/)).toBeInTheDocument();
   });
 
   it('shows English slot label in the modal', () => {
@@ -405,13 +401,13 @@ describe('Nutrition', () => {
     fireEvent.change(within(form).getByLabelText('Калории, ккал'), {
       target: { value: '410' },
     });
-    fireEvent.change(within(form).getByLabelText('Белки, г'), {
+    fireEvent.change(within(form).getByLabelText('Белки на 100 г'), {
       target: { value: '26' },
     });
-    fireEvent.change(within(form).getByLabelText('Жиры, г'), {
+    fireEvent.change(within(form).getByLabelText('Жиры на 100 г'), {
       target: { value: '14' },
     });
-    fireEvent.change(within(form).getByLabelText('Углеводы, г'), {
+    fireEvent.change(within(form).getByLabelText('Углеводы на 100 г'), {
       target: { value: '40' },
     });
     fireEvent.click(within(form).getByText('Добавить в каталог'));
@@ -432,7 +428,7 @@ describe('Nutrition', () => {
     expect(within(form).getByLabelText('Калории, ккал')).toHaveValue(null);
   });
 
-  it('defaults empty/negative dish numbers to zero', async () => {
+  it('omits empty and invalid macros when adding a dish', async () => {
     const context = renderWith();
     const form = screen.getByText('Добавить своё блюдо').closest('section');
     fireEvent.change(within(form).getByLabelText('Название'), {
@@ -441,17 +437,17 @@ describe('Nutrition', () => {
     fireEvent.change(within(form).getByLabelText('Калории, ккал'), {
       target: { value: '-5' },
     });
+    fireEvent.change(within(form).getByLabelText('Белки на 100 г'), {
+      target: { value: '-1' },
+    });
     fireEvent.click(within(form).getByText('Добавить в каталог'));
 
     await waitFor(() =>
       expect(context.addDishToCatalog).toHaveBeenCalledWith({
         name: 'Вода',
         kcal: 0,
-        protein_g: 0,
-        fat_g: 0,
-        carbs_g: 0,
         meal_slot: 'any',
-          })
+      })
     );
   });
 
@@ -567,12 +563,7 @@ describe('Nutrition', () => {
         mealsList: [],
       },
     });
-    expect(screen.getByText(/не выбрано/)).toBeInTheDocument();
-  });
-
-  it('shows macros when present in the plan', () => {
-    renderWith({ state: { mealsList: [] } });
-    expect(screen.getByText(/Б 18 г · Ж 12 г · У 60 г/)).toBeInTheDocument();
+    expect(screen.getAllByText(/не выбрано/).length).toBeGreaterThan(0);
   });
 
   it('renders slots with fallback label when meals map is empty', () => {

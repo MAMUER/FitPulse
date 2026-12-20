@@ -194,7 +194,7 @@ async function backendRequest(path, options = {}) {
   }
 
   if (shouldRefreshResponse({ skipRefresh, status: res.status })) {
-    const retried = await retryAfterRefresh(url, requestOptions, pathname);
+    const retried = await retryAfterRefresh(url, options, pathname);
     if (retried !== undefined) return retried;
   }
 

@@ -284,7 +284,7 @@ describe('useNutrition', () => {
     expect(notify).toHaveBeenCalledWith('Ошибка обновления записи');
   });
 
-  it('selectMeal scales dish macros to the portion and creates a meal', async () => {
+  it('selectMeal scales dish calories to the portion and creates a meal', async () => {
     setup();
     api.createMeal.mockResolvedValue({ status: 'success' });
     api.loadMeals.mockResolvedValue({ meals: [] });

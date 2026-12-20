@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/MAMUER/project/internal/chat"
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
 )
@@ -24,6 +23,10 @@ import (
 // @Failure      401  {object}  map[string]interface{}
 // @Router       /api/v1/chat [post]
 func (g *gateway) chatHandler(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
 	var req struct {
 		Message string `json:"message"`
 	}
@@ -33,11 +36,6 @@ func (g *gateway) chatHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Message == "" {
 		http.Error(w, "message обязателен", http.StatusBadRequest)
-		return
-	}
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
-	if !ok {
-		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	answer, menu := chat.RespondWithProfile(req.Message, g.loadDietProfile(r.Context(), userID))

@@ -298,9 +298,9 @@ func (g *gateway) requireCriticalSession(r *http.Request, userID string) error {
 }
 func (g *gateway) requireTOTPAuth(w http.ResponseWriter, r *http.Request, handlerName, rateLimitPrefix string) (string, bool) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
-	if !ok {
+	if !ok || userID == "" {
 		g.log.Error(errUnauthorized, zap.String("handler", handlerName))
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, msgNotFound, http.StatusNotFound)
 		return "", false
 	}
 	if err := g.requireCriticalSession(r, userID); err != nil {
@@ -328,9 +328,9 @@ func (g *gateway) requireTOTPAuth(w http.ResponseWriter, r *http.Request, handle
 // @Router       /api/v1/auth/critical-session [post]
 func (g *gateway) criticalSessionHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
-	if !ok {
+	if !ok || userID == "" {
 		g.log.Error(errUnauthorized, zap.String("handler", "criticalSession"))
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, msgNotFound, http.StatusNotFound)
 		return
 	}
 	if g.sessionStore == nil {
@@ -1202,7 +1202,7 @@ func (g *gateway) totpStatusHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
 		g.log.Error(errUnauthorized, zap.String("handler", "totpStatus"))
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		http.Error(w, msgNotFound, http.StatusNotFound)
 		return
 	}
 	resp, err := g.userClient.GetUserClaims(r.Context(), &userpb.GetUserClaimsRequest{UserId: userID})
@@ -1248,7 +1248,7 @@ func (g *gateway) refreshHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		g.log.Warn("Refresh token rotation failed", zap.Error(err))
 		clearAuthCookies(w)
-		http.Error(w, "Не найдено", http.StatusNotFound)
+		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	accessCookie := &http.Cookie{
@@ -1371,7 +1371,7 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 // @Failure      400  {object}  map[string]interface{}
 // @Router       /api/v1/auth/reset [post]
 func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
-	email, code, newPassword, errMsg, status := g.decodeResetPasswordRequest(r)
+	email, code, newPassword, errMsg, status := g.decodeResetRequest(r)
 	if errMsg != "" {
 		http.Error(w, errMsg, status)
 		return
@@ -1414,7 +1414,7 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (g *gateway) decodeResetPasswordRequest(r *http.Request) (email, code, newPassword string, errMsg string, status int) {
+func (g *gateway) decodeResetRequest(r *http.Request) (email, code, newPassword string, errMsg string, status int) {
 	var req struct {
 		Email       string `json:"email"`
 		Code        string `json:"code"`

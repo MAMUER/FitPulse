@@ -288,16 +288,17 @@ export async function loadDishes(slot = '', q = '') {
 }
 
 export async function addDish(dish) {
+  const payload = {
+    name: dish.name,
+    meal_slot: dish.meal_slot || 'any',
+    kcal: dish.kcal || 0,
+  };
+  if (dish.protein_g > 0) payload.protein_g = dish.protein_g;
+  if (dish.fat_g > 0) payload.fat_g = dish.fat_g;
+  if (dish.carbs_g > 0) payload.carbs_g = dish.carbs_g;
   return backendRequest('/api/v1/dishes', {
     method: 'POST',
-    body: JSON.stringify({
-      name: dish.name,
-      meal_slot: dish.meal_slot || 'any',
-      kcal: dish.kcal || 0,
-      protein_g: dish.protein_g || 0,
-      fat_g: dish.fat_g || 0,
-      carbs_g: dish.carbs_g || 0,
-    }),
+    body: JSON.stringify(payload),
   });
 }
 

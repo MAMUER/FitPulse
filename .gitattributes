@@ -1,0 +1,2 @@
+# Frontend sources are formatted by Biome with LF line endings.
+web/** text eol=lf

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	biometricpb "github.com/MAMUER/project/api/gen/biometric"
-	"github.com/MAMUER/project/internal/middleware"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -21,10 +20,8 @@ import (
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/integrations/providers [get]
 func (g *gateway) proxyToBiometricWithUser(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
-	if !ok || userID == "" {
-		g.log.Error(errUnauthorized, zap.String("handler", "proxyToBiometricWithUser"))
-		http.Error(w, "Не найдено", http.StatusNotFound)
+	userID, ok := requireUserID(w, r)
+	if !ok {
 		return
 	}
 	q := r.URL.Query()
@@ -51,10 +48,8 @@ func (g *gateway) proxyToBiometricWithUser(w http.ResponseWriter, r *http.Reques
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/biometrics [post]
 func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "addBiometricRecord"))
-		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	var req struct {
@@ -116,10 +111,8 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/biometrics [get]
 func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "getBiometricRecords"))
-		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	metricType := r.URL.Query().Get("metric_type")

@@ -16,9 +16,9 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			userID, ok := r.Context().Value(UserIDKey).(string)
-			if !ok {
+			if !ok || userID == "" {
 				log.Error("Unauthorized access in RequirePrivilege")
-				http.Error(w, msgNotFound, http.StatusNotFound)
+				http.Error(w, msgLoginRequired, http.StatusUnauthorized)
 				return
 			}
 			if db == nil {
@@ -33,7 +33,7 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 			).Scan(&actualRole)
 			if errors.Is(err, sql.ErrNoRows) {
 				log.Warn("User not found during privilege check", zap.String("user_id", sanitize.LogString(userID)))
-				http.Error(w, msgNotFound, http.StatusNotFound)
+				http.Error(w, msgLoginRequired, http.StatusUnauthorized)
 				return
 			}
 			if err != nil {

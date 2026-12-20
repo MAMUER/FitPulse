@@ -26,14 +26,14 @@ func (m *mockUserClient) ChangeEmail(ctx context.Context, in *userpb.ChangeEmail
 	return m.changeEmailFunc(ctx, in, opts...)
 }
 
-func TestChangePassword_Unauthorized(t *testing.T) {
+func TestChangePassword_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.changePasswordHandler(
 		w,
 		catalogReq(context.Background(), "POST", "/api/v1/auth/change-password", ""),
 	)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestChangePassword_Validation(t *testing.T) {
 	g := newTestGateway()
@@ -197,11 +197,11 @@ func TestChangePassword_HashNewPasswordError(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "Ошибка базы данных")
 	require.NoError(t, mock.ExpectationsWereMet())
 }
-func TestChangeEmail_Unauthorized(t *testing.T) {
+func TestChangeEmail_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.changeEmailHandler(w, catalogReq(context.Background(), "PUT", "/api/v1/auth/email", `{}`))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestChangeEmail_Validation(t *testing.T) {
 	g := newTestGateway()

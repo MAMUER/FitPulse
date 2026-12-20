@@ -56,11 +56,11 @@ func TestSocial_Leaderboard_QueryError(t *testing.T) {
 	g.getLeaderboardHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/leaderboard", ""))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestSocial_SyncLeaderboard_Unauthorized(t *testing.T) {
+func TestSocial_SyncLeaderboard_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.syncLeaderboardHandler(w, catalogReq(context.Background(), "PUT", "/api/v1/leaderboard/me", `{"points":1}`))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestSocial_SyncLeaderboard_NilDB(t *testing.T) {
 	g := newTestGateway()
@@ -147,11 +147,11 @@ func TestSocial_SearchUsers_QueryError(t *testing.T) {
 	g.searchUsersHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/users/search?q=анна", ""))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestSocial_SendFriendRequest_Unauthorized(t *testing.T) {
+func TestSocial_SendFriendRequest_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.sendFriendRequestHandler(w, catalogReq(context.Background(), "POST", "/api/v1/friends/request", `{"to_user_id":"u2"}`))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestSocial_SendFriendRequest_NilDB(t *testing.T) {
 	g := newTestGateway()
@@ -197,11 +197,11 @@ func TestSocial_SendFriendRequest_ExecError(t *testing.T) {
 	g.sendFriendRequestHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/friends/request", `{"to_user_id":"u2"}`))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestSocial_ListFriendRequests_Unauthorized(t *testing.T) {
+func TestSocial_ListFriendRequests_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.listFriendRequestsHandler(w, catalogReq(context.Background(), "GET", "/api/v1/friends/requests", ""))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestSocial_ListFriendRequests_NilDB(t *testing.T) {
 	g := newTestGateway()
@@ -235,11 +235,11 @@ func TestSocial_ListFriendRequests_QueryError(t *testing.T) {
 	g.listFriendRequestsHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/friends/requests", ""))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestSocial_Respond_Unauthorized(t *testing.T) {
+func TestSocial_Respond_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.respondFriendRequestHandler(w, socialReqWithParams(context.Background(), "/api/v1/friends/requests/1/accept", "1", "accept"))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestSocial_Respond_NilDB(t *testing.T) {
 	g := newTestGateway()

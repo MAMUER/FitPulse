@@ -11,7 +11,7 @@ import (
 func (g *gateway) deleteAccountHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
-		g.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": "Не найдено"})
+		g.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": msgNotFound})
 		return
 	}
 	if g.repo == nil {

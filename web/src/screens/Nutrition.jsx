@@ -22,13 +22,6 @@ const EMPTY_DISH_FORM = {
   carbs: '',
 };
 
-function macrosLine(dish) {
-  const p = dish?.protein_g ?? 0;
-  const f = dish?.fat_g ?? 0;
-  const c = dish?.carbs_g ?? 0;
-  return `Б ${p} г · Ж ${f} г · У ${c} г`;
-}
-
 function nonNegativeInt(value) {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
@@ -63,7 +56,6 @@ function mealForSlot(slot, mealMap, translate) {
     time: meta.time,
     title: '',
     kcal: 0,
-    macros: '',
     ...mealMap[slot],
   };
 }
@@ -165,14 +157,21 @@ export default function Nutrition() {
       );
       return;
     }
-    const ok = await addDishToCatalog({
+    const payload = {
       name,
       kcal: nonNegativeInt(dishForm.kcal),
-      protein_g: nonNegativeInt(dishForm.protein),
-      fat_g: nonNegativeInt(dishForm.fat),
-      carbs_g: nonNegativeInt(dishForm.carbs),
       meal_slot: 'any',
-    });
+    };
+    const macroFields = [
+      ['protein', 'protein_g'],
+      ['fat', 'fat_g'],
+      ['carbs', 'carbs_g'],
+    ];
+    for (const [field, key] of macroFields) {
+      const value = nonNegativeInt(dishForm[field]);
+      if (value > 0) payload[key] = value;
+    }
+    const ok = await addDishToCatalog(payload);
     if (ok) setDishForm(EMPTY_DISH_FORM);
   };
 
@@ -318,7 +317,7 @@ export default function Nutrition() {
                   </strong>
                   <small>
                     {entries.length === 0
-                      ? `${meal.title || t('не выбрано', 'not chosen')} · ${meal.kcal} ${t('ккал', 'kcal')}${meal.macros ? ` · ${meal.macros}` : ''}`
+                      ? `${meal.title || t('не выбрано', 'not chosen')} · ${meal.kcal} ${t('ккал', 'kcal')}`
                       : `${eatenCount}/${entries.length} ${t('съедено', 'eaten')}`}
                   </small>
                 </div>
@@ -347,8 +346,7 @@ export default function Nutrition() {
                           </span>
                         </div>
                         <small>
-                          {entry.calories || 0} {t('ккал', 'kcal')} ·{' '}
-                          {macrosLine(entry)}
+                          {entry.calories || 0} {t('ккал', 'kcal')}
                           {entry.time ? ` · ${entry.time}` : ''}
                         </small>
                       </div>
@@ -418,7 +416,9 @@ export default function Nutrition() {
         />
         <div className='form-row'>
           <div className='field'>
-            <label htmlFor='customProtein'>{t('Белки, г', 'Protein, g')}</label>
+            <label htmlFor='customProtein'>
+              {t('Белки на 100 г', 'Protein per 100 g')}
+            </label>
             <input
               id='customProtein'
               type='number'
@@ -430,7 +430,9 @@ export default function Nutrition() {
             />
           </div>
           <div className='field'>
-            <label htmlFor='customFat'>{t('Жиры, г', 'Fat, g')}</label>
+            <label htmlFor='customFat'>
+              {t('Жиры на 100 г', 'Fat per 100 g')}
+            </label>
             <input
               id='customFat'
               type='number'
@@ -442,7 +444,9 @@ export default function Nutrition() {
             />
           </div>
           <div className='field'>
-            <label htmlFor='customCarbs'>{t('Углеводы, г', 'Carbs, g')}</label>
+            <label htmlFor='customCarbs'>
+              {t('Углеводы на 100 г', 'Carbs per 100 g')}
+            </label>
             <input
               id='customCarbs'
               type='number'
@@ -515,11 +519,10 @@ export default function Nutrition() {
               </p>
             ) : (
               slotDishes.map((dish) => (
-                <DishCard
+              <DishCard
                   key={dish.id}
                   dish={dish}
                   t={t}
-                  macrosLine={macrosLine}
                   onChoose={(d) => chooseDish(d)}
                 />
               ))

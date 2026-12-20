@@ -103,7 +103,7 @@ func TestSimpleStoreEvents(t *testing.T) {
 }
 func TestSimpleListMealsHandler(t *testing.T) {
 	g := newTestGateway()
-	t.Run("unauthorized", func(t *testing.T) {
+	t.Run("missing identity returns not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.listMealsHandler(w, simpleUnauthedRequest("GET", "/api/v1/meals"))
 		assert.Equal(t, http.StatusNotFound, w.Code)
@@ -119,7 +119,7 @@ func TestSimpleListMealsHandler(t *testing.T) {
 }
 func TestSimpleCreateMealHandler(t *testing.T) {
 	g := newTestGateway()
-	t.Run("unauthorized", func(t *testing.T) {
+	t.Run("missing identity returns not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.createMealHandler(w, simpleUnauthedRequest("POST", "/api/v1/meals"))
 		assert.Equal(t, http.StatusNotFound, w.Code)
@@ -155,7 +155,7 @@ func TestSimpleCreateMealHandler(t *testing.T) {
 func TestSimpleDeleteMealHandler(t *testing.T) {
 	g := newTestGateway()
 	created := globalStore.addMeal("simple-user-1", "Суп", 100)
-	t.Run("unauthorized", func(t *testing.T) {
+	t.Run("missing identity returns not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.deleteMealHandler(w, simpleUnauthedRequest("DELETE", "/api/v1/meals/meal-1"))
 		assert.Equal(t, http.StatusNotFound, w.Code)
@@ -181,7 +181,7 @@ func TestSimpleDeleteMealHandler(t *testing.T) {
 func TestSimpleUpdateMealHandler(t *testing.T) {
 	g := newTestGateway()
 
-	t.Run("unauthorized", func(t *testing.T) {
+	t.Run("missing identity returns not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.updateMealHandler(w, simpleUnauthedRequest("PUT", "/api/v1/nutrition/meals/meal-1"))
 		assert.Equal(t, http.StatusNotFound, w.Code)
@@ -231,7 +231,7 @@ func TestSimpleUpdateMealHandler(t *testing.T) {
 func TestSimpleCalendarEventHandlers(t *testing.T) {
 	g := newTestGateway()
 	created := globalStore.addEvent("simple-user-1", "Тренировка", "2024-05-01", "training", "Ноги")
-	t.Run("list unauthorized", func(t *testing.T) {
+	t.Run("list missing identity returns not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.listCalendarEventsHandler(w, simpleUnauthedRequest("GET", "/api/v1/calendar/events"))
 		assert.Equal(t, http.StatusNotFound, w.Code)
@@ -244,7 +244,7 @@ func TestSimpleCalendarEventHandlers(t *testing.T) {
 		assert.Equal(t, "success", payload["status"])
 		assert.NotNil(t, payload["events"])
 	})
-	t.Run("create unauthorized", func(t *testing.T) {
+	t.Run("create missing identity returns not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.createCalendarEventHandler(w, simpleUnauthedRequest("POST", "/api/v1/calendar/events"))
 		assert.Equal(t, http.StatusNotFound, w.Code)
@@ -276,7 +276,7 @@ func TestSimpleCalendarEventHandlers(t *testing.T) {
 		assert.Equal(t, "cardio", event["type"])
 		assert.Equal(t, "5 км", event["description"])
 	})
-	t.Run("update unauthorized", func(t *testing.T) {
+	t.Run("update missing identity returns not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.updateCalendarEventHandler(w, simpleUnauthedRequest("PUT", "/api/v1/calendar/events/event-1"))
 		assert.Equal(t, http.StatusNotFound, w.Code)
@@ -306,7 +306,7 @@ func TestSimpleCalendarEventHandlers(t *testing.T) {
 		assert.Equal(t, "Плавание", event["title"])
 		assert.Equal(t, "swimming", event["type"])
 	})
-	t.Run("delete unauthorized", func(t *testing.T) {
+	t.Run("delete missing identity returns not found", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		g.deleteCalendarEventHandler(w, simpleUnauthedRequest("DELETE", "/api/v1/calendar/events/event-1"))
 		assert.Equal(t, http.StatusNotFound, w.Code)

@@ -134,19 +134,14 @@ export default function App() {
       element
     );
 
+  const rootRedirect = authPending ? null : (
+    <Navigate to={state.authenticated ? '/home' : '/login'} replace />
+  );
+
   return (
     <>
       <Routes>
-        <Route
-          path='/'
-          element={
-            authPending ? null : state.authenticated ? (
-              <Navigate to='/home' replace />
-            ) : (
-              <Navigate to='/login' replace />
-            )
-          }
-        />
+        <Route path='/' element={rootRedirect} />
         <Route
           path='/login'
           element={

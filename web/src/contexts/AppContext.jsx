@@ -173,10 +173,6 @@ export function AppProvider({ children }) {
   const ai = useAI({ state, update, notify });
   const settings = useSettings({ state, update, notify });
 
-  const pathname = resolvePathname();
-  const authScreen =
-    pathname === '/login' || pathname === '/register' || pathname === '/reset';
-
   useEffect(() => {
     if (state.profileLoaded || state.guest) return;
     void profile.loadProfile();

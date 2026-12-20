@@ -20,13 +20,13 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func TestTraining_GeneratePlanHandler_Unauthorized(t *testing.T) {
+func TestTraining_GeneratePlanHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/training/plans/generate", bytes.NewReader([]byte(`{}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.generatePlanHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestTraining_GeneratePlanHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
@@ -73,12 +73,12 @@ func TestTraining_GeneratePlanHandler_GRPCError(t *testing.T) {
 	g.generatePlanHandler(w, req)
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
 }
-func TestTraining_ListPlansHandler_Unauthorized(t *testing.T) {
+func TestTraining_ListPlansHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/training/plans", nil)
 	g.listPlansHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestTraining_ListPlansHandler_Success(t *testing.T) {
 	g := newTestGateway()
@@ -101,13 +101,13 @@ func TestTraining_ListPlansHandler_Success(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "plans")
 }
-func TestTraining_CompleteWorkoutHandler_Unauthorized(t *testing.T) {
+func TestTraining_CompleteWorkoutHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/training/workouts/complete", bytes.NewReader([]byte(`{}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.completeWorkoutHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestTraining_CompleteWorkoutHandler_Success(t *testing.T) {
 	g := newTestGateway()
@@ -120,12 +120,12 @@ func TestTraining_CompleteWorkoutHandler_Success(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "ok")
 }
-func TestTraining_GetProgressHandler_Unauthorized(t *testing.T) {
+func TestTraining_GetProgressHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/training/progress", nil)
 	g.getProgressHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestTraining_GetProgressHandler_Success(t *testing.T) {
 	g := newTestGateway()
@@ -175,12 +175,12 @@ func TestTraining_GetPlanHandler_NotFound(t *testing.T) {
 	g.getPlanHandler(w, req)
 	assert.Equal(t, http.StatusNotFound, w.Code)
 }
-func TestTraining_GetAchievementsHandler_Unauthorized(t *testing.T) {
+func TestTraining_GetAchievementsHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/training/achievements", nil)
 	g.getAchievementsHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestTraining_GetAchievementsHandler_Success(t *testing.T) {
 	g := newTestGateway()

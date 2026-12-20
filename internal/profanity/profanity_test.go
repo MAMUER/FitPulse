@@ -16,6 +16,10 @@ func TestContains(t *testing.T) {
 		{"fuck", true},
 		{"bitch", true},
 		{"nice guy", false},
+		{"Отклонённое блюдо", false},
+		{"Хлеб и мебель", false},
+		{"ёбаный", true},
+		{"заебал", true},
 	}
 	for _, tt := range tests {
 		if got := Contains(tt.in); got != tt.want {

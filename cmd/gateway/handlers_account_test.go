@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDeleteAccount_Unauthorized(t *testing.T) {
+func TestDeleteAccount_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.deleteAccountHandler(w, catalogReq(context.Background(), "DELETE", "/api/v1/account", ""))

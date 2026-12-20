@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 )
@@ -26,7 +25,10 @@ const (
 // @Success      200  {object}  map[string]interface{}
 // @Router       /api/v1/leaderboard [get]
 func (g *gateway) getLeaderboardHandler(w http.ResponseWriter, r *http.Request) {
-	userID, _ := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
 	if g.repo == nil {
 		writeJSON(w, map[string]interface{}{"status": "ok", "leaderboard": []interface{}{}})
 		return
@@ -61,9 +63,8 @@ func (g *gateway) getLeaderboardHandler(w http.ResponseWriter, r *http.Request) 
 // @Success      200  {object}  map[string]interface{}
 // @Router       /api/v1/leaderboard/me [put]
 func (g *gateway) syncLeaderboardHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	if g.repo == nil {
@@ -109,7 +110,10 @@ func (g *gateway) syncLeaderboardHandler(w http.ResponseWriter, r *http.Request)
 // @Success      200 {object}  map[string]interface{}
 // @Router       /api/v1/users/search [get]
 func (g *gateway) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
-	userID, _ := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
 	if g.repo == nil {
 		writeJSON(w, map[string]interface{}{"status": "ok", "users": []interface{}{}})
 		return
@@ -135,9 +139,8 @@ func (g *gateway) searchUsersHandler(w http.ResponseWriter, r *http.Request) {
 // @Success      200  {object}  map[string]interface{}
 // @Router       /api/v1/friends/request [post]
 func (g *gateway) sendFriendRequestHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	if g.repo == nil {
@@ -171,9 +174,8 @@ func (g *gateway) sendFriendRequestHandler(w http.ResponseWriter, r *http.Reques
 // @Success      200  {object}  map[string]interface{}
 // @Router       /api/v1/friends/requests [get]
 func (g *gateway) listFriendRequestsHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	if g.repo == nil {
@@ -202,9 +204,8 @@ func (g *gateway) listFriendRequestsHandler(w http.ResponseWriter, r *http.Reque
 // @Success      200     {object}  map[string]interface{}
 // @Router       /api/v1/friends/requests/{id}/{action} [post]
 func (g *gateway) respondFriendRequestHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	if g.repo == nil {

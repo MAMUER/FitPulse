@@ -95,7 +95,7 @@ func TestHealthHandlers(t *testing.T) {
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/health/conditions", nil)
 	w = httptest.NewRecorder()
 	g.listHealthConditionsHandler(w, req)
-	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Equal(t, http.StatusNotFound, w.Code)
 	g.userClient = &mockUserClientHealth{listHC: func(context.Context, *userpb.ListHealthConditionsRequest, ...grpc.CallOption) (*userpb.ListHealthConditionsResponse, error) {
 		return nil, assert.AnError
 	}}
@@ -111,7 +111,7 @@ func TestHealthHandlers(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPost, "/api/v1/health/conditions", bytes.NewBufferString(`{}`))
 	w = httptest.NewRecorder()
 	g.upsertHealthConditionHandler(w, req)
-	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Equal(t, http.StatusNotFound, w.Code)
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodPost, "/api/v1/health/conditions", bytes.NewBufferString(`bad`))
 	w = httptest.NewRecorder()
 	g.upsertHealthConditionHandler(w, req)
@@ -131,7 +131,7 @@ func TestDeleteEntityHandler(t *testing.T) {
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
 	w := httptest.NewRecorder()
 	g.deleteEntityHandler(w, req, "condition_id", func(string) error { return nil })
-	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Equal(t, http.StatusNotFound, w.Code)
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodDelete, "/api/v1/health/conditions/", nil)
 	rctx = chi.NewRouteContext()
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -163,7 +163,7 @@ func TestHealthBodyAndMenstrual(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPost, "/api/v1/health/body-composition", bytes.NewBufferString(`{}`))
 	w = httptest.NewRecorder()
 	g.createBodyCompositionHandler(w, req)
-	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Equal(t, http.StatusNotFound, w.Code)
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodPost, "/api/v1/health/body-composition", bytes.NewBufferString(`bad`))
 	w = httptest.NewRecorder()
 	g.createBodyCompositionHandler(w, req)
@@ -183,7 +183,7 @@ func TestHealthBodyAndMenstrual(t *testing.T) {
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/health/body-composition", nil)
 	w = httptest.NewRecorder()
 	g.listBodyCompositionHandler(w, req)
-	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Equal(t, http.StatusNotFound, w.Code)
 	g.userClient = &mockUserClientHealth{listBC: func(context.Context, *userpb.ListBodyCompositionRequest, ...grpc.CallOption) (*userpb.ListBodyCompositionResponse, error) {
 		return nil, assert.AnError
 	}}
@@ -202,7 +202,7 @@ func TestMenstrualHandlers(t *testing.T) {
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/health/menstrual-cycles", nil)
 	w = httptest.NewRecorder()
 	g.listMenstrualCyclesHandler(w, req)
-	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Equal(t, http.StatusNotFound, w.Code)
 	g.userClient = &mockUserClientHealth{listMC: func(context.Context, *userpb.ListMenstrualCyclesRequest, ...grpc.CallOption) (*userpb.ListMenstrualCyclesResponse, error) {
 		return nil, assert.AnError
 	}}
@@ -218,7 +218,7 @@ func TestMenstrualHandlers(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPost, "/api/v1/health/menstrual-cycles", bytes.NewBufferString(`{}`))
 	w = httptest.NewRecorder()
 	g.createMenstrualCycleHandler(w, req)
-	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Equal(t, http.StatusNotFound, w.Code)
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodPost, "/api/v1/health/menstrual-cycles", bytes.NewBufferString(`bad`))
 	w = httptest.NewRecorder()
 	g.createMenstrualCycleHandler(w, req)
@@ -244,7 +244,7 @@ func TestMenstrualHandlers(t *testing.T) {
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
 	w = httptest.NewRecorder()
 	g.updateMenstrualCycleHandler(w, req)
-	require.Equal(t, http.StatusUnauthorized, w.Code)
+	require.Equal(t, http.StatusNotFound, w.Code)
 	req = httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodPut, "/api/v1/health/menstrual-cycles/", bytes.NewBufferString(`{}`))
 	rctx = chi.NewRouteContext()
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))

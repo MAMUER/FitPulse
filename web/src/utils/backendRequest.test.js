@@ -368,15 +368,15 @@ describe('backendRequest', () => {
     const expired = vi.fn();
     mod.setSessionExpiredHandler(expired);
 
-    fetchMock.mockResolvedValueOnce(jsonResponse({}, 401)); // profile
-    fetchMock.mockResolvedValueOnce(jsonResponse({}, 401)); // refresh fails
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 401));
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 401));
     await expect(mod.backendRequest('/api/v1/profile')).rejects.toMatchObject({ status: 401 });
     expect(expired).toHaveBeenCalledTimes(1);
 
-    fetchMock.mockResolvedValueOnce(jsonResponse({ status: 'ok' })); // login succeeds
+    fetchMock.mockResolvedValueOnce(jsonResponse({ status: 'ok' }));
     await expect(mod.backendRequest('/api/v1/login', { method: 'POST' })).resolves.toEqual({ status: 'ok' });
 
-    fetchMock.mockResolvedValueOnce(jsonResponse({}, 401)); // protected request
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 401));
     fetchMock.mockResolvedValueOnce(jsonResponse({ refreshed: true }));
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
     await expect(mod.backendRequest('/api/v1/profile')).resolves.toEqual({ ok: true });

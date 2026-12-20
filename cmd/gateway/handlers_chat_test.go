@@ -81,7 +81,7 @@ func TestChatHandler_EmptyMessage(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 	assert.Contains(t, w.Body.String(), "message обязателен")
 }
-func TestChatHandler_Unauthorized(t *testing.T) {
+func TestChatHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.chatHandler(w, chatRequest(t, "", `{"message":"привет"}`))

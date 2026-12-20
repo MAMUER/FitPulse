@@ -1,10 +1,8 @@
 const PROFANITY_PATTERNS = [
   'хуй',
-  'хуё',
+  'хуе',
   'хуя',
   'бля',
-  'еба',
-  'еб',
   'пизд',
   'мудак',
   'гандон',
@@ -15,6 +13,22 @@ const PROFANITY_PATTERNS = [
   'выеб',
   'нахуй',
   'нах',
+  'заеб',
+  'наеб',
+  'проеб',
+  'разъеб',
+  'отъеб',
+  'отьеб',
+  'подъеб',
+  'подьеб',
+  'перееб',
+  'доеб',
+  'съеб',
+  'сьеб',
+  'объеб',
+  'изъеб',
+  'въеб',
+  'поеб',
   'fuck',
   'shit',
   'bitch',
@@ -26,14 +40,22 @@ const PROFANITY_PATTERNS = [
   'slut',
 ];
 
-function normalize(s) {
-  return String(s || '')
+function normalizeWord(word) {
+  return String(word || '')
     .toLowerCase()
-    .replace(/[^a-zа-яё]/gi, '');
+    .replace(/ё/g, 'е')
+    .replace(/[^a-zа-я]/gi, '');
+}
+
+function wordHasProfanity(word) {
+  if (word.startsWith('еб')) return true;
+  return PROFANITY_PATTERNS.some((pattern) => word.includes(pattern));
 }
 
 export function containsProfanity(text) {
-  const norm = normalize(text);
-  if (!norm) return false;
-  return PROFANITY_PATTERNS.some((w) => norm.includes(w));
+  return String(text || '')
+    .split(/\s+/)
+    .map(normalizeWord)
+    .filter(Boolean)
+    .some(wordHasProfanity);
 }

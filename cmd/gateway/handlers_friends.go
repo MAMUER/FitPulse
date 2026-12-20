@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/MAMUER/project/internal/middleware"
 	"go.uber.org/zap"
 )
 
@@ -55,10 +54,8 @@ func (g *gateway) listFriendsFromDB(
 // @Success      200  {object}  map[string]interface{}
 // @Router       /api/v1/friends [get]
 func (g *gateway) getFriendsHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "getFriends"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	if !g.friendsTableAvailable() {
@@ -83,9 +80,8 @@ func (g *gateway) getFriendsHandler(w http.ResponseWriter, r *http.Request) {
 // @Success      200   {object}  map[string]interface{}
 // @Router       /api/v1/friends [post]
 func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	if !g.friendsTableAvailable() {
@@ -131,9 +127,8 @@ func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 // @Success      200  {object}  map[string]interface{}
 // @Router       /api/v1/friends/{id} [delete]
 func (g *gateway) removeFriendHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	if !g.friendsTableAvailable() {

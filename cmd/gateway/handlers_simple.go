@@ -9,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/profanity"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/go-chi/chi/v5"
@@ -20,15 +19,6 @@ const (
 	msgMealNotFound = "Блюдо не найдено"
 	msgProfaneName  = "Название содержит недопустимые слова"
 )
-
-func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
-	if !ok {
-		http.Error(w, "Не найдено", http.StatusNotFound)
-		return "", false
-	}
-	return userID, true
-}
 
 type mealRequest struct {
 	Name     string `json:"name"`

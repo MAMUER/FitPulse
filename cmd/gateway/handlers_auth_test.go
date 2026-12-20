@@ -589,7 +589,7 @@ func TestAuth_TOTPStatusHandler_EmptyUserID(t *testing.T) {
 	req := httptest.NewRequestWithContext(ctx, "GET", "/api/v1/totp/status", nil)
 	w := httptest.NewRecorder()
 	g.totpStatusHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestAuth_RefreshHandler_Success(t *testing.T) {
 	g := authValkeyGateway(t)
@@ -1000,12 +1000,12 @@ func TestAuth_GoogleCallbackHandler_TOTPEnabled(t *testing.T) {
 	g.yandexCallbackHandler(w, req)
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
-func TestAuth_SetupTOTPHandler_Unauthorized(t *testing.T) {
+func TestAuth_SetupTOTPHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/totp/setup", nil)
 	g.setupTOTPHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestAuth_SetupTOTPHandler_Success(t *testing.T) {
 	g := newTestGateway()
@@ -1032,13 +1032,13 @@ func TestAuth_SetupTOTPHandler_RateLimited(t *testing.T) {
 	g.setupTOTPHandler(w, req)
 	assert.Equal(t, http.StatusTooManyRequests, w.Code)
 }
-func TestAuth_ConfirmTOTPHandler_Unauthorized(t *testing.T) {
+func TestAuth_ConfirmTOTPHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/totp/confirm", bytes.NewReader([]byte(`{}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.confirmTOTPHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestAuth_ConfirmTOTPHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
@@ -1058,13 +1058,13 @@ func TestAuth_ConfirmTOTPHandler_GRPCError(t *testing.T) {
 	g.confirmTOTPHandler(w, req)
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestAuth_DisableTOTPHandler_Unauthorized(t *testing.T) {
+func TestAuth_DisableTOTPHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/totp/disable", bytes.NewReader([]byte(`{}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.disableTOTPHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestAuth_DisableTOTPHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
@@ -1084,12 +1084,12 @@ func TestAuth_DisableTOTPHandler_GRPCError(t *testing.T) {
 	g.disableTOTPHandler(w, req)
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestAuth_TOTPStatusHandler_Unauthorized(t *testing.T) {
+func TestAuth_TOTPStatusHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/totp/status", nil)
 	g.totpStatusHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestAuth_TOTPStatusHandler_Success(t *testing.T) {
 	g := newTestGateway()
@@ -1194,13 +1194,13 @@ func TestAuth_CriticalSessionHandler_SessionStoreUnavailable(t *testing.T) {
 	g.criticalSessionHandler(w, req)
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
 }
-func TestAuth_CriticalSessionHandler_Unauthorized(t *testing.T) {
+func TestAuth_CriticalSessionHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	g.sessionStore = nil
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/", nil)
 	g.criticalSessionHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestAuth_GenerateOAuthState_Success(t *testing.T) {
 	state, err := generateOAuthState()
@@ -1726,7 +1726,7 @@ func TestAuth_RefreshHandler_InvalidRefreshToken(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/refresh", nil)
 	req.AddCookie(&http.Cookie{Name: refreshTokenCookieName, Value: "unknown-token", Secure: true, HttpOnly: true})
 	g.refreshHandler(w, req)
-	assert.Equal(t, http.StatusNotFound, w.Code)
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
 }
 func TestAuth_YandexCallbackHandler_Success(t *testing.T) {
 	t.Skip("fetchYandexUserInfo calls external Yandex API, not mockable")

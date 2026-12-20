@@ -416,7 +416,7 @@ sign_image_by_digest() {
 }
 
 sign_images() {
-	services="user-service biometric-service training-service gateway device-aggregator"
+	local services=(user-service biometric-service training-service gateway device-aggregator)
 
 	if [[ -z "${COSIGN_PRIVATE_KEY:-}" ]]; then
 		echo "❌ COSIGN_PRIVATE_KEY is empty" >&2
@@ -439,7 +439,7 @@ sign_images() {
 	fi
 
 	SIGN_FAILURES=0
-	for svc in $services; do
+	for svc in "${services[@]}"; do
 		echo "Signing $svc..."
 		sign_ok=false
 		for attempt in 1 2 3; do

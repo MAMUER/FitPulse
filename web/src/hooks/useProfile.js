@@ -67,7 +67,7 @@ export function useProfile({ state, update, notify }) {
           phone: result.phone.trim(),
         },
       });
-      notify('Профиль обновлен');
+      notify('Профиль обновлён');
     } catch {
       notify('Ошибка обновления профиля');
     }

@@ -3,10 +3,104 @@ import FriendRequestRow from '../components/FriendRequestRow';
 import Modal from '../components/Modal';
 import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
-import * as api from '../services/api';
-import { validatePassword } from '../utils/passwordPolicy';
+import { useProfileActions } from '../hooks/useProfileActions';
 
 const fieldErrorStyle = { color: 'var(--red)', fontSize: 11, marginTop: 4 };
+
+function getDisplayName(profile) {
+  return profile?.name || profile?.email?.split('@')[0] || '';
+}
+
+function getAchievementsList(state) {
+  return state.achievementsBackend && state.achievementsBackend.length > 0
+    ? state.achievementsBackend
+    : state.achievements || [];
+}
+
+function getFriendCount(state, friends) {
+  return state.profile?.friends || friends.filter((friend) => friend.added).length;
+}
+
+function getXpPct(points) {
+  return Math.min(100, (points % 1000) / 10);
+}
+
+function renderAchievementsGrid(achievements, t, showAchievement) {
+  return (
+    <div className='grid-2'>
+      {achievements.map((achievement) => (
+        <button
+          type='button'
+          key={achievement.name}
+          className={`fp-achievement ${achievement.done ? 'done' : ''}`}
+          onClick={() => showAchievement(achievement.name)}
+        >
+          <i className={`fas ${achievement.icon}`} />
+          <strong>{achievement.name}</strong>
+          <small>
+            {achievement.done
+              ? t('Выполнено ✓', 'Done ✓')
+              : t('В процессе', 'In progress')}
+          </small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function renderFriendsGrid(friends, t, openFriendProfile) {
+  return (
+    <div className='friends-grid'>
+      {friends.map((friend) => (
+        <button
+          type='button'
+          key={friend.id || friend.name}
+          className={friendCardClass(friend)}
+          onClick={() => openFriendProfile(friend)}
+        >
+          <span className='avatar'>
+            {friend.image ? (
+              <img src={friend.image} alt='' />
+            ) : (
+              friend.name?.[0]
+            )}
+          </span>
+          <span className='name'>{friend.name}</span>
+          <span className='status-text'>
+            <span
+              className={`status-dot ${friend.online ? friend.status : 'offline'}`}
+            />
+            {friend.online
+              ? friendStatusLabel(friend.status, t)
+              : t('Не в сети', 'Offline')}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function renderFriendSearchResults(state, t, sendFriendRequest) {
+  return (
+    <>
+      {state.userSearchResults.map((u) => (
+        <div className='body-row' key={u.user_id}>
+          <span>
+            <b>{u.display_name || t('Участник', 'Member')}</b> ·{' '}
+            {u.points} {t('очков', 'pts')}
+          </span>
+          <button
+            type='button'
+            className='secondary'
+            onClick={() => sendFriendRequest(u.user_id)}
+          >
+            {t('Добавить', 'Add')}
+          </button>
+        </div>
+      ))}
+    </>
+  );
+}
 
 function friendCardClass(friend) {
   const statusClass = friend.online ? `online-${friend.status}` : '';
@@ -80,32 +174,40 @@ export default function Profile() {
   const [passwordForm, setPasswordForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [passwordErrors, setPasswordErrors] = useState({});
 
-  const openEditProfile = () => {
-    setEditForm({
-      name: state.profile?.name || '',
-      gender: state.profile?.gender || '',
-      age: state.profile?.age ?? '',
-      height: state.profile?.height_cm ?? '',
-      weight: state.profile?.weight_kg ?? '',
-    });
-    setEditOpen(true);
-  };
-
-  const handleSaveProfile = async () => {
-    setLoading(true);
-    const ok = await saveProfile({
-      full_name: editForm.name,
-      gender: editForm.gender,
-      age: Number(editForm.age) || 0,
-      height_cm: Number(editForm.height) || 0,
-      weight_kg: Number(editForm.weight) || 0,
-    });
-    setLoading(false);
-    if (ok) {
-      setEditOpen(false);
-      await loadProfile();
-    }
-  };
+  const {
+    openEditProfile,
+    handleSaveProfile,
+    handleDeleteAccount,
+    handleDisable2FA,
+    handleSaveEmail,
+    openPasswordModal,
+    closePasswordModal,
+    handleSavePassword,
+    openFriendModal,
+    closeFriendModal,
+  } = useProfileActions({
+    state,
+    notify,
+    go,
+    code,
+    setCode,
+    setLoading,
+    emailForm,
+    setEmailForm,
+    passwordForm,
+    setPasswordForm,
+    setPasswordErrors,
+    setPasswordOpen,
+    editForm,
+    setEditForm,
+    setEditOpen,
+    setFriendModalOpen,
+    saveProfile,
+    loadProfile,
+    disable2FA,
+    changeEmail,
+    changePassword,
+  });
 
   useEffect(() => {
     if (state.authenticated === false) return;
@@ -123,117 +225,16 @@ export default function Profile() {
     loadAchievements,
   ]);
 
-  const name = state.profile?.name || state.profile?.email?.split('@')[0] || '';
+  const name = getDisplayName(state.profile);
   const friends = state.friends || [];
-  const achievements =
-    state.achievementsBackend && state.achievementsBackend.length > 0
-      ? state.achievementsBackend
-      : state.achievements || [];
+  const achievements = getAchievementsList(state);
   const eventCount = countCalendarEvents(state);
   const completedAchievements = achievements.filter((item) => item.done).length;
   const level = state.level || 1;
   const points = state.points || 0;
   const streak = state.streak || 0;
   const maxStreak = state.maxStreak || 0;
-  const pct = Math.min(100, (points % 1000) / 10);
-
-  const handleDeleteAccount = () => {
-    if (
-      !window.confirm(
-        t(
-          'Вы уверены, что хотите удалить аккаунт? Это действие необратимо.',
-          'Are you sure you want to delete your account? This action is irreversible.'
-        )
-      )
-    ) {
-      return;
-    }
-    api
-      .deleteAccount()
-      .then(() => {
-        notify(
-          t(
-            'Аккаунт удалён. Локальные данные очищены.',
-            'Account deleted. Local data has been cleared.'
-          )
-        );
-        go('login');
-      })
-      .catch(() => {
-        notify('Ошибка удаления аккаунта');
-      });
-  };
-  const handleDisable2FA = async () => {
-    if (!code.trim()) {
-      notify(t('Введите код из приложения', 'Enter code from app'));
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await disable2FA(code.trim());
-      if (res?.status === 'ok') {
-        notify(t('2FA отключена', '2FA disabled'));
-        setCode('');
-      } else {
-        notify(res?.message || t('Неверный код', 'Invalid code'));
-      }
-    } catch (e) {
-      notify(e?.message || t('Ошибка отключения 2FA', '2FA disable error'));
-    }
-    setLoading(false);
-  };
-  const handleSaveEmail = async () => {
-    if (!emailForm.email.trim() || !emailForm.password.trim()) {
-      notify(t('Заполните email и пароль', 'Fill in email and password'));
-      return;
-    }
-    setLoading(true);
-    try {
-      const data = await changeEmail(emailForm.email.trim(), emailForm.password);
-      const ok = data === true || data?.status === 'ok';
-      if (ok) {
-        notify(t('Email изменён', 'Email changed'));
-        setEmailForm({ email: '', password: '' });
-        await loadProfile();
-      } else {
-        notify(data?.message || t('Ошибка смены email', 'Email change error'));
-      }
-    } catch (e) {
-      notify(e?.message || t('Ошибка смены email', 'Email change error'));
-    }
-    setLoading(false);
-  };
-  const openPasswordModal = () => {
-    setPasswordErrors({});
-    setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-    setPasswordOpen(true);
-  };
-  const closePasswordModal = () => {
-    setPasswordOpen(false);
-    setPasswordErrors({});
-  };
-
-  const handleSavePassword = async () => {
-    const next = {};
-    if (!passwordForm.oldPassword.trim()) next.oldPassword = t('Укажите текущий пароль', 'Enter current password');
-    const passwordError = validatePassword(passwordForm.newPassword);
-    if (!passwordForm.newPassword) next.newPassword = t('Укажите новый пароль', 'Enter new password');
-    else if (passwordError) next.newPassword = passwordError;
-    if (!passwordForm.confirmPassword) next.confirmPassword = t('Подтвердите новый пароль', 'Confirm new password');
-    else if (passwordForm.newPassword !== passwordForm.confirmPassword) next.confirmPassword = t('Пароли не совпадают', 'Passwords do not match');
-    setPasswordErrors(next);
-    if (Object.keys(next).length > 0) return;
-    setLoading(true);
-    const res = await changePassword(passwordForm);
-    setLoading(false);
-    if (res === null || res === true) {
-      closePasswordModal();
-      setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-      return;
-    }
-    if (res?.field) setPasswordErrors({ [res.field]: res.message });
-    else setPasswordErrors({ form: res?.message || t('Не удалось сменить пароль', 'Failed to change password') });
-  };
+  const pct = getXpPct(points);
 
   return (
     <section className='profile'>
@@ -316,8 +317,7 @@ export default function Profile() {
             onClick={() => setFriendModalOpen(true)}
           >
             <b>
-              {state.profile?.friends ||
-                friends.filter((friend) => friend.added).length}
+              {getFriendCount(state, friends)}
             </b>
             <small>{t('Друзей', 'Friends')}</small>
           </button>
@@ -385,24 +385,7 @@ export default function Profile() {
           </span>
         </h3>
       </div>
-      <div className='grid-2'>
-        {achievements.map((achievement) => (
-          <button
-            type='button'
-            key={achievement.name}
-            className={`fp-achievement ${achievement.done ? 'done' : ''}`}
-            onClick={() => showAchievement(achievement.name)}
-          >
-            <i className={`fas ${achievement.icon}`} />
-            <strong>{achievement.name}</strong>
-            <small>
-              {achievement.done
-                ? t('Выполнено ✓', 'Done ✓')
-                : t('В процессе', 'In progress')}
-            </small>
-          </button>
-        ))}
-      </div>
+      {renderAchievementsGrid(achievements, t, showAchievement)}
 
       <div className='section'>
         <div className='between'>
@@ -421,33 +404,7 @@ export default function Profile() {
           {t('Онлайн:', 'Online:')} {state.onlineUsers || 0}
         </p>
       </div>
-      <div className='friends-grid'>
-        {friends.map((friend) => (
-          <button
-            type='button'
-            key={friend.id || friend.name}
-            className={friendCardClass(friend)}
-            onClick={() => openFriendProfile(friend)}
-          >
-            <span className='avatar'>
-              {friend.image ? (
-                <img src={friend.image} alt='' />
-              ) : (
-                friend.name?.[0]
-              )}
-            </span>
-            <span className='name'>{friend.name}</span>
-            <span className='status-text'>
-              <span
-                className={`status-dot ${friend.online ? friend.status : 'offline'}`}
-              />
-              {friend.online
-                ? friendStatusLabel(friend.status, t)
-                : t('Не в сети', 'Offline')}
-            </span>
-          </button>
-        ))}
-      </div>
+      {renderFriendsGrid(friends, t, openFriendProfile)}
 
       {state.surveyDeferred && !state.surveyCompleted && (
         <div className='guest-banner'>
@@ -936,25 +893,12 @@ export default function Profile() {
                     )}
               </p>
             ) : (
-              state.userSearchResults.map((u) => (
-                <div className='body-row' key={u.user_id}>
-                  <span>
-                    <b>{u.display_name || t('Участник', 'Member')}</b> ·{' '}
-                    {u.points} {t('очков', 'pts')}
-                  </span>
-                  <button
-                    type='button'
-                    className='secondary'
-                    onClick={() => sendFriendRequest(u.user_id)}
-                  >
-                    {t('Добавить', 'Add')}
-                  </button>
-                </div>
-              ))
+              renderFriendSearchResults(state, t, sendFriendRequest)
             )}
           </section>
         </Modal>
       )}
+
     </section>
   );
 }

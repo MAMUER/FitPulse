@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/profanity"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"go.uber.org/zap"
@@ -33,7 +32,10 @@ func (g *gateway) listDishesFromDB(
 // @Success      200    {object}  map[string]interface{}
 // @Router       /api/v1/dishes [get]
 func (g *gateway) getDishesHandler(w http.ResponseWriter, r *http.Request) {
-	userID, _ := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
 	if g.repo == nil {
 		writeJSON(w, map[string]interface{}{"status": "ok", "dishes": []interface{}{}})
 		return
@@ -58,9 +60,8 @@ func (g *gateway) getDishesHandler(w http.ResponseWriter, r *http.Request) {
 // @Success      200   {object}  map[string]interface{}
 // @Router       /api/v1/dishes [post]
 func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	if g.repo == nil {

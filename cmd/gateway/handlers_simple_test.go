@@ -135,7 +135,7 @@ func TestSimpleStore_DeleteEvent(t *testing.T) {
 	assert.False(t, s.deleteEvent("store-user-1", "event-1"))
 	assert.False(t, s.deleteEvent("store-user-1", "nonexistent"))
 }
-func TestListMealsHandler_Unauthorized(t *testing.T) {
+func TestListMealsHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSimpleGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/meals", nil)
@@ -152,7 +152,7 @@ func TestListMealsHandler_Success(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "Омлет")
 	assert.Contains(t, w.Body.String(), "meals")
 }
-func TestCreateMealHandler_Unauthorized(t *testing.T) {
+func TestCreateMealHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSimpleGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/meals", bytes.NewReader([]byte(`{"name":"Омлет","calories":300}`)))
@@ -190,7 +190,7 @@ func TestCreateMealHandler_Defaults(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, w.Code)
 	assert.Contains(t, w.Body.String(), "Блюдо")
 }
-func TestDeleteMealHandler_Unauthorized(t *testing.T) {
+func TestDeleteMealHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSimpleGateway()
 	w := httptest.NewRecorder()
 	rctx := chi.NewRouteContext()
@@ -236,7 +236,7 @@ func TestDeleteMealHandler_Success(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "success")
 	assert.Empty(t, globalStore.getMeals("delete-meal-success-user"))
 }
-func TestListCalendarEventsHandler_Unauthorized(t *testing.T) {
+func TestListCalendarEventsHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSimpleGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/events", nil)
@@ -253,7 +253,7 @@ func TestListCalendarEventsHandler_Success(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "Тренировка")
 	assert.Contains(t, w.Body.String(), "events")
 }
-func TestCreateCalendarEventHandler_Unauthorized(t *testing.T) {
+func TestCreateCalendarEventHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSimpleGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/events", bytes.NewReader([]byte(`{"title":"Тренировка"}`)))
@@ -290,7 +290,7 @@ func TestCreateCalendarEventHandler_Defaults(t *testing.T) {
 	assert.Equal(t, http.StatusCreated, w.Code)
 	assert.Contains(t, w.Body.String(), "Событие")
 }
-func TestUpdateCalendarEventHandler_Unauthorized(t *testing.T) {
+func TestUpdateCalendarEventHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSimpleGateway()
 	w := httptest.NewRecorder()
 	rctx := chi.NewRouteContext()
@@ -340,7 +340,7 @@ func TestUpdateCalendarEventHandler_Success(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "Бег вечерний")
 }
-func TestDeleteCalendarEventHandler_Unauthorized(t *testing.T) {
+func TestDeleteCalendarEventHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSimpleGateway()
 	w := httptest.NewRecorder()
 	rctx := chi.NewRouteContext()

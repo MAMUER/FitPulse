@@ -7,7 +7,6 @@ import (
 	"strconv"
 
 	userpb "github.com/MAMUER/project/api/gen/user"
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
@@ -25,10 +24,8 @@ import (
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/conditions [get]
 func (g *gateway) listHealthConditionsHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "listHealthConditions"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	conditionType := r.URL.Query().Get("condition_type")
@@ -70,10 +67,8 @@ func (g *gateway) listHealthConditionsHandler(w http.ResponseWriter, r *http.Req
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/conditions [post]
 func (g *gateway) upsertHealthConditionHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "upsertHealthCondition"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	var req struct {
@@ -106,9 +101,7 @@ func (g *gateway) upsertHealthConditionHandler(w http.ResponseWriter, r *http.Re
 	}
 }
 func (g *gateway) deleteEntityHandler(w http.ResponseWriter, r *http.Request, paramName string, deleteFn func(string) error) {
-	if _, ok := r.Context().Value(middleware.UserIDKey).(string); !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "deleteEntity"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+	if _, ok := requireUserID(w, r); !ok {
 		return
 	}
 	entityID := chi.URLParam(r, paramName)
@@ -141,9 +134,13 @@ func (g *gateway) deleteEntityHandler(w http.ResponseWriter, r *http.Request, pa
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/conditions/{condition_id} [delete]
 func (g *gateway) deleteHealthConditionHandler(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
 	g.deleteEntityHandler(w, r, "condition_id", func(conditionID string) error {
 		_, err := g.userClient.DeleteHealthCondition(r.Context(), &userpb.DeleteHealthConditionRequest{
-			UserId: r.Context().Value(middleware.UserIDKey).(string), ConditionId: conditionID,
+			UserId: userID, ConditionId: conditionID,
 		})
 		if err != nil {
 			return fmt.Errorf("delete health condition: %w", err)
@@ -167,10 +164,8 @@ func (g *gateway) deleteHealthConditionHandler(w http.ResponseWriter, r *http.Re
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/body-composition [post]
 func (g *gateway) createBodyCompositionHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "createBodyComposition"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	var req struct {
@@ -224,10 +219,8 @@ func (g *gateway) createBodyCompositionHandler(w http.ResponseWriter, r *http.Re
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/body-composition [get]
 func (g *gateway) listBodyCompositionHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "listBodyComposition"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	limit := 100
@@ -270,10 +263,8 @@ func (g *gateway) listBodyCompositionHandler(w http.ResponseWriter, r *http.Requ
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/menstrual-cycles [get]
 func (g *gateway) listMenstrualCyclesHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "listMenstrualCycles"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	resp, err := g.userClient.ListMenstrualCycles(r.Context(), &userpb.ListMenstrualCyclesRequest{UserId: userID})
@@ -303,10 +294,8 @@ func (g *gateway) listMenstrualCyclesHandler(w http.ResponseWriter, r *http.Requ
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/menstrual-cycles [post]
 func (g *gateway) createMenstrualCycleHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "createMenstrualCycle"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	var req struct {
@@ -355,10 +344,8 @@ func (g *gateway) createMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/menstrual-cycles/{cycle_id} [put]
 func (g *gateway) updateMenstrualCycleHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "updateMenstrualCycle"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	cycleID := chi.URLParam(r, "cycle_id")
@@ -408,9 +395,13 @@ func (g *gateway) updateMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/health/menstrual-cycles/{cycle_id} [delete]
 func (g *gateway) deleteMenstrualCycleHandler(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
 	g.deleteEntityHandler(w, r, "cycle_id", func(cycleID string) error {
 		_, err := g.userClient.DeleteMenstrualCycle(r.Context(), &userpb.DeleteMenstrualCycleRequest{
-			UserId: r.Context().Value(middleware.UserIDKey).(string), CycleId: cycleID,
+			UserId: userID, CycleId: cycleID,
 		})
 		if err != nil {
 			return fmt.Errorf("delete menstrual cycle: %w", err)

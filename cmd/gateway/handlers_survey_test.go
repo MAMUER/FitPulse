@@ -35,7 +35,7 @@ func TestSaveSurveyHandler_Success(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "ok")
 }
-func TestSaveSurveyHandler_Unauthorized(t *testing.T) {
+func TestSaveSurveyHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSurveyGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/survey", bytes.NewReader([]byte(`{}`)))
@@ -59,7 +59,7 @@ func TestLoadSurveyHandler_Success(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "status")
 }
-func TestLoadSurveyHandler_Unauthorized(t *testing.T) {
+func TestLoadSurveyHandler_MissingIdentityNotFound(t *testing.T) {
 	g := setupSurveyGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/survey", nil)

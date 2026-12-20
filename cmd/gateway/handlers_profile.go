@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	userpb "github.com/MAMUER/project/api/gen/user"
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
 )
@@ -23,10 +22,8 @@ import (
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/profile [get]
 func (g *gateway) getProfileHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "getProfile"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	resp, err := g.userClient.GetProfile(r.Context(), &userpb.GetProfileRequest{
@@ -65,10 +62,8 @@ func (g *gateway) getProfileHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/profile [put]
 func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "updateProfile"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	var req struct {
@@ -135,10 +130,8 @@ func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure      503  {object}  map[string]interface{}
 // @Router       /api/v1/profile [delete]
 func (g *gateway) deleteProfileHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "deleteProfile"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	req, err := decodeDeleteProfileRequest(r)
@@ -181,10 +174,8 @@ func decodeDeleteProfileRequest(r *http.Request) (*deleteProfileRequest, error) 
 	return &req, nil
 }
 func (g *gateway) exportUserDataHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		g.log.Error(errUnauthorized, zap.String("handler", "exportUserData"))
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	resp, err := g.userClient.ExportUserData(r.Context(), &userpb.ExportUserDataRequest{

@@ -141,3 +141,5 @@ pgp-private-key.asc
 *.csv
 # SonarLint (локальный кэш)
 .sonarlint/
+
+web/nutrition_test_results.txt

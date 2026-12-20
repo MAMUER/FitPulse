@@ -13,12 +13,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func TestProfile_GetProfileHandler_Unauthorized(t *testing.T) {
+func TestProfile_GetProfileHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/profile", nil)
 	g.getProfileHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestProfile_GetProfileHandler_Success(t *testing.T) {
 	g := newTestGateway()
@@ -36,13 +36,13 @@ func TestProfile_GetProfileHandler_GRPCError(t *testing.T) {
 	g.getProfileHandler(w, req)
 	assert.Equal(t, http.StatusNotFound, w.Code)
 }
-func TestProfile_UpdateProfileHandler_Unauthorized(t *testing.T) {
+func TestProfile_UpdateProfileHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "PUT", "/api/v1/profile", bytes.NewReader([]byte(`{}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.updateProfileHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestProfile_UpdateProfileHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
@@ -72,13 +72,13 @@ func TestProfile_UpdateProfileHandler_GRPCError(t *testing.T) {
 	g.updateProfileHandler(w, req)
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
 }
-func TestProfile_DeleteProfileHandler_Unauthorized(t *testing.T) {
+func TestProfile_DeleteProfileHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "DELETE", "/api/v1/profile", bytes.NewReader([]byte(`{}`)))
 	req.Header.Set("Content-Type", "application/json")
 	g.deleteProfileHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestProfile_DeleteProfileHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
@@ -162,12 +162,12 @@ func TestProfile_DeleteProfileHandler_EncodeError(_ *testing.T) {
 	req := httptest.NewRequestWithContext(context.WithValue(context.Background(), middleware.UserIDKey, "u1"), http.MethodDelete, "/api/v1/profile", bytes.NewBufferString(`{"password":"p"}`))
 	g.deleteProfileHandler(w, req)
 }
-func TestProfile_ExportUserDataHandler_Unauthorized(t *testing.T) {
+func TestProfile_ExportUserDataHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/profile/export", nil)
 	g.exportUserDataHandler(w, req)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestProfile_ExportUserDataHandler_GRPCError(t *testing.T) {
 	g := newTestGateway()

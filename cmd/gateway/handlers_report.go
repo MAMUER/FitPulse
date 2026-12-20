@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/MAMUER/project/internal/middleware"
 	"go.uber.org/zap"
 )
 
@@ -22,9 +21,8 @@ import (
 // @Success      200  {object}  map[string]interface{}
 // @Router       /api/v1/report [post]
 func (g *gateway) reportHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
 		return
 	}
 	var req struct {

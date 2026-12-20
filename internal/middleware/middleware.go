@@ -86,7 +86,7 @@ func (h *requireRoleHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(UserIDKey).(string)
 	if !ok || userID == "" {
 		h.log.Error("Missing user ID in context", zap.String("path", sanitize.LogString(sanitizeLogValue(r.URL.Path))))
-		http.Error(w, msgNotFound, http.StatusNotFound)
+		http.Error(w, msgLoginRequired, http.StatusUnauthorized)
 		return
 	}
 	if h.db == nil {
@@ -109,7 +109,7 @@ func (h *requireRoleHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func writeRoleVerificationError(w http.ResponseWriter, err error, userID string, log *zap.Logger) {
 	if errors.Is(err, sql.ErrNoRows) {
 		log.Error("Role verification error", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
-		http.Error(w, msgNotFound, http.StatusNotFound)
+		http.Error(w, msgLoginRequired, http.StatusUnauthorized)
 		return
 	}
 	log.Error("Role verification DB error", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))

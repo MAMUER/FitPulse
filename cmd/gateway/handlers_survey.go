@@ -6,7 +6,6 @@ import (
 	"time"
 
 	userpb "github.com/MAMUER/project/api/gen/user"
-	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -32,9 +31,8 @@ func (g *gateway) saveSurveyHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errBadRequest, http.StatusBadRequest)
 		return
 	}
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	ctx := r.Context()
@@ -66,9 +64,8 @@ func (g *gateway) saveSurveyHandler(w http.ResponseWriter, r *http.Request) {
 // @Failure      500  {object}  map[string]interface{}
 // @Router       /api/v1/survey [get]
 func (g *gateway) loadSurveyHandler(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
+	userID, ok := requireUserID(w, r)
 	if !ok {
-		http.Error(w, "Не найдено", http.StatusNotFound)
 		return
 	}
 	ctx := r.Context()

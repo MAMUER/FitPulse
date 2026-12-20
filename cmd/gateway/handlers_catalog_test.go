@@ -65,7 +65,7 @@ func TestDishes_GetDishesHandler_QueryError(t *testing.T) {
 	g.getDishesHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/dishes", ""))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestDishes_AddDishHandler_Unauthorized(t *testing.T) {
+func TestDishes_AddDishHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.addDishHandler(w, catalogReq(context.Background(), "POST", "/api/v1/dishes", `{"name":"x"}`))
@@ -138,11 +138,11 @@ func TestDishes_AddDishHandler_InsertError(t *testing.T) {
 	g.addDishHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/dishes", `{"name":"Блюдо"}`))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestFriends_GetFriendsHandler_Unauthorized(t *testing.T) {
+func TestFriends_GetFriendsHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.getFriendsHandler(w, catalogReq(context.Background(), "GET", "/api/v1/friends", ""))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestFriends_GetFriendsHandler_NilDB(t *testing.T) {
 	g := newTestGateway()
@@ -191,7 +191,7 @@ func TestFriends_GetFriendsHandler_QueryError(t *testing.T) {
 	g.getFriendsHandler(w, catalogReq(catalogCtx(), "GET", "/api/v1/friends", ""))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestFriends_AddFriendHandler_Unauthorized(t *testing.T) {
+func TestFriends_AddFriendHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.addFriendHandler(w, catalogReq(context.Background(), "POST", "/api/v1/friends", `{"friend_name":"x"}`))
@@ -241,7 +241,7 @@ func TestFriends_AddFriendHandler_InsertError(t *testing.T) {
 	g.addFriendHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/friends", `{"friend_name":"Анна"}`))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestFriends_RemoveFriendHandler_Unauthorized(t *testing.T) {
+func TestFriends_RemoveFriendHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.removeFriendHandler(w, catalogReq(context.Background(), "DELETE", "/api/v1/friends/1", ""))
@@ -288,11 +288,11 @@ func TestFriends_RemoveFriendHandler_ExecError(t *testing.T) {
 	g.removeFriendHandler(w, catalogReq(catalogCtx(), "DELETE", "/api/v1/friends/5", ""))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-func TestReport_Handler_Unauthorized(t *testing.T) {
+func TestReport_Handler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.reportHandler(w, catalogReq(context.Background(), "POST", "/api/v1/report", `{"reason":"x"}`))
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 func TestReport_Handler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
