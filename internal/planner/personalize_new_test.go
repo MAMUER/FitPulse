@@ -106,8 +106,8 @@ func TestMorningExerciseProtocol_FullBody(t *testing.T) {
 func TestPersonalize_EquipmentAndHours(t *testing.T) {
 	adj := Personalize(PersonalizationInput{
 		Age: 30, WeightKg: 75, HeightCm: 180,
-		EquipmentInventory:         []string{"Нет инвентаря"},
-		TrainingHoursPerDay:        30,
+		EquipmentInventory:  []string{"Нет инвентаря"},
+		TrainingHoursPerDay: 30,
 	})
 	assert.InDelta(t, 0.9, adj.IntensityFactor, 1e-9) // equipment no weights ×0.9
 	assert.InDelta(t, 0.75, adj.DurationFactor, 1e-9) // 30 min ×0.75
@@ -117,15 +117,15 @@ func TestPersonalize_EquipmentAndHours(t *testing.T) {
 func TestPersonalizationFromUser_NewSurveyFields(t *testing.T) {
 	user := &entity.User{Age: 32, Gender: "female", WeightKg: 62, HeightCm: 170}
 	survey := map[string]interface{}{
-		"training_location":    []interface{}{"Дома", "Home"},
-		"equipment_inventory":  []interface{}{"Гантели", "Коврик"},
-		"training_hours_per_day": "45 мин",
-		"food_budget":            "Эконом",
-		"hardening_enabled":      true,
-		"hardening_level":        "beginner",
-		"morning_exercise_enabled": true,
+		"training_location":         []interface{}{"Дома", "Home"},
+		"equipment_inventory":       []interface{}{"Гантели", "Коврик"},
+		"training_hours_per_day":    "45 мин",
+		"food_budget":               "Эконом",
+		"hardening_enabled":         true,
+		"hardening_level":           "beginner",
+		"morning_exercise_enabled":  true,
 		"morning_exercise_duration": "10 мин",
-		"program_type":           "week",
+		"program_type":              "week",
 	}
 	in := PersonalizationFromUser(user, survey, nil)
 	assert.Equal(t, []string{"Дома", "Home"}, in.TrainingLocation)

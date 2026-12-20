@@ -721,6 +721,7 @@ func (s *trainingServer) shouldPublishCalendar(survey map[string]interface{}) bo
 	programType := surveyStringLocal(survey, "program_type", "programType")
 	return programType == "week" || programType == "month"
 }
+
 const dateLayout = "2006-01-02"
 
 func (s *trainingServer) generateCalendarEvents(plan *entity.TrainingPlan, weeks []*entity.PlanWeek, survey map[string]interface{}) []map[string]interface{} {
@@ -753,14 +754,14 @@ func (s *trainingServer) trainingCalendarEvents(plan *entity.TrainingPlan, weeks
 				title = fmt.Sprintf("День %d: тренировка", dayOffset+1)
 			}
 			events = append(events, map[string]interface{}{
-				"key":        eventDate.Format(dateLayout),
-				"title":      title,
-				"type":       "training",
-				"time":       "19:00",
-				"info":       fmt.Sprintf("%d мин", day.TotalDurationMinutes),
-				"color":      "#19d8da",
+				"key":         eventDate.Format(dateLayout),
+				"title":       title,
+				"type":        "training",
+				"time":        "19:00",
+				"info":        fmt.Sprintf("%d мин", day.TotalDurationMinutes),
+				"color":       "#19d8da",
 				"plan_day_id": day.ID,
-				"plan_id":    plan.ID,
+				"plan_id":     plan.ID,
 			})
 			dayOffset++
 		}

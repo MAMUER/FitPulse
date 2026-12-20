@@ -125,7 +125,8 @@ func TestGeneratePlanFromTemplate_EmptyExercisesTemplate(t *testing.T) {
 	assert.Empty(t, weeks[0].Days[0].Exercises)
 }
 
-func TestGeneratePlanFromTemplate_WithExtraPersonalization(t *testing.T) {	extra := PersonalizationInput{
+func TestGeneratePlanFromTemplate_WithExtraPersonalization(t *testing.T) {
+	extra := PersonalizationInput{
 		Age:        80,
 		SleepHours: 4,
 	}

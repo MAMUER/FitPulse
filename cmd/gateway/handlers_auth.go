@@ -53,6 +53,7 @@ const (
 	refreshGracePrefix          = "refresh:grace:"
 	refreshGraceTTL             = 30 * time.Second
 	twoFATempPrefix             = "2fa_temp:"
+	resetCodePrefix             = "reset:"
 )
 
 type refreshGraceEntry struct {
@@ -1330,7 +1331,7 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	codeHash := hashResetCode(code)
-	key := "reset:" + email
+	key := resetCodePrefix + email
 	if err := g.valkeyDB.Set(r.Context(), key, codeHash, 15*time.Minute).Err(); err != nil {
 		g.log.Error("Failed to store password reset code", zap.Error(err))
 		http.Error(w, msgServiceTemporarilyUnavailable, http.StatusServiceUnavailable)
@@ -1370,31 +1371,9 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 // @Failure      400  {object}  map[string]interface{}
 // @Router       /api/v1/auth/reset [post]
 func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Email       string `json:"email"`
-		Code        string `json:"code"`
-		NewPassword string `json:"new_password"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
-		return
-	}
-	email := strings.ToLower(strings.TrimSpace(req.Email))
-	code := strings.TrimSpace(req.Code)
-	if email == "" || code == "" || req.NewPassword == "" {
-		http.Error(w, "email, code и new_password обязательны", http.StatusBadRequest)
-		return
-	}
-	if err := validator.ValidateEmail(email); err != nil {
-		http.Error(w, translateError(err.Error()), http.StatusBadRequest)
-		return
-	}
-	if !regexp.MustCompile(`^\d{6}$`).MatchString(code) {
-		http.Error(w, msgInvalidResetCodeFormat, http.StatusBadRequest)
-		return
-	}
-	if err := validator.ValidatePassword(req.NewPassword); err != nil {
-		http.Error(w, translateError(err.Error()), http.StatusBadRequest)
+	email, code, newPassword, errMsg, status := g.decodeResetPasswordRequest(r)
+	if errMsg != "" {
+		http.Error(w, errMsg, status)
 		return
 	}
 	if g.valkeyDB == nil || g.repo == nil {
@@ -1402,8 +1381,7 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgServiceTemporarilyUnavailable, http.StatusServiceUnavailable)
 		return
 	}
-	emailHash := sha256.Sum256([]byte(email))
-	emailHashHex := hex.EncodeToString(emailHash[:])
+	emailHashHex := hashEmail(email)
 	exists, err := g.repo.UserExistsByEmailHash(r.Context(), emailHashHex)
 	if err != nil {
 		g.log.Error("Failed to check email for password reset", zap.Error(err))
@@ -1414,20 +1392,11 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, msgEmailNotRegistered, http.StatusBadRequest)
 		return
 	}
-	key := "reset:" + email
-	stored, getErr := g.valkeyDB.Get(r.Context(), key).Result()
-	if getErr != nil || stored == "" {
-		g.log.Warn("Invalid password reset code", zap.String("email", sanitize.LogString(email)))
+	if !g.resetPasswordCodeValid(r.Context(), email, code) {
 		http.Error(w, msgInvalidResetCode, http.StatusBadRequest)
 		return
 	}
-	incomingHash := hashResetCode(code)
-	if subtle.ConstantTimeCompare([]byte(stored), []byte(incomingHash)) != 1 {
-		g.log.Warn("Invalid password reset code", zap.String("email", sanitize.LogString(email)))
-		http.Error(w, msgInvalidResetCode, http.StatusBadRequest)
-		return
-	}
-	hash, hashErr := password.HashArgon2id(req.NewPassword)
+	hash, hashErr := password.HashArgon2id(newPassword)
 	if hashErr != nil {
 		g.log.Error("Failed to hash new password", zap.Error(hashErr))
 		http.Error(w, "Не удалось обработать пароль", http.StatusInternalServerError)
@@ -1438,12 +1407,59 @@ func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Не удалось изменить пароль", http.StatusInternalServerError)
 		return
 	}
-	g.valkeyDB.Del(r.Context(), key)
+	g.valkeyDB.Del(r.Context(), resetCodePrefix+email)
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{
 		"status":  "ok",
 		"message": "Пароль изменён",
 	})
 }
+
+func (g *gateway) decodeResetPasswordRequest(r *http.Request) (email, code, newPassword string, errMsg string, status int) {
+	var req struct {
+		Email       string `json:"email"`
+		Code        string `json:"code"`
+		NewPassword string `json:"new_password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		return "", "", "", errBadRequest, http.StatusBadRequest
+	}
+	email = strings.ToLower(strings.TrimSpace(req.Email))
+	code = strings.TrimSpace(req.Code)
+	newPassword = req.NewPassword
+	if email == "" || code == "" || newPassword == "" {
+		return "", "", "", "email, code и new_password обязательны", http.StatusBadRequest
+	}
+	if err := validator.ValidateEmail(email); err != nil {
+		return "", "", "", translateError(err.Error()), http.StatusBadRequest
+	}
+	if !regexp.MustCompile(`^\d{6}$`).MatchString(code) {
+		return "", "", "", msgInvalidResetCodeFormat, http.StatusBadRequest
+	}
+	if err := validator.ValidatePassword(newPassword); err != nil {
+		return "", "", "", translateError(err.Error()), http.StatusBadRequest
+	}
+	return email, code, newPassword, "", 0
+}
+
+func (g *gateway) resetPasswordCodeValid(ctx context.Context, email, code string) bool {
+	stored, getErr := g.valkeyDB.Get(ctx, resetCodePrefix+email).Result()
+	if getErr != nil || stored == "" {
+		g.log.Warn("Invalid password reset code", zap.String("email", sanitize.LogString(email)))
+		return false
+	}
+	incomingHash := hashResetCode(code)
+	if subtle.ConstantTimeCompare([]byte(stored), []byte(incomingHash)) != 1 {
+		g.log.Warn("Invalid password reset code", zap.String("email", sanitize.LogString(email)))
+		return false
+	}
+	return true
+}
+
+func hashEmail(email string) string {
+	sum := sha256.Sum256([]byte(email))
+	return hex.EncodeToString(sum[:])
+}
+
 func (g *gateway) handleGRPCError(w http.ResponseWriter, err error, msg string) bool {
 	if err == nil {
 		return false

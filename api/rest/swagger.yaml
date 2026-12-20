@@ -1,2102 +1,2112 @@
-openapi: 3.0.3
 info:
-  title: Fitness Platform API
-  version: 1.0.0
-  description: API for personalized fitness management with biometric data integration
-
-servers:
-  - url: https://fitpulse.tail6f5dca.ts.net/api/v1
-    description: Production server
-
-security:
-  - bearerAuth: []
-
+  contact: {}
 paths:
-  # ============================================================================
-  # PUBLIC AUTHENTICATION
-  # ============================================================================
-  /api/v1/register:
-    post:
-      tags:
-        - Authentication
-      summary: Register new user
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - email
-                - password
-                - full_name
-              properties:
-                email:
-                  type: string
-                  format: email
-                password:
-                  type: string
-                  minLength: 8
-                full_name:
-                  type: string
-                role:
-                  type: string
-                  enum: [user, admin, trainer]
-                  default: user
-      responses:
-        "200":
-          description: User registered
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  message:
-                    type: string
-        "400":
-          description: Validation error
-        "409":
-          description: User already exists
-
-  /api/v1/register/invite:
-    post:
-      tags:
-        - Authentication
-      summary: Register with invite code
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - email
-                - password
-                - full_name
-                - invite_code
-              properties:
-                email:
-                  type: string
-                  format: email
-                password:
-                  type: string
-                  minLength: 8
-                full_name:
-                  type: string
-                invite_code:
-                  type: string
-                license_number:
-                  type: string
-                specialty:
-                  type: string
-                phone:
-                  type: string
-                bio:
-                  type: string
-      responses:
-        "200":
-          description: User registered with invite
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  user_id:
-                    type: string
-                  message:
-                    type: string
-
-  /api/v1/invite/validate:
-    post:
-      tags:
-        - Authentication
-      summary: Validate invite code
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - code
-              properties:
-                code:
-                  type: string
-      responses:
-        "200":
-          description: Invite code validation result
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  is_valid:
-                    type: boolean
-                  role:
-                    type: string
-                  specialty:
-                    type: string
-                  error:
-                    type: string
-
-  /api/v1/login:
-    post:
-      tags:
-        - Authentication
-      summary: Login user
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - email
-                - password
-              properties:
-                email:
-                  type: string
-                  format: email
-                password:
-                  type: string
-      responses:
-        "200":
-          description: Login response
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - type: object
-                    properties:
-                      status:
-                        type: string
-                      access_token:
-                        type: string
-                      token_type:
-                        type: string
-                      expires_in:
-                        type: integer
-                      refresh_token:
-                        type: string
-                  - type: object
-                    properties:
-                      requires_2fa:
-                        type: boolean
-                      temp_token:
-                        type: string
-                      message:
-                        type: string
-
-  /api/v1/auth/confirm:
-    post:
-      tags:
-        - Authentication
-      summary: Confirm email with token
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - token
-              properties:
-                token:
-                  type: string
-      responses:
-        "200":
-          description: Email confirmed
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                  user_id:
-                    type: string
-
-  /api/v1/auth/yandex:
-    get:
-      tags:
-        - Authentication
-      summary: Yandex ID OAuth login
-      security: []
-      responses:
-        "302":
-          description: Redirect to Yandex ID OAuth
-
-  /api/v1/auth/yandex/callback:
-    get:
-      tags:
-        - Authentication
-      summary: Yandex ID OAuth callback
-      security: []
-      parameters:
-        - name: state
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: code
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OAuth callback result
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  access_token:
-                    type: string
-                  token_type:
-                    type: string
-                  expires_in:
-                    type: integer
-                  user_id:
-                    type: string
-                  role:
-                    type: string
-
-  /api/v1/auth/2fa/verify:
-    post:
-      tags:
-        - Authentication
-      summary: Verify TOTP passcode
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - temp_token
-                - passcode
-              properties:
-                temp_token:
-                  type: string
-                passcode:
-                  type: string
-                  minLength: 6
-                  maxLength: 6
-                is_backup_code:
-                  type: boolean
-      responses:
-        "200":
-          description: 2FA verified, tokens issued
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  access_token:
-                    type: string
-                  token_type:
-                    type: string
-                  expires_in:
-                    type: integer
-                  refresh_token:
-                    type: string
-                  backup_codes_remaining:
-                    type: integer
-
-  /api/v1/auth/refresh:
-    post:
-      tags:
-        - Authentication
-      summary: Refresh access token
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - refresh_token
-              properties:
-                refresh_token:
-                  type: string
-      responses:
-        "200":
-          description: New access token issued
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  access_token:
-                    type: string
-                  refresh_token:
-                    type: string
-                  token_type:
-                    type: string
-                  expires_in:
-                    type: integer
-
-  /api/v1/auth/forgot-password:
-    post:
-      tags:
-        - Authentication
-      summary: Request password reset
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - email
-              properties:
-                email:
-                  type: string
-                  format: email
-      responses:
-        "200":
-          description: Reset email sent if account exists
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  message:
-                    type: string
-
-  /api/v1/auth/reset:
-    post:
-      tags:
-        - Authentication
-      summary: Reset password with code
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - email
-                - code
-                - new_password
-              properties:
-                email:
-                  type: string
-                  format: email
-                code:
-                  type: string
-                new_password:
-                  type: string
-                  minLength: 8
-      responses:
-        "200":
-          description: Password reset successful
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  message:
-                    type: string
-
-  /api/v1/captcha/verify:
-    post:
-      tags:
-        - Authentication
-      summary: Verify CAPTCHA token
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - token
-              properties:
-                token:
-                  type: string
-      responses:
-        "200":
-          description: CAPTCHA verified
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  message:
-                    type: string
-
-  # ============================================================================
-  # PUBLIC SYSTEM
-  # ============================================================================
-  /health:
-    get:
-      tags:
-        - System
-      summary: Health check
-      security: []
-      responses:
-        "200":
-          description: Service healthy
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  service:
-                    type: string
-                  timestamp:
-                    type: string
-                  services:
-                    type: object
-                    properties:
-                      classifier:
-                        type: object
-
-  /metrics:
-    get:
-      tags:
-        - System
-      summary: Prometheus metrics
-      security: []
-      responses:
-        "200":
-          description: Prometheus metrics text
-          content:
-            text/plain:
-              schema:
-                type: string
-
   /.well-known/jwks.json:
     get:
-      tags:
-        - System
-      summary: JWKS endpoint for JWT verification
-      security: []
+      description: Returns JSON Web Key Set for JWT verification
+      produces:
+      - application/json
       responses:
         "200":
-          description: JWKS JSON
-          content:
-            application/json:
-              schema:
-                type: object
-
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: JWKS endpoint
+      tags:
+      - Auth
   /api/security/csp-report:
     post:
-      tags:
-        - System
-      summary: CSP violation report endpoint
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                type:
-                  type: string
-                url:
-                  type: string
-                user_agent:
-                  type: string
-                body:
-                  type: object
-                report:
-                  type: object
-      responses:
-        "200":
-          description: Report received
-
-  /confirm:
-    get:
-      tags:
-        - Authentication
-      summary: Email confirmation page (HTML)
-      security: []
+      consumes:
+      - application/json
+      description: Accepts Content Security Policy violation reports from browsers
       parameters:
-        - name: token
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: HTML confirmation page
-
-  # ============================================================================
-  # PROTECTED PROFILE
-  # ============================================================================
-  /api/v1/profile:
-    get:
-      tags:
-        - Profile
-      summary: Get user profile
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: User profile
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  profile:
-                    type: object
-    put:
-      tags:
-        - Profile
-      summary: Update user profile
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateProfileRequest"
-      responses:
-        "200":
-          description: Profile updated
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-    delete:
-      tags:
-        - Profile
-      summary: Delete user account
-      security:
-        - bearerAuth: []
-        - criticalSession: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - password
-              properties:
-                password:
-                  type: string
-      responses:
-        "200":
-          description: Account deleted
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: "deleted"
-
-  /api/v1/profile/export:
-    get:
-      tags:
-        - Profile
-      summary: Export user data
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: User data exported
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  user_id:
-                    type: string
-                  email:
-                    type: string
-                  full_name:
-                    type: string
-                  nickname:
-                    type: string
-                  role:
-                    type: string
-                  age:
-                    type: integer
-                  gender:
-                    type: string
-                  height_cm:
-                    type: integer
-                  weight_kg:
-                    type: number
-                  fitness_level:
-                    type: string
-                  goals:
-                    type: array
-                    items:
-                      type: string
-                  contraindications:
-                    type: array
-                    items:
-                      type: string
-                  nutrition:
-                    type: string
-                  sleep_hours:
-                    type: number
-                  created_at:
-                    type: string
-                  updated_at:
-                    type: string
-                  health_conditions:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/HealthCondition"
-                  body_composition:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/BodyCompositionRecord"
-                  menstrual_cycles:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/MenstrualCycle"
-                  devices:
-                    type: array
-                    items:
-                      type: object
-                  exported_at:
-                    type: string
-
-  # ============================================================================
-  # PROTECTED HEALTH
-  # ============================================================================
-  /api/v1/health/conditions:
-    get:
-      tags:
-        - Health
-      summary: List health conditions
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: condition_type
-          in: query
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Health conditions list
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  conditions:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/HealthCondition"
-                  total:
-                    type: integer
-    post:
-      tags:
-        - Health
-      summary: Create health condition
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpsertHealthConditionRequest"
-      responses:
-        "200":
-          description: Condition created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  condition:
-                    $ref: "#/components/schemas/HealthCondition"
-
-  /api/v1/health/conditions/{condition_id}:
-    parameters:
-      - name: condition_id
-        in: path
+      - description: CSP violation report
+        in: body
+        name: request
         required: true
         schema:
-          type: string
-    delete:
-      tags:
-        - Health
-      summary: Delete health condition
-      security:
-        - bearerAuth: []
+          type: object
+      produces:
+      - application/json
       responses:
         "200":
-          description: Condition deleted
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: "deleted"
-
-  /api/v1/health/body-composition:
-    get:
-      tags:
-        - Health
-      summary: List body composition records
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: from
-          in: query
+          description: OK
           schema:
-            type: string
-            format: date-time
-        - name: to
-          in: query
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
           schema:
-            type: string
-            format: date-time
-        - name: limit
-          in: query
+            additionalProperties: true
+            type: object
+        "405":
+          description: Method Not Allowed
           schema:
-            type: integer
-            default: 100
-            maximum: 10000
-      responses:
-        "200":
-          description: Body composition records
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  records:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/BodyCompositionRecord"
-                  total:
-                    type: integer
-    post:
+            additionalProperties: true
+            type: object
+      summary: CSP violation report
       tags:
-        - Health
-      summary: Create body composition record
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/BodyCompositionRequest"
-      responses:
-        "200":
-          description: Record created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  record:
-                    $ref: "#/components/schemas/BodyCompositionRecord"
-
-  /api/v1/health/menstrual-cycles:
-    get:
-      tags:
-        - Health
-      summary: List menstrual cycles
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Menstrual cycles list
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  cycles:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/MenstrualCycle"
-                  total:
-                    type: integer
-    post:
-      tags:
-        - Health
-      summary: Create menstrual cycle record
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MenstrualCycleRequest"
-      responses:
-        "200":
-          description: Cycle created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  cycle:
-                    $ref: "#/components/schemas/MenstrualCycle"
-
-  /api/v1/health/menstrual-cycles/{cycle_id}:
-    parameters:
-      - name: cycle_id
-        in: path
-        required: true
-        schema:
-          type: string
-    put:
-      tags:
-        - Health
-      summary: Update menstrual cycle
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MenstrualCycleRequest"
-      responses:
-        "200":
-          description: Cycle updated
-    delete:
-      tags:
-        - Health
-      summary: Delete menstrual cycle
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Cycle deleted
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: "deleted"
-
-  # ============================================================================
-  # PROTECTED AUTH
-  # ============================================================================
-  /api/v1/auth/2fa/setup:
-    post:
-      tags:
-        - Authentication
-      summary: Setup TOTP 2FA
-      security:
-        - bearerAuth: []
-        - criticalSession: []
-      responses:
-        "200":
-          description: TOTP setup data
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  qr_code_url:
-                    type: string
-                  qr_code_base64:
-                    type: string
-                  secret:
-                    type: string
-                  backup_codes:
-                    type: array
-                    items:
-                      type: string
-
-  /api/v1/auth/2fa/confirm:
-    post:
-      tags:
-        - Authentication
-      summary: Confirm TOTP setup
-      security:
-        - bearerAuth: []
-        - criticalSession: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - passcode
-              properties:
-                passcode:
-                  type: string
-                  minLength: 6
-                  maxLength: 6
-                temp_secret:
-                  type: string
-                backup_codes:
-                  type: array
-                  items:
-                    type: string
-      responses:
-        "200":
-          description: 2FA enabled
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  message:
-                    type: string
-
-  /api/v1/auth/2fa/status:
-    get:
-      tags:
-        - Authentication
-      summary: Get 2FA status
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: 2FA status
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  enabled:
-                    type: boolean
-                  backup_codes_remaining:
-                    type: integer
-
-  /api/v1/auth/2fa/disable:
-    post:
-      tags:
-        - Authentication
-      summary: Disable 2FA
-      security:
-        - bearerAuth: []
-        - criticalSession: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - passcode
-              properties:
-                passcode:
-                  type: string
-                  minLength: 6
-                  maxLength: 6
-      responses:
-        "200":
-          description: 2FA disabled
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  message:
-                    type: string
-
-  /api/v1/auth/critical-session:
-    post:
-      tags:
-        - Authentication
-      summary: Create critical session token
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Critical session token
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  critical_session_token:
-                    type: string
-
-  /api/v1/logout:
-    post:
-      tags:
-        - Authentication
-      summary: Logout (revoke refresh token)
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Logged out
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-
-  # ============================================================================
-  # PROTECTED BIOMETRICS
-  # ============================================================================
-  /api/v1/biometrics:
-    post:
-      tags:
-        - Biometrics
-      summary: Add biometric record
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - metric_type
-                - value
-                - timestamp
-              properties:
-                metric_type:
-                  type: string
-                  enum:
-                    [
-                      heart_rate,
-                      spo2,
-                      sleep,
-                      blood_pressure,
-                      steps,
-                      calories,
-                      distance,
-                      active_minutes,
-                      stress,
-                      respiration_rate,
-                      body_temperature,
-                      blood_glucose,
-                      oxygen_saturation,
-                      vo2_max,
-                      hrv,
-                      respiratory_rate,
-                      skin_temperature,
-                      glucose,
-                      lactate,
-                      caffeine_intake,
-                      water_intake,
-                      steps_per_minute,
-                      heart_rate_variability,
-                      sleep_stages,
-                      rem_sleep,
-                      deep_sleep,
-                      light_sleep,
-                      sleep_score,
-                      readiness_score,
-                      activity_score,
-                    ]
-                value:
-                  oneOf:
-                    - type: number
-                    - type: integer
-                timestamp:
-                  type: string
-                  format: date-time
-                device_type:
-                  type: string
-                  enum: [garmin, whoop, polar, suunto, strava, oura, ultrahuman, apple_health, samsung_health, google_health_connect, open_wearables, withings, manual]
-                quality:
-                  type: string
-                  enum: [high, medium, low]
-                  default: medium
-      responses:
-        "200":
-          description: Record added
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: "created"
-    get:
-      tags:
-        - Biometrics
-      summary: Get biometric records
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: metric_type
-          in: query
-          schema:
-            type: string
-        - name: from
-          in: query
-          schema:
-            type: string
-            format: date-time
-        - name: to
-          in: query
-          schema:
-            type: string
-            format: date-time
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            default: 100
-            maximum: 10000
-      responses:
-        "200":
-          description: Biometric records
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  records:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/BiometricRecord"
-                  total:
-                    type: integer
-
-  # ============================================================================
-  # PROTECTED TRAINING
-  # ============================================================================
-  /api/v1/training/generate:
-    post:
-      tags:
-        - Training
-      summary: Generate training plan
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                duration_weeks:
-                  type: integer
-                  minimum: 1
-                  maximum: 52
-                available_days:
-                  type: array
-                  items:
-                    type: integer
-                    minimum: 0
-                    maximum: 6
-                class:
-                  type: string
-                  enum: [strength, cardio, flexibility, hiit, endurance, mixed]
-                confidence:
-                  type: number
-                  minimum: 0
-                  maximum: 1
-      responses:
-        "200":
-          description: Plan generated
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  plan_id:
-                    type: string
-                  plan_data:
-                    type: object
-                  training_type:
-                    type: string
-
-  /api/v1/training/plans:
-    get:
-      tags:
-        - Training
-      summary: Get user training plans
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: page
-          in: query
-          schema:
-            type: integer
-            default: 1
-        - name: page_size
-          in: query
-          schema:
-            type: integer
-            default: 10
-            maximum: 100
-      responses:
-        "200":
-          description: Training plans
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  plans:
-                    type: array
-                    items:
-                      type: object
-                  total:
-                    type: integer
-                  page:
-                    type: integer
-                  page_size:
-                    type: integer
-
-  /api/v1/training/plans/{plan_id}:
-    parameters:
-      - name: plan_id
-        in: path
-        required: true
-        schema:
-          type: string
-    get:
-      tags:
-        - Training
-      summary: Get specific training plan
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Training plan details
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  plan_id:
-                    type: string
-                  plan_data:
-                    type: object
-
-  /api/v1/training/progress:
-    get:
-      tags:
-        - Training
-      summary: Get user training progress
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: User progress
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  progress:
-                    type: object
-
-  /api/v1/training/complete:
-    post:
-      tags:
-        - Training
-      summary: Complete a workout
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - plan_id
-                - workout_id
-                - rating
-              properties:
-                plan_id:
-                  type: string
-                workout_id:
-                  type: string
-                rating:
-                  type: integer
-                  minimum: 1
-                  maximum: 5
-                feedback:
-                  type: string
-      responses:
-        "200":
-          description: Workout completed
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-
-  # ============================================================================
-  # PROTECTED ACHIEVEMENTS
-  # ============================================================================
+      - Security
   /api/v1/achievements:
     get:
-      tags:
-        - Achievements
-      summary: Get user achievements
-      security:
-        - bearerAuth: []
+      description: Retrieves achievements for the authenticated user
+      produces:
+      - application/json
       responses:
         "200":
-          description: User achievements
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  achievements:
-                    type: array
-                    items:
-                      type: object
-
-
-
-  # ============================================================================
-  # PROTECTED NUTRITION
-  # ============================================================================
-  /api/v1/nutrition/meals:
-    get:
-      tags:
-        - Nutrition
-      summary: List meals
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Meals list
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  meals:
-                    type: array
-                    items:
-                      type: object
-    post:
-      tags:
-        - Nutrition
-      summary: Create meal
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - name
-                - calories
-              properties:
-                name:
-                  type: string
-                calories:
-                  type: number
-                protein_g:
-                  type: number
-                carbs_g:
-                  type: number
-                fat_g:
-                  type: number
-                time:
-                  type: string
-                  format: date-time
-      responses:
-        "200":
-          description: Meal created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  meal:
-                    type: object
-    delete:
-      tags:
-        - Nutrition
-      summary: Delete meal
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: meal_id
-          in: query
-          required: true
+          description: OK
           schema:
-            type: string
-      responses:
-        "200":
-          description: Meal deleted
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-
-  # ============================================================================
-  # PROTECTED CALENDAR
-  # ============================================================================
-  /api/v1/calendar/events:
-    get:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get user achievements
       tags:
-        - Calendar
-      summary: List calendar events
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Calendar events
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  events:
-                    type: array
-                    items:
-                      type: object
+      - Training
+  /api/v1/auth/2fa/confirm:
     post:
-      tags:
-        - Calendar
-      summary: Create calendar event
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - title
-                - start_time
-                - end_time
-              properties:
-                title:
-                  type: string
-                description:
-                  type: string
-                start_time:
-                  type: string
-                  format: date-time
-                end_time:
-                  type: string
-                  format: date-time
-                event_type:
-                  type: string
-                  enum: [workout, meal, rest, other]
-      responses:
-        "200":
-          description: Event created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  event:
-                    type: object
-
-  /api/v1/calendar/events/{event_id}:
-    parameters:
-      - name: event_id
-        in: path
+      consumes:
+      - application/json
+      description: Verifies TOTP passcode and completes two-factor authentication
+        setup
+      parameters:
+      - description: TOTP confirmation request
+        in: body
+        name: request
         required: true
         schema:
-          type: string
-    put:
-      tags:
-        - Calendar
-      summary: Update calendar event
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                title:
-                  type: string
-                description:
-                  type: string
-                start_time:
-                  type: string
-                  format: date-time
-                end_time:
-                  type: string
-                  format: date-time
-                event_type:
-                  type: string
-                  enum: [workout, meal, rest, other]
+          type: object
+      produces:
+      - application/json
       responses:
         "200":
-          description: Event updated
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  event:
-                    type: object
-    delete:
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "412":
+          description: Precondition Failed
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Confirm TOTP setup
       tags:
-        - Calendar
-      summary: Delete calendar event
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Event deleted
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-
-  # ============================================================================
-  # PROTECTED VIDEOS
-  # ============================================================================
-  /api/v1/videos:
-    get:
-      tags:
-        - Videos
-      summary: List videos
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Videos list
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  videos:
-                    type: array
-                    items:
-                      type: object
-
-  # ============================================================================
-  # PROTECTED INTEGRATIONS
-  # ============================================================================
-  /api/v1/integrations/providers:
-    get:
-      tags:
-        - Integrations
-      summary: List available device providers
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: List of providers
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    name:
-                      type: string
-                    status:
-                      type: string
-
-  /api/v1/integrations/open-wearables/webhook:
+      - Auth
+  /api/v1/auth/2fa/disable:
     post:
-      tags:
-        - Integrations
-      summary: Open Wearables webhook
-      security: []
-      requestBody:
+      consumes:
+      - application/json
+      description: Disables two-factor authentication after verifying current passcode
+      parameters:
+      - description: TOTP disable request
+        in: body
+        name: request
         required: true
-        content:
-          application/json:
-            schema:
-              type: object
+        schema:
+          type: object
+      produces:
+      - application/json
       responses:
         "200":
-          description: Webhook accepted
-
-  /api/v1/integrations/withings/auth:
-    get:
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "412":
+          description: Precondition Failed
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Disable TOTP two-factor authentication
       tags:
-        - Integrations
-      summary: Initiate Withings OAuth login
-      security: []
+      - Auth
+  /api/v1/auth/2fa/setup:
+    post:
+      consumes:
+      - application/json
+      description: Generates TOTP secret and QR code for two-factor authentication
+        setup
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "412":
+          description: Precondition Failed
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Setup TOTP two-factor authentication
+      tags:
+      - Auth
+  /api/v1/auth/2fa/status:
+    get:
+      description: Returns whether TOTP is enabled and remaining backup codes count
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get TOTP status
+      tags:
+      - Auth
+  /api/v1/auth/2fa/verify:
+    post:
+      consumes:
+      - application/json
+      description: Verifies TOTP passcode using temporary token and returns access
+        tokens
+      parameters:
+      - description: TOTP verification request
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Verify TOTP code
+      tags:
+      - Auth
+  /api/v1/auth/confirm:
+    post:
+      consumes:
+      - application/json
+      description: Confirms user email address using the provided confirmation token
+      parameters:
+      - description: Email confirmation token
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Confirm email address
+      tags:
+      - Auth
+  /api/v1/auth/critical-session:
+    post:
+      consumes:
+      - application/json
+      description: Creates a critical session token required for sensitive operations
+        like 2FA setup or disable
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Create critical session token
+      tags:
+      - Auth
+  /api/v1/auth/forgot-password:
+    post:
+      consumes:
+      - application/json
+      description: Sends password reset code to user email
+      parameters:
+      - description: Email for password reset
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Request password reset
+      tags:
+      - Auth
+  /api/v1/auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Rotates refresh token and returns new access and refresh tokens
+      parameters:
+      - description: Refresh token request
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Refresh access token
+      tags:
+      - Auth
+  /api/v1/auth/reset:
+    post:
+      consumes:
+      - application/json
+      description: Resets user password using email code
+      parameters:
+      - description: Reset password request
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Reset password with code
+      tags:
+      - Auth
+  /api/v1/auth/yandex:
+    get:
+      description: Redirects user to Yandex ID consent screen
+      produces:
+      - text/html
       responses:
         "307":
-          description: Redirect to Withings consent screen
-        "501":
-          description: Withings integration not configured
-
-  /api/v1/integrations/withings/callback:
-    get:
-      tags:
-        - Integrations
-      summary: Withings OAuth callback
-      security: []
-      parameters:
-        - name: state
-          in: query
+          description: Temporary Redirect
           schema:
             type: string
-        - name: code
-          in: query
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Withings connected
-          content:
-            application/json:
-              schema:
-                type: object
-        "400":
-          description: Invalid OAuth state or missing code
-        "401":
-          description: Unauthorized
-
-  /api/v1/integrations/withings/sync:
-    post:
-      tags:
-        - Integrations
-      summary: Sync Withings data
-      security:
-        - bearerAuth: []
-      responses:
-        "200":
-          description: Withings data synced
-          content:
-            application/json:
-              schema:
-                type: object
-        "401":
-          description: Unauthorized
-        "404":
-          description: Withings device not connected
         "500":
-          description: Failed to sync Withings data
-
-  /api/v1/integrations/{source}/disconnect:
-    parameters:
-      - name: source
-        in: path
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "501":
+          description: Not Implemented
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Initiate Yandex ID OAuth login
+      tags:
+      - Auth
+  /api/v1/auth/yandex/callback:
+    get:
+      consumes:
+      - application/json
+      description: Handles Yandex ID OAuth callback, exchanges authorization code
+        for access token and user info
+      parameters:
+      - description: OAuth state parameter
+        in: query
+        name: state
+        type: string
+      - description: Authorization code from Yandex
+        in: query
+        name: code
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Yandex ID OAuth callback
+      tags:
+      - Auth
+  /api/v1/biometrics:
+    get:
+      description: Retrieves biometric records for the authenticated user with optional
+        filtering
+      parameters:
+      - description: Filter by metric type
+        in: query
+        name: metric_type
+        type: string
+      - description: Start timestamp filter (RFC3339)
+        in: query
+        name: from
+        type: string
+      - description: End timestamp filter (RFC3339)
+        in: query
+        name: to
+        type: string
+      - description: Maximum records (default 100, max 10000)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get biometric records
+      tags:
+      - Biometric
+    post:
+      consumes:
+      - application/json
+      description: Adds a new biometric metric record for the authenticated user
+      parameters:
+      - description: Biometric metric data
+        in: body
+        name: request
         required: true
         schema:
-          type: string
-    post:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Add biometric record
       tags:
-        - Integrations
-      summary: Disconnect integration source
-      security:
-        - bearerAuth: []
+      - Biometric
+  /api/v1/captcha/verify:
+    post:
+      description: Verifies Cloudflare Turnstile / hCaptcha token
+      parameters:
+      - description: CAPTCHA response token
+        in: header
+        name: X-Captcha-Token
+        required: true
+        type: string
+      produces:
+      - application/json
       responses:
         "200":
-          description: Integration disconnected
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-
-components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-    criticalSession:
-      type: apiKey
-      in: header
-      name: X-Critical-Session-Token
-
-  schemas:
-    HealthCondition:
-      type: object
-      properties:
-        condition_id:
-          type: string
-        condition_type:
-          type: string
-          enum:
-            [
-              chronic,
-              allergy,
-              injury,
-              cardiovascular,
-              respiratory,
-              metabolic,
-              neurological,
-              musculoskeletal,
-              gastrointestinal,
-              dermatological,
-              mental_health,
-              other,
-            ]
-        condition_name:
-          type: string
-        severity:
-          type: string
-          enum: [mild, moderate, severe]
-        diagnosed_at:
-          type: string
-          format: date-time
-        is_active:
-          type: boolean
-        notes:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-
-    UpsertHealthConditionRequest:
-      type: object
-      required:
-        - condition_type
-        - condition_name
-      properties:
-        condition_type:
-          type: string
-          enum:
-            [
-              chronic,
-              allergy,
-              injury,
-              cardiovascular,
-              respiratory,
-              metabolic,
-              neurological,
-              musculoskeletal,
-              gastrointestinal,
-              dermatological,
-              mental_health,
-              other,
-            ]
-        condition_name:
-          type: string
-        severity:
-          type: string
-          enum: [mild, moderate, severe]
-        diagnosed_at:
-          type: string
-          format: date-time
-        is_active:
-          type: boolean
-        notes:
-          type: string
-
-    BodyCompositionRecord:
-      type: object
-      properties:
-        record_id:
-          type: string
-        recorded_at:
-          type: string
-          format: date-time
-        weight_kg:
-          type: number
-        height_cm:
-          type: integer
-        bmi:
-          type: number
-        body_fat_percentage:
-          type: number
-        muscle_mass_percentage:
-          type: number
-        bone_mass_percentage:
-          type: number
-        water_percentage:
-          type: number
-        visceral_fat_rating:
-          type: integer
-        metabolic_age:
-          type: integer
-        source:
-          type: string
-          enum: [manual, garmin, whoop, polar, suunto, strava, oura, ultrahuman, apple_health, samsung_health, google_health_connect, open_wearables, withings]
-        created_at:
-          type: string
-          format: date-time
-
-    BodyCompositionRequest:
-      type: object
-      required:
-        - recorded_at
-        - weight_kg
-        - height_cm
-      properties:
-        recorded_at:
-          type: string
-          format: date-time
-        weight_kg:
-          type: number
-        height_cm:
-          type: integer
-        bmi:
-          type: number
-        body_fat_percentage:
-          type: number
-        muscle_mass_percentage:
-          type: number
-        bone_mass_percentage:
-          type: number
-        water_percentage:
-          type: number
-        visceral_fat_rating:
-          type: integer
-        metabolic_age:
-          type: integer
-        source:
-          type: string
-          enum: [manual, garmin, whoop, polar, suunto, strava, oura, ultrahuman, apple_health, samsung_health, google_health_connect, open_wearables, withings]
-
-    MenstrualCycle:
-      type: object
-      properties:
-        cycle_id:
-          type: string
-        cycle_start_date:
-          type: string
-          format: date
-        cycle_end_date:
-          type: string
-          format: date
-        flow_intensity:
-          type: string
-          enum: [light, moderate, heavy, spotting]
-        symptoms:
-          type: array
-          items:
-            type: string
-        moods:
-          type: array
-          items:
-            type: string
-        notes:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-
-    MenstrualCycleRequest:
-      type: object
-      required:
-        - cycle_start_date
-      properties:
-        cycle_start_date:
-          type: string
-          format: date
-        cycle_end_date:
-          type: string
-          format: date
-        flow_intensity:
-          type: string
-          enum: [light, moderate, heavy, spotting]
-        symptoms:
-          type: array
-          items:
-            type: string
-        moods:
-          type: array
-          items:
-            type: string
-        notes:
-          type: string
-
-    UpdateProfileRequest:
-      type: object
-      properties:
-        full_name:
-          type: string
-        age:
-          type: integer
-          minimum: 13
-          maximum: 120
-        gender:
-          type: string
-          enum: [male, female, other, prefer_not_to_say]
-        height_cm:
-          type: integer
-          minimum: 50
-          maximum: 250
-        weight_kg:
-          type: number
-          minimum: 20
-          maximum: 300
-        fitness_level:
-          type: string
-          enum: [beginner, intermediate, advanced, athlete]
-        goals:
-          type: array
-          items:
-            type: string
-            enum:
-              [
-                weight_loss,
-                muscle_gain,
-                endurance,
-                flexibility,
-                general_health,
-                sport_specific,
-              ]
-        contraindications:
-          type: array
-          items:
-            type: string
-        nutrition:
-          type: string
-        sleep_hours:
-          type: number
-          minimum: 0
-          maximum: 24
-
-    BiometricRecord:
-      type: object
-      properties:
-        record_id:
-          type: string
-        metric_type:
-          type: string
-        value:
-          oneOf:
-            - type: number
-            - type: integer
-        timestamp:
-          type: string
-          format: date-time
-        device_type:
-          type: string
-        quality:
-          type: string
-          enum: [high, medium, low]
-        created_at:
-          type: string
-          format: date-time
-
-    BiometricIngestRequest:
-      type: object
-      required:
-        - device_type
-        - records
-      properties:
-        device_type:
-          type: string
-          enum: [garmin, whoop, polar, suunto, strava, oura, ultrahuman, apple_health, samsung_health, google_health_connect, open_wearables, manual]
-        device_token:
-          type: string
-        sync_interval_ms:
-          type: integer
-        records:
-          type: array
-          items:
+          description: OK
+          schema:
+            additionalProperties: true
             type: object
-            required:
-              - metric_type
-              - value
-              - timestamp
-            properties:
-              metric_type:
-                type: string
-              value:
-                oneOf:
-                  - type: number
-                  - type: integer
-              timestamp:
-                type: string
-                format: date-time
-              quality:
-                type: string
-                enum: [high, medium, low]
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: CAPTCHA verification
+      tags:
+      - Security
+  /api/v1/chat:
+    post:
+      consumes:
+      - application/json
+      description: Rule-based FAQ/чат
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Chat
+      tags:
+      - Chat
+  /api/v1/dishes:
+    get:
+      description: Returns the dish catalog (global + user), optionally filtered.
+      parameters:
+      - description: meal slot
+        in: query
+        name: slot
+        type: string
+      - description: search query
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List dishes
+      tags:
+      - dishes
+    post:
+      consumes:
+      - application/json
+      description: Adds a user-owned dish to the catalog.
+      parameters:
+      - description: Dish payload
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Add custom dish
+      tags:
+      - dishes
+  /api/v1/friends:
+    get:
+      description: Returns the user's friends list.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List friends
+      tags:
+      - friends
+    post:
+      consumes:
+      - application/json
+      description: Adds a friend to the user's list.
+      parameters:
+      - description: Friend payload
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Add friend
+      tags:
+      - friends
+  /api/v1/friends/{id}:
+    delete:
+      description: Removes a friend by id.
+      parameters:
+      - description: Friend id
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Remove friend
+      tags:
+      - friends
+  /api/v1/friends/request:
+    post:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Send a friend request
+      tags:
+      - friends
+  /api/v1/friends/requests:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List incoming friend requests
+      tags:
+      - friends
+  /api/v1/friends/requests/{id}/{action}:
+    post:
+      parameters:
+      - description: Request id
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: accept | decline
+        in: path
+        name: action
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Accept or decline a friend request
+      tags:
+      - friends
+  /api/v1/health/body-composition:
+    get:
+      description: Retrieves body composition records for the authenticated user with
+        optional date range filtering
+      parameters:
+      - description: Start date filter (RFC3339)
+        in: query
+        name: from
+        type: string
+      - description: End date filter (RFC3339)
+        in: query
+        name: to
+        type: string
+      - description: Maximum records (default 100, max 10000)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List body composition records
+      tags:
+      - Health
+    post:
+      consumes:
+      - application/json
+      description: Creates a new body composition record for the authenticated user
+      parameters:
+      - description: Body composition data
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Create body composition record
+      tags:
+      - Health
+  /api/v1/health/conditions:
+    get:
+      description: Retrieves a list of health conditions for the authenticated user
+      parameters:
+      - description: Filter by condition type
+        in: query
+        name: condition_type
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List health conditions
+      tags:
+      - Health
+    post:
+      consumes:
+      - application/json
+      description: Creates or updates a health condition record for the authenticated
+        user
+      parameters:
+      - description: Health condition data
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Create or update health condition
+      tags:
+      - Health
+  /api/v1/health/conditions/{condition_id}:
+    delete:
+      description: Deletes a specific health condition by ID
+      parameters:
+      - description: Health condition ID
+        in: path
+        name: condition_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Delete health condition
+      tags:
+      - Health
+  /api/v1/health/menstrual-cycles:
+    get:
+      description: Retrieves menstrual cycle records for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List menstrual cycles
+      tags:
+      - Health
+    post:
+      consumes:
+      - application/json
+      description: Creates a new menstrual cycle record for the authenticated user
+      parameters:
+      - description: Menstrual cycle data
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Create menstrual cycle record
+      tags:
+      - Health
+  /api/v1/health/menstrual-cycles/{cycle_id}:
+    delete:
+      description: Deletes a specific menstrual cycle record by ID
+      parameters:
+      - description: Menstrual cycle ID
+        in: path
+        name: cycle_id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Delete menstrual cycle record
+      tags:
+      - Health
+    put:
+      consumes:
+      - application/json
+      description: Updates an existing menstrual cycle record by ID
+      parameters:
+      - description: Menstrual cycle ID
+        in: path
+        name: cycle_id
+        required: true
+        type: string
+      - description: Updated menstrual cycle data
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Update menstrual cycle record
+      tags:
+      - Health
+  /api/v1/integrations/open-wearables/webhook:
+    post:
+      consumes:
+      - application/json
+      description: Proxies incoming Open Wearables webhook requests to the biometric
+        service
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Open Wearables webhook proxy
+      tags:
+      - Integrations
+  /api/v1/integrations/providers:
+    get:
+      description: Proxies request to biometric service with authenticated user ID
+        injected
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Proxy biometric integration providers
+      tags:
+      - Biometric
+  /api/v1/invite/validate:
+    post:
+      consumes:
+      - application/json
+      description: Validates an invite code and returns associated role and specialty
+      parameters:
+      - description: Invite code validation request
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Validate invite code
+      tags:
+      - Auth
+  /api/v1/leaderboard:
+    get:
+      description: Returns the top users by points.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Leaderboard
+      tags:
+      - leaderboard
+  /api/v1/leaderboard/me:
+    put:
+      consumes:
+      - application/json
+      description: Upserts the caller's display name and score.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Sync my leaderboard stats
+      tags:
+      - leaderboard
+  /api/v1/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticates user with email and password, returns JWT tokens
+        or requires 2FA verification
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Too Many Requests
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: User login
+      tags:
+      - Auth
+  /api/v1/logout:
+    post:
+      consumes:
+      - application/json
+      description: Logs out the current user and invalidates the server session
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: User logout
+      tags:
+      - Auth
+  /api/v1/nutrition/meals:
+    get:
+      description: Возвращает блюда пользователя из nutrition_meals.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Список блюд питания
+      tags:
+      - nutrition
+    post:
+      consumes:
+      - application/json
+      description: Создаёт запись в nutrition_meals.
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Добавить блюдо
+      tags:
+      - nutrition
+  /api/v1/nutrition/meals/{id}:
+    delete:
+      description: Удаляет запись из nutrition_meals.
+      parameters:
+      - description: ID блюда
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Удалить блюдо
+      tags:
+      - nutrition
+    put:
+      consumes:
+      - application/json
+      description: Изменяет название, калорийность и время приёма.
+      parameters:
+      - description: ID блюда
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Обновить блюдо
+      tags:
+      - nutrition
+  /api/v1/profile:
+    delete:
+      consumes:
+      - application/json
+      description: Deletes the authenticated user's profile after password confirmation
+      parameters:
+      - description: Password confirmation for profile deletion
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Delete user profile
+      tags:
+      - Profile
+    get:
+      description: Retrieves the authenticated user's profile information
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get user profile
+      tags:
+      - Profile
+    put:
+      consumes:
+      - application/json
+      description: Updates the authenticated user's profile with fitness and health
+        details
+      parameters:
+      - description: Profile update data
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Update user profile
+      tags:
+      - Profile
+  /api/v1/register:
+    post:
+      consumes:
+      - application/json
+      description: Registers a new user account with email, password, full name and
+        role
+      parameters:
+      - description: Registration request body
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Register new user
+      tags:
+      - Auth
+  /api/v1/register/invite:
+    post:
+      consumes:
+      - application/json
+      description: Registers a new user using an invite code with additional profile
+        details
+      parameters:
+      - description: Registration with invite request body
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Register with invite code
+      tags:
+      - Auth
+  /api/v1/report:
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Stores a report (e.g. about an inappropriate photo) and
+        forwards it to the oncall-bot (Telegram) when configured.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Report a user
+      tags:
+      - reports
+  /api/v1/survey:
+    get:
+      consumes:
+      - application/json
+      description: Загружает данные анкеты пользователя
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Загрузить анкету
+      tags:
+      - Survey
+    post:
+      consumes:
+      - application/json
+      description: Сохраняет данные анкеты пользователя
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Сохранить анкету
+      tags:
+      - Survey
+  /api/v1/training/complete:
+    post:
+      consumes:
+      - application/json
+      description: Marks a workout as completed with optional rating and feedback
+      parameters:
+      - description: Workout completion data
+        in: body
+        name: request
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Complete workout
+      tags:
+      - Training
+  /api/v1/training/plans:
+    get:
+      description: Retrieves a paginated list of training plans for the authenticated
+        user
+      parameters:
+      - description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Items per page (default 20)
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: List training plans
+      tags:
+      - Training
+  /api/v1/training/plans/{plan_id}:
+    get:
+      description: Retrieves a specific training plan by ID
+      parameters:
+      - description: Training plan ID
+        in: path
+        name: plan_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get training plan
+      tags:
+      - Training
+  /api/v1/training/progress:
+    get:
+      description: Retrieves training progress for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get training progress
+      tags:
+      - Training
+  /api/v1/users/search:
+    get:
+      parameters:
+      - description: Name substring
+        in: query
+        name: q
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Search users by display name
+      tags:
+      - users
+  /confirm:
+    get:
+      description: Serves the email confirmation HTML page
+      produces:
+      - text/html
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Email confirmation page
+      tags:
+      - Auth
+  /health:
+    get:
+      description: Returns health status of the gateway and its downstream services
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Gateway health check
+      tags:
+      - Health
+swagger: "2.0"

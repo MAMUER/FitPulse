@@ -46,7 +46,7 @@ func TestDishes_GetDishesHandler_Success(t *testing.T) {
 	g := newTestGateway()
 	g.repo = pgrepo.NewGatewayRepository(db)
 	mock.ExpectQuery("SELECT id, name, meal_slot").
-				WillReturnRows(
+		WillReturnRows(
 			sqlmock.NewRows([]string{"id", "name", "meal_slot", "kcal", "protein_g", "fat_g", "carbs_g"}).
 				AddRow(int64(1), "Овсянка", "breakfast", 300, 10, 5, 60),
 		)

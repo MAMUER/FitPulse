@@ -164,14 +164,14 @@ func authValkeyGateway(t *testing.T) *gateway {
 	g.valkeyDB = redis.NewClient(&redis.Options{Addr: mr.Addr()})
 	return g
 }
-func authPasswordResetGateway(t *testing.T, exists bool) (*gateway, sqlmock.Sqlmock) {
+func authPasswordResetGateway(t *testing.T) (*gateway, sqlmock.Sqlmock) {
 	t.Helper()
 	g := authValkeyGateway(t)
 	db, mock := newCatalogMockDB(t)
 	g.repo = pgrepo.NewGatewayRepository(db)
 	mock.ExpectQuery(`SELECT EXISTS\(SELECT 1 FROM users WHERE email_hash = \$1\)`).
 		WithArgs(sqlmock.AnyArg()).
-		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(exists))
+		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 	return g, mock
 }
 func expectPasswordUpdate(mock sqlmock.Sqlmock) {
@@ -631,7 +631,7 @@ func TestAuth_GenerateResetCode_Error(t *testing.T) {
 		return "", fmt.Errorf("generate reset code: %w", errors.New("rand failure"))
 	}
 	t.Cleanup(func() { generateResetCode = orig })
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/forgot-password", bytes.NewReader([]byte(`{"email":"test@example.com"}`)))
 	g.forgotPasswordHandler(w, req)
@@ -645,7 +645,7 @@ func TestAuth_ForgotPasswordHandler_MissingEmail(t *testing.T) {
 }
 func TestAuth_ForgotPasswordHandler_Success(t *testing.T) {
 	t.Setenv("APP_ENV", "development")
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	w := httptest.NewRecorder()
 	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
@@ -653,14 +653,14 @@ func TestAuth_ForgotPasswordHandler_Success(t *testing.T) {
 }
 func TestAuth_ForgotPasswordHandler_HidesDebugCodeInProd(t *testing.T) {
 	t.Setenv("APP_ENV", "production")
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	w := httptest.NewRecorder()
 	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.NotContains(t, w.Body.String(), "debug_code")
 }
 func TestAuth_ForgotPasswordHandler_EncodeFailure(t *testing.T) {
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	w := &authFailingWriter{status: http.StatusOK}
 	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
 	assert.Equal(t, http.StatusOK, w.status)
@@ -692,7 +692,7 @@ func TestAuth_ResetPasswordHandler_WeakPassword(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "спецсимволы")
 }
 func TestAuth_ResetPasswordHandler_Success(t *testing.T) {
-	g, mock := authPasswordResetGateway(t, true)
+	g, mock := authPasswordResetGateway(t)
 	expectPasswordUpdate(mock)
 	code := "123456"
 	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode(code), time.Minute).Err())
@@ -708,7 +708,7 @@ func TestAuth_ResetPasswordHandler_Unavailable(t *testing.T) {
 	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
 }
 func TestAuth_ResetPasswordHandler_WrongCode(t *testing.T) {
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode("123456"), time.Minute).Err())
 	w := httptest.NewRecorder()
 	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"999999","new_password":"Xj7#mQ2!vR"}`))
@@ -2093,7 +2093,7 @@ func (m *mockEmailSender) SendPasswordResetEmail(ctx context.Context, toEmail, c
 }
 
 func TestAuth_ForgotPasswordHandler_WithEmailSender(t *testing.T) {
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	g.emailSender = &mockEmailSender{}
 	w := httptest.NewRecorder()
 	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
@@ -2101,7 +2101,7 @@ func TestAuth_ForgotPasswordHandler_WithEmailSender(t *testing.T) {
 }
 
 func TestAuth_ForgotPasswordHandler_EmailSenderError(t *testing.T) {
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	g.emailSender = &mockEmailSender{sendErr: errors.New("smtp down")}
 	w := httptest.NewRecorder()
 	g.forgotPasswordHandler(w, authJSONRequest("/api/v1/auth/forgot-password", `{"email":"test@example.com"}`))
@@ -2109,7 +2109,7 @@ func TestAuth_ForgotPasswordHandler_EmailSenderError(t *testing.T) {
 }
 
 func TestAuth_ResetPasswordHandler_KeyNotFound(t *testing.T) {
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	w := httptest.NewRecorder()
 	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"Xj7#mQ2!vR"}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
@@ -2250,7 +2250,7 @@ func TestAuth_VerifyTOTPHandler_DeleteTempTokenWarn(t *testing.T) {
 }
 
 func TestAuth_ForgotPasswordHandler_ValkeySetWarn(t *testing.T) {
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	g.valkeyDB.AddHook(&valkeyErrorHook{process: func(_ context.Context, cmd redis.Cmder) error {
 		if strings.ToLower(cmd.Name()) == "set" {
 			return errors.New("set failed")

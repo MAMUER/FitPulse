@@ -11,16 +11,16 @@ import (
 const MinPasswordLength = 8
 
 var (
-	ErrPasswordTooShort      = errors.New("password must be at least 8 characters")
-	ErrPasswordMissingLetter = errors.New("password must contain a letter")
-	ErrPasswordMissingUpper  = errors.New("password must contain an uppercase letter")
-	ErrPasswordMissingLower  = errors.New("password must contain a lowercase letter")
-	ErrPasswordMissingDigit  = errors.New("password must contain a digit")
+	ErrPasswordTooShort       = errors.New("password must be at least 8 characters")
+	ErrPasswordMissingLetter  = errors.New("password must contain a letter")
+	ErrPasswordMissingUpper   = errors.New("password must contain an uppercase letter")
+	ErrPasswordMissingLower   = errors.New("password must contain a lowercase letter")
+	ErrPasswordMissingDigit   = errors.New("password must contain a digit")
 	ErrPasswordMissingSpecial = errors.New("password must contain a special character")
-	ErrPasswordSequential    = errors.New("password must not contain sequential characters")
-	ErrPasswordCommonWord    = errors.New("password must not contain common words")
-	ErrPasswordDate          = errors.New("password must not contain dates or years")
-	ErrPasswordRepeated      = errors.New("password must not contain repeated characters")
+	ErrPasswordSequential     = errors.New("password must not contain sequential characters")
+	ErrPasswordCommonWord     = errors.New("password must not contain common words")
+	ErrPasswordDate           = errors.New("password must not contain dates or years")
+	ErrPasswordRepeated       = errors.New("password must not contain repeated characters")
 )
 
 var keyboardRows = []string{
@@ -125,13 +125,8 @@ func buildKeyboardSequences() map[string]struct{} {
 	return sequences
 }
 
-func ValidatePassword(password string) error {
-	if utf8.RuneCountInString(password) < MinPasswordLength {
-		return ErrPasswordTooShort
-	}
-	runes := []rune(password)
-	var hasLetter, hasUpper, hasLower, hasDigit, hasSpecial bool
-	for _, r := range runes {
+func passwordCharClasses(password string) (hasLetter, hasUpper, hasLower, hasDigit, hasSpecial bool) {
+	for _, r := range password {
 		switch {
 		case unicode.IsUpper(r):
 			hasLetter = true
@@ -148,35 +143,49 @@ func ValidatePassword(password string) error {
 			hasSpecial = true
 		}
 	}
-	if !hasLetter {
+	return hasLetter, hasUpper, hasLower, hasDigit, hasSpecial
+}
+
+func passwordClassError(hasLetter, hasUpper, hasLower, hasDigit, hasSpecial bool) error {
+	switch {
+	case !hasLetter:
 		return ErrPasswordMissingLetter
-	}
-	if !hasUpper {
+	case !hasUpper:
 		return ErrPasswordMissingUpper
-	}
-	if !hasLower {
+	case !hasLower:
 		return ErrPasswordMissingLower
-	}
-	if !hasDigit {
+	case !hasDigit:
 		return ErrPasswordMissingDigit
-	}
-	if !hasSpecial {
+	case !hasSpecial:
 		return ErrPasswordMissingSpecial
+	default:
+		return nil
 	}
-	lower := strings.ToLower(password)
-	if containsSequentialPattern(lower) {
+}
+
+func passwordPatternError(password, lower string) error {
+	switch {
+	case containsSequentialPattern(lower):
 		return ErrPasswordSequential
-	}
-	if containsCommonPasswordWord(lower) {
+	case containsCommonPasswordWord(lower):
 		return ErrPasswordCommonWord
-	}
-	if containsDateOrYear(password) {
+	case containsDateOrYear(password):
 		return ErrPasswordDate
-	}
-	if containsRepeatedPattern(lower) {
+	case containsRepeatedPattern(lower):
 		return ErrPasswordRepeated
+	default:
+		return nil
 	}
-	return nil
+}
+
+func ValidatePassword(password string) error {
+	if utf8.RuneCountInString(password) < MinPasswordLength {
+		return ErrPasswordTooShort
+	}
+	if err := passwordClassError(passwordCharClasses(password)); err != nil {
+		return err
+	}
+	return passwordPatternError(password, strings.ToLower(password))
 }
 
 func containsSequentialPattern(lower string) bool {

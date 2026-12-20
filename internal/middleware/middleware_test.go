@@ -135,29 +135,29 @@ func TestAuthMiddleware(t *testing.T) {
 		{
 			name:           "missing auth header",
 			authHeader:     "",
-			expectedStatus: http.StatusNotFound,
+			expectedStatus: http.StatusUnauthorized,
 			expectedUserID: "",
 			expectedRole:   "",
 		},
 		{
 			name:           "invalid format",
 			authHeader:     "InvalidFormat",
-			expectedStatus: http.StatusNotFound,
+			expectedStatus: http.StatusUnauthorized,
 		},
 		{
 			name:           "wrong prefix",
 			authHeader:     "Basic token",
-			expectedStatus: http.StatusNotFound,
+			expectedStatus: http.StatusUnauthorized,
 		},
 		{
 			name:           "invalid token",
 			authHeader:     "Bearer invalid.token.string",
-			expectedStatus: http.StatusNotFound,
+			expectedStatus: http.StatusUnauthorized,
 		},
 		{
 			name:           "expired token",
 			authHeader:     "Bearer " + generateExpiredAccessToken(),
-			expectedStatus: http.StatusNotFound,
+			expectedStatus: http.StatusUnauthorized,
 		},
 	}
 	for _, tt := range tests {
@@ -220,7 +220,7 @@ func TestAuthMiddlewareLogging(t *testing.T) {
 	middleware := AuthMiddleware(testPublicKeyPEMMW, log)(handler)
 	middleware.ServeHTTP(rr, req)
 	logs := recorded.All()
-	assert.Equal(t, http.StatusNotFound, rr.Code)
+	assert.Equal(t, http.StatusUnauthorized, rr.Code)
 	found := false
 	for _, logEntry := range logs {
 		if logEntry.Message == "Invalid token" {

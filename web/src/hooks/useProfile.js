@@ -38,35 +38,36 @@ function passwordApiError(e) {
 export function useProfile({ state, update, notify }) {
   const editProfile = useCallback(async () => {
     const p = state.profile;
-    const name = prompt(t('Имя', 'Name'), p.name);
-    if (name === null) return;
-    const status = prompt(
-      t('Статус', 'Status'),
-      p.status || t('Активен', 'Active')
-    );
-    if (status === null) return;
-    const bio = prompt(t('О себе', 'About'), p.bio || '');
-    if (bio === null) return;
-    const phone = prompt(t('Телефон', 'Phone'), p.phone || '');
-    if (phone === null) return;
+    const prompts = [
+      { key: 'name', label: t('Имя', 'Name'), value: p.name },
+      { key: 'status', label: t('Статус', 'Status'), value: p.status || t('Активен', 'Active') },
+      { key: 'bio', label: t('О себе', 'About'), value: p.bio || '' },
+      { key: 'phone', label: t('Телефон', 'Phone'), value: p.phone || '' },
+    ];
+    const result = {};
+    for (const field of prompts) {
+      const answer = prompt(field.label, field.value);
+      if (answer === null) return;
+      result[field.key] = answer;
+    }
     try {
       await api.saveProfile({
-        full_name: name,
+        full_name: result.name,
         gender: p.gender,
-        phone,
-        bio,
-        status,
+        phone: result.phone,
+        bio: result.bio,
+        status: result.status,
       });
       update({
         profile: {
           ...p,
-          name: name.trim() || p.name,
-          status: status.trim(),
-          bio: bio.trim(),
-          phone: phone.trim(),
+          name: result.name.trim() || p.name,
+          status: result.status.trim(),
+          bio: result.bio.trim(),
+          phone: result.phone.trim(),
         },
       });
-      notify('Профиль обновлён');
+      notify('Профиль обновлен');
     } catch {
       notify('Ошибка обновления профиля');
     }

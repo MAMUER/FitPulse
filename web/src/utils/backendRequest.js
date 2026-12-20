@@ -127,6 +127,7 @@ function expireSession() {
 }
 
 async function refreshSession() {
+  if (sessionInvalid) return null;
   if (!refreshPromise) {
     refreshPromise = (async () => {
       const res = await fetch(buildUrl('/api/v1/auth/refresh'), {
@@ -149,14 +150,8 @@ async function refreshSession() {
   return refreshPromise;
 }
 
-async function backendRequest(path, options = {}) {
-  const { retryOnNotFound, ...requestOptions } = options;
-  const pathname = path.split('?')[0];
-  const skipRefresh = NO_REFRESH_PATHS.has(pathname);
-  const refreshOn404 =
-    !skipRefresh && (retryOnNotFound ?? path.startsWith('/api/v1/'));
-  const url = buildUrl(path);
-  const buildRequestInit = () => ({
+function buildRequestInit(requestOptions) {
+  return {
     ...requestOptions,
     credentials: 'include',
     headers: {
@@ -164,27 +159,47 @@ async function backendRequest(path, options = {}) {
       ...captchaHeaders(),
       ...requestOptions.headers,
     },
-  });
+  };
+}
 
-  const res = await fetch(url, buildRequestInit());
+function shouldRefreshResponse({ skipRefresh, refreshOn404, status }) {
+  if (skipRefresh || sessionInvalid) return false;
+  return status === 401 || (refreshOn404 && status === 404);
+}
+
+async function retryAfterRefresh(url, requestOptions, pathname) {
+  const refreshed = await refreshSession();
+  if (refreshed === null) {
+    expireSession();
+    return undefined;
+  }
+  const retry = await fetch(url, buildRequestInit(requestOptions));
+  if (retry.ok && SESSION_RESTORE_PATHS.has(pathname)) {
+    sessionInvalid = false;
+  }
+  if (!retry.ok) {
+    throw backendError(retry.status, await readErrorMessage(retry));
+  }
+  return retry.status === 204 ? null : retry.json();
+}
+
+async function backendRequest(path, options = {}) {
+  const { retryOnNotFound, ...requestOptions } = options;
+  const pathname = path.split('?')[0];
+  const skipRefresh = NO_REFRESH_PATHS.has(pathname);
+  const refreshOn404 = !skipRefresh && (retryOnNotFound ?? path.startsWith('/api/v1/'));
+  const url = buildUrl(path);
+
+  const res = await fetch(url, buildRequestInit(requestOptions));
   if (res.ok && SESSION_RESTORE_PATHS.has(pathname)) {
     sessionInvalid = false;
   }
-  const shouldRefresh =
-    !skipRefresh &&
-    !sessionInvalid &&
-    (res.status === 401 || (refreshOn404 && res.status === 404));
-  if (shouldRefresh) {
-    const refreshed = await refreshSession();
-    if (refreshed !== null) {
-      const retry = await fetch(url, buildRequestInit());
-      if (!retry.ok) {
-        throw backendError(retry.status, await readErrorMessage(retry));
-      }
-      return retry.status === 204 ? null : retry.json();
-    }
-    expireSession();
+
+  if (shouldRefreshResponse({ skipRefresh, refreshOn404, status: res.status })) {
+    const retried = await retryAfterRefresh(url, requestOptions, pathname);
+    if (retried !== undefined) return retried;
   }
+
   if (!res.ok) {
     throw backendError(res.status, await readErrorMessage(res));
   }

@@ -100,17 +100,17 @@ type PlanDay struct {
 	Exercises            []*PlanExercise
 }
 type PlanExercise struct {
-	ID              string
-	DayID           string
-	ExerciseName    string
-	DurationMinutes int32
-	Intensity       float64
-	Sets            int32
-	Reps            int32
-	RestSeconds     int32
-	Description     string
+	ID                   string
+	DayID                string
+	ExerciseName         string
+	DurationMinutes      int32
+	Intensity            float64
+	Sets                 int32
+	Reps                 int32
+	RestSeconds          int32
+	Description          string
 	WeightRecommendation string
-	SortOrder       int32
+	SortOrder            int32
 }
 type Device struct {
 	ID          string

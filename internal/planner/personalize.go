@@ -24,18 +24,18 @@ type PersonalizationInput struct {
 	Restrictions   []string
 	Biometrics     *Biometrics
 
-	TrainingLocation   []string
-	EquipmentInventory []string
-	TrainingHoursPerDay float64
-	FoodBudget         string
-	FoodPreferences    []string
-	HardeningEnabled   bool
-	HardeningLevel     string
-	HardeningStartTemp string
-	MorningExerciseEnabled bool
+	TrainingLocation        []string
+	EquipmentInventory      []string
+	TrainingHoursPerDay     float64
+	FoodBudget              string
+	FoodPreferences         []string
+	HardeningEnabled        bool
+	HardeningLevel          string
+	HardeningStartTemp      string
+	MorningExerciseEnabled  bool
 	MorningExerciseDuration float64
-	MorningExerciseFocus   string
-	ProgramType        string
+	MorningExerciseFocus    string
+	ProgramType             string
 }
 type Adjustment struct {
 	IntensityFactor float64

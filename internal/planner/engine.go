@@ -56,13 +56,13 @@ func buildPlanExercises(tpl templates.TrainingTemplate, sessionMinutes, intensit
 	exercises := make([]*entity.PlanExercise, 0, exerciseCount)
 	for exIdx, exName := range tpl.Exercises {
 		exercises = append(exercises, &entity.PlanExercise{
-			ExerciseName:     exName,
-			DurationMinutes:  toInt32(int(sessionMinutes / float64(exerciseCount))),
-			Intensity:        intensity,
-			Sets:             int32(math.Round(3.0 * adj.SetsFactor)),
-			Reps:             12,
-			RestSeconds:      toInt32(int(float64(sessionMinutes/float64(exerciseCount)) * tpl.RestRatio)),
-			SortOrder:        toInt32(exIdx),
+			ExerciseName:    exName,
+			DurationMinutes: toInt32(int(sessionMinutes / float64(exerciseCount))),
+			Intensity:       intensity,
+			Sets:            int32(math.Round(3.0 * adj.SetsFactor)),
+			Reps:            12,
+			RestSeconds:     toInt32(int(float64(sessionMinutes/float64(exerciseCount)) * tpl.RestRatio)),
+			SortOrder:       toInt32(exIdx),
 			WeightRecommendation: WeightRecommendation(
 				personalization.Goal,
 				personalization.EquipmentInventory,

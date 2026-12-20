@@ -37,7 +37,7 @@ func TestForgotPasswordHandler_MissingEmail(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestForgotPasswordHandler_Success(t *testing.T) {
-	g, _ := authPasswordResetGateway(t, true)
+	g, _ := authPasswordResetGateway(t)
 	w := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/auth/forgot-password", bytes.NewReader([]byte(`{"email":"test@example.com"}`)))
 	req.Header.Set("Content-Type", "application/json")
@@ -54,7 +54,7 @@ func TestResetPasswordHandler_InvalidPayload(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 func TestResetPasswordHandler_Success(t *testing.T) {
-	g, mock := authPasswordResetGateway(t, true)
+	g, mock := authPasswordResetGateway(t)
 	expectPasswordUpdate(mock)
 	require.NoError(t, g.valkeyDB.Set(context.Background(), "reset:test@example.com", hashResetCode("123456"), time.Minute).Err())
 	w := httptest.NewRecorder()
