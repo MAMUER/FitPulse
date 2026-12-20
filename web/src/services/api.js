@@ -459,7 +459,6 @@ export async function sendAIMessage(text) {
   const data = await backendRequest('/api/v1/chat', {
     method: 'POST',
     body: JSON.stringify({ message: text }),
-    retryOnNotFound: true,
   });
   return data;
 }

@@ -594,7 +594,6 @@ describe('ai, survey and integrations', () => {
     expect(mocked).toHaveBeenCalledWith('/api/v1/chat', {
       method: 'POST',
       body: JSON.stringify({ message: 'Привет' }),
-      retryOnNotFound: true,
     });
   });
 

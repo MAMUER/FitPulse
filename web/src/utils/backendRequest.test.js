@@ -210,35 +210,28 @@ describe('backendRequest', () => {
     );
   });
 
-  it('refreshes and retries after a 404 when retryOnNotFound is set', async () => {
+  it('does not refresh or retry after a 404', async () => {
     const { mod, fetchMock } = await setup({ baseUrl: BASE });
     fetchMock.mockResolvedValueOnce(jsonResponse({}, 404));
-    fetchMock.mockResolvedValueOnce(jsonResponse({ refreshed: true }));
-    fetchMock.mockResolvedValueOnce(jsonResponse({ retried: true }));
     await expect(
       mod.backendRequest('/api/v1/chat', { retryOnNotFound: true })
-    ).resolves.toEqual({ retried: true });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(fetchMock.mock.calls[1][0]).toBe(
-      'https://api.example.com/api/v1/auth/refresh'
-    );
-    expect(fetchMock.mock.calls[2][1]).not.toHaveProperty('retryOnNotFound');
+    ).rejects.toMatchObject({ message: 'Backend 404', status: 404 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('refreshes the session and retries a 404 on /api/v1 paths', async () => {
+  it('does not refresh the session after a 404 on /api/v1 paths', async () => {
     const { mod, fetchMock } = await setup({ baseUrl: BASE });
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({}, 404))
-      .mockResolvedValueOnce(jsonResponse({ access_token: 'new' }))
-      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const expired = vi.fn();
+    mod.setSessionExpiredHandler(expired);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 404));
 
     await expect(
       mod.backendRequest('/api/v1/calendar/events')
-    ).resolves.toEqual({ ok: true });
+    ).rejects.toMatchObject({ status: 404 });
 
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(fetchMock.mock.calls[1][0]).toContain('/api/v1/auth/refresh');
-    expect(fetchMock.mock.calls[2][0]).toContain('/api/v1/calendar/events');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(expired).not.toHaveBeenCalled();
   });
 
   it('does not retry a 404 outside /api/v1', async () => {
@@ -331,17 +324,17 @@ describe('backendRequest', () => {
     const expired = vi.fn();
     mod.setSessionExpiredHandler(expired);
 
-    fetchMock.mockResolvedValue(jsonResponse({}, 404));
-    await expect(mod.backendRequest('/api/v1/calendar/events')).rejects.toMatchObject({ status: 404 });
+    fetchMock.mockResolvedValue(jsonResponse({}, 401));
+    await expect(mod.backendRequest('/api/v1/calendar/events')).rejects.toMatchObject({ status: 401 });
     expect(expired).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
-    await expect(mod.backendRequest('/api/v1/friends/requests')).rejects.toMatchObject({ status: 404 });
+    await expect(mod.backendRequest('/api/v1/friends/requests')).rejects.toMatchObject({ status: 401 });
     expect(expired).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(3);
 
     mod.resetSessionExpiry();
-    await expect(mod.backendRequest('/api/v1/friends/requests')).rejects.toMatchObject({ status: 404 });
+    await expect(mod.backendRequest('/api/v1/friends/requests')).rejects.toMatchObject({ status: 401 });
     expect(expired).toHaveBeenCalledTimes(2);
   });
 
@@ -356,7 +349,7 @@ describe('backendRequest', () => {
       if (fetchMock.mock.calls.filter((call) => String(call[0]).includes('/api/v1/auth/refresh')).length > 0) {
         return Promise.resolve(jsonResponse({ ok: true }));
       }
-      return Promise.resolve(jsonResponse({}, 404));
+      return Promise.resolve(jsonResponse({}, 401));
     });
 
     const first = mod.backendRequest('/api/v1/profile');
@@ -383,7 +376,7 @@ describe('backendRequest', () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ status: 'ok' })); // login succeeds
     await expect(mod.backendRequest('/api/v1/login', { method: 'POST' })).resolves.toEqual({ status: 'ok' });
 
-    fetchMock.mockResolvedValueOnce(jsonResponse({}, 404)); // protected request
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 401)); // protected request
     fetchMock.mockResolvedValueOnce(jsonResponse({ refreshed: true }));
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
     await expect(mod.backendRequest('/api/v1/profile')).resolves.toEqual({ ok: true });

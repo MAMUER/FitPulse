@@ -9,7 +9,7 @@ export default function DishCard({ dish, t, macrosLine, onChoose }) {
       <div className='ai-suggestion-info'>
         <strong>{dish.name}</strong>
         <small>
-          {dish.kcal} {t('ккал', 'kcal')} В· {macrosLine(dish)}
+          {dish.kcal} {t('ккал', 'kcal')} · {macrosLine(dish)}
         </small>
       </div>
       <button type='button' className='choose' onClick={() => onChoose(dish)}>

@@ -162,9 +162,9 @@ function buildRequestInit(requestOptions) {
   };
 }
 
-function shouldRefreshResponse({ skipRefresh, refreshOn404, status }) {
+function shouldRefreshResponse({ skipRefresh, status }) {
   if (skipRefresh || sessionInvalid) return false;
-  return status === 401 || (refreshOn404 && status === 404);
+  return status === 401;
 }
 
 async function retryAfterRefresh(url, requestOptions, pathname) {
@@ -184,18 +184,16 @@ async function retryAfterRefresh(url, requestOptions, pathname) {
 }
 
 async function backendRequest(path, options = {}) {
-  const { retryOnNotFound, ...requestOptions } = options;
   const pathname = path.split('?')[0];
   const skipRefresh = NO_REFRESH_PATHS.has(pathname);
-  const refreshOn404 = !skipRefresh && (retryOnNotFound ?? path.startsWith('/api/v1/'));
   const url = buildUrl(path);
 
-  const res = await fetch(url, buildRequestInit(requestOptions));
+  const res = await fetch(url, buildRequestInit(options));
   if (res.ok && SESSION_RESTORE_PATHS.has(pathname)) {
     sessionInvalid = false;
   }
 
-  if (shouldRefreshResponse({ skipRefresh, refreshOn404, status: res.status })) {
+  if (shouldRefreshResponse({ skipRefresh, status: res.status })) {
     const retried = await retryAfterRefresh(url, requestOptions, pathname);
     if (retried !== undefined) return retried;
   }

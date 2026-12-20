@@ -123,7 +123,7 @@ export default function App() {
     '/profile',
     '/achievements',
   ]);
-  const authPending = !state.profileLoaded && !state.guest;
+  const authPending = Boolean(state.registered) && !state.profileLoaded && !state.guest;
   const showAppChrome =
     chromeScreens.has(pathname) &&
     (state.authenticated !== false || authPending);
