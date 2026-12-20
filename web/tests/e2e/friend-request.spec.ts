@@ -35,6 +35,8 @@ async function logout(page: Page) {
 }
 
 test.describe('Friend requests (notifications)', () => {
+  // Skipped unless E2E credentials are configured (BASE_URL, E2E_FRIEND_*_EMAIL/PASSWORD).
+  // Requires two registered accounts to exercise the full friend-request flow.
   test.skip(!HAS_TWO_USERS, 'Set BASE_URL, E2E_FRIEND_A_EMAIL/PASSWORD, E2E_FRIEND_B_EMAIL/PASSWORD (and optional E2E_FRIEND_B_QUERY).');
 
   test('user A sends request, user B sees notification and can accept/decline', async ({ browser }) => {

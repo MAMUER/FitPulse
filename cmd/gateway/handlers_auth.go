@@ -1248,7 +1248,7 @@ func (g *gateway) refreshHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		g.log.Warn("Refresh token rotation failed", zap.Error(err))
 		clearAuthCookies(w)
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, msgLoginRequired, http.StatusUnauthorized)
 		return
 	}
 	accessCookie := &http.Cookie{

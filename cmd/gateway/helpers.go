@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	msgUnauthorized                  = "Необходима авторизация" // NOSONAR: S6418 - user-facing message, not a secret
+	msgLoginRequired                  = "Необходима авторизация"
 	msgNotFound                      = "Не найдено"
 	logFailedToEncodeResponse        = "Failed to encode response"
 	errBadRequest                    = "Некорректный запрос"
@@ -105,9 +105,9 @@ var grpcCodeToHTTP = map[codes.Code]grpcHTTPMapping{
 	codes.OK:                 {http.StatusOK, "", false},
 	codes.Canceled:           {http.StatusRequestTimeout, "Запрос отменён", false},
 	codes.InvalidArgument:    {http.StatusBadRequest, "", true},
-	codes.NotFound:           {http.StatusNotFound, "Не найдено", false},
+	codes.NotFound:           {http.StatusNotFound, msgNotFound, false},
 	codes.AlreadyExists:      {http.StatusConflict, "", true},
-	codes.PermissionDenied:   {http.StatusNotFound, "Не найдено", false},
+	codes.PermissionDenied:   {http.StatusNotFound, msgNotFound, false},
 	codes.Unauthenticated:    {http.StatusUnauthorized, "Неверные учётные данные", false},
 	codes.ResourceExhausted:  {http.StatusTooManyRequests, "Превышен лимит запросов", false},
 	codes.FailedPrecondition: {http.StatusBadRequest, "", true},

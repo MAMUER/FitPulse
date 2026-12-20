@@ -42,7 +42,7 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 	}
 	currentHash, err := g.repo.GetPasswordHash(r.Context(), userID)
 	if errors.Is(err, sql.ErrNoRows) {
-		http.Error(w, msgUnauthorized, http.StatusUnauthorized)
+		http.Error(w, msgLoginRequired, http.StatusUnauthorized)
 		return
 	}
 	if err != nil {
