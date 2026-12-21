@@ -5,7 +5,8 @@ EMAIL="${CI_TEST_EMAIL:-apitest-$(shuf -i 1000-9999 -n 1)@example.com}"
 
 confirm_test_email_sql() {
 	local email="$1"
-	# shellcheck disable=SC2016 — $1 expands inside the remote sh invoked by kubectl exec,
+	# shellcheck disable=SC2016
+	# $1 expands inside the remote sh invoked by kubectl exec,
 	# not in the local shell that quotes the script.
 	kubectl exec -i -n fitness-platform-production postgres-0 -- sh -c '
 export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"
