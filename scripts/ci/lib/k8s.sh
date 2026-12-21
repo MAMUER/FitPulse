@@ -920,14 +920,14 @@ echo '=== k3s version ==='
 sudo k3s --version 2>&1 || true
 echo '=== k3s restart and OOM evidence ==='
 sudo systemctl show k3s --property=NRestarts,ExecMainStartTimestamp,MemoryCurrent,MemoryMax --no-pager 2>&1 || true
-sudo journalctl -u k3s --since '6 hours ago' --no-pager 2>&1 |
+sudo journalctl -u k3s --since '6 hours ago' -n 20000 --no-pager 2>&1 |
 	grep -Ei 'killed process|out of memory|oom|panic|restarting' | tail -n 30 || true
 echo '=== ACTUAL apiserver panic cause (not the WithPanicRecovery handler) ==='
-sudo journalctl -u k3s --since '6 hours ago' --no-pager 2>&1 |
+sudo journalctl -u k3s --since '6 hours ago' -n 20000 --no-pager 2>&1 |
 	grep -Ei -B15 -A2 'WithPanicRecovery|panic serving|http: panic|runtime error:|fatal error:|concurrent map|nil pointer|invalid memory|apiserver.*(killed|crash|fatal)' |
 	grep -v 'WithPanicRecovery' | tail -n 60 || true
 echo '=== Raw panic/fatal lines (user-requested) ==='
-sudo journalctl -u k3s --since '30 min ago' --no-pager 2>&1 |
+sudo journalctl -u k3s --since '30 min ago' -n 10000 --no-pager 2>&1 |
 	grep -i 'panic\|fatal\|runtime error' | head -n 20 || true
 echo '=== Node memory pressure ==='
 free -h 2>&1 || true
@@ -950,10 +950,21 @@ REMOTE
 	)
 
 	echo "::group::VPS k3s, resolver, and containerd diagnostics"
-	if ! SSH_RETRY_MAX_ATTEMPTS=1 SSH_RETRY_TIMEOUT=90 \
-		bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "$remote_command" 2>&1; then
-		echo "::warning::Could not collect VPS diagnostics over SSH"
+	local diag_file diag_status=0
+	diag_file=$(mktemp)
+	if ! SSH_RETRY_MAX_ATTEMPTS=2 SSH_RETRY_TIMEOUT=180 SSH_RETRY_DELAY_SECONDS=5 \
+		bash scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "$remote_command" >"$diag_file" 2>&1; then
+		diag_status=1
 	fi
+	cat "$diag_file"
+	if [[ "$diag_status" -ne 0 ]]; then
+		if grep -q '^===' "$diag_file"; then
+			echo "VPS diagnostics collected partially (SSH command timed out or was interrupted)"
+		else
+			echo "::warning::Could not collect VPS diagnostics over SSH"
+		fi
+	fi
+	rm -f "$diag_file"
 	echo "$GH_GROUP_END"
 }
 
@@ -965,6 +976,28 @@ debug_pod_status() {
 	diagnose_unready_pods "${PRODUCTION_NAMESPACE}"
 	collect_cluster_diagnostics
 	collect_vps_diagnostics
+}
+
+unhealthy_monitoring_pods() {
+	local ns="$1"
+	local pods_json
+	if ! pods_json=$(kubectl get pods -n "$ns" -o json 2>/dev/null); then
+		echo "Unable to list pods in $ns"
+		return 0
+	fi
+	printf '%s' "$pods_json" | jq -r '
+		.items[]
+		| select((.metadata.ownerReferences[0].kind // "") != "Job")
+		| select(.status.phase != "Succeeded")
+		| select(
+			.status.phase != "Running"
+			or ((.status.containerStatuses // []) | length == 0)
+			or ([(.status.containerStatuses // [])[] | select(.ready != true)] | length > 0)
+		)
+		| .metadata.name + " phase=" + (.status.phase // "Unknown")
+			+ " ready=" + ([ (.status.containerStatuses // [])[] | (if .ready then "true" else "false" end) ] | join(","))
+			+ " job=" + (.metadata.ownerReferences[0].kind // "None")
+	' || true
 }
 
 check_logs() {
@@ -1006,7 +1039,16 @@ check_logs() {
 		echo "No critical errors found, all services are healthy" >&2
 	fi
 	local ns="monitoring"
-	BAD_PODS=$(kubectl get pods -n "$ns" -o jsonpath='{range .items[*]}{.metadata.name}{" phase="}{.status.phase}{" ready="}{.status.containerStatuses[0].ready}{" job="}{.metadata.ownerReferences[0].kind}{"\n"}{end}' 2>/dev/null | grep -Ev 'phase=Running ready=true|phase=Succeeded|job=Job' || true)
+	local BAD_PODS="" waited=0
+	while true; do
+		BAD_PODS=$(unhealthy_monitoring_pods "$ns")
+		if [[ -z "$BAD_PODS" || "$waited" -ge 120 ]]; then
+			break
+		fi
+		echo "Waiting for monitoring pods to become ready (${waited}s/120s)..." >&2
+		sleep 10
+		waited=$((waited + 10))
+	done
 	if [[ -n "$BAD_PODS" ]]; then
 		echo "::warning::Unhealthy pods in $ns:" >&2
 		echo "$BAD_PODS" >&2
@@ -1073,12 +1115,13 @@ enable_observability() {
 	done
 	kubectl -n monitoring rollout restart daemonset/promtail ||
 		echo "::warning::rollout restart failed for daemonset/promtail" >&2
-	kubectl -n monitoring rollout status deployment/loki --timeout=180s ||
-		echo "::warning::loki rollout status inconclusive" >&2
+	local -a rollout_deployments=(loki opentelemetry-collector prometheus alertmanager grafana oncall-bot jaeger)
+	for dep in "${rollout_deployments[@]}"; do
+		kubectl -n monitoring rollout status deployment/"$dep" --timeout=180s ||
+			echo "::warning::${dep} rollout status inconclusive" >&2
+	done
 	kubectl -n monitoring rollout status daemonset/promtail --timeout=180s ||
 		echo "::warning::promtail rollout status inconclusive" >&2
-	kubectl -n monitoring rollout status deployment/opentelemetry-collector --timeout=180s ||
-		echo "::warning::opentelemetry-collector rollout status inconclusive" >&2
 	echo "Observability stack scaled up (non-fatal)"
 }
 

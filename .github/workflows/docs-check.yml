@@ -1,6 +1,7 @@
 name: Documentation Check
 # Версия Semgrep зафиксирована в .github/workflows/ci.yml; Checkov — в scripts/ci/security/security.sh.
 # Версии golangci-lint/gci зафиксированы в Makefile и scripts/ci/**.
+# Версия pip зафиксирована в cmd/gan-service/Dockerfile и scripts/ci/lib/ci-helpers.sh.
 # Базовый образ Alpine (alpine:3.x в Dockerfiles) отслеживается Dependabot/Renovate и валидируется docs-validate.sh.
 # Образ RabbitMQ (rabbitmq:*-management-alpine) отслеживается Dependabot/Renovate и валидируется docs-validate.sh.
 # Monitoring images (OTel Collector, Loki, Promtail, Grafana, Prometheus, Alertmanager, Jaeger)

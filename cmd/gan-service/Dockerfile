@@ -32,7 +32,7 @@ WORKDIR /app
 
 COPY cmd/gan-service/requirements.txt /tmp/requirements.txt
 # Состав и версии зависимостей живут только в requirements.txt.
-RUN pip install --no-cache-dir --only-binary=:all: --index-url https://pypi.org/simple --upgrade "pip==26.3" && \
+RUN pip install --no-cache-dir --only-binary=:all: --index-url https://pypi.org/simple --upgrade "pip==26.3.1" && \
     pip install --require-hashes \
     --extra-index-url https://pypi.org/simple \
     --index-url https://download.pytorch.org/whl/cpu \

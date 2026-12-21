@@ -1,4 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
+import {
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+  AUTH_STATE_PATH,
+  HAS_AUTH,
+  login,
+  preparePage,
+  setupConfig,
+} from './helpers';
 
 const CONFIGS = [
   { name: 'RU Light Normal', lang: 'ru', theme: 'light', highContrast: false },
@@ -10,24 +19,6 @@ const CONFIGS = [
   { name: 'EN Dark Normal', lang: 'en', theme: 'dark', highContrast: false },
   { name: 'EN Dark HC', lang: 'en', theme: 'dark', highContrast: true },
 ];
-
-async function setupConfig(page: Page, config: (typeof CONFIGS)[number]) {
-  await page.addInitScript(
-    (c: { theme: string; highContrast: boolean; lang: string }) => {
-      localStorage.setItem(
-        'fitpulse-merged-v1',
-        JSON.stringify({
-          screen: 'login',
-          theme: c.theme,
-          highContrast: c.highContrast,
-          language: c.lang,
-        })
-      );
-    },
-    config
-  );
-  await page.goto('/');
-}
 
 type TranslationKeys = {
   ru: {
@@ -178,32 +169,10 @@ function getText(key: TextKey, config: (typeof CONFIGS)[number]) {
   return map[config.lang]?.[key] ?? key;
 }
 
-const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL ?? '';
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? '';
-const HAS_AUTH = Boolean(process.env.BASE_URL && ADMIN_EMAIL && ADMIN_PASSWORD);
-
-async function login(page: Page, email: string, password: string) {
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    await page.goto('/login');
-    await page.locator('#loginEmail').fill(email);
-    await page.locator('#loginPassword').fill(password);
-    await page.getByRole('button', { name: 'Войти', exact: true }).click();
-    const ok = await page
-      .waitForURL((url) => !url.pathname.includes('/login'), { timeout: 20000 })
-      .then(() => true)
-      .catch(() => false);
-    if (ok) return;
-    await page
-      .locator('.fp-toast.show')
-      .waitFor({ state: 'hidden', timeout: 70000 })
-      .catch(() => {});
-  }
-  throw new Error('login failed after 3 attempts (rate limited?)');
-}
-
 for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
   test.describe(`FitPulse E2E ${config.name}`, () => {
     test.beforeEach(async ({ page }) => {
+      await preparePage(page);
       await setupConfig(page, config);
     });
 
@@ -242,112 +211,123 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       ).toBeVisible();
     });
 
-    test('home navigates to main screens', async ({ page }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      for (const key of ['nutrition', 'calendar', 'training', 'ai'] as const) {
-        const label = getText(key, config);
-        await navButton(page, label).click();
-        await expect(page.locator('.bottom-nav .nav.active')).toContainText(
-          label
-        );
-      }
-    });
-
-    test('profile actions are accessible', async ({ page }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page.goto('/profile');
-      const settings = page.locator('.settings .setting');
-      await expect(
-        page.locator(`text=${getText('changePassword', config)}`).first()
-      ).toBeVisible();
-      await expect(
-        settings.filter({ hasText: getText('theme', config) }).first()
-      ).toBeVisible();
-      await expect(
-        settings.filter({ hasText: getText('language', config) }).first()
-      ).toBeVisible();
-      await expect(
-        page.locator(`text=${getText('deleteAccount', config)}`).first()
-      ).toBeVisible();
-    });
-
-    test('training screen renders for a logged-in user', async ({ page }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page
-        .locator('.bottom-nav .nav')
-        .filter({ hasText: getText('training', config) })
-        .click();
-      await expect(
-        page.getByRole('heading', {
-          name: getText('training', config),
-          exact: true,
-        })
-      ).toBeVisible();
-    });
-
-    test('nutrition period tabs exist', async ({ page }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page
-        .locator('.bottom-nav .nav')
-        .filter({ hasText: getText('nutrition', config) })
-        .click();
-      await expect(
-        page.getByRole('heading', {
-          name: getText('nutrition', config),
-          exact: true,
-        })
-      ).toBeVisible();
-    });
-
     test('high contrast toggle works', async ({ page }) => {
       await page.locator(`text=${getText('highContrast', config)}`).click();
       const html = page.locator('html');
       await expect(html).toHaveAttribute('data-highcontrast', /on|off/);
     });
 
-    test('theme toggle works', async ({ page }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page.goto('/profile');
-      const html = page.locator('html');
-      const initial = await html.getAttribute('data-theme');
-      await page
-        .locator('.settings .setting')
-        .filter({ hasText: getText('theme', config) })
-        .click();
-      await expect(html).toHaveAttribute(
-        'data-theme',
-        initial === 'dark' ? 'light' : 'dark'
-      );
-      const after = await html.getAttribute('data-theme');
-      expect([initial, after].sort()).toEqual(['dark', 'light']);
-    });
+    test.describe('authenticated user', () => {
+      test.use({ storageState: AUTH_STATE_PATH });
 
-    test('language toggle switches labels', async ({ page }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page.goto('/profile');
-      const html = page.locator('html');
-      const before = await html.getAttribute('lang');
-      await page
-        .locator('.settings .setting')
-        .filter({ hasText: getText('language', config) })
-        .click();
-      await expect(html).toHaveAttribute('lang', before === 'ru' ? 'en' : 'ru');
-      const after = await html.getAttribute('lang');
-      expect([before, after].sort()).toEqual(['en', 'ru']);
+      test.beforeEach(async ({ page }) => {
+        await expect(page.locator('.bottom-nav')).toBeVisible({
+          timeout: 45_000,
+        });
+      });
+
+      test('home navigates to main screens', async ({ page }) => {
+        for (const key of ['nutrition', 'calendar', 'training', 'ai'] as const) {
+          const label = getText(key, config);
+          await navButton(page, label).click();
+          await expect(page.locator('.bottom-nav .nav.active')).toContainText(
+            label
+          );
+        }
+      });
+
+      test('profile actions are accessible', async ({ page }) => {
+        await page.goto('/profile', { waitUntil: 'domcontentloaded' });
+        const settings = page.locator('.settings .setting');
+        await expect(
+          page.locator(`text=${getText('changePassword', config)}`).first()
+        ).toBeVisible();
+        await expect(
+          settings.filter({ hasText: getText('theme', config) }).first()
+        ).toBeVisible();
+        await expect(
+          settings.filter({ hasText: getText('language', config) }).first()
+        ).toBeVisible();
+        await expect(
+          page.locator(`text=${getText('deleteAccount', config)}`).first()
+        ).toBeVisible();
+      });
+
+      test('training screen renders for a logged-in user', async ({ page }) => {
+        await page
+          .locator('.bottom-nav .nav')
+          .filter({ hasText: getText('training', config) })
+          .click();
+        await expect(
+          page.getByRole('heading', {
+            name: getText('training', config),
+            exact: true,
+          })
+        ).toBeVisible();
+      });
+
+      test('nutrition period tabs exist', async ({ page }) => {
+        await page
+          .locator('.bottom-nav .nav')
+          .filter({ hasText: getText('nutrition', config) })
+          .click();
+        await expect(
+          page.getByRole('heading', {
+            name: getText('nutrition', config),
+            exact: true,
+          })
+        ).toBeVisible();
+      });
+
+      test('theme toggle works', async ({ page }) => {
+        await page.goto('/profile', { waitUntil: 'domcontentloaded' });
+        const html = page.locator('html');
+        const initial = await html.getAttribute('data-theme');
+        await page
+          .locator('.settings .setting')
+          .filter({ hasText: getText('theme', config) })
+          .click();
+        await expect(html).toHaveAttribute(
+          'data-theme',
+          initial === 'dark' ? 'light' : 'dark'
+        );
+        const after = await html.getAttribute('data-theme');
+        expect([initial, after].sort()).toEqual(['dark', 'light']);
+      });
+
+      test('language toggle switches labels', async ({ page }) => {
+        await page.goto('/profile', { waitUntil: 'domcontentloaded' });
+        const html = page.locator('html');
+        const before = await html.getAttribute('lang');
+        await page
+          .locator('.settings .setting')
+          .filter({ hasText: getText('language', config) })
+          .click();
+        await expect(html).toHaveAttribute(
+          'lang',
+          before === 'ru' ? 'en' : 'ru'
+        );
+        const after = await html.getAttribute('lang');
+        expect([before, after].sort()).toEqual(['en', 'ru']);
+      });
     });
   });
 }
 
-(HAS_AUTH ? test.describe : test.describe.skip)(
-  'FitPulse authenticated (admin)',
-  () => {
+if (HAS_AUTH) {
+  test.describe('FitPulse admin login flows', () => {
+    test.beforeEach(async ({ page }) => {
+      await preparePage(page);
+    });
+
     test('login screen: Yandex button starts the OAuth redirect', async ({
       page,
     }) => {
-      await page.goto('/login');
+      await page.goto('/login', { waitUntil: 'domcontentloaded' });
       await Promise.all([
         page.waitForURL(/api\/v1\/auth\/yandex|oauth\.yandex\.ru/, {
           timeout: 20000,
+          waitUntil: 'commit',
         }),
         page.getByRole('button', { name: 'Яндекс' }).click(),
       ]);
@@ -358,14 +338,24 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
       await expect(page.locator('h1')).toContainText('Привет');
     });
+  });
+
+  test.describe('FitPulse authenticated (admin)', () => {
+    test.use({ storageState: AUTH_STATE_PATH });
+
+    test.beforeEach(async ({ page }) => {
+      await preparePage(page);
+      await setupConfig(page, CONFIGS[0]);
+      await expect(page.locator('.bottom-nav')).toBeVisible({
+        timeout: 45_000,
+      });
+    });
 
     test('main screens render without uncaught runtime errors', async ({
       page,
     }) => {
       const errors: string[] = [];
       page.on('pageerror', (err) => errors.push(err.message));
-
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
 
       const targets: Array<{ nav: string; heading: string }> = [
         { nav: 'Питание', heading: 'Питание' },
@@ -388,8 +378,7 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
     test('profile settings and achievements are reachable for a logged-in user', async ({
       page,
     }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page.goto('/profile');
+      await page.goto('/profile', { waitUntil: 'domcontentloaded' });
       await expect(
         page.getByRole('heading', { name: 'Профиль', exact: true })
       ).toBeVisible();
@@ -399,8 +388,7 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
     test('profile: logout clears cache and back does not return to profile', async ({
       page,
     }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page.goto('/profile');
+      await page.goto('/profile', { waitUntil: 'domcontentloaded' });
       await page
         .getByRole('button', { name: 'Выйти из аккаунта', exact: true })
         .click();
@@ -415,8 +403,7 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
     });
 
     test('profile: change-password opens a working modal', async ({ page }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page.goto('/profile');
+      await page.goto('/profile', { waitUntil: 'domcontentloaded' });
       const changePasswordButton = page
         .locator('button.secondary.full', { hasText: 'Изменить пароль' })
         .first();
@@ -436,7 +423,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
     test('nutrition: manual "Персональные настройки" were removed', async ({
       page,
     }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
       await page
         .locator('.bottom-nav .nav')
         .filter({ hasText: /^\s*Питание\s*$/ })
@@ -452,7 +438,6 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
     }) => {
       const errors: string[] = [];
       page.on('pageerror', (err) => errors.push(err.message));
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
 
       for (const path of [
         '/body',
@@ -460,7 +445,7 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
         '/integrations',
         '/leaderboard',
       ]) {
-        await page.goto(path);
+        await page.goto(path, { waitUntil: 'domcontentloaded' });
         await expect(page.locator('section').first()).toBeVisible();
       }
 
@@ -468,8 +453,7 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
     });
 
     test('nutrition diary section is present', async ({ page }) => {
-      await login(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-      await page.goto('/nutrition');
+      await page.goto('/nutrition', { waitUntil: 'domcontentloaded' });
       await expect(
         page.getByRole('heading', { name: 'Питание', exact: true })
       ).toBeVisible();
@@ -477,5 +461,5 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
         page.getByText(/Дневник питания|Diet diary/i).first()
       ).toBeVisible();
     });
-  }
-);
+  });
+}

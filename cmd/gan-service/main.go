@@ -1,12 +1,16 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"os/exec"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/logger"
@@ -17,6 +21,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
 )
+
+const ganGenerationTimeout = 180 * time.Second
 
 type ganService struct {
 	log          *logger.Logger
@@ -66,7 +72,7 @@ func (s *ganService) generatePlanHandler(w http.ResponseWriter, r *http.Request)
 	if req.NumSamples <= 0 {
 		req.NumSamples = 1
 	}
-	plans, err := s.callPythonGAN(req)
+	plans, err := s.callPythonGAN(r.Context(), req)
 	if err != nil {
 		s.log.Error("Ошибка вызова локального GAN", zap.Error(err), zap.String("user_id", sanitize.LogString(r.URL.Query().Get("user_id"))))
 		http.Error(w, "Ошибка генерации плана", http.StatusInternalServerError)
@@ -84,9 +90,12 @@ func (s *ganService) generatePlanHandler(w http.ResponseWriter, r *http.Request)
 	}
 	metrics.ClassificationConfidence.WithLabelValues("gan", "generated").Inc()
 }
-func (s *ganService) callPythonGAN(req generatePlanRequest) ([]generatedPlan, error) {
+func (s *ganService) callPythonGAN(parentCtx context.Context, req generatePlanRequest) ([]generatedPlan, error) {
+	ctx, cancel := context.WithTimeout(parentCtx, ganGenerationTimeout)
+	defer cancel()
 	// #nosec G204 -- аргументы валидируются и берутся из доверенной конфигурации
-	cmd := exec.Command(
+	cmd := exec.CommandContext(
+		ctx,
 		s.pythonPath,
 		s.ganScript,
 		"generate",
@@ -100,19 +109,32 @@ func (s *ganService) callPythonGAN(req generatePlanRequest) ([]generatedPlan, er
 		"--num-samples", strconv.Itoa(req.NumSamples),
 		"--output", "-",
 	)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	stdout, err := cmd.Output()
 	if err != nil {
+		stderrText := truncateForLog(strings.TrimSpace(stderr.String()), 4000)
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, fmt.Errorf("python GAN timed out after %s (stderr: %s)", ganGenerationTimeout, stderrText)
+		}
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) {
-			return nil, fmt.Errorf("python GAN failed: %s", string(exitErr.Stderr))
+			return nil, fmt.Errorf("python GAN failed (exit %d): %s", exitErr.ExitCode(), stderrText)
 		}
-		return nil, fmt.Errorf("python GAN error: %w", err)
+		return nil, fmt.Errorf("python GAN error: %w (stderr: %s)", err, stderrText)
 	}
 	var result []generatedPlan
 	if err := json.Unmarshal(stdout, &result); err != nil {
 		return nil, fmt.Errorf("failed to parse GAN output: %w", err)
 	}
 	return result, nil
+}
+
+func truncateForLog(s string, maxLen int) string {
+	if len(s) <= maxLen {
+		return s
+	}
+	return s[:maxLen] + "...(truncated)"
 }
 func (s *ganService) healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -139,6 +161,7 @@ func main() {
 	metricsMux := http.NewServeMux()
 	metricsMux.Handle("/metrics", promhttp.Handler())
 	cfg := server.DefaultConfig(port, metricsPort)
+	cfg.WriteTimeout = 240 * time.Second
 	server.Serve(log, cfg, metricsMux, mux, handler)
 }
 

@@ -60,7 +60,7 @@ install_golangci_lint() {
 }
 
 install_python_deps() {
-	python -m pip install --only-binary :all: --upgrade pip==25.0
+	python -m pip install --only-binary :all: --upgrade pip==26.3.1
 	python -m pip install --only-binary :all: \
 		--extra-index-url https://download.pytorch.org/whl/cpu \
 		-r cmd/gan-service/requirements.txt
@@ -250,14 +250,13 @@ EOF
 	local port="${VPS_PORT:-22}"
 	local scanned_keys=""
 	local attempt
-
-	if timeout 8 bash -c "</dev/tcp/${VPS_HOST}/${port}" 2>/dev/null; then
-		echo "TCP ${VPS_HOST}:${port} OPEN"
-	else
-		echo "::warning::TCP ${VPS_HOST}:${port} CLOSED/FILTERED - check portproxy ${port}, firewall (100.64.0.0/10), and sshd in WSL listening on ${port}"
-	fi
+	local tcp_open=0
 
 	for attempt in {1..10}; do
+		if [[ "$tcp_open" -eq 0 ]] && timeout 8 bash -c "</dev/tcp/${VPS_HOST}/${port}" 2>/dev/null; then
+			echo "TCP ${VPS_HOST}:${port} OPEN"
+			tcp_open=1
+		fi
 		if scanned_keys=$(ssh-keyscan -T 5 -H -p "$port" "$VPS_HOST" 2>/dev/null) && [[ -n "$scanned_keys" ]]; then
 			break
 		fi
@@ -265,11 +264,18 @@ EOF
 			scanned_keys="added-via-ssh"
 			break
 		fi
-		echo "Attempt ${attempt}/10: SSH host key not available yet for ${VPS_HOST}:${port}"
+		if [[ "$tcp_open" -eq 0 ]]; then
+			echo "Attempt ${attempt}/10: SSH host key not available yet for ${VPS_HOST}:${port} (TCP not reachable yet)"
+		else
+			echo "Attempt ${attempt}/10: SSH host key not available yet for ${VPS_HOST}:${port}"
+		fi
 		sleep 2
 	done
 
 	if [[ -z "$scanned_keys" ]]; then
+		if [[ "$tcp_open" -eq 0 ]]; then
+			echo "::warning::TCP ${VPS_HOST}:${port} CLOSED/FILTERED - check portproxy ${port}, firewall (100.64.0.0/10), and sshd in WSL listening on ${port}"
+		fi
 		echo "::warning::SSH host key scan failed for ${VPS_HOST}:${port} — falling back to StrictHostKeyChecking=no"
 		if ! grep -q "Host ${VPS_HOST}" ~/.ssh/config 2>/dev/null; then
 			cat >>~/.ssh/config <<EOF

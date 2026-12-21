@@ -29,6 +29,10 @@ version: 2
 #   устанавливаемых через pip install в CI/скриптах, отслеживаются через Renovate
 #   customManager в renovate.json (datasource pypi). Dependabot не управляет
 #   pip-пакетами, устанавливаемыми напрямую в workflow/скриптах.
+# - Версия pip, зафиксированная в cmd/gan-service/Dockerfile и scripts/ci/lib/ci-helpers.sh
+#   (pip install --upgrade "pip==..."), отслеживается через Renovate customManager
+#   в renovate.json (datasource pypi, depName pip). Dependabot не управляет
+#   версиями pip, прописанной в Dockerfile/скриптах.
 # - Версии golangci-lint и gci (go install в Makefile и scripts/ci/**) отслеживаются
 #   через Renovate customManager в renovate.json (datasource github-releases).
 #   Dependabot (gomod) их не обновляет.

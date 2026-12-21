@@ -185,6 +185,18 @@
     },
     {
       "fileMatch": [
+        "^cmd/gan-service/Dockerfile$",
+        "^scripts/ci/lib/ci-helpers\\.sh$"
+      ],
+      "matchStrings": [
+        "pip==(?P<currentValue>[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+      ],
+      "depName": "pip",
+      "datasource": "pypi",
+      "versioning": "semver"
+    },
+    {
+      "fileMatch": [
         "^scripts/ci/(lib/ci-helpers|test/lint|security/security)\\.sh$"
       ],
       "matchStrings": [
@@ -348,7 +360,8 @@
       "matchPackageNames": [
         "black",
         "semgrep",
-        "checkov"
+        "checkov",
+        "pip"
       ],
       "groupName": "Python tools",
       "automerge": false,

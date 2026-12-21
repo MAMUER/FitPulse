@@ -127,7 +127,11 @@ def main():
         "num_samples": 1,
     }
     status, body = request_with_retry(
-        "POST", f"{args.gan_url}/gan/generate", payload=gan_payload, timeout=120
+        "POST",
+        f"{args.gan_url}/gan/generate",
+        payload=gan_payload,
+        timeout=210,
+        attempts=2,
     )
     if status != 200 or not body.get("plans"):
         fail("gan /gan/generate", status, body)

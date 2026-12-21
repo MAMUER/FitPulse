@@ -70,6 +70,7 @@ cmd/**/.coverage
 # Отчёты Playwright
 web/playwright-report/
 playwright-report/
+web/.auth/
 
 # Результаты сборки Vite
 web/dist/

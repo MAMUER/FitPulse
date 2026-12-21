@@ -632,7 +632,7 @@ func (s *trainingServer) callGANService(classIndex int, prof userProfile) (*ganP
 		return nil, fmt.Errorf("create gan request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	client := &http.Client{Timeout: 10 * time.Second}
+	client := &http.Client{Timeout: 200 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("gan request failed: %w", err)

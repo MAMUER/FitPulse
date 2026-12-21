@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 DEFAULT_BASE_URL = "https://localhost:8443"
-TEST_PASSWORD = os.getenv("TEST_PASSWORD", "TestPass123!")
+TEST_PASSWORD = os.getenv("TEST_PASSWORD", "Qx7#vLm2@kR9")
 REGISTER_PATH = "/api/v1/register"
 LOGIN_PATH = "/api/v1/login"
 PROFILE_PATH = "/api/v1/profile"
@@ -219,12 +219,16 @@ def confirm_test_user_email(email: str) -> bool:
 
     Returns True if the UPDATE matched exactly one row, False otherwise.
     """
+    sql = (
+        "UPDATE users SET email_confirmed = TRUE, updated_at = NOW()\n"
+        "WHERE email_hash = encode(digest(lower(:'email'), 'sha256'), 'hex') "
+        "RETURNING 1;\n"
+    )
     script = (
         'export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"\n'
         'U="$(cat /etc/secrets/POSTGRES_USER)"\n'
         'D="$(cat /etc/secrets/POSTGRES_DB)"\n'
-        'psql -U "$U" -d "$D" -v ON_ERROR_STOP=1 -tAc "UPDATE users SET email_confirmed = TRUE '
-        f"WHERE email_hash = encode(digest(lower('{email}'), 'sha256'), 'hex') RETURNING 1\""
+        'exec psql -U "$U" -d "$D" -v ON_ERROR_STOP=1 -v email="$1" -At\n'
     )
     try:
         result = subprocess.run(
@@ -237,9 +241,12 @@ def confirm_test_user_email(email: str) -> bool:
                 "postgres-0",
                 "--",
                 "sh",
-                "-s",
+                "-c",
+                script,
+                "sh",
+                email,
             ],
-            input=script,
+            input=sql,
             text=True,
             capture_output=True,
             timeout=30,
