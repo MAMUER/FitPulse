@@ -7,6 +7,8 @@ name: Documentation Check
 # Monitoring images (OTel Collector, Loki, Promtail, Grafana, Prometheus, Alertmanager, Jaeger)
 # фиксируются в scripts/ci/lib/images.sh и configs/k8s/base/monitoring/*.yaml; отслеживаются
 # Renovate customManager (renovate.json) и проверяются docs-validate.sh.
+# Образ bitnami/kubectl (configs/k8s/base/cleanup-kine/cronjob.yaml) отслеживается
+# Renovate customManager (renovate.json).
 # Все отслеживается Renovate (renovate.json) / Dependabot там, где это поддерживается экосистемой.
 
 on:
@@ -20,6 +22,7 @@ on:
       - "Dockerfile"
       - "cmd/**/Dockerfile"
       - "configs/**"
+      - "configs/k8s/base/cleanup-kine/cronjob.yaml"
       - "web/package.json"
       - "Makefile"
       - "scripts/ci/build/build-push.sh"
@@ -37,6 +40,7 @@ on:
       - "Dockerfile"
       - "cmd/**/Dockerfile"
       - "configs/**"
+      - "configs/k8s/base/cleanup-kine/cronjob.yaml"
       - "web/package.json"
       - "Makefile"
       - "scripts/ci/build/build-push.sh"

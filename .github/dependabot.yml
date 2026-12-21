@@ -255,8 +255,27 @@ updates:
     allow:
       - dependency-type: "direct"
 
+  # ════════════════════════════════════════════════════════════════
+  # KUBERNETES — CronJob cleanup-kine (bitnami/kubectl)
+  # ════════════════════════════════════════════════════════════════
+  - package-ecosystem: "docker"
+    directory: "/configs/k8s/base/cleanup-kine"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Europe/Moscow"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message: { prefix: "deps(k8s/cleanup-kine)", include: "scope" }
+    labels: ["dependencies", "docker", "kubernetes"]
+    assignees: ["MAMUER"]
+    allow:
+      - dependency-type: "direct"
 
-  # ═══════════════════════════════════════════════════════════════
+
+  # ════════════════════════════════════════════════════════════════
   # 6. KUBERNETES MANIFESTS — overlays/production
   # ═══════════════════════════════════════════════════════════════
   - package-ecosystem: "docker"
@@ -291,6 +310,9 @@ updates:
     commit-message: { prefix: "deps(pip/gan-service)", include: "scope" }
     labels: ["dependencies", "python", "ml"]
     assignees: ["MAMUER"]
+    ignore:
+      - dependency-name: "mpmath"
+        versions: [">= 1.4.0"]
 
   - package-ecosystem: "pip"
     directory: "/scripts/oncall-bot"

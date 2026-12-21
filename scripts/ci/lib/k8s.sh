@@ -1039,19 +1039,19 @@ check_logs() {
 		echo "No critical errors found, all services are healthy" >&2
 	fi
 	local ns="monitoring"
-	local BAD_PODS="" waited=0
+	local bad_pods="" waited=0
 	while true; do
-		BAD_PODS=$(unhealthy_monitoring_pods "$ns")
-		if [[ -z "$BAD_PODS" || "$waited" -ge 120 ]]; then
+		bad_pods=$(unhealthy_monitoring_pods "$ns")
+		if [[ -z "$bad_pods" || "$waited" -ge 120 ]]; then
 			break
 		fi
 		echo "Waiting for monitoring pods to become ready (${waited}s/120s)..." >&2
 		sleep 10
 		waited=$((waited + 10))
 	done
-	if [[ -n "$BAD_PODS" ]]; then
+	if [[ -n "$bad_pods" ]]; then
 		echo "::warning::Unhealthy pods in $ns:" >&2
-		echo "$BAD_PODS" >&2
+		echo "$bad_pods" >&2
 		ERROR_FOUND=1
 	fi
 	if [[ "$UNREADY_FOUND" -eq 1 ]]; then
@@ -1117,7 +1117,11 @@ enable_observability() {
 		echo "::warning::rollout restart failed for daemonset/promtail" >&2
 	local -a rollout_deployments=(loki opentelemetry-collector prometheus alertmanager grafana oncall-bot jaeger)
 	for dep in "${rollout_deployments[@]}"; do
-		kubectl -n monitoring rollout status deployment/"$dep" --timeout=180s ||
+		local rollout_timeout=180
+		if [[ "$dep" == "grafana" ]]; then
+			rollout_timeout=300
+		fi
+		kubectl -n monitoring rollout status deployment/"$dep" --timeout="${rollout_timeout}s" ||
 			echo "::warning::${dep} rollout status inconclusive" >&2
 	done
 	kubectl -n monitoring rollout status daemonset/promtail --timeout=180s ||

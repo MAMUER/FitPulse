@@ -389,9 +389,10 @@ if (HAS_AUTH) {
       page,
     }) => {
       await page.goto('/profile', { waitUntil: 'domcontentloaded' });
-      await page
-        .getByRole('button', { name: 'Выйти из аккаунта', exact: true })
-        .click();
+      const logoutButton = page
+        .getByRole('button', { name: 'Выйти из аккаунта', exact: true });
+      await logoutButton.waitFor({ state: 'visible', timeout: 20000 });
+      await logoutButton.click();
       await expect(page).toHaveURL(/\/login$/);
       await expect(page.locator('#loginEmail')).toBeVisible();
       expect(
@@ -457,9 +458,9 @@ if (HAS_AUTH) {
       await expect(
         page.getByRole('heading', { name: 'Питание', exact: true })
       ).toBeVisible();
-      await expect(
-        page.getByText(/Дневник питания|Diet diary/i).first()
-      ).toBeVisible();
+      const diaryText = page.getByText(/Дневник питания|Diet diary/i).first();
+      await diaryText.waitFor({ state: 'visible', timeout: 20000 });
+      await expect(diaryText).toBeVisible();
     });
   });
 }

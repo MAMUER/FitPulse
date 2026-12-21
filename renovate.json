@@ -290,6 +290,19 @@
     {
       "customType": "regex",
       "fileMatch": [
+        "^configs/k8s/base/cleanup-kine/cronjob\\.yaml$"
+      ],
+      "matchStrings": [
+        "bitnami/kubectl:(?P<currentValue>[0-9][0-9A-Za-z._-]*)"
+      ],
+      "depName": "bitnami/kubectl",
+      "datasource": "docker",
+      "versioning": "docker",
+      "depType": "runtime"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": [
         "^scripts/ci/lib/images\\.sh$"
       ],
       "matchStrings": [
@@ -405,6 +418,14 @@
         "docker.io/jaegertracing/all-in-one"
       ],
       "groupName": "Monitoring stack images",
+      "automerge": false,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchPackageNames": [
+        "bitnami/kubectl"
+      ],
+      "groupName": "kubectl image",
       "automerge": false,
       "minimumReleaseAge": "7 days"
     },
