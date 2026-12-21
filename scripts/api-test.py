@@ -188,7 +188,9 @@ class TestRunner:
         else:
             self.failed += 1
             print(f"{RED}FAIL — {str(detail)[:160]}{RESET}")
-        self.results.append(f"{'PASS' if condition else 'FAIL'} | {name} | {str(detail)[:160]}")
+        self.results.append(
+            f"{'PASS' if condition else 'FAIL'} | {name} | {str(detail)[:160]}"
+        )
         return bool(condition)
 
 
@@ -282,7 +284,9 @@ def test_auth(t, test_email):
     if reg_status == 200:
         t.passed += 1
         print(f"{GREEN}PASS (200){RESET}")
-        t.results.append(f"PASS | POST {REGISTER_PATH} | Exp:200 | Act:200 | {str(reg_resp)[:120]}")
+        t.results.append(
+            f"PASS | POST {REGISTER_PATH} | Exp:200 | Act:200 | {str(reg_resp)[:120]}"
+        )
     elif reg_status is None:
         if t.confirm_email and confirm_test_user_email(test_email):
             t.passed += 1
@@ -296,7 +300,9 @@ def test_auth(t, test_email):
             t.failed += 1
             err = (reg_resp or {}).get("error", "unknown connection error")
             print(f"{RED}FAIL (connection: {err}){RESET}")
-            t.results.append(f"FAIL | POST {REGISTER_PATH} | Exp:200 | Act:None | {err}")
+            t.results.append(
+                f"FAIL | POST {REGISTER_PATH} | Exp:200 | Act:None | {err}"
+            )
     else:
         t.failed += 1
         print(f"{RED}FAIL (exp:200 got:{reg_status}) — {str(reg_resp)[:120]}{RESET}")
@@ -322,7 +328,9 @@ def test_auth(t, test_email):
         confirmed = confirm_test_user_email(test_email)
         t.check("Confirm email (DB)", confirmed, "UPDATE must match exactly one row")
         if not confirmed:
-            print(f"\n{RED}FATAL: cannot confirm test user email. Aborting before login.{RESET}")
+            print(
+                f"\n{RED}FATAL: cannot confirm test user email. Aborting before login.{RESET}"
+            )
             sys.exit(1)
 
     t.test(
@@ -466,7 +474,9 @@ def test_post_logout(t):
 def test_training(t):
     section("5. TRAINING")
     t.test("Get Plans", "GET", "/api/v1/training/plans", token=t.token, expected=200)
-    t.test("Get Progress", "GET", "/api/v1/training/progress", token=t.token, expected=200)
+    t.test(
+        "Get Progress", "GET", "/api/v1/training/progress", token=t.token, expected=200
+    )
 
     generated = t.test(
         "Generate Plan (GAN)",
@@ -517,7 +527,9 @@ def test_training(t):
                 f"{str(fetched.get('plan_data'))[:120]}",
             )
         else:
-            t.check("Generated Plan is a JSON object", False, f"body={str(fetched)[:120]}")
+            t.check(
+                "Generated Plan is a JSON object", False, f"body={str(fetched)[:120]}"
+            )
 
 
 def test_integrations(t):
@@ -558,8 +570,14 @@ def test_chat(t):
 
 def test_totp(t):
     section("7. TOTP / 2FA")
-    totp_setup = t.test("TOTP Setup", "POST", "/api/v1/auth/2fa/setup", token=t.token, expected=200)
-    if isinstance(totp_setup, dict) and totp_setup.get("secret") and totp_setup.get("backup_codes"):
+    totp_setup = t.test(
+        "TOTP Setup", "POST", "/api/v1/auth/2fa/setup", token=t.token, expected=200
+    )
+    if (
+        isinstance(totp_setup, dict)
+        and totp_setup.get("secret")
+        and totp_setup.get("backup_codes")
+    ):
         secret = totp_setup["secret"]
         backup_codes = totp_setup["backup_codes"]
         t.test(
@@ -574,7 +592,9 @@ def test_totp(t):
             token=t.token,
             expected=400,
         )
-        t.test("TOTP Status", "GET", "/api/v1/auth/2fa/status", token=t.token, expected=200)
+        t.test(
+            "TOTP Status", "GET", "/api/v1/auth/2fa/status", token=t.token, expected=200
+        )
     else:
         t.skipped += 1
         print(f"       {YELLOW}SKIP: TOTP setup unavailable{RESET}")
@@ -630,8 +650,12 @@ def main():
     )
     args = parser.parse_args()
 
-    t = TestRunner(args.base_url, insecure=args.insecure, confirm_email=args.confirm_email)
-    test_email = args.email or f"apitest-{random.SystemRandom().randint(1000, 9999)}@example.com"
+    t = TestRunner(
+        args.base_url, insecure=args.insecure, confirm_email=args.confirm_email
+    )
+    test_email = (
+        args.email or f"apitest-{random.SystemRandom().randint(1000, 9999)}@example.com"
+    )
     t.test_email = test_email
 
     print(f"\n{BOLD}{CYAN}{'=' * 50}{RESET}")

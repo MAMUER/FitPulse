@@ -1,5 +1,7 @@
 #!/bin/bash
-SHA=$(git rev-parse --short HEAD)
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/utils.sh"
+
+SHA=$(short_sha)
 IMAGE_TAG="pr-${PR_NUMBER}-${SHA}"
 
 for service in gateway user-service biometric-service training-service classifier device-aggregator data-processor; do

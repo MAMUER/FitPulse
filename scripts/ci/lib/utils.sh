@@ -10,6 +10,10 @@ log_info() { echo "[$(date +%H:%M:%S)] ℹ️  $*"; }
 log_warn() { echo "[$(date +%H:%M:%S)] ⚠️  $*" >&2; }
 log_error() { echo "[$(date +%H:%M:%S)] ❌ $*" >&2; }
 
+short_sha() {
+	git rev-parse HEAD | cut -c1-7
+}
+
 resource_exists() {
 	local resource="$1" ns="${2:-default}"
 	kubectl get "$resource" -n "$ns" >/dev/null 2>&1

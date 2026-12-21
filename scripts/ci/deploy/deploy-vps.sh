@@ -1,10 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/utils.sh"
+
 NAMESPACE="fitness-platform-production"
 OVERLAY="configs/k8s/overlays/production"
 SECRETS_DIR="/etc/fitpulse/secrets"
-IMAGE_TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD)}"
+IMAGE_TAG="${IMAGE_TAG:-$(short_sha)}"
 CLASSIFIER_TAG="${CLASSIFIER_TAG:-0.0.0-dev}"
 POSTGRES_USER="${POSTGRES_USER:-fitness_admin}"
 POSTGRES_DB="${POSTGRES_DB:-fitness}"

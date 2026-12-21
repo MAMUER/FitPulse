@@ -2,6 +2,7 @@
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/github.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/utils.sh"
 
 install_gosec() {
 	echo "-> Installing gosec..."
@@ -142,7 +143,7 @@ generate_sbom() {
 	mkdir -p sbom
 	syft . \
 		--source-name fitpulse \
-		--source-version "$(git rev-parse --short HEAD)" \
+		--source-version "$(short_sha)" \
 		-o spdx-json=sbom/sbom.spdx.json \
 		-o cyclonedx-json=sbom/sbom.cyclonedx.json
 	ls -la sbom/

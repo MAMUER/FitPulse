@@ -42,7 +42,7 @@ create_image_pull_secret() {
 
 update_image_tags() {
 	local image_tag
-	image_tag=$(git rev-parse --short HEAD)
+	image_tag=$(short_sha)
 	echo "Updating image tags to :$image_tag"
 	cd configs/k8s/overlays/production
 	for svc in user-service biometric-service training-service gateway classifier ml-generator open-wearables-backend open-wearables-frontend device-aggregator data-processor oncall-bot; do

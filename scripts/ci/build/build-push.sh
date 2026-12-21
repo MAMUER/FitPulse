@@ -1,13 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/utils.sh"
+
 list_deploy_images() {
 	source "$(dirname "${BASH_SOURCE[0]}")/../lib/images.sh"
-	deploy_image_refs "${1:-$(git rev-parse --short HEAD)}"
+	deploy_image_refs "${1:-$(short_sha)}"
 }
 
 build_go_services() {
-	SHA=$(git rev-parse --short HEAD)
+	SHA=$(short_sha)
 	services=(user-service biometric-service training-service gateway device-aggregator data-processor)
 	pids=()
 	names=()
@@ -51,7 +53,7 @@ build_go_services() {
 }
 
 build_ml_images() {
-	SHA=$(git rev-parse --short HEAD)
+	SHA=$(short_sha)
 	pids=()
 	names=()
 	if [[ -f "cmd/classifier/Dockerfile" ]]; then
@@ -111,7 +113,7 @@ build_backup_tools() {
 
 build_oncall_bot() {
 	local image_tag
-	image_tag=$(git rev-parse --short HEAD)
+	image_tag=$(short_sha)
 	docker buildx build \
 		--cache-from=type=gha,scope=oncall-bot \
 		--cache-to=type=gha,scope=oncall-bot,mode=max \
@@ -179,7 +181,7 @@ SVELTE
 
 	sed -i 's|^RUN bun run build|ENV SVELTEKIT_BASE=/open-wearables\nRUN bun run build|' /tmp/open-wearables/frontend/Dockerfile
 
-	SHA=$(git rev-parse --short HEAD)
+	SHA=$(short_sha)
 	pids=()
 	names=()
 	(
@@ -246,7 +248,7 @@ build_go_binaries() {
 }
 
 build_pgsodium_image() {
-	SHA=$(git rev-parse --short HEAD)
+	SHA=$(short_sha)
 	echo "Building pgsodium image..."
 	docker buildx build \
 		--cache-from=type=gha,scope=pgsodium \

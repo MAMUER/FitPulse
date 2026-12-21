@@ -116,7 +116,7 @@ pre_pull_public_images() {
 }
 
 deploy_image_refs() {
-	local image_tag="${1:-$(git rev-parse --short HEAD)}"
+	local image_tag="${1:-$(short_sha)}"
 	printf '%s\n' \
 		"ghcr.io/mamuer/project/user-service:${image_tag}" \
 		"ghcr.io/mamuer/project/biometric-service:${image_tag}" \
@@ -135,7 +135,7 @@ deploy_image_refs() {
 
 pre_pull_images() {
 	local image_tag remote_script
-	image_tag=$(git rev-parse --short HEAD)
+	image_tag=$(short_sha)
 	if [[ -z "${GITHUB_ACTOR:-}" || -z "${GHCR_TOKEN:-}" ]]; then
 		echo "::error::GITHUB_ACTOR and GHCR_TOKEN are required to pre-pull private GHCR images" >&2
 		return 1
