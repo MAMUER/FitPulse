@@ -228,7 +228,7 @@ def confirm_test_user_email(email: str) -> bool:
         'export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"\n'
         'U="$(cat /etc/secrets/POSTGRES_USER)"\n'
         'D="$(cat /etc/secrets/POSTGRES_DB)"\n'
-        'exec psql -U "$U" -d "$D" -v ON_ERROR_STOP=1 -v email="$1" -At\n'
+        'exec psql -U "$U" -d "$D" -v ON_ERROR_STOP=1 -v email="$1" -qAt\n'
     )
     try:
         result = subprocess.run(
@@ -252,7 +252,9 @@ def confirm_test_user_email(email: str) -> bool:
             timeout=30,
         )
         output = (result.stdout or "").strip()
-        if result.returncode == 0 and output == "1":
+        if result.returncode == 0 and any(
+            line.strip() == "1" for line in output.splitlines()
+        ):
             print("  Confirmed test user email via kubectl")
             return True
         print(

@@ -378,7 +378,7 @@ if (HAS_AUTH) {
     test('profile settings and achievements are reachable for a logged-in user', async ({
       page,
     }) => {
-      await page.goto('/profile', { waitUntil: 'domcontentloaded' });
+      await page.goto('/profile', { waitUntil: 'networkidle' });
       await expect(
         page.getByRole('heading', { name: 'Профиль', exact: true })
       ).toBeVisible();
@@ -388,7 +388,7 @@ if (HAS_AUTH) {
     test('profile: logout clears cache and back does not return to profile', async ({
       page,
     }) => {
-      await page.goto('/profile', { waitUntil: 'domcontentloaded' });
+      await page.goto('/profile', { waitUntil: 'networkidle' });
       const logoutButton = page
         .getByRole('button', { name: 'Выйти из аккаунта', exact: true });
       await logoutButton.waitFor({ state: 'visible', timeout: 20000 });
@@ -404,7 +404,7 @@ if (HAS_AUTH) {
     });
 
     test('profile: change-password opens a working modal', async ({ page }) => {
-      await page.goto('/profile', { waitUntil: 'domcontentloaded' });
+      await page.goto('/profile', { waitUntil: 'networkidle' });
       const changePasswordButton = page
         .locator('button.secondary.full', { hasText: 'Изменить пароль' })
         .first();
@@ -446,7 +446,7 @@ if (HAS_AUTH) {
         '/integrations',
         '/leaderboard',
       ]) {
-        await page.goto(path, { waitUntil: 'domcontentloaded' });
+        await page.goto(path, { waitUntil: 'networkidle' });
         await expect(page.locator('section').first()).toBeVisible();
       }
 
@@ -454,7 +454,7 @@ if (HAS_AUTH) {
     });
 
     test('nutrition diary section is present', async ({ page }) => {
-      await page.goto('/nutrition', { waitUntil: 'domcontentloaded' });
+      await page.goto('/nutrition', { waitUntil: 'networkidle' });
       await expect(
         page.getByRole('heading', { name: 'Питание', exact: true })
       ).toBeVisible();

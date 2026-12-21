@@ -80,6 +80,7 @@ spec:
               export SEED_ADMIN_EMAIL=$(cat /etc/secrets/SEED_ADMIN_EMAIL)
               export SEED_ADMIN_PASSWORD=$(cat /etc/secrets/SEED_ADMIN_PASSWORD)
               export SEED_ADMIN_HASH=$(cat /etc/secrets/SEED_ADMIN_HASH)
+              export SEED_ADMIN2_EMAIL=$(cat /etc/secrets/SEED_ADMIN2_EMAIL)
               echo "=== FitPulse Admin Seed ==="
               echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
               echo "Email: ${SEED_ADMIN_EMAIL}"
@@ -203,6 +204,56 @@ spec:
               );
               SQL
               echo "✅ Admin user seed completed"
+
+              echo "-> Creating second admin user (${SEED_ADMIN2_EMAIL})..."
+              PGPASSWORD="${POSTGRES_PASSWORD}" psql -h "${DB_HOST:-postgres-service}" \
+                -p "${DB_PORT:-5432}" -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -v ON_ERROR_STOP=1 \
+                -v email="${SEED_ADMIN2_EMAIL}" -v password_hash="${SEED_ADMIN_HASH}" -v key_id="${KEY_ID}" <<'SQL'
+              BEGIN;
+              WITH admin_data AS (
+                SELECT
+                  :'email'::text AS email,
+                  :'password_hash'::text AS password_hash,
+                  gen_random_bytes(12) AS email_nonce,
+                  gen_random_bytes(12) AS full_name_nonce
+              )
+              INSERT INTO users (
+                id, email_encrypted, email_nonce, email_hash, password_hash,
+                full_name_encrypted, full_name_nonce, full_name_hash,
+                role, email_confirmed, created_at, updated_at
+              )
+              SELECT
+                gen_random_uuid(),
+                pgsodium.crypto_aead_aegis256_encrypt(email, '', :key_id, email_nonce),
+                email_nonce,
+                encode(digest(lower(btrim(email)), 'sha256'), 'hex'),
+                password_hash,
+                pgsodium.crypto_aead_aegis256_encrypt('Second Admin', '', :key_id, full_name_nonce),
+                full_name_nonce,
+                encode(digest(lower('Second Admin'), 'sha256'), 'hex'),
+                'admin',
+                TRUE,
+                NOW(),
+                NOW()
+              FROM admin_data
+              ON CONFLICT (email_hash) DO NOTHING;
+              INSERT INTO user_profiles (user_id, age, gender, height_cm, weight_kg, fitness_level, nutrition, sleep_hours)
+              SELECT id, 30, 'male', 180, 75.0, 'intermediate', 'balanced', 7.5
+              FROM users WHERE email_hash = encode(digest(lower(btrim(:'email')), 'sha256'), 'hex')
+              ON CONFLICT (user_id) DO UPDATE
+              SET age = EXCLUDED.age,
+                  gender = EXCLUDED.gender,
+                  height_cm = EXCLUDED.height_cm,
+                  weight_kg = EXCLUDED.weight_kg,
+                  fitness_level = EXCLUDED.fitness_level,
+                  nutrition = EXCLUDED.nutrition,
+                  sleep_hours = EXCLUDED.sleep_hours;
+              COMMIT;
+              SELECT 'Second admin user present' WHERE EXISTS (
+                SELECT 1 FROM users WHERE email_hash = encode(digest(lower(btrim(:'email')), 'sha256'), 'hex')
+              );
+              SQL
+              echo "✅ Second admin user seed completed"
           volumeMounts:
             - name: secrets
               mountPath: /etc/secrets

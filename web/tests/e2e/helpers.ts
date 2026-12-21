@@ -83,7 +83,7 @@ export async function setupConfig(page: Page, config: E2EConfig) {
       // Ignore storage errors on opaque origins.
     }
   }, config);
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/', { waitUntil: 'networkidle' });
 }
 
 type LoginAttemptResult =
