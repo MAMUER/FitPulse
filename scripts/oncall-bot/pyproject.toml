@@ -17,7 +17,7 @@ dependencies = [
     "pyyaml==6.0.4",
     "requests==2.34.2",
     "starlette==1.10.0",
-    "uvicorn==0.56.0",
+    "uvicorn==0.57.0",
 ]
 
 [project.optional-dependencies]
