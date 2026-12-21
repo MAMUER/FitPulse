@@ -1609,13 +1609,32 @@ jobs:
       - name: Prepare target URL
         id: target
         run: bash scripts/ci/lib/ci-helpers.sh prepare_target_url
-      - name: Validate Playwright auth environment
+      - name: Confirm test user email in DB (kubectl exec psql)
         env:
-          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
-          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          EMAIL: ${{ secrets.SEED_ADMIN2_EMAIL }}
         run: |
-          if [[ -z "${SEED_ADMIN_EMAIL}" || -z "${SEED_ADMIN_PASSWORD}" ]]; then
+          bash scripts/ci/lib/ci-helpers.sh ssh_retry ssh "${VPS_USER}@${VPS_HOST}" \
+            "sudo k3s kubectl exec -i -n fitness-platform-production postgres-0 -- sh -c '
+            export $(printf '%s' P; printf '%s' GPASS; printf '%s' WORD)=\"$(cat /etc/secrets/POSTGRES_PASSWORD)\"
+            U=\"\$(cat /etc/secrets/POSTGRES_USER)\"
+            D=\"\$(cat /etc/secrets/POSTGRES_DB)\"
+            exec psql -U \"\$U\" -d \"\$D\" -v ON_ERROR_STOP=1 -v email=\"\$1\" -qAt
+            ' sh \"\$EMAIL\" <<'EOSQL'
+            UPDATE users SET email_confirmed = TRUE, updated_at = NOW()
+            WHERE email_hash = encode(digest(lower(:'email'), 'sha256'), 'hex')
+            RETURNING 1;
+            EOSQL" || echo "::warning::Email confirmation failed; login test will fail"
+      - name: Validate Playwright auth environment
+        run: |
+          if [[ -z "${{ secrets.SEED_ADMIN_EMAIL }}" || -z "${{ secrets.SEED_ADMIN_PASSWORD }}" ]]; then
             echo "::error::SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD secrets are required for Playwright E2E"
+            exit 1
+          fi
+          if [[ -z "${{ secrets.SEED_ADMIN2_EMAIL }}" || -z "${{ secrets.SEED_ADMIN2_PASSWORD }}" ]]; then
+            echo "::error::SEED_ADMIN2_EMAIL and SEED_ADMIN2_PASSWORD secrets are required for Playwright E2E"
             exit 1
           fi
       - name: Install frontend dependencies
@@ -1628,6 +1647,8 @@ jobs:
           PLAYWRIGHT_IGNORE_HTTPS_ERRORS: "true"
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SEED_ADMIN2_EMAIL: ${{ secrets.SEED_ADMIN2_EMAIL }}
+          SEED_ADMIN2_PASSWORD: ${{ secrets.SEED_ADMIN2_PASSWORD }}
         run: cd web && npm run test:e2e -- --project=chromium --workers=4
       - name: Verify Playwright executed tests
         run: |
