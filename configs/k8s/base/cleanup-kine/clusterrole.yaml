@@ -1,0 +1,11 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cleanup-role
+rules:
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["delete", "list"]
+- apiGroups: ["batch"]
+  resources: ["jobs"]
+  verbs: ["delete", "list"]
