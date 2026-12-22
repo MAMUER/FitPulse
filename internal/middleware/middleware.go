@@ -58,13 +58,13 @@ func AuthMiddleware(publicKeyPEM string, log *zap.Logger) func(http.Handler) htt
 			token := extractToken(r)
 			if token == "" {
 				log.Debug("Missing authorization header and access token cookie", zap.String("path", sanitize.LogString(sanitizeLogValue(r.URL.Path))))
-			http.Error(w, msgLoginRequired, http.StatusNotFound)
+			WriteErrorPage(w, http.StatusNotFound)
 			return
 			}
 			claims, err := jwt.ValidateAccessToken(token, publicKeyPEM)
 			if err != nil {
 				log.Debug("Invalid token", zap.Error(err), zap.String("path", sanitize.LogString(sanitizeLogValue(r.URL.Path))))
-			http.Error(w, msgLoginRequired, http.StatusNotFound)
+			WriteErrorPage(w, http.StatusNotFound)
 			return
 			}
 			ctx := context.WithValue(r.Context(), UserIDKey, claims.UserID)
@@ -86,12 +86,12 @@ func (h *requireRoleHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(UserIDKey).(string)
 	if !ok || userID == "" {
 		h.log.Error("Missing user ID in context", zap.String("path", sanitize.LogString(sanitizeLogValue(r.URL.Path))))
-		http.Error(w, msgLoginRequired, http.StatusUnauthorized)
+		WriteErrorPage(w, http.StatusNotFound)
 		return
 	}
 	if h.db == nil {
 		h.log.Error("Database not available for role verification")
-		http.Error(w, "Сервис временно недоступен", http.StatusServiceUnavailable)
+		WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	actualRole, err := fetchUserRole(r.Context(), h.db, userID)
@@ -101,7 +101,7 @@ func (h *requireRoleHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !isRoleAllowed(actualRole, h.allowed) {
 		h.log.Error("Role not allowed", zap.String("user_id", sanitize.LogString(userID)), zap.Strings("allowed_roles", h.allowed))
-		http.Error(w, msgNotFound, http.StatusNotFound)
+		WriteErrorPage(w, http.StatusNotFound)
 		return
 	}
 	h.next.ServeHTTP(w, r)
@@ -109,11 +109,11 @@ func (h *requireRoleHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func writeRoleVerificationError(w http.ResponseWriter, err error, userID string, log *zap.Logger) {
 	if errors.Is(err, sql.ErrNoRows) {
 		log.Error("Role verification error", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
-		http.Error(w, msgLoginRequired, http.StatusUnauthorized)
+		WriteErrorPage(w, http.StatusNotFound)
 		return
 	}
 	log.Error("Role verification DB error", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
-	http.Error(w, "Сервис временно недоступен", http.StatusServiceUnavailable)
+		WriteErrorPage(w, http.StatusServiceUnavailable)
 }
 func fetchUserRole(ctx context.Context, db *sql.DB, userID string) (string, error) {
 	var actualRole string

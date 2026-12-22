@@ -45,7 +45,7 @@ func (g *gateway) getDishesHandler(w http.ResponseWriter, r *http.Request) {
 	dishes, err := g.listDishesFromDB(r.Context(), userID, slot, query)
 	if err != nil {
 		g.log.Error("Failed to list dishes", zap.Error(err))
-		http.Error(w, "failed to list dishes", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "dishes": dishes})
@@ -65,7 +65,7 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if g.repo == nil {
-		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	var req struct {
@@ -77,16 +77,16 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 		CarbsG   int    `json:"carbs_g"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if profanity.Contains(name) {
-		http.Error(w, msgProfaneName, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	slot := strings.TrimSpace(req.MealSlot)
@@ -96,11 +96,11 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 	count, err := g.repo.CountDishes(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to count dishes", zap.Error(err))
-		http.Error(w, "failed to add dish", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	if count >= maxDishesPerUser {
-		http.Error(w, "достигнут лимит собственных блюд", http.StatusConflict)
+		writeErrorPage(w, http.StatusConflict)
 		return
 	}
 	id, err := g.repo.CreateDish(r.Context(), userID, pgrepo.DishInput{
@@ -113,8 +113,9 @@ func (g *gateway) addDishHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		g.log.Error("Failed to add dish", zap.Error(err))
-		http.Error(w, "failed to add dish", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "id": id})
 }
+

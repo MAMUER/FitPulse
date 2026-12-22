@@ -52,21 +52,21 @@ type generatedPlan struct {
 
 func (s *ganService) generatePlanHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, errMethodNotSupported, http.StatusMethodNotAllowed)
+		middleware.WriteErrorPage(w, http.StatusMethodNotAllowed)
 		return
 	}
 	var req generatePlanRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		s.log.Warn("Некорректный запрос генерации плана", zap.Error(err))
-		http.Error(w, "Некорректный запрос", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.ClassIndex < 0 || req.ClassIndex > 6 {
-		http.Error(w, "class_index должен быть в диапазоне 0-6", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.Age < 0 || req.Weight < 0 || req.Height < 0 {
-		http.Error(w, "возраст, вес и рост не могут быть отрицательными", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.NumSamples <= 0 {
@@ -75,7 +75,7 @@ func (s *ganService) generatePlanHandler(w http.ResponseWriter, r *http.Request)
 	plans, err := s.callPythonGAN(r.Context(), req)
 	if err != nil {
 		s.log.Error("Ошибка вызова локального GAN", zap.Error(err), zap.String("user_id", sanitize.LogString(r.URL.Query().Get("user_id"))))
-		http.Error(w, "Ошибка генерации плана", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	resp := generatePlanResponse{
@@ -164,5 +164,3 @@ func main() {
 	cfg.WriteTimeout = 240 * time.Second
 	server.Serve(log, cfg, metricsMux, mux, handler)
 }
-
-var errMethodNotSupported = "Метод не поддерживается"

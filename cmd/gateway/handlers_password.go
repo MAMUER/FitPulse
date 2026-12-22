@@ -25,46 +25,46 @@ func (g *gateway) changePasswordHandler(w http.ResponseWriter, r *http.Request) 
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode change-password request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.OldPassword == "" || req.NewPassword == "" {
-		http.Error(w, "old_password and new_password are required", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := validator.ValidatePassword(req.NewPassword); err != nil {
-		http.Error(w, translateError(err.Error()), http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if g.repo == nil {
-		http.Error(w, errDatabaseUnavailable, http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	currentHash, err := g.repo.GetPasswordHash(r.Context(), userID)
 	if errors.Is(err, sql.ErrNoRows) {
-		http.Error(w, msgLoginRequired, http.StatusUnauthorized)
+		writeErrorPage(w, http.StatusUnauthorized)
 		return
 	}
 	if err != nil {
 		g.log.Error("Failed to read password hash", zap.Error(err))
-		http.Error(w, errDatabaseError, http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	if !password.VerifyArgon2id(currentHash, req.OldPassword) {
 		g.log.Warn("Change password rejected: wrong current password",
 			zap.String("user_id", userID))
-		http.Error(w, "invalid current password", http.StatusUnauthorized)
+		writeErrorPage(w, http.StatusUnauthorized)
 		return
 	}
 	newHash, err := hashPassword(req.NewPassword)
 	if err != nil {
 		g.log.Error("Failed to hash new password", zap.Error(err))
-		http.Error(w, errDatabaseError, http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	if err := g.repo.UpdatePasswordHash(r.Context(), userID, newHash); err != nil {
 		g.log.Error("Failed to update password", zap.Error(err))
-		http.Error(w, errDatabaseError, http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	if err := g.repo.DeleteRefreshTokens(r.Context(), userID); err != nil {
@@ -83,11 +83,11 @@ func (g *gateway) changeEmailHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode change-email request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.NewEmail == "" || req.Password == "" {
-		http.Error(w, "new_email and password are required", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp, err := g.userClient.ChangeEmail(r.Context(), &userpb.ChangeEmailRequest{
@@ -97,8 +97,8 @@ func (g *gateway) changeEmailHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		g.log.Error("Change email failed", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	writeJSON(w, map[string]interface{}{
@@ -111,3 +111,4 @@ func (g *gateway) changeEmailHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+

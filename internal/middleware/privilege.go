@@ -18,12 +18,12 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 			userID, ok := r.Context().Value(UserIDKey).(string)
 			if !ok || userID == "" {
 				log.Error("Unauthorized access in RequirePrivilege")
-			http.Error(w, msgLoginRequired, http.StatusNotFound)
+			WriteErrorPage(w, http.StatusNotFound)
 			return
 			}
 			if db == nil {
 				log.Error("Privilege check unavailable: database not configured")
-				http.Error(w, "Сервис временно недоступен", http.StatusServiceUnavailable)
+				WriteErrorPage(w, http.StatusServiceUnavailable)
 				return
 			}
 			var actualRole string
@@ -33,12 +33,12 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 			).Scan(&actualRole)
 			if errors.Is(err, sql.ErrNoRows) {
 				log.Warn("User not found during privilege check", zap.String("user_id", sanitize.LogString(userID)))
-			http.Error(w, msgLoginRequired, http.StatusNotFound)
+		WriteErrorPage(w, http.StatusNotFound)
 			return
 			}
 			if err != nil {
 				log.Error("Database error during privilege check", zap.Error(err))
-				http.Error(w, "Внутренняя ошибка сервера", http.StatusInternalServerError)
+				WriteErrorPage(w, http.StatusInternalServerError)
 				return
 			}
 			if actualRole != requiredRole {
@@ -48,7 +48,7 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 					zap.String("actual_role", sanitize.LogString(actualRole)),
 				)
 				log.Error("Access denied: insufficient privileges")
-				http.Error(w, msgNotFound, http.StatusNotFound)
+				WriteErrorPage(w, http.StatusNotFound)
 				return
 			}
 			ctx := context.WithValue(r.Context(), PrivilegeKey{}, actualRole)

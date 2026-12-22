@@ -65,28 +65,28 @@ func TestChatHandler_InvalidJSON(t *testing.T) {
 	w := httptest.NewRecorder()
 	g.chatHandler(w, chatRequest(t, "user-1", `{invalid`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), errBadRequest)
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestChatHandler_EmptyBody(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.chatHandler(w, chatRequest(t, "user-1", ""))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), errBadRequest)
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestChatHandler_EmptyMessage(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.chatHandler(w, chatRequest(t, "user-1", `{"message":""}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "message обязателен")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestChatHandler_MissingIdentityNotFound(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.chatHandler(w, chatRequest(t, "", `{"message":"привет"}`))
 	assert.Equal(t, http.StatusNotFound, w.Code)
-	assert.Contains(t, w.Body.String(), "Не найдено")
+	assert.Contains(t, w.Body.String(), "Страница не найдена")
 }
 func TestChatHandler_EncodeError(t *testing.T) {
 	g := newTestGateway()

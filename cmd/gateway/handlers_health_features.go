@@ -34,8 +34,8 @@ func (g *gateway) listHealthConditionsHandler(w http.ResponseWriter, r *http.Req
 	})
 	if err != nil {
 		g.log.Error("Failed to list health conditions", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	conditions := make([]map[string]interface{}, len(resp.Conditions))
@@ -81,7 +81,7 @@ func (g *gateway) upsertHealthConditionHandler(w http.ResponseWriter, r *http.Re
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode upsert health condition request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	condition, err := g.userClient.UpsertHealthCondition(r.Context(), &userpb.UpsertHealthConditionRequest{
@@ -90,8 +90,8 @@ func (g *gateway) upsertHealthConditionHandler(w http.ResponseWriter, r *http.Re
 	})
 	if err != nil {
 		g.log.Error("Failed to upsert health condition", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -107,13 +107,13 @@ func (g *gateway) deleteEntityHandler(w http.ResponseWriter, r *http.Request, pa
 	entityID := chi.URLParam(r, paramName)
 	if entityID == "" {
 		g.log.Error("Missing entity ID in request", zap.String("param", sanitize.LogString(paramName)))
-		http.Error(w, paramName+" требуется", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := deleteFn(entityID); err != nil {
 		g.log.Error("Failed to delete entity", zap.String("param", sanitize.LogString(paramName)), zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -183,7 +183,7 @@ func (g *gateway) createBodyCompositionHandler(w http.ResponseWriter, r *http.Re
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode create body composition request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	record, err := g.userClient.CreateBodyComposition(r.Context(), &userpb.CreateBodyCompositionRequest{
@@ -194,8 +194,8 @@ func (g *gateway) createBodyCompositionHandler(w http.ResponseWriter, r *http.Re
 	})
 	if err != nil {
 		g.log.Error("Failed to create body composition record", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -232,8 +232,8 @@ func (g *gateway) listBodyCompositionHandler(w http.ResponseWriter, r *http.Requ
 	})
 	if err != nil {
 		g.log.Error("Failed to list body composition", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	records := make([]map[string]interface{}, len(resp.Records))
@@ -270,8 +270,8 @@ func (g *gateway) listMenstrualCyclesHandler(w http.ResponseWriter, r *http.Requ
 	resp, err := g.userClient.ListMenstrualCycles(r.Context(), &userpb.ListMenstrualCyclesRequest{UserId: userID})
 	if err != nil {
 		g.log.Error("Failed to list menstrual cycles", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "cycles": resp.Cycles, "total": resp.Total}); err != nil {
@@ -308,7 +308,7 @@ func (g *gateway) createMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode create menstrual cycle request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	cycle, err := g.userClient.CreateMenstrualCycle(r.Context(), &userpb.CreateMenstrualCycleRequest{
@@ -317,8 +317,8 @@ func (g *gateway) createMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 	})
 	if err != nil {
 		g.log.Error("Failed to create menstrual cycle", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -351,7 +351,7 @@ func (g *gateway) updateMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 	cycleID := chi.URLParam(r, "cycle_id")
 	if cycleID == "" {
 		g.log.Error("Missing cycle_id in request")
-		http.Error(w, "cycle_id требуется", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	var req struct {
@@ -364,7 +364,7 @@ func (g *gateway) updateMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode update menstrual cycle request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	cycle, err := g.userClient.UpdateMenstrualCycle(r.Context(), &userpb.UpdateMenstrualCycleRequest{
@@ -374,8 +374,8 @@ func (g *gateway) updateMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 	})
 	if err != nil {
 		g.log.Error("Failed to update menstrual cycle", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "cycle": cycle}); err != nil {
@@ -409,3 +409,4 @@ func (g *gateway) deleteMenstrualCycleHandler(w http.ResponseWriter, r *http.Req
 		return nil
 	})
 }
+

@@ -395,20 +395,20 @@ func (s *classifierServer) initPersonalClassifier(deltaSize int) {
 func (s *classifierServer) classifyHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		s.log.Error(errMethodNotSupported, zap.String("method", sanitize.LogString(r.Method)), zap.String("path", sanitize.LogString(r.URL.Path)))
-		http.Error(w, errMethodNotSupported, http.StatusMethodNotAllowed)
+		middleware.WriteErrorPage(w, http.StatusMethodNotAllowed)
 		return
 	}
 	var req classifyRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		s.log.Warn("Некорректный запрос классификации", zap.Error(err))
 		metrics.ErrorTotal.WithLabelValues("classifier", "invalid_json").Inc()
-		http.Error(w, "Некорректный запрос", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := validateClassifyRequest(req); err != nil {
 		s.log.Warn("Некорректные данные запроса", zap.Error(err))
 		metrics.ErrorTotal.WithLabelValues("classifier", "validation_error").Inc()
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	data := req.PhysiologicalData
@@ -455,22 +455,22 @@ func (s *classifierServer) classifyHandler(w http.ResponseWriter, r *http.Reques
 }
 func (s *classifierServer) updateDeltaHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, errMethodNotSupported, http.StatusMethodNotAllowed)
+		middleware.WriteErrorPage(w, http.StatusMethodNotAllowed)
 		return
 	}
 	var req DeltaUpdateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		s.log.Warn("Некорректный запрос обновления дельты", zap.Error(err))
 		metrics.ErrorTotal.WithLabelValues("classifier", "invalid_json").Inc()
-		http.Error(w, "Некорректный запрос", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.UserID == "" {
-		http.Error(w, "user_id обязателен", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if s.personalClassifier == nil {
-		http.Error(w, "Персональная классификация не доступна", http.StatusServiceUnavailable)
+		middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	delta, err := s.personalClassifier.UpdateDelta(
@@ -482,7 +482,7 @@ func (s *classifierServer) updateDeltaHandler(w http.ResponseWriter, r *http.Req
 	)
 	if err != nil {
 		s.log.Warn("Ошибка обновления дельты", zap.Error(err), zap.String("user_id", sanitize.LogString(req.UserID)))
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp := DeltaUpdateResponse{
@@ -500,11 +500,11 @@ func (s *classifierServer) updateDeltaHandler(w http.ResponseWriter, r *http.Req
 func (s *classifierServer) deltaInfoHandler(w http.ResponseWriter, r *http.Request) {
 	userID := r.URL.Query().Get("user_id")
 	if userID == "" {
-		http.Error(w, "user_id параметр обязателен", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if s.personalClassifier == nil {
-		http.Error(w, "Персональная классификация не доступна", http.StatusServiceUnavailable)
+		middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	norm := s.personalClassifier.DeltaNorm(userID)

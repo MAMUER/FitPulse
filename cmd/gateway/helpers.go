@@ -47,10 +47,14 @@ func (g *gateway) writeJSON(w http.ResponseWriter, status int, payload interface
 // Protected handlers mask a missing identity as 404 so unauthenticated callers
 // cannot probe which resources exist; AuthMiddleware still returns 401 at the
 // authentication boundary so the client can refresh its session.
+func writeErrorPage(w http.ResponseWriter, status int) {
+	middleware.WriteErrorPage(w, status)
+}
+
 func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
-		http.Error(w, msgNotFound, http.StatusNotFound)
+		writeErrorPage(w, http.StatusNotFound)
 		return "", false
 	}
 	return userID, true

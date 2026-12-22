@@ -72,7 +72,7 @@ func TestAuth_RegisterHandler_WeakPassword(t *testing.T) {
 	req := authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"T7mQpXvR","full_name":"Test User","role":"client"}`)
 	g.registerHandler(w, req)
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "спецсимволы")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestAuth_RegisterHandler_Profanity(t *testing.T) {
 	g := newTestGateway()
@@ -80,7 +80,7 @@ func TestAuth_RegisterHandler_Profanity(t *testing.T) {
 	req := authJSONRequest("/api/v1/register", `{"email":"test@example.com","password":"Xj7#mQ2!vR","full_name":"bitch","role":"client"}`)
 	g.registerHandler(w, req)
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "недопустимые слова")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestAuth_RegisterWithInviteHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()
@@ -372,7 +372,7 @@ func TestAuth_YandexCallbackHandler_ValidStateMissingCode(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: yandexOAuthStateCookie, Value: "abc", Secure: true, HttpOnly: true})
 	g.yandexCallbackHandler(w, req)
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "missing authorization code")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestAuth_YandexCallbackHandler_ExchangeThenUserInfoFailure(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -397,7 +397,7 @@ func TestAuth_YandexCallbackHandler_ExchangeThenUserInfoFailure(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: yandexOAuthStateCookie, Value: "abc", Secure: true, HttpOnly: true})
 	g.yandexCallbackHandler(w, req)
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "failed to get user info")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestAuth_LoginHandler_IssuesRefreshCookie(t *testing.T) {
 	g := authValkeyGateway(t)
@@ -682,14 +682,14 @@ func TestAuth_ResetPasswordHandler_ShortPassword(t *testing.T) {
 	w := httptest.NewRecorder()
 	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"12345"}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "минимум 8 символов")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestAuth_ResetPasswordHandler_WeakPassword(t *testing.T) {
 	g := newTestGateway()
 	w := httptest.NewRecorder()
 	g.resetPasswordHandler(w, authJSONRequest("/api/v1/auth/reset", `{"email":"test@example.com","code":"123456","new_password":"T7mQpXvR"}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "спецсимволы")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestAuth_ResetPasswordHandler_Success(t *testing.T) {
 	g, mock := authPasswordResetGateway(t)
@@ -830,7 +830,7 @@ func TestAuth_VerifyTOTPHandler_InvalidPasscode(t *testing.T) {
 	w := httptest.NewRecorder()
 	g.verifyTOTPHandler(w, authJSONRequest("/api/v1/totp/verify", `{"temp_token":"temp","passcode":"000000"}`))
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
-	assert.Contains(t, w.Body.String(), "Invalid TOTP code")
+	assert.Contains(t, w.Body.String(), "Требуется авторизация")
 }
 func TestAuth_VerifyTOTPHandler_RateLimited_Valkey(t *testing.T) {
 	g := authValkeyGateway(t)
@@ -1856,7 +1856,7 @@ func TestAuth_EmailConfirmPageHandler_ReadFailure(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), "GET", "/confirm-email?token=valid", nil)
 	g.emailConfirmPageHandler(w, req)
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
-	assert.Contains(t, w.Body.String(), "Сервис временно недоступен")
+	assert.Contains(t, w.Body.String(), "Ошибка сервера")
 }
 func TestAuth_WriteSessionCookies_JWTFailure(t *testing.T) {
 	g := authValkeyGateway(t)
@@ -2216,7 +2216,7 @@ func TestAuth_ConfirmTOTPHandler_FailedConfirmation(t *testing.T) {
 	w := httptest.NewRecorder()
 	g.confirmTOTPHandler(w, authUserJSONRequest(`{"passcode":"000000"}`))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "bad code")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 
 func TestAuth_RotateRefreshToken_DelWarn(t *testing.T) {

@@ -300,17 +300,17 @@ func (g *gateway) requireTOTPAuth(w http.ResponseWriter, r *http.Request, handle
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
 		g.log.Error(errUnauthorized, zap.String("handler", handlerName))
-		http.Error(w, msgNotFound, http.StatusNotFound)
+		middleware.WriteErrorPage(w, http.StatusNotFound)
 		return "", false
 	}
 	if err := g.requireCriticalSession(r, userID); err != nil {
 		g.log.Error(errCriticalSessionRequired, zap.Error(err))
-		http.Error(w, err.Error(), http.StatusPreconditionRequired)
+		middleware.WriteErrorPage(w, http.StatusPreconditionRequired)
 		return "", false
 	}
 	if err := g.enforceTOTPRateLimit(r.Context(), rateLimitPrefix+":"+userID); err != nil {
 		g.log.Error(errTOTPRateLimitExceeded, zap.Error(err))
-		http.Error(w, err.Error(), http.StatusTooManyRequests)
+		middleware.WriteErrorPage(w, http.StatusTooManyRequests)
 		return "", false
 	}
 	return userID, true
@@ -330,18 +330,18 @@ func (g *gateway) criticalSessionHandler(w http.ResponseWriter, r *http.Request)
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
 		g.log.Error(errUnauthorized, zap.String("handler", "criticalSession"))
-		http.Error(w, msgNotFound, http.StatusNotFound)
+		middleware.WriteErrorPage(w, http.StatusNotFound)
 		return
 	}
 	if g.sessionStore == nil {
 		g.log.Error("Session store unavailable")
-		http.Error(w, "Session store unavailable", http.StatusServiceUnavailable)
+		middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	token, err := g.sessionStore.CreateCriticalSession(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to create critical session", zap.Error(err))
-		http.Error(w, "Failed to create critical session", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -388,18 +388,18 @@ func (g *gateway) registerHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode register request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := validator.ValidateRegisterRequest(&userpb.RegisterRequest{
 		Email: req.Email, Password: req.Password, FullName: req.FullName, Role: req.Role,
 	}); err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	if profanity.Contains(req.FullName) {
-		http.Error(w, "Имя содержит недопустимые слова", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp, err := g.userClient.Register(r.Context(), &userpb.RegisterRequest{
@@ -409,9 +409,9 @@ func (g *gateway) registerHandler(w http.ResponseWriter, r *http.Request) {
 		Role:     req.Role,
 	})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("Register failed", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	response := map[string]interface{}{"status": "ok"}
@@ -421,7 +421,7 @@ func (g *gateway) registerHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -447,11 +447,11 @@ func (g *gateway) registerWithInviteHandler(w http.ResponseWriter, r *http.Reque
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode register with invite request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := validator.ValidatePassword(req.Password); err != nil {
-		http.Error(w, translateError(err.Error()), http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp, err := g.userClient.RegisterWithInvite(r.Context(), &userpb.RegisterWithInviteRequest{
@@ -461,9 +461,9 @@ func (g *gateway) registerWithInviteHandler(w http.ResponseWriter, r *http.Reque
 		InviteCode: req.InviteCode,
 	})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("Register with invite failed", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	response := map[string]interface{}{
@@ -476,7 +476,7 @@ func (g *gateway) registerWithInviteHandler(w http.ResponseWriter, r *http.Reque
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -498,16 +498,16 @@ func (g *gateway) validateInviteCodeHandler(w http.ResponseWriter, r *http.Reque
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode validate invite request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp, err := g.userClient.ValidateInviteCode(r.Context(), &userpb.ValidateInviteCodeRequest{
 		Code: req.Code,
 	})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("Failed to validate invite code", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{
@@ -517,7 +517,7 @@ func (g *gateway) validateInviteCodeHandler(w http.ResponseWriter, r *http.Reque
 		"error":     resp.GetErrorMessage(),
 	}); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -542,15 +542,15 @@ func (g *gateway) loginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode login request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	if err := validator.ValidateLoginRequest(&userpb.LoginRequest{
 		Email: req.Email, Password: req.Password,
 	}); err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	if g.repo != nil {
@@ -559,11 +559,11 @@ func (g *gateway) loginHandler(w http.ResponseWriter, r *http.Request) {
 		exists, existsErr := g.repo.UserExistsByEmailHash(r.Context(), emailHashHex)
 		if existsErr != nil {
 			g.log.Error("Failed to check email for login", zap.Error(existsErr))
-			http.Error(w, errDatabaseUnavailable, http.StatusServiceUnavailable)
+			middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 			return
 		}
 		if !exists {
-			http.Error(w, msgEmailNotRegistered, http.StatusUnauthorized)
+			middleware.WriteErrorPage(w, http.StatusUnauthorized)
 			return
 		}
 	}
@@ -577,11 +577,11 @@ func (g *gateway) loginHandler(w http.ResponseWriter, r *http.Request) {
 		g.log.Error("Login failed", zap.Error(err), zap.String("email", sanitize.LogString(email)))
 		if httpCode == http.StatusUnauthorized && strings.Contains(errMsg, "Email not confirmed") {
 			g.log.Warn("Login attempt with unconfirmed email", zap.String("email", sanitize.LogString(email)))
-			http.Error(w, "Email не подтверждён. Проверьте вашу почту.", http.StatusUnauthorized)
+			middleware.WriteErrorPage(w, http.StatusUnauthorized)
 			return
 		}
 		g.log.Error("Login request failed", zap.Int("http_code", httpCode), zap.String("error", sanitize.LogString(errMsg)))
-		http.Error(w, errMsg, httpCode)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	if g.userTOTPEnabled(r.Context(), resp.GetUserId()) {
@@ -689,19 +689,19 @@ func (g *gateway) confirmEmailHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode confirm email request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.Token == "" {
 		g.log.Error("Missing token in confirm email request")
-		http.Error(w, "Укажите токен подтверждения", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp, err := g.userClient.ConfirmEmail(r.Context(), &userpb.ConfirmEmailRequest{Token: req.Token})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("Confirm email failed", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -711,7 +711,7 @@ func (g *gateway) confirmEmailHandler(w http.ResponseWriter, r *http.Request) {
 		"user_id": resp.GetUserId(),
 	}); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -729,13 +729,13 @@ func (g *gateway) emailConfirmPageHandler(w http.ResponseWriter, _ *http.Request
 	indexBytes, err := os.ReadFile(indexPath) // #nosec G304 -- путь фиксирован в коде
 	if err != nil {
 		g.log.Error("Failed to load index.html", zap.Error(err))
-		http.Error(w, msgServiceTemporarilyUnavailable, http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set(headerContentType, "text/html; charset=utf-8")
 	if _, err := w.Write(indexBytes); err != nil {
 		g.log.Error("Failed to write index.html", zap.Error(err))
-		http.Error(w, msgServiceTemporarilyUnavailable, http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -751,13 +751,13 @@ func (g *gateway) emailConfirmPageHandler(w http.ResponseWriter, _ *http.Request
 func (g *gateway) yandexLoginHandler(w http.ResponseWriter, r *http.Request) {
 	if g.yandexOAuthConfig == nil {
 		g.log.Error(errYandexOAuthNotConfigured)
-		http.Error(w, errYandexOAuthNotConfigured, http.StatusNotImplemented)
+		middleware.WriteErrorPage(w, http.StatusNotImplemented)
 		return
 	}
 	state, err := generateOAuthState()
 	if err != nil {
 		g.log.Error("Failed to generate Yandex OAuth state", zap.Error(err))
-		http.Error(w, "failed to generate oauth state", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -791,7 +791,7 @@ func (g *gateway) yandexLoginHandler(w http.ResponseWriter, r *http.Request) {
 func (g *gateway) yandexCallbackHandler(w http.ResponseWriter, r *http.Request) {
 	if g.yandexOAuthConfig == nil {
 		g.log.Error(errYandexOAuthNotConfigured)
-		http.Error(w, errYandexOAuthNotConfigured, http.StatusNotImplemented)
+		middleware.WriteErrorPage(w, http.StatusNotImplemented)
 		return
 	}
 	accessToken, ok := g.yandexAccessToken(w, r)
@@ -801,7 +801,7 @@ func (g *gateway) yandexCallbackHandler(w http.ResponseWriter, r *http.Request) 
 	yandexUserInfo, err := g.fetchYandexUserInfo(r.Context(), accessToken)
 	if err != nil {
 		g.log.Error("Failed to fetch Yandex userinfo", zap.Error(err))
-		http.Error(w, "failed to get user info", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	emailVal := yandexUserInfo.DefaultEmail
@@ -816,9 +816,9 @@ func (g *gateway) yandexCallbackHandler(w http.ResponseWriter, r *http.Request) 
 		LastName:  yandexUserInfo.LastName,
 	})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("Yandex auth failed", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	if g.userTOTPEnabled(r.Context(), grpcResp.GetUserId()) {
@@ -853,7 +853,7 @@ func (g *gateway) yandexAccessToken(w http.ResponseWriter, r *http.Request) (str
 	cookie, err := r.Cookie(yandexOAuthStateCookie)
 	if err != nil || state == "" || cookie == nil || subtle.ConstantTimeCompare([]byte(state), []byte(cookie.Value)) != 1 {
 		g.log.Error("Invalid OAuth state")
-		http.Error(w, "invalid oauth state", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return "", false
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -869,19 +869,19 @@ func (g *gateway) yandexAccessToken(w http.ResponseWriter, r *http.Request) (str
 	code := r.URL.Query().Get("code")
 	if code == "" {
 		g.log.Error("Missing authorization code")
-		http.Error(w, "missing authorization code", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return "", false
 	}
 	token, err := g.yandexOAuthConfig.Exchange(r.Context(), code)
 	if err != nil {
 		g.log.Error("Failed to exchange Yandex code", zap.Error(err))
-		http.Error(w, "failed to exchange authorization code", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return "", false
 	}
 	accessToken, ok := token.Extra("access_token").(string)
 	if !ok || accessToken == "" {
 		g.log.Error("Yandex token missing access_token")
-		http.Error(w, "missing access_token from Yandex", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return "", false
 	}
 	return accessToken, true
@@ -935,9 +935,9 @@ func (g *gateway) setupTOTPHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	resp, err := g.userClient.SetupTOTP(r.Context(), &userpb.SetupTOTPRequest{UserId: userID})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("TOTP setup failed", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	qrCodeBase64, err := encodeQRCodeBase64(resp.QrCodeUrl)
@@ -952,7 +952,7 @@ func (g *gateway) setupTOTPHandler(w http.ResponseWriter, r *http.Request) {
 		"backup_codes":   resp.BackupCodes,
 	}); err != nil {
 		g.log.Error("Failed to encode TOTP setup response", zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -983,7 +983,7 @@ func (g *gateway) confirmTOTPHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode confirm TOTP request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp, err := g.userClient.ConfirmTOTP(r.Context(), &userpb.ConfirmTOTPRequest{
@@ -997,7 +997,7 @@ func (g *gateway) confirmTOTPHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if !resp.Success {
 		g.log.Warn("TOTP confirmation failed", zap.String("message", resp.Message))
-		http.Error(w, resp.Message, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if g.writeJSONMap(w, map[string]interface{}{
@@ -1032,7 +1032,7 @@ func (g *gateway) verifyTOTPHandler(w http.ResponseWriter, r *http.Request) {
 	rateLimitErr := g.enforceTOTPRateLimit(r.Context(), "verify:"+userID)
 	if rateLimitErr != nil {
 		g.log.Error(errTOTPRateLimitExceeded, zap.Error(rateLimitErr))
-		http.Error(w, rateLimitErr.Error(), http.StatusTooManyRequests)
+		middleware.WriteErrorPage(w, http.StatusTooManyRequests)
 		return
 	}
 	resp, err := g.userClient.VerifyTOTP(r.Context(), &userpb.VerifyTOTPRequest{
@@ -1041,14 +1041,14 @@ func (g *gateway) verifyTOTPHandler(w http.ResponseWriter, r *http.Request) {
 		IsBackupCode: req.IsBackupCode,
 	})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("Failed to verify TOTP", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		middleware.WriteErrorPage(w, httpCode)
 		return
 	}
 	if !resp.Valid {
 		g.log.Error("Invalid TOTP code")
-		http.Error(w, "Invalid TOTP code", http.StatusUnauthorized)
+		middleware.WriteErrorPage(w, http.StatusUnauthorized)
 		return
 	}
 	if err := g.valkeyDB.Del(r.Context(), twoFATempPrefix+req.TempToken).Err(); err != nil {
@@ -1076,12 +1076,12 @@ func (g *gateway) decodeVerifyTOTPRequest(w http.ResponseWriter, r *http.Request
 	var req verifyTOTPRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode verify TOTP request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return nil, false
 	}
 	if req.TempToken == "" || req.Passcode == "" {
 		g.log.Error("Missing temp_token or passcode in verify TOTP request")
-		http.Error(w, "temp_token and passcode are required", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return nil, false
 	}
 	return &req, true
@@ -1090,7 +1090,7 @@ func (g *gateway) resolveTwoFATempToken(w http.ResponseWriter, r *http.Request, 
 	userID, err := g.valkeyDB.Get(r.Context(), twoFATempPrefix+tempToken).Result()
 	if err != nil {
 		g.log.Error("Invalid or expired 2FA session", zap.Error(err))
-		http.Error(w, "Invalid or expired session", http.StatusUnauthorized)
+		middleware.WriteErrorPage(w, http.StatusUnauthorized)
 		return "", false
 	}
 	return userID, true
@@ -1099,7 +1099,7 @@ func (g *gateway) writeSessionCookies(ctx context.Context, w http.ResponseWriter
 	accessToken, err := g.issueJWT(ctx, userID)
 	if err != nil {
 		g.log.Error("Failed to issue JWT after 2FA", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
-		http.Error(w, "Failed to issue token", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	refreshToken, rtErr := g.issueRefreshToken(ctx, userID)
@@ -1171,7 +1171,7 @@ func (g *gateway) disableTOTPHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode disable TOTP request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp, err := g.userClient.DisableTOTP(r.Context(), &userpb.DisableTOTPRequest{
@@ -1202,13 +1202,13 @@ func (g *gateway) totpStatusHandler(w http.ResponseWriter, r *http.Request) {
 	userID, ok := r.Context().Value(middleware.UserIDKey).(string)
 	if !ok || userID == "" {
 		g.log.Error(errUnauthorized, zap.String("handler", "totpStatus"))
-		http.Error(w, msgNotFound, http.StatusNotFound)
+		middleware.WriteErrorPage(w, http.StatusNotFound)
 		return
 	}
 	resp, err := g.userClient.GetUserClaims(r.Context(), &userpb.GetUserClaimsRequest{UserId: userID})
 	if err != nil {
 		g.log.Error("Failed to load TOTP status", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
-		http.Error(w, "Failed to load TOTP status", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -1217,7 +1217,7 @@ func (g *gateway) totpStatusHandler(w http.ResponseWriter, r *http.Request) {
 		"backup_codes_remaining": resp.GetTotpBackupCodesRemaining(),
 	}); err != nil {
 		g.log.Error("Failed to encode TOTP status response", zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -1241,14 +1241,14 @@ func (g *gateway) refreshHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if refreshToken == "" {
 		g.log.Error("Missing refresh_token in cookie")
-		http.Error(w, "refresh_token обязателен", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	accessToken, newRefresh, err := g.rotateRefreshToken(r.Context(), refreshToken)
 	if err != nil {
 		g.log.Warn("Refresh token rotation failed", zap.Error(err))
 		clearAuthCookies(w)
-		http.Error(w, msgLoginRequired, http.StatusUnauthorized)
+		middleware.WriteErrorPage(w, http.StatusUnauthorized)
 		return
 	}
 	accessCookie := &http.Cookie{
@@ -1295,21 +1295,21 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 		Email string `json:"email"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	if email == "" {
-		http.Error(w, translateError("email is required"), http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := validator.ValidateEmail(email); err != nil {
-		http.Error(w, translateError(err.Error()), http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if g.repo == nil || g.valkeyDB == nil {
 		g.log.Error("Password reset unavailable: missing repo or valkey")
-		http.Error(w, msgServiceTemporarilyUnavailable, http.StatusServiceUnavailable)
+		middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	emailHash := sha256.Sum256([]byte(email))
@@ -1317,24 +1317,24 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 	exists, err := g.repo.UserExistsByEmailHash(r.Context(), emailHashHex)
 	if err != nil {
 		g.log.Error("Failed to check email for password reset", zap.Error(err))
-		http.Error(w, errDatabaseUnavailable, http.StatusServiceUnavailable)
+		middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	if !exists {
-		http.Error(w, msgEmailNotRegistered, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	code, codeErr := generateResetCode()
 	if codeErr != nil {
 		g.log.Error("Failed to generate password reset code", zap.Error(codeErr))
-		http.Error(w, "Не удалось сформировать код", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	codeHash := hashResetCode(code)
 	key := resetCodePrefix + email
 	if err := g.valkeyDB.Set(r.Context(), key, codeHash, 15*time.Minute).Err(); err != nil {
 		g.log.Error("Failed to store password reset code", zap.Error(err))
-		http.Error(w, msgServiceTemporarilyUnavailable, http.StatusServiceUnavailable)
+		middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	if g.emailSender != nil {
@@ -1373,38 +1373,38 @@ func (g *gateway) forgotPasswordHandler(w http.ResponseWriter, r *http.Request) 
 func (g *gateway) resetPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	email, code, newPassword, errMsg, status := g.decodeResetRequest(r)
 	if errMsg != "" {
-		http.Error(w, errMsg, status)
+		middleware.WriteErrorPage(w, status)
 		return
 	}
 	if g.valkeyDB == nil || g.repo == nil {
 		g.log.Error("Password reset rejected: token store or repo unavailable")
-		http.Error(w, msgServiceTemporarilyUnavailable, http.StatusServiceUnavailable)
+		middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	emailHashHex := hashEmail(email)
 	exists, err := g.repo.UserExistsByEmailHash(r.Context(), emailHashHex)
 	if err != nil {
 		g.log.Error("Failed to check email for password reset", zap.Error(err))
-		http.Error(w, errDatabaseUnavailable, http.StatusServiceUnavailable)
+		middleware.WriteErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	if !exists {
-		http.Error(w, msgEmailNotRegistered, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if !g.resetPasswordCodeValid(r.Context(), email, code) {
-		http.Error(w, msgInvalidResetCode, http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	hash, hashErr := password.HashArgon2id(newPassword)
 	if hashErr != nil {
 		g.log.Error("Failed to hash new password", zap.Error(hashErr))
-		http.Error(w, "Не удалось обработать пароль", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	if err := g.repo.UpdatePasswordByEmail(r.Context(), emailHashHex, hash); err != nil {
 		g.log.Error("Failed to update password", zap.Error(err))
-		http.Error(w, "Не удалось изменить пароль", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	g.valkeyDB.Del(r.Context(), resetCodePrefix+email)
@@ -1464,17 +1464,19 @@ func (g *gateway) handleGRPCError(w http.ResponseWriter, err error, msg string) 
 	if err == nil {
 		return false
 	}
-	httpCode, errMsg := grpcToHTTPStatus(err)
+	httpCode, _ := grpcToHTTPStatus(err)
 	g.log.Error(msg, zap.Error(err))
-	http.Error(w, errMsg, httpCode)
+	middleware.WriteErrorPage(w, httpCode)
 	return true
 }
 func (g *gateway) writeJSONMap(w http.ResponseWriter, data map[string]interface{}, errorMsg string) bool {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(data); err != nil {
 		g.log.Error(errorMsg, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		middleware.WriteErrorPage(w, http.StatusInternalServerError)
 		return true
 	}
 	return false
 }
+
+

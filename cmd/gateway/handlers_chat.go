@@ -31,11 +31,11 @@ func (g *gateway) chatHandler(w http.ResponseWriter, r *http.Request) {
 		Message string `json:"message"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.Message == "" {
-		http.Error(w, "message обязателен", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	answer, menu := chat.RespondWithProfile(req.Message, g.loadDietProfile(r.Context(), userID))
@@ -199,3 +199,4 @@ func firstNumber(v interface{}) float64 {
 		return 0
 	}
 }
+

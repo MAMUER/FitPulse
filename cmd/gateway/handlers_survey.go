@@ -28,7 +28,7 @@ func (g *gateway) saveSurveyHandler(w http.ResponseWriter, r *http.Request) {
 		SurveyCompleted bool                   `json:"survey_completed"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	userID, ok := requireUserID(w, r)
@@ -48,7 +48,7 @@ func (g *gateway) saveSurveyHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		g.log.Error("Failed to save survey", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
-		http.Error(w, "failed to save survey", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok"})
@@ -74,7 +74,7 @@ func (g *gateway) loadSurveyHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		g.log.Error("Failed to load survey", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
-		http.Error(w, "failed to load survey", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	survey := map[string]interface{}{}
@@ -101,3 +101,4 @@ func mustTimestamp(t time.Time) *timestamppb.Timestamp {
 	}
 	return timestamppb.New(t)
 }
+

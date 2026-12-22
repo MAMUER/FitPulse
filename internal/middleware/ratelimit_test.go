@@ -99,7 +99,7 @@ func TestAuthRateLimitLoginExceeded(t *testing.T) {
 	handler.ServeHTTP(rr, req)
 	assert.Equal(t, http.StatusTooManyRequests, rr.Code)
 	assert.Equal(t, "true", rr.Header().Get("X-Captcha-Required"))
-	assert.Contains(t, rr.Body.String(), "Превышен лимит запросов для авторизации")
+	assert.Contains(t, rr.Body.String(), "Слишком много запросов")
 }
 func TestAuthRateLimitRegisterPath(t *testing.T) {
 	resetRateLimiters()
@@ -198,7 +198,7 @@ func TestUserRateLimitExceeded(t *testing.T) {
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, req)
 	assert.Equal(t, http.StatusTooManyRequests, rr.Code)
-	assert.Contains(t, rr.Body.String(), "Превышен лимит запросов для пользователя")
+	assert.Contains(t, rr.Body.String(), "Слишком много запросов")
 }
 func TestUserRateLimitDifferentUsers(t *testing.T) {
 	resetRateLimiters()

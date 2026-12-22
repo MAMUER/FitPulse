@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/MAMUER/project/internal/logger"
+	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
 	"go.uber.org/zap"
 )
@@ -40,21 +41,21 @@ func handleAggregatorWebhook(w http.ResponseWriter, r *http.Request, extractFiel
 	if r.Method != http.MethodPost {
 		log.Error("Method not allowed", zap.String("method", sanitize.LogString(r.Method)), zap.String("path", sanitize.LogString(r.URL.Path)))
 		webhookRequestsTotal.WithLabelValues(source, "method_not_allowed").Inc()
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		middleware.WriteErrorPage(w, http.StatusMethodNotAllowed)
 		return
 	}
 	body, err := readBody(r)
 	if err != nil {
 		log.Error("Failed to read webhook body", zap.Error(err))
 		webhookRequestsTotal.WithLabelValues(source, "bad_request").Inc()
-		http.Error(w, "Invalid body", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	var notification map[string]interface{}
 	if err := json.Unmarshal(body, &notification); err != nil {
 		log.Error("Failed to parse webhook JSON", zap.Error(err))
 		webhookRequestsTotal.WithLabelValues(source, "bad_request").Inc()
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		middleware.WriteErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	fields := extractFields(notification)

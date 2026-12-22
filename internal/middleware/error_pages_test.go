@@ -24,7 +24,7 @@ func TestErrorPages_NotFoundHTML(t *testing.T) {
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, req)
 	assert.Equal(t, http.StatusNotFound, rr.Code)
-	assert.Equal(t, "not found", rr.Body.String())
+	assert.Contains(t, rr.Body.String(), "Страница не найдена")
 }
 func TestErrorPages_NotFoundJSON(t *testing.T) {
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -54,7 +54,7 @@ func TestErrorPages_InternalServerErrorHTML(t *testing.T) {
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, req)
 	assert.Equal(t, http.StatusInternalServerError, rr.Code)
-	assert.Equal(t, "server error", rr.Body.String())
+	assert.Contains(t, rr.Body.String(), "Ошибка сервера")
 }
 func TestErrorPages_ForbiddenHTML(t *testing.T) {
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +69,7 @@ func TestErrorPages_ForbiddenHTML(t *testing.T) {
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, req)
 	assert.Equal(t, http.StatusForbidden, rr.Code)
-	assert.Equal(t, "forbidden", rr.Body.String())
+	assert.Contains(t, rr.Body.String(), "Доступ запрещён")
 }
 func TestErrorPages_OKResponse(t *testing.T) {
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -146,7 +146,7 @@ func TestServeErrorPage_MissingFile(t *testing.T) {
 	}
 	serveErrorPage(rec, r, http.StatusNotFound)
 	assert.Equal(t, http.StatusNotFound, rec.Code)
-	assert.Equal(t, "original body", rec.Body.String())
+	assert.Contains(t, rec.Body.String(), "Страница не найдена")
 }
 func TestServeErrorPage_DisallowedPath(t *testing.T) {
 	rec := httptest.NewRecorder()
@@ -162,15 +162,14 @@ func TestServeErrorPage_DisallowedPath(t *testing.T) {
 	assert.Equal(t, "original body", rec.Body.String())
 }
 func TestErrorPageFileForStatus(t *testing.T) {
-	base := filepath.Clean("./web/static/errors")
 	t.Run("forbidden", func(t *testing.T) {
-		assert.Equal(t, filepath.Join(base, "403.html"), errorPageFileForStatus(http.StatusForbidden))
+		assert.Equal(t, filepath.Join(errorPagesDir, "403.html"), errorPageFileForStatus(http.StatusForbidden))
 	})
 	t.Run("not found", func(t *testing.T) {
-		assert.Equal(t, filepath.Join(base, "404.html"), errorPageFileForStatus(http.StatusNotFound))
+		assert.Equal(t, filepath.Join(errorPagesDir, "404.html"), errorPageFileForStatus(http.StatusNotFound))
 	})
 	t.Run("internal server error", func(t *testing.T) {
-		assert.Equal(t, filepath.Join(base, "500.html"), errorPageFileForStatus(http.StatusInternalServerError))
+		assert.Equal(t, filepath.Join(errorPagesDir, "500.html"), errorPageFileForStatus(http.StatusInternalServerError))
 	})
 }
 func TestErrorPages_WriteHeadersPreserved(t *testing.T) {

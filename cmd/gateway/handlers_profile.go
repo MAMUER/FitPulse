@@ -31,8 +31,8 @@ func (g *gateway) getProfileHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		g.log.Error("Failed to get profile", zap.Error(err), zap.String("user_id", sanitize.LogString(userID)))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	profileResp := map[string]interface{}{
@@ -42,7 +42,7 @@ func (g *gateway) getProfileHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(profileResp); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -80,7 +80,7 @@ func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode update profile request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	_, err := g.userClient.UpdateProfile(r.Context(), &userpb.UpdateProfileRequest{
@@ -101,16 +101,16 @@ func (g *gateway) updateProfileHandler(w http.ResponseWriter, r *http.Request) {
 		httpCode, errMsg := grpcToHTTPStatus(err)
 		if httpCode == http.StatusInternalServerError {
 			g.log.Error("User service unavailable during profile update", zap.Error(err))
-			http.Error(w, "Сервис пользователей временно недоступен. Попробуйте позже.", http.StatusServiceUnavailable)
+			writeErrorPage(w, http.StatusServiceUnavailable)
 			return
 		}
 		g.log.Error("Profile update failed", zap.Int("http_code", httpCode), zap.String("error", sanitize.LogString(errMsg)))
-		http.Error(w, errMsg, httpCode)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok"}); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -137,7 +137,7 @@ func (g *gateway) deleteProfileHandler(w http.ResponseWriter, r *http.Request) {
 	req, err := decodeDeleteProfileRequest(r)
 	if err != nil {
 		g.log.Error("Failed to decode delete profile request", zap.Error(err))
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	resp, err := g.userClient.DeleteProfile(r.Context(), &userpb.DeleteProfileRequest{
@@ -145,9 +145,9 @@ func (g *gateway) deleteProfileHandler(w http.ResponseWriter, r *http.Request) {
 		Password: req.Password,
 	})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("Failed to delete profile", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -182,9 +182,9 @@ func (g *gateway) exportUserDataHandler(w http.ResponseWriter, r *http.Request) 
 		UserId: userID,
 	})
 	if err != nil {
-		httpCode, errMsg := grpcToHTTPStatus(err)
+		httpCode, _ := grpcToHTTPStatus(err)
 		g.log.Error("Failed to export user data", zap.Error(err))
-		http.Error(w, errMsg, httpCode)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -192,3 +192,4 @@ func (g *gateway) exportUserDataHandler(w http.ResponseWriter, r *http.Request) 
 		g.log.Error("Failed to encode export user data response", zap.Error(err))
 	}
 }
+

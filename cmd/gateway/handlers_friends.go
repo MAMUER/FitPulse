@@ -15,8 +15,6 @@ func (g *gateway) friendsTableAvailable() bool {
 	return g.repo != nil
 }
 
-const msgInvalidRequest = "неверный запрос"
-
 func (g *gateway) listFriendsFromDB(
 	ctx context.Context,
 	userID string,
@@ -65,7 +63,7 @@ func (g *gateway) getFriendsHandler(w http.ResponseWriter, r *http.Request) {
 	friends, err := g.listFriendsFromDB(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to list friends", zap.Error(err))
-		http.Error(w, "failed to list friends", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "friends": friends})
@@ -85,7 +83,7 @@ func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !g.friendsTableAvailable() {
-		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	var req struct {
@@ -94,12 +92,12 @@ func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 		Status       string `json:"status"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	name := strings.TrimSpace(req.FriendName)
 	if name == "" {
-		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	status := strings.TrimSpace(req.Status)
@@ -113,7 +111,7 @@ func (g *gateway) addFriendHandler(w http.ResponseWriter, r *http.Request) {
 	id, err := g.repo.CreateFriend(r.Context(), userID, name, friendUserID, status)
 	if err != nil {
 		g.log.Error("Failed to add friend", zap.Error(err))
-		http.Error(w, "failed to add friend", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "id": id})
@@ -132,19 +130,20 @@ func (g *gateway) removeFriendHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !g.friendsTableAvailable() {
-		http.Error(w, "database unavailable", http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	idStr := strings.TrimPrefix(r.URL.Path, "/api/v1/friends/")
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil || id <= 0 {
-		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := g.repo.DeleteFriend(r.Context(), id, userID); err != nil {
 		g.log.Error("Failed to remove friend", zap.Error(err))
-		http.Error(w, "failed to remove friend", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok"})
 }
+

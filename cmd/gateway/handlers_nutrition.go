@@ -11,12 +11,10 @@ import (
 	"go.uber.org/zap"
 )
 
-const msgSlotIDRequired = "slot_id required"
-
 type updateMealSlotRequest struct {
-	SlotTime   string `json:"slot_time"`
-	IsActive   *bool  `json:"is_active"`
-	SortOrder  *int   `json:"sort_order"`
+	SlotTime  string `json:"slot_time"`
+	IsActive  *bool  `json:"is_active"`
+	SortOrder *int   `json:"sort_order"`
 }
 
 type addDishToSlotRequest struct {
@@ -31,10 +29,10 @@ type setWaterIntakeRequest struct {
 }
 
 type waterResponse struct {
-	Status    string `json:"status"`
-	Glasses   int    `json:"glasses"`
-	Goal      int    `json:"goal"`
-	Date      string `json:"date"`
+	Status  string `json:"status"`
+	Glasses int    `json:"glasses"`
+	Goal    int    `json:"goal"`
+	Date    string `json:"date"`
 }
 
 func (g *gateway) getMealSlotsHandler(w http.ResponseWriter, r *http.Request) {
@@ -45,8 +43,8 @@ func (g *gateway) getMealSlotsHandler(w http.ResponseWriter, r *http.Request) {
 	slots, err := g.repo.ListMealSlots(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to list meal slots", zap.Error(err), zap.String("user_id", userID))
-		httpCode, errMsg := apperrorsToHTTP(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode := apperrorsToHTTP(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	if slots == nil {
@@ -61,7 +59,7 @@ func (g *gateway) getMealSlotsHandler(w http.ResponseWriter, r *http.Request) {
 func (g *gateway) updateMealSlotHandler(w http.ResponseWriter, r *http.Request) {
 	slotID := chi.URLParam(r, "slot_id")
 	if slotID == "" {
-		http.Error(w, msgSlotIDRequired, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	userID, ok := requireUserID(w, r)
@@ -70,7 +68,7 @@ func (g *gateway) updateMealSlotHandler(w http.ResponseWriter, r *http.Request) 
 	}
 	var req updateMealSlotRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	slot := &entity.MealSlot{ID: slotID, UserID: userID}
@@ -83,15 +81,15 @@ func (g *gateway) updateMealSlotHandler(w http.ResponseWriter, r *http.Request) 
 	if req.SlotTime != "" {
 		t, err := time.Parse("15:04", req.SlotTime)
 		if err != nil {
-			http.Error(w, "invalid slot_time", http.StatusBadRequest)
+			writeErrorPage(w, http.StatusBadRequest)
 			return
 		}
 		slot.SlotTime = &t
 	}
 	if err := g.repo.UpdateMealSlot(r.Context(), slot); err != nil {
 		g.log.Error("Failed to update meal slot", zap.Error(err), zap.String("user_id", userID))
-		httpCode, errMsg := apperrorsToHTTP(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode := apperrorsToHTTP(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok"})
@@ -100,7 +98,7 @@ func (g *gateway) updateMealSlotHandler(w http.ResponseWriter, r *http.Request) 
 func (g *gateway) deleteMealSlotHandler(w http.ResponseWriter, r *http.Request) {
 	slotID := chi.URLParam(r, "slot_id")
 	if slotID == "" {
-		http.Error(w, msgSlotIDRequired, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	userID, ok := requireUserID(w, r)
@@ -109,11 +107,11 @@ func (g *gateway) deleteMealSlotHandler(w http.ResponseWriter, r *http.Request) 
 	}
 	if err := g.repo.DeleteMealSlot(r.Context(), slotID); err != nil {
 		if apperrors.IsConflict(err) {
-			http.Error(w, apperrors.Message(err), http.StatusConflict)
+			writeErrorPage(w, http.StatusConflict)
 			return
 		}
 		g.log.Error("Failed to delete meal slot", zap.Error(err), zap.String("user_id", userID))
-		http.Error(w, errDatabaseError, http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok"})
@@ -122,7 +120,7 @@ func (g *gateway) deleteMealSlotHandler(w http.ResponseWriter, r *http.Request) 
 func (g *gateway) addDishToSlotHandler(w http.ResponseWriter, r *http.Request) {
 	slotID := chi.URLParam(r, "slot_id")
 	if slotID == "" {
-		http.Error(w, msgSlotIDRequired, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	userID, ok := requireUserID(w, r)
@@ -131,17 +129,17 @@ func (g *gateway) addDishToSlotHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var req addDishToSlotRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.DishID == "" || req.Date == "" {
-		http.Error(w, "dish_id and date are required", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := g.repo.AddDishToSlot(r.Context(), slotID, req.DishID, req.PortionGrams, req.Date, req.EatenAt); err != nil {
 		g.log.Error("Failed to add dish to slot", zap.Error(err), zap.String("user_id", userID))
-		httpCode, errMsg := apperrorsToHTTP(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode := apperrorsToHTTP(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok"})
@@ -151,7 +149,7 @@ func (g *gateway) removeDishFromSlotHandler(w http.ResponseWriter, r *http.Reque
 	slotID := chi.URLParam(r, "slot_id")
 	dishID := chi.URLParam(r, "dishId")
 	if slotID == "" || dishID == "" {
-		http.Error(w, "slot_id and dish_id required", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	userID, ok := requireUserID(w, r)
@@ -160,8 +158,8 @@ func (g *gateway) removeDishFromSlotHandler(w http.ResponseWriter, r *http.Reque
 	}
 	if err := g.repo.RemoveDishFromSlot(r.Context(), slotID, dishID); err != nil {
 		g.log.Error("Failed to remove dish from slot", zap.Error(err), zap.String("user_id", userID))
-		httpCode, errMsg := apperrorsToHTTP(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode := apperrorsToHTTP(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok"})
@@ -179,15 +177,15 @@ func (g *gateway) getWaterHandler(w http.ResponseWriter, r *http.Request) {
 	glasses, err := g.repo.GetWaterIntake(r.Context(), userID, date)
 	if err != nil {
 		g.log.Error("Failed to get water intake", zap.Error(err), zap.String("user_id", userID))
-		httpCode, errMsg := apperrorsToHTTP(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode := apperrorsToHTTP(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	goal, err := g.repo.GetDailyWaterGoal(r.Context(), userID)
 	if err != nil {
 		g.log.Error("Failed to get daily water goal", zap.Error(err), zap.String("user_id", userID))
-		httpCode, errMsg := apperrorsToHTTP(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode := apperrorsToHTTP(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	g.writeJSON(w, http.StatusOK, waterResponse{
@@ -209,13 +207,13 @@ func (g *gateway) setWaterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var req setWaterIntakeRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if err := g.repo.SetWaterIntake(r.Context(), userID, date, req.Glasses); err != nil {
 		g.log.Error("Failed to set water intake", zap.Error(err), zap.String("user_id", userID))
-		httpCode, errMsg := apperrorsToHTTP(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode := apperrorsToHTTP(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{"status": "ok", "glasses": req.Glasses, "date": date})
@@ -234,9 +232,9 @@ func (g *gateway) getMicronutrientsHandler(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-func apperrorsToHTTP(err error) (int, string) {
+func apperrorsToHTTP(err error) int {
 	if err == nil {
-		return http.StatusOK, ""
+		return http.StatusOK
 	}
-	return apperrors.HTTPStatus(err), apperrors.Message(err)
+	return apperrors.HTTPStatus(err)
 }

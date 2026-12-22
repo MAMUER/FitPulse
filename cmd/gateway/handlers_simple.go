@@ -15,11 +15,6 @@ import (
 	"go.uber.org/zap"
 )
 
-const (
-	msgMealNotFound = "Блюдо не найдено"
-	msgProfaneName  = "Название содержит недопустимые слова"
-)
-
 type mealRequest struct {
 	Name     string `json:"name"`
 	Calories int    `json:"calories"`
@@ -43,7 +38,7 @@ func normalizeMealSlot(slot string) string {
 func decodeMealRequest(w http.ResponseWriter, r *http.Request) (mealRequest, bool) {
 	var req mealRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return req, false
 	}
 	req.Name = strings.TrimSpace(req.Name)
@@ -51,7 +46,7 @@ func decodeMealRequest(w http.ResponseWriter, r *http.Request) (mealRequest, boo
 		req.Name = "Блюдо"
 	}
 	if profanity.Contains(req.Name) {
-		http.Error(w, msgProfaneName, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return req, false
 	}
 	if req.Calories < 0 {
@@ -289,7 +284,7 @@ func (g *gateway) listMealsHandler(w http.ResponseWriter, r *http.Request) {
 		rows, err := g.repo.ListMeals(r.Context(), userID)
 		if err != nil {
 			g.log.Error("Failed to list meals", zap.Error(err))
-			http.Error(w, "failed to list meals", http.StatusInternalServerError)
+			writeErrorPage(w, http.StatusInternalServerError)
 			return
 		}
 		meals := make([]meal, 0, len(rows))
@@ -330,7 +325,7 @@ func (g *gateway) createMealHandler(w http.ResponseWriter, r *http.Request) {
 		m, err := g.repo.CreateMeal(r.Context(), userID, mealInputFromRequest(req))
 		if err != nil {
 			g.log.Error("Failed to create meal", zap.Error(err))
-			http.Error(w, "failed to create meal", http.StatusInternalServerError)
+			writeErrorPage(w, http.StatusInternalServerError)
 			return
 		}
 		g.writeJSON(w, http.StatusCreated, map[string]interface{}{
@@ -362,7 +357,7 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 	mealID := chi.URLParam(r, "meal_id")
 	id, err := strconv.ParseInt(mealID, 10, 64)
 	if err != nil || id <= 0 {
-		http.Error(w, "неверный meal_id", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	req, ok := decodeMealRequest(w, r)
@@ -374,11 +369,11 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 		affected, err := g.repo.UpdateMeal(r.Context(), id, userID, mealInputFromRequest(req))
 		if err != nil {
 			g.log.Error("Failed to update meal", zap.Error(err))
-			http.Error(w, "failed to update meal", http.StatusInternalServerError)
+			writeErrorPage(w, http.StatusInternalServerError)
 			return
 		}
 		if affected == 0 {
-			http.Error(w, msgMealNotFound, http.StatusNotFound)
+			writeErrorPage(w, http.StatusNotFound)
 			return
 		}
 		writeJSON(w, map[string]interface{}{"status": "ok"})
@@ -386,7 +381,7 @@ func (g *gateway) updateMealHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, ok := globalStore.updateMealFields(userID, mealID, mealFromRequest(req))
 	if !ok {
-		http.Error(w, msgMealNotFound, http.StatusNotFound)
+		writeErrorPage(w, http.StatusNotFound)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "meal": updated})
@@ -406,24 +401,24 @@ func (g *gateway) deleteMealHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	mealID := chi.URLParam(r, "meal_id")
 	if mealID == "" {
-		http.Error(w, "meal_id обязателен", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if g.repo != nil {
 		id, err := strconv.ParseInt(mealID, 10, 64)
 		if err != nil {
-			http.Error(w, "неверный meal_id", http.StatusBadRequest)
+			writeErrorPage(w, http.StatusBadRequest)
 			return
 		}
 		affected, err := g.repo.DeleteMeal(r.Context(), id, userID)
 		if err != nil {
 			g.log.Error("Failed to delete meal", zap.Error(err))
-			http.Error(w, "failed to delete meal", http.StatusInternalServerError)
+			writeErrorPage(w, http.StatusInternalServerError)
 			return
 		}
 		if affected == 0 {
-			http.Error(w, msgMealNotFound, http.StatusNotFound)
+			writeErrorPage(w, http.StatusNotFound)
 			return
 		}
 		g.writeJSON(w, http.StatusOK, map[string]interface{}{
@@ -432,7 +427,7 @@ func (g *gateway) deleteMealHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !globalStore.deleteMeal(userID, mealID) {
-		http.Error(w, msgMealNotFound, http.StatusNotFound)
+		writeErrorPage(w, http.StatusNotFound)
 		return
 	}
 	g.writeJSON(w, http.StatusOK, map[string]interface{}{
@@ -463,7 +458,7 @@ func (g *gateway) createCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 		Description string `json:"description"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.Title == "" {
@@ -485,7 +480,7 @@ func (g *gateway) updateCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 	}
 	eventID := chi.URLParam(r, "event_id")
 	if eventID == "" {
-		http.Error(w, "event_id обязателен", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	var req struct {
@@ -495,12 +490,12 @@ func (g *gateway) updateCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 		Description string `json:"description"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	event := globalStore.updateEvent(userID, eventID, req.Title, req.Date, req.Type, req.Description)
 	if event == nil {
-		http.Error(w, "Событие не найдено", http.StatusNotFound)
+		writeErrorPage(w, http.StatusNotFound)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -516,11 +511,11 @@ func (g *gateway) deleteCalendarEventHandler(w http.ResponseWriter, r *http.Requ
 	}
 	eventID := chi.URLParam(r, "event_id")
 	if eventID == "" {
-		http.Error(w, "event_id обязателен", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if !globalStore.deleteEvent(userID, eventID) {
-		http.Error(w, "Событие не найдено", http.StatusNotFound)
+		writeErrorPage(w, http.StatusNotFound)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -541,3 +536,4 @@ func (g *gateway) listVideosHandler(w http.ResponseWriter, r *http.Request) {
 		"videos": videos,
 	})
 }
+

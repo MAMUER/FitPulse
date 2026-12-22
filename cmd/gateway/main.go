@@ -661,18 +661,18 @@ func buildHTTPRedirectHandler(log *zap.Logger, publicHost, port string) http.Han
 		host, err := resolveRedirectHost(publicHost, r)
 		if err != nil {
 			log.Error("Failed to resolve redirect host", zap.Error(err), zap.String("path", sanitize.LogString(r.URL.Path)))
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeErrorPage(w, http.StatusBadRequest)
 			return
 		}
 		if err := validateRequestURI(r); err != nil {
 			log.Error("Invalid request URI", zap.Error(err), zap.String("path", sanitize.LogString(r.URL.Path)))
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeErrorPage(w, http.StatusBadRequest)
 			return
 		}
 		redirectURL := buildRedirectURL(host, port, r)
 		if err := validateRedirectTarget(redirectURL, host); err != nil {
 			log.Error("Invalid redirect target", zap.Error(err), zap.String("path", sanitize.LogString(r.URL.Path)))
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			writeErrorPage(w, http.StatusBadRequest)
 			return
 		}
 		target := redirectURL.String()
@@ -946,13 +946,13 @@ func (g *gateway) jwksHandler(w http.ResponseWriter, r *http.Request) {
 	publicKeyPEM := g.tokenProvider.PublicKeyPEM()
 	if publicKeyPEM == "" {
 		g.log.Error("JWT public key not configured", zap.String("path", sanitize.LogString(r.URL.Path)))
-		http.Error(w, "JWT public key not configured", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	body, err := g.tokenProvider.PublicKeyPEMToJWKS(publicKeyPEM)
 	if err != nil {
 		g.log.Error("Failed to build JWKS", zap.Error(err))
-		http.Error(w, "failed to build JWKS", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set(headerContentType, contentTypeJSON)
@@ -974,25 +974,25 @@ func (g *gateway) jwksHandler(w http.ResponseWriter, r *http.Request) {
 func (g *gateway) captchaVerifyHandler(w http.ResponseWriter, r *http.Request) {
 	if g.captchaProvider == nil {
 		g.log.Warn("CAPTCHA verification attempted but provider not configured")
-		http.Error(w, "CAPTCHA not configured", http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	token := r.Header.Get("X-Captcha-Token")
 	if token == "" {
 		g.log.Warn("CAPTCHA token missing")
-		http.Error(w, "CAPTCHA token required", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	clientIP := getClientIP(r)
 	valid, err := g.captchaProvider.Verify(token, clientIP)
 	if err != nil {
 		g.log.Error("CAPTCHA verification failed", zap.Error(err))
-		http.Error(w, "CAPTCHA verification failed", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if !valid {
 		g.log.Warn("CAPTCHA token invalid", zap.String("ip", sanitize.LogString(clientIP)))
-		http.Error(w, "Invalid CAPTCHA token", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	middleware.ResetRateLimiterForIP(clientIP)
@@ -1003,3 +1003,4 @@ func (g *gateway) captchaVerifyHandler(w http.ResponseWriter, r *http.Request) {
 		g.log.Warn("Failed to write CAPTCHA verify response", zap.Error(err))
 	}
 }
+

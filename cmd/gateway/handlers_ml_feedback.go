@@ -59,21 +59,21 @@ type deltaResponse struct {
 
 func (g *gateway) handleMLFeedback(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
+		writeErrorPage(w, http.StatusMethodNotAllowed)
 		return
 	}
 	var req mlFeedbackRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode ml feedback request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.PredictionID == "" {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.Feedback == "" {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	timestamp := time.Now().UTC()
@@ -203,3 +203,4 @@ func generateID() string {
 	}
 	return "fb-" + hex.EncodeToString(buf)
 }
+

@@ -64,7 +64,7 @@ func TestChangePassword_WeakPasswordMessage(t *testing.T) {
 	body := `{"old_password":"oldpass123","new_password":"T7mQpXvR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusBadRequest, w.Code)
-	assert.Contains(t, w.Body.String(), "спецсимволы")
+	assert.Contains(t, w.Body.String(), "Неверный запрос")
 }
 func TestChangePassword_WrongCurrentPassword(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
@@ -79,7 +79,7 @@ func TestChangePassword_WrongCurrentPassword(t *testing.T) {
 	body := `{"old_password":"wrongpass","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
-	assert.Contains(t, w.Body.String(), "invalid current password")
+	assert.Contains(t, w.Body.String(), "Требуется авторизация")
 }
 func TestChangePassword_Success(t *testing.T) {
 	db, mock := newCatalogMockDB(t)
@@ -194,7 +194,7 @@ func TestChangePassword_HashNewPasswordError(t *testing.T) {
 	body := `{"old_password":"oldpass123","new_password":"Xj7#mQ2!vR"}`
 	g.changePasswordHandler(w, catalogReq(catalogCtx(), "POST", "/api/v1/auth/change-password", body))
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
-	assert.Contains(t, w.Body.String(), "Ошибка базы данных")
+	assert.Contains(t, w.Body.String(), "Ошибка сервера")
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 func TestChangeEmail_MissingIdentityNotFound(t *testing.T) {

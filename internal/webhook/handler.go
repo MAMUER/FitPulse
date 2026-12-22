@@ -15,6 +15,7 @@ import (
 
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/metrics"
+	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
@@ -127,7 +128,7 @@ func (s *Server) Stop(ctx context.Context) error {
 func (s *Server) handleListProviders(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		s.log.Error("Method not allowed", zap.String("method", sanitize.LogString(r.Method)), zap.String("path", sanitize.LogString(r.URL.Path)))
-		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
+		middleware.WriteErrorPage(w, http.StatusMethodNotAllowed)
 		return
 	}
 	if !s.authenticateInternal(w, r) {
@@ -163,7 +164,7 @@ func (s *Server) handleListProviders(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleDisconnect(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		s.log.Error("Method not allowed", zap.String("method", sanitize.LogString(r.Method)), zap.String("path", sanitize.LogString(r.URL.Path)))
-		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
+		middleware.WriteErrorPage(w, http.StatusMethodNotAllowed)
 		return
 	}
 	if !s.authenticateInternal(w, r) {
@@ -326,3 +327,4 @@ func readBody(r *http.Request) (body []byte, err error) {
 	}()
 	return io.ReadAll(limited)
 }
+

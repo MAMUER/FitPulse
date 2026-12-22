@@ -30,7 +30,7 @@ func (g *gateway) reportHandler(w http.ResponseWriter, r *http.Request) {
 		Reason         string `json:"reason"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, msgInvalidRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	reason := strings.TrimSpace(req.Reason)
@@ -86,3 +86,4 @@ func (g *gateway) notifyOncall(reporterID, reportedID, reason string) {
 	}
 	_ = resp.Body.Close()
 }
+

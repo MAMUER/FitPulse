@@ -60,18 +60,18 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode add biometric record request", zap.Error(err))
-		http.Error(w, "Некорректное тело запроса", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	if req.MetricType == "" || req.Value < 0 {
 		g.log.Error("Invalid biometric metric data")
-		http.Error(w, "Некорректные данные метрики", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	client, err := g.getBiometricClient()
 	if err != nil {
 		g.log.Error("Failed to get biometric client", zap.Error(err))
-		http.Error(w, "Сервис биометрии временно недоступен", http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	_, err = client.AddRecord(r.Context(), &biometricpb.AddRecordRequest{
@@ -83,15 +83,15 @@ func (g *gateway) addBiometricRecordHandler(w http.ResponseWriter, r *http.Reque
 	})
 	if err != nil {
 		g.log.Error("Failed to add biometric record", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(map[string]interface{}{"status": "created"}); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
@@ -139,7 +139,7 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 	client, err := g.getBiometricClient()
 	if err != nil {
 		g.log.Error("Failed to get biometric client", zap.Error(err))
-		http.Error(w, "Сервис биометрии временно недоступен", http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	resp, err := client.GetRecords(r.Context(), &biometricpb.GetRecordsRequest{
@@ -151,8 +151,8 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 	})
 	if err != nil {
 		g.log.Error("Failed to get biometric records", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	records := make([]map[string]interface{}, len(resp.Records))
@@ -174,7 +174,8 @@ func (g *gateway) getBiometricRecordsHandler(w http.ResponseWriter, r *http.Requ
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		g.log.Error(logFailedToEncodeResponse, zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 }
+

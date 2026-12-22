@@ -23,7 +23,7 @@ const (
 func writeJSON(w http.ResponseWriter, data interface{}) {
 	w.Header().Set(headerContentType, contentTypeJSON)
 	if err := json.NewEncoder(w).Encode(data); err != nil {
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 	}
 }
 
@@ -79,12 +79,12 @@ func (g *gateway) generatePlanHandler(w http.ResponseWriter, r *http.Request) {
 func parseGeneratePlanRequest(w http.ResponseWriter, r *http.Request) (generatePlanPayload, *http.Response) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return generatePlanPayload{}, &http.Response{StatusCode: http.StatusBadRequest}
 	}
 	var req generatePlanPayload
 	if err := json.Unmarshal(body, &req); err != nil {
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return generatePlanPayload{}, &http.Response{StatusCode: http.StatusBadRequest}
 	}
 	return req, nil
@@ -110,14 +110,14 @@ func writeGeneratePlanResponse(g *gateway, w http.ResponseWriter, resp *training
 	planDataJSON, err := json.Marshal(resp.PlanData)
 	if err != nil {
 		g.log.Error("Failed to marshal plan data", zap.Error(err))
-		http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	planData := make(map[string]interface{})
 	if len(planDataJSON) > 0 && string(planDataJSON) != "null" {
 		if err := json.Unmarshal(planDataJSON, &planData); err != nil {
 			g.log.Error(msgUnmarshalPlanData, zap.Error(err))
-			http.Error(w, "encodeResponseError", http.StatusInternalServerError)
+			writeErrorPage(w, http.StatusInternalServerError)
 			return
 		}
 	}
@@ -150,11 +150,11 @@ func writeGeneratePlanError(g *gateway, w http.ResponseWriter, err error, userID
 	)
 	if httpCode == http.StatusInternalServerError {
 		g.log.Error("Training service unavailable during plan generation", zap.Error(err))
-		http.Error(w, "Сервис тренировок временно недоступен. Попробуйте позже.", http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	g.log.Error("Plan generation failed", zap.Int("http_code", httpCode), zap.String("error", sanitize(errMsg)))
-	http.Error(w, errMsg, httpCode)
+	writeErrorPage(w, httpCode)
 }
 
 // @Summary      List training plans
@@ -178,7 +178,7 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
-		http.Error(w, serviceTrainingUnavailable, http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	resp, err := client.ListPlans(r.Context(), &trainingpb.ListPlansRequest{
@@ -188,8 +188,8 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		g.log.Error("Failed to get plans", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	plans := make([]map[string]interface{}, len(resp.Plans))
@@ -197,7 +197,7 @@ func (g *gateway) listPlansHandler(w http.ResponseWriter, r *http.Request) {
 		planData, err := unmarshalPlanData(plan.PlanData)
 		if err != nil {
 			g.log.Error(msgUnmarshalPlanData, zap.Error(err))
-			http.Error(w, encodeResponseError, http.StatusInternalServerError)
+			writeErrorPage(w, http.StatusInternalServerError)
 			return
 		}
 		var durationWeeks float64
@@ -263,13 +263,13 @@ func (g *gateway) completeWorkoutHandler(w http.ResponseWriter, r *http.Request)
 	var req completeWorkoutRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		g.log.Error("Failed to decode complete workout request", zap.Error(err))
-		http.Error(w, errBadRequest, http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
-		http.Error(w, serviceTrainingUnavailable, http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	_, err = client.CompleteWorkout(r.Context(), &trainingpb.CompleteWorkoutRequest{
@@ -281,8 +281,8 @@ func (g *gateway) completeWorkoutHandler(w http.ResponseWriter, r *http.Request)
 	})
 	if err != nil {
 		g.log.Error("Failed to complete workout", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok"})
@@ -306,7 +306,7 @@ func (g *gateway) getProgressHandler(w http.ResponseWriter, r *http.Request) {
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
-		http.Error(w, serviceTrainingUnavailable, http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	_, err = client.GetProgress(r.Context(), &trainingpb.GetProgressRequest{
@@ -314,8 +314,8 @@ func (g *gateway) getProgressHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		g.log.Error("Failed to get progress", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok"})
@@ -337,13 +337,13 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 	planID := chi.URLParam(r, "plan_id")
 	if planID == "" {
 		g.log.Error("Missing plan_id in request")
-		http.Error(w, "plan_id required", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
-		http.Error(w, serviceTrainingUnavailable, http.StatusServiceUnavailable)
+		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	resp, err := client.GetPlan(r.Context(), &trainingpb.GetPlanRequest{
@@ -351,14 +351,14 @@ func (g *gateway) getPlanHandler(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		g.log.Error("Failed to get plan", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	planDataMap, err := unmarshalPlanData(resp.GetPlanData())
 	if err != nil {
 		g.log.Error(msgUnmarshalPlanData, zap.Error(err))
-		http.Error(w, encodeResponseError, http.StatusInternalServerError)
+		writeErrorPage(w, http.StatusInternalServerError)
 		return
 	}
 	planDataMap["plan_id"] = resp.GetId()
@@ -397,9 +397,10 @@ func (g *gateway) getAchievementsHandler(w http.ResponseWriter, r *http.Request)
 	})
 	if err != nil {
 		g.log.Error("Failed to get achievements", zap.Error(err))
-		httpCode, errMsg := grpcToHTTPStatus(err)
-		http.Error(w, errMsg, httpCode)
+		httpCode, _ := grpcToHTTPStatus(err)
+		writeErrorPage(w, httpCode)
 		return
 	}
 	writeJSON(w, resp)
 }
+

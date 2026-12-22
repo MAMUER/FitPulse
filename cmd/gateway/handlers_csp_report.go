@@ -44,13 +44,13 @@ type CSPViolationBody struct {
 func (g *gateway) cspReportHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		g.log.Warn("CSP report received with non-POST method", zap.String("method", sanitize.LogString(r.Method)))
-		http.Error(w, msgMethodNotAllowed, http.StatusMethodNotAllowed)
+		writeErrorPage(w, http.StatusMethodNotAllowed)
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 64*1024))
 	if err != nil {
 		g.log.Warn("Failed to read CSP report body", zap.Error(err))
-		http.Error(w, "bad request", http.StatusBadRequest)
+		writeErrorPage(w, http.StatusBadRequest)
 		return
 	}
 	var report CSPReportBody
@@ -86,3 +86,4 @@ func (g *gateway) cspReportHandler(w http.ResponseWriter, r *http.Request) {
 		g.log.Warn("Failed to write CSP report response", zap.Error(err))
 	}
 }
+

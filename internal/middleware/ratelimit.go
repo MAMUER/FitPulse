@@ -144,7 +144,7 @@ func authorizeAuthRequest(
 		zap.String("ip", sanitize.LogString(ip)),
 	)
 	w.Header().Set("X-Captcha-Required", "true")
-	http.Error(w, "Превышен лимит запросов для авторизации", http.StatusTooManyRequests)
+		WriteErrorPage(w, http.StatusTooManyRequests)
 }
 func authVisitorFor(ip string) *authVisitor {
 	visitor, ok := AuthRateLimiterInstance.visitors.Load(ip)
@@ -185,13 +185,14 @@ func RateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 			if !vis.limiter.Allow() {
 				log.Warn("Rate limit exceeded", zap.String("path", sanitize.LogString(r.URL.Path)), zap.String("ip", sanitize.LogString(ip)))
 				w.Header().Set("X-Captcha-Required", "true")
-				http.Error(w, "Превышен лимит запросов", http.StatusTooManyRequests)
+				WriteErrorPage(w, http.StatusTooManyRequests)
 				return
 			}
 			next.ServeHTTP(w, r)
 		})
 	}
 }
+
 func UserRateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -217,7 +218,7 @@ func UserRateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 			vis.mu.Unlock()
 			if !vis.limiter.Allow() {
 				log.Warn("User rate limit exceeded", zap.String("user_id", sanitize.LogString(userID)), zap.String("path", sanitize.LogString(r.URL.Path)))
-				http.Error(w, "Превышен лимит запросов для пользователя", http.StatusTooManyRequests)
+				WriteErrorPage(w, http.StatusTooManyRequests)
 				return
 			}
 			next.ServeHTTP(w, r)
