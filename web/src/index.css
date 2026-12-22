@@ -563,6 +563,11 @@
   padding: 0;
 }
 
+html {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   min-height: 100vh;
   display: grid;
@@ -3050,6 +3055,55 @@ h3,
   color: var(--muted);
   font-size: 9px;
   line-height: 1.4;
+}
+
+/* Achievement cards on /achievements page */
+.achievement-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  transition: var(--transition);
+  cursor: pointer;
+  text-align: center;
+}
+
+.achievement-card.done {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px #f5c84233;
+}
+
+.achievement-card.done i {
+  color: var(--gold);
+}
+
+.achievement-card.locked {
+  border-color: var(--line);
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.achievement-card.locked i {
+  color: var(--muted);
+}
+
+.achievement-card.done strong,
+.achievement-card.locked strong {
+  display: block;
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.achievement-card.done small,
+.achievement-card.locked small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .fp-trophy-grid {

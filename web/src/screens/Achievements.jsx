@@ -21,7 +21,7 @@ export default function Achievements() {
       : state.achievements || [];
 
   const total = achievements.length;
-  const done = achievements.filter((item) => item.done || item.achieved).length;
+  const done = achievements.filter((item) => Boolean(item.earnedAt)).length;
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   const streak = state.streak || 0;
   const maxStreak = state.maxStreak || 0;
@@ -36,19 +36,19 @@ export default function Achievements() {
     return (
       <div className='grid-2'>
         {achievements.map((achievement, index) => {
-          const isDone = Boolean(achievement.done || achievement.achieved);
-          const icon = achievement.icon || 'fa-trophy';
+          const isDone = Boolean(achievement.earnedAt);
+          const icon = achievement.iconUrl || achievement.icon || 'fa-trophy';
           const key = achievement.id ?? achievement.name ?? index;
           return (
             <button
               type='button'
               key={key}
-              className={`achievement-card ${isDone ? 'done' : ''}`}
+              className={`achievement-card ${isDone ? 'done' : 'locked'}`}
               onClick={() => showAchievement?.(achievement.name)}
             >
               <i className={`fas ${icon}`} />
               <strong>{achievement.name}</strong>
-              <small>{achievement.desc || achievement.description}</small>
+              <small>{achievement.description}</small>
             </button>
           );
         })}

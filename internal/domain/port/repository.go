@@ -40,6 +40,7 @@ type TrainingRepository interface {
 	AddWorkoutCompletion(ctx context.Context, userID, planID, workoutID, feedback string) error
 	CountCompletedWorkouts(ctx context.Context, userID string) (int, error)
 	AddAchievement(ctx context.Context, userID, achievementID string) error
+	GetAchievementIDByCode(ctx context.Context, code string) (string, error)
 	DeletePlan(ctx context.Context, userID, planID string) error
 	GetProgress(ctx context.Context, userID string) (map[string]interface{}, error)
 	GetAchievements(ctx context.Context, userID string) ([]*entity.Achievement, error)

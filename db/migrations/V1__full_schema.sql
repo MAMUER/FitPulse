@@ -299,6 +299,7 @@ CREATE INDEX IF NOT EXISTS idx_workout_completions_plan ON workout_completions(t
 -- ===================== Достижения =====================
 CREATE TABLE IF NOT EXISTS achievements (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code        VARCHAR(50) UNIQUE NOT NULL,
     name        VARCHAR(255) NOT NULL,
     description TEXT,
     criteria    JSONB,
@@ -313,13 +314,21 @@ CREATE TABLE IF NOT EXISTS user_achievements (
     PRIMARY KEY (user_id, achievement_id)
 );
 
-INSERT INTO achievements (name, description, criteria, icon_url) VALUES
-    ('Первый шаг', 'Первая завершенная тренировка', '{"type": "workout_count", "threshold": 1}', '/icons/first_workout.png'),
-    ('Десятка', '10 завершенных тренировок', '{"type": "workout_count", "threshold": 10}', '/icons/ten_workouts.png'),
-    ('Полтинник', '50 завершенных тренировок', '{"type": "workout_count", "threshold": 50}', '/icons/fifty_workouts.png'),
-    ('Сто дней', '100 дней активности', '{"type": "active_days", "threshold": 100}', '/icons/hundred_days.png'),
-    ('Мастер спорта', '1000 завершенных тренировок', '{"type": "workout_count", "threshold": 1000}', '/icons/master_sport.png')
-ON CONFLICT DO NOTHING;
+INSERT INTO achievements (code, name, description, criteria, icon_url) VALUES
+    ('first_workout',  'Первый шаг',  'Первая завершенная тренировка',  '{"type": "workout_count", "threshold": 1}', '/icons/first_workout.png'),
+    ('ten_workouts',   'Десятка',     '10 завершенных тренировок',      '{"type": "workout_count", "threshold": 10}', '/icons/ten_workouts.png'),
+    ('fifty_workouts', 'Полтинник',   '50 завершенных тренировок',      '{"type": "workout_count", "threshold": 50}', '/icons/fifty_workouts.png'),
+    ('hundred_days',   'Сто дней',    '100 дней активности',            '{"type": "active_days", "threshold": 100}', '/icons/hundred_days.png'),
+    ('master_sport',   'Мастер спорта', '1000 завершенных тренировок',   '{"type": "workout_count", "threshold": 1000}', '/icons/master_sport.png'),
+    ('streak_7',       'Неделя подряд', '7 дней подряд с тренировками',  '{"type": "streak_days", "threshold": 7}', '/icons/streak_7.png'),
+    ('streak_30',      'Месяц подряд',  '30 дней подряд с тренировками', '{"type": "streak_days", "threshold": 30}', '/icons/streak_30.png'),
+    ('first_meal',     'Первый приём пищи', 'Первый записанный приём пищи', '{"type": "nutrition_count", "threshold": 1}', '/icons/first_meal.png'),
+    ('first_friend',   'Первый друг',   'Первый принятый запрос в друзья', '{"type": "friend_count", "threshold": 1}', '/icons/first_friend.png')
+ON CONFLICT (code) DO UPDATE SET
+    name = EXCLUDED.name,
+    description = EXCLUDED.description,
+    criteria = EXCLUDED.criteria,
+    icon_url = EXCLUDED.icon_url;
 
 -- ===================== Показатели здоровья =====================
 CREATE TABLE IF NOT EXISTS user_health_conditions (

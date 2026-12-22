@@ -931,21 +931,26 @@ func (s *trainingServer) CompleteWorkout(ctx context.Context, req *pb.CompleteWo
 		s.log.Error("Не удалось подсчитать выполнения", zap.Error(err))
 		completedCount = 0
 	}
-	var achievementID string
+	var achievementCode string
 	switch completedCount {
 	case 1:
-		achievementID = "first_workout"
+		achievementCode = "first_workout"
 	case 10:
-		achievementID = "ten_workouts"
+		achievementCode = "ten_workouts"
 	case 50:
-		achievementID = "fifty_workouts"
+		achievementCode = "fifty_workouts"
 	}
-	if achievementID != "" {
-		if execErr := s.trainingRepo.AddAchievement(ctx, req.UserId, achievementID); execErr != nil {
-			s.log.Warn("Не удалось записать достижение", zap.Error(execErr), zap.String("achievement_id", sanitize.LogString(achievementID)))
+	if achievementCode != "" {
+		achievementID, lookupErr := s.trainingRepo.GetAchievementIDByCode(ctx, achievementCode)
+		if lookupErr != nil {
+			s.log.Warn("Не удалось найти достижение по коду", zap.Error(lookupErr), zap.String("achievement_code", achievementCode))
+		} else {
+			if execErr := s.trainingRepo.AddAchievement(ctx, req.UserId, achievementID); execErr != nil {
+				s.log.Warn("Не удалось записать достижение", zap.Error(execErr), zap.String("achievement_id", sanitize.LogString(achievementID)))
+			}
 		}
 	}
-	return &pb.CompleteWorkoutResponse{Success: true, AchievementId: achievementID}, nil
+	return &pb.CompleteWorkoutResponse{Success: true, AchievementId: achievementCode}, nil
 }
 func (s *trainingServer) GetProgress(ctx context.Context, req *pb.GetProgressRequest) (*pb.GetProgressResponse, error) {
 	if err := validator.ValidateGetProgressRequest(req); err != nil {

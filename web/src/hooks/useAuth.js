@@ -274,7 +274,7 @@ export function useAuth({ state, update, notify, onLogout }) {
       const data = await api.confirmEmail(token);
       if (data?.status === 'ok' || data?.user_id) {
         notify(t('Email подтверждён. Теперь можно войти.', 'Email confirmed. You can now sign in.'));
-        const result = Object.assign({}, data);
+        const result = { ...data };
         result.status = 'ok';
         return result;
       }

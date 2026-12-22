@@ -151,6 +151,16 @@ func (r *TrainingRepositoryPGX) AddAchievement(ctx context.Context, userID, achi
 	}
 	return nil
 }
+func (r *TrainingRepositoryPGX) GetAchievementIDByCode(ctx context.Context, code string) (string, error) {
+	var id string
+	err := r.db.QueryRow(ctx, `
+		SELECT id FROM achievements WHERE code = $1
+	`, code).Scan(&id)
+	if err != nil {
+		return "", apperrors.Internal("failed to get achievement id by code", err)
+	}
+	return id, nil
+}
 func (r *TrainingRepositoryPGX) GetProgress(ctx context.Context, userID string) (map[string]interface{}, error) {
 	var totalPlans, completedWorkouts int
 	err := r.db.QueryRow(ctx, shared.QueryGetProgress, userID).Scan(&totalPlans, &completedWorkouts)

@@ -28,22 +28,26 @@ function getXpPct(points) {
 function renderAchievementsGrid(achievements, t, showAchievement) {
   return (
     <div className='grid-2'>
-      {achievements.map((achievement) => (
-        <button
-          type='button'
-          key={achievement.name}
-          className={`fp-achievement ${achievement.done ? 'done' : ''}`}
-          onClick={() => showAchievement(achievement.name)}
-        >
-          <i className={`fas ${achievement.icon}`} />
-          <strong>{achievement.name}</strong>
-          <small>
-            {achievement.done
-              ? t('Выполнено ✓', 'Done ✓')
-              : t('В процессе', 'In progress')}
-          </small>
-        </button>
-      ))}
+      {achievements.map((achievement) => {
+        const isDone = Boolean(achievement.earnedAt);
+        const icon = achievement.iconUrl || achievement.icon || 'fa-trophy';
+        return (
+          <button
+            type='button'
+            key={achievement.id || achievement.name}
+            className={`fp-achievement ${isDone ? 'done' : ''}`}
+            onClick={() => showAchievement(achievement.name)}
+          >
+            <i className={`fas ${icon}`} />
+            <strong>{achievement.name}</strong>
+            <small>
+              {isDone
+                ? t('Выполнено ✓', 'Done ✓')
+                : t('В процессе', 'In progress')}
+            </small>
+          </button>
+        );
+      })}
     </div>
   );
 }

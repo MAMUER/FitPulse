@@ -77,6 +77,9 @@ func (m *mockTrainingRepository) GetAchievements(ctx context.Context, userID str
 	}
 	return nil, nil
 }
+func (m *mockTrainingRepository) GetAchievementIDByCode(ctx context.Context, code string) (string, error) {
+	return "", nil
+}
 
 var _ port.TrainingRepository = (*mockTrainingRepository)(nil)
 
