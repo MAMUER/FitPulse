@@ -40,6 +40,18 @@ type MealInput struct {
 	DishID   sql.NullInt64
 }
 
+type PlanGenerationRow struct {
+	ID             string
+	UserID         string
+	Status         string
+	PlanID         sql.NullString
+	GeneratedAt    sql.NullTime
+	NextUpdateAt   sql.NullTime
+	ErrorMessage   sql.NullString
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 func (r *GatewayRepository) ListMeals(ctx context.Context, userID string) ([]MealRow, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, name, calories, meal_time, grams, meal_slot, eaten, dish_id, created_at
@@ -579,4 +591,67 @@ func (r *GatewayRepository) SetDailyWaterGoal(ctx context.Context, userID string
 		return apperrors.Internal("failed to set daily water goal", err)
 	}
 	return nil
+}
+
+func (r *GatewayRepository) GetPlanGeneration(ctx context.Context, userID string) (*PlanGenerationRow, error) {
+	row := &PlanGenerationRow{}
+	if err := r.db.QueryRowContext(ctx, `
+		SELECT id, user_id, status, plan_id, generated_at, next_update_at, error_message, created_at, updated_at
+		FROM plan_generations
+		WHERE user_id = $1
+		ORDER BY updated_at DESC
+		LIMIT 1
+	`, userID).Scan(
+		&row.ID, &row.UserID, &row.Status, &row.PlanID, &row.GeneratedAt, &row.NextUpdateAt, &row.ErrorMessage, &row.CreatedAt, &row.UpdatedAt,
+	); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, apperrors.Internal("failed to get plan generation", err)
+	}
+	return row, nil
+}
+
+func (r *GatewayRepository) CreatePlanGeneration(ctx context.Context, userID string) (*PlanGenerationRow, error) {
+	row := &PlanGenerationRow{}
+	if err := r.db.QueryRowContext(ctx, `
+		INSERT INTO plan_generations (user_id, status, next_update_at, updated_at)
+		VALUES ($1, 'pending', NOW(), NOW())
+		RETURNING id, user_id, status, plan_id, generated_at, next_update_at, error_message, created_at, updated_at
+	`, userID).Scan(
+		&row.ID, &row.UserID, &row.Status, &row.PlanID, &row.GeneratedAt, &row.NextUpdateAt, &row.ErrorMessage, &row.CreatedAt, &row.UpdatedAt,
+	); err != nil {
+		return nil, apperrors.Internal("failed to create plan generation", err)
+	}
+	return row, nil
+}
+
+func (r *GatewayRepository) UpdatePlanGenerationStatus(ctx context.Context, userID, status, planID string, generatedAt, nextUpdateAt *time.Time, errorMessage string) error {
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO plan_generations (user_id, status, plan_id, generated_at, next_update_at, error_message, updated_at)
+		VALUES ($1, $2, NULLIF($3, ''), $4, $5, NULLIF($6, ''), NOW())
+	`, userID, status, planID, generatedAt, nextUpdateAt, errorMessage)
+	if err != nil {
+		return apperrors.Internal("failed to update plan generation status", err)
+	}
+	return nil
+}
+
+func (r *GatewayRepository) CanGeneratePlan(ctx context.Context, userID string) (bool, error) {
+	row, err := r.GetPlanGeneration(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	if row == nil {
+		return true, nil
+	}
+	switch row.Status {
+	case "ready", "failed":
+		if row.NextUpdateAt.Valid && row.NextUpdateAt.Time.After(time.Now()) {
+			return false, nil
+		}
+		return true, nil
+	default: // pending / generating
+		return false, nil
+	}
 }

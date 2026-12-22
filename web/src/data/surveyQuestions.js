@@ -252,7 +252,6 @@ export const QUESTIONS = [
       ['Растяжка', 'Stretching'],
     ],
   },
-
   {
     section: ['Программа', 'Program'],
     title: ['Тип программы', 'Program type'],

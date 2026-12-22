@@ -65,7 +65,7 @@ describe('Calendar', () => {
           [getDateKey(YEAR, MONTH, 2)]: [
             {
               id: 3,
-              title: 'Восстановление',
+              title: 'Закаливание',
               type: 'recovery',
               time: '18:00',
               color: '#123456',
@@ -475,7 +475,13 @@ describe('Calendar', () => {
         calendarOpen: true,
         calendarEvents: {
           [getDateKey(YEAR, MONTH, 3)]: [
-            { id: 1, title: 'Бег', type: 'training', time: '10:00', info: '5 км' },
+            {
+              id: 1,
+              title: 'Бег',
+              type: 'training',
+              time: '10:00',
+              info: '5 км',
+            },
           ],
         },
         selectedCalendarDay: 3,
@@ -595,7 +601,6 @@ describe('Calendar', () => {
     expect(screen.getByText('PLANNER')).toBeInTheDocument();
   });
 
-
   it('navigates months in month view', () => {
     const context = makeContext({
       state: {
@@ -618,7 +623,13 @@ describe('Calendar', () => {
         calendarOpen: true,
         calendarEvents: {
           [getDateKey(YEAR, MONTH, 3)]: [
-            { id: 1, title: 'Бег', type: 'training', time: '10:00', info: '5 км' },
+            {
+              id: 1,
+              title: 'Бег',
+              type: 'training',
+              time: '10:00',
+              info: '5 км',
+            },
           ],
         },
         selectedCalendarDay: 3,

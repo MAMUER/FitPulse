@@ -41,6 +41,47 @@ function slotLabel(name, t) {
   return labels[String(name || '').toLowerCase()] || name;
 }
 
+function planStatusView(status, t) {
+  if (status === 'ready') {
+    return (
+      <div className='plan-status ready'>
+        <span className='badge'>Готово</span>
+        <span>{t('План сгенерирован', 'Plan generated')}</span>
+      </div>
+    );
+  }
+  if (status === 'failed') {
+    return (
+      <div className='plan-status failed'>
+        <span className='badge'>Ошибка</span>
+        <span>
+          {t('Не удалось сгенерировать план', 'Failed to generate plan')}
+        </span>
+      </div>
+    );
+  }
+  if (status === 'generating' || status === 'pending') {
+    return (
+      <div className='plan-status generating'>
+        <span className='badge'>Генерация</span>
+        <span>{t('План готовится', 'Plan is being generated')}</span>
+      </div>
+    );
+  }
+  return (
+    <div className='plan-status empty'>
+      <span className='badge'>Нет плана</span>
+      <span>{t('План ещё не сгенерирован', 'No plan yet')}</span>
+    </div>
+  );
+}
+
+function planButtonLabel(planUpdating, planCanUpdate, t) {
+  if (planUpdating) return t('Обновление…', 'Updating…');
+  if (!planCanUpdate) return t('Доступно через 24 ч', 'Available in 24 h');
+  return t('Обновить план', 'Update plan');
+}
+
 export default function Nutrition() {
   const {
     state,
@@ -51,6 +92,8 @@ export default function Nutrition() {
     loadMeals,
     loadDishes,
     loadMealSlots,
+    loadPlanStatus,
+    requestPlanUpdate,
     loadWaterIntake,
     openMeal,
     closeMeal,
@@ -67,13 +110,20 @@ export default function Nutrition() {
   const [pickerMode, setPickerMode] = useState('replace');
   const [editingSlot, setEditingSlot] = useState(null);
   const [slotTimeInput, setSlotTimeInput] = useState('');
+  const [planUpdating, setPlanUpdating] = useState(false);
+
+  const planStatus = state.planStatus || null;
+  const planId = state.planId || null;
+  const planNextUpdate = state.planNextUpdate || null;
+  const planCanUpdate = Boolean(state.planCanUpdate);
 
   useEffect(() => {
     loadMeals();
     void loadDishes();
     void loadMealSlots();
+    void loadPlanStatus();
     void loadWaterIntake(new Date().toISOString().slice(0, 10));
-  }, [loadMeals, loadDishes, loadMealSlots, loadWaterIntake]);
+  }, [loadMeals, loadDishes, loadMealSlots, loadPlanStatus, loadWaterIntake]);
 
   const now = new Date();
   const locale = state.language === 'en' ? 'en-US' : 'ru-RU';
@@ -120,13 +170,14 @@ export default function Nutrition() {
     : null;
 
   const askAIMenu = () => {
-    go('ai');
     quickAI(t('Составь меню на сегодня', 'Make a menu for today'));
   };
 
   const openPicker = (slot, mode) => {
-    const found = slots.find((s) => s.ID === slot || s.id === slot || s.slot_id === slot);
-    setSlotTimeInput(found && found.slot_time ? String(found.slot_time) : '');
+    const found = slots.find(
+      (s) => s.ID === slot || s.id === slot || s.slot_id === slot
+    );
+    setSlotTimeInput(found?.slot_time ? String(found.slot_time) : '');
     setPickerMode(mode);
     setPickerGrams('100');
     openMeal(slot);
@@ -173,7 +224,9 @@ export default function Nutrition() {
   const chooseDish = async (dish) => {
     if (!selectedMealSlot) return;
     const existing =
-      pickerMode === 'replace' ? (entriesBySlot[selectedMealSlot] || [])[0] : null;
+      pickerMode === 'replace'
+        ? (entriesBySlot[selectedMealSlot] || [])[0]
+        : null;
     if (existing?.id) {
       await selectMeal(selectedMealSlot, dish, pickerGrams, existing.id);
     } else {
@@ -228,7 +281,9 @@ export default function Nutrition() {
   };
 
   const deleteSlot = async (slotId) => {
-    if (!window.confirm(t('Удалить этот приём пищи?', 'Delete this meal slot?'))) {
+    if (
+      !window.confirm(t('Удалить этот приём пищи?', 'Delete this meal slot?'))
+    ) {
       return;
     }
     try {
@@ -238,7 +293,10 @@ export default function Nutrition() {
     } catch (err) {
       notify(
         err.message ||
-          t('Нельзя удалить непустой приём пищи', 'Cannot delete non-empty slot')
+          t(
+            'Нельзя удалить непустой приём пищи',
+            'Cannot delete non-empty slot'
+          )
       );
     }
   };
@@ -265,6 +323,50 @@ export default function Nutrition() {
           </p>
         </div>
         <div className='date-number'>{now.getDate()}</div>
+      </section>
+
+      <section className='plan-card'>
+        <div className='plan-card-header'>
+          <div className='eyebrow'>{t('МЕСЯЧНЫЙ ПЛАН', 'MONTHLY PLAN')}</div>
+          <h3>{t('Тренировочный план', 'Training plan')}</h3>
+        </div>
+        <div className='plan-card-body'>
+          {planStatus === 'ready' && planId ? (
+            <>
+              {planStatusView(planStatus, t)}
+              <div className='plan-actions'>
+                <button
+                  type='button'
+                  className='secondary'
+                  disabled={!planCanUpdate || planUpdating}
+                  onClick={async () => {
+                    setPlanUpdating(true);
+                    try {
+                      await requestPlanUpdate();
+                    } finally {
+                      setPlanUpdating(false);
+                    }
+                  }}
+                >
+                  {planButtonLabel(planUpdating, planCanUpdate, t)}
+                </button>
+              </div>
+            </>
+          ) : (
+            planStatusView(planStatus, t)
+          )}
+          {planNextUpdate && (
+            <small className='muted'>
+              {t('Следующее обновление', 'Next update')}:{' '}
+              {new Date(planNextUpdate).toLocaleString(locale, {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </small>
+          )}
+        </div>
       </section>
 
       <WaterTracker />
@@ -345,22 +447,40 @@ export default function Nutrition() {
         </button>
       </div>
 
-{slots.length === 0 ? (
-  <div className='empty-state'>
-    <p>{t('Приёмов пищи пока нет. Создайте первое меню или добавьте блюдо вручную.', 'No meal slots yet. Generate a menu or add a dish manually.')}</p>
-    <div className='empty-actions' style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 13 }}>
-      <button type='button' className='primary full' onClick={askAIMenu}>
-        {t('Сгенерировать меню', 'Generate menu')}
-      </button>
-      <button type='button' className='secondary full' onClick={() => {
-        const el = document.querySelector('.form-card');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }}>
-        {t('Добавить своё блюдо', 'Add your own dish')}
-      </button>
-    </div>
-  </div>
-) : (
+      {slots.length === 0 ? (
+        <div className='empty-state'>
+          <p>
+            {t(
+              'Приёмов пищи пока нет. Создайте первое меню или добавьте блюдо вручную.',
+              'No meal slots yet. Generate a menu or add a dish manually.'
+            )}
+          </p>
+          <div
+            className='empty-actions'
+            style={{
+              display: 'flex',
+              gap: 10,
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              marginTop: 13,
+            }}
+          >
+            <button type='button' className='primary full' onClick={askAIMenu}>
+              {t('Сгенерировать меню', 'Generate menu')}
+            </button>
+            <button
+              type='button'
+              className='secondary full'
+              onClick={() => {
+                const el = document.querySelector('.form-card');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
+              {t('Добавить своё блюдо', 'Add your own dish')}
+            </button>
+          </div>
+        </div>
+      ) : (
         <section className='meal-plan'>
           {slots.map((slot) => {
             const slotId = slot.ID || slot.id || slot.slot_id;
@@ -492,7 +612,8 @@ export default function Nutrition() {
                   className='meal-add'
                   onClick={() => openPicker(slotId, 'add')}
                 >
-                  <i className='fas fa-plus' /> {t('Добавить блюдо', 'Add dish')}
+                  <i className='fas fa-plus' />{' '}
+                  {t('Добавить блюдо', 'Add dish')}
                 </button>
               </article>
             );
@@ -618,7 +739,9 @@ export default function Nutrition() {
               )}
             </p>
             <div className='field'>
-              <label htmlFor='portionGrams'>{t('Порция, г', 'Portion, g')}</label>
+              <label htmlFor='portionGrams'>
+                {t('Порция, г', 'Portion, g')}
+              </label>
               <input
                 id='portionGrams'
                 type='number'

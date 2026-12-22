@@ -120,6 +120,10 @@ function makeContext(overrides = {}) {
       },
       mealsList: [lunchEntry],
       selectedMeal: null,
+      planStatus: null,
+      planId: null,
+      planNextUpdate: null,
+      planCanUpdate: false,
       waterIntake: 2,
       waterGoal: 8,
       ...stateOverrides,
@@ -131,6 +135,8 @@ function makeContext(overrides = {}) {
     loadMeals: vi.fn(),
     loadDishes: vi.fn(),
     loadMealSlots: vi.fn(),
+    loadPlanStatus: vi.fn(),
+    requestPlanUpdate: vi.fn(),
     loadWaterIntake: vi.fn(),
     openMeal: vi.fn(),
     closeMeal: vi.fn(),
@@ -503,7 +509,6 @@ describe('Nutrition', () => {
     const context = renderWith();
     fireEvent.click(screen.getByText('Спросить AI'));
 
-    expect(context.go).toHaveBeenCalledWith('ai');
     expect(context.quickAI).toHaveBeenCalledWith('Составь меню на сегодня');
   });
 

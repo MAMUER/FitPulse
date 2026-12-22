@@ -71,8 +71,7 @@ export function useTraining({ state, update, notify }) {
       if (Array.isArray(data?.plans)) {
         update({ trainingPlans: data.plans });
       }
-    } catch {
-    }
+    } catch {}
   }, [update]);
 
   const loadAchievements = useCallback(async () => {
@@ -121,9 +120,51 @@ export function useTraining({ state, update, notify }) {
   const loadProgress = useCallback(async () => {
     try {
       await api.loadProgress();
-    } catch {
-    }
+    } catch {}
   }, []);
+
+  const loadPlanStatus = useCallback(async () => {
+    try {
+      const data = await api.loadPlanStatus();
+      if (data?.plan_status) {
+        update({
+          planStatus: data.plan_status,
+          planId: data.plan_id || null,
+          planNextUpdate: data.next_update || null,
+          planCanUpdate: Boolean(data.can_update),
+        });
+      } else {
+        update({
+          planStatus: null,
+          planId: null,
+          planNextUpdate: null,
+          planCanUpdate: false,
+        });
+      }
+    } catch {
+      update({
+        planStatus: null,
+        planId: null,
+        planNextUpdate: null,
+        planCanUpdate: false,
+      });
+    }
+  }, [update]);
+
+  const requestPlanUpdate = useCallback(async () => {
+    if (!state.planCanUpdate) return null;
+    try {
+      const data = await api.requestPlanUpdate();
+      if (data) {
+        await loadPlanStatus();
+        notify('План обновлён');
+        return data;
+      }
+    } catch {
+      notify('Ошибка обновления плана');
+    }
+    return null;
+  }, [state.planCanUpdate, loadPlanStatus, notify]);
 
   const loadMealSlots = useCallback(async () => {
     try {
@@ -208,6 +249,8 @@ export function useTraining({ state, update, notify }) {
     generatePlan,
     getPlanDetails,
     loadProgress,
+    loadPlanStatus,
+    requestPlanUpdate,
     loadMealSlots,
     loadWaterIntake,
     setWaterIntake,

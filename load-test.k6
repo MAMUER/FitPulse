@@ -5,6 +5,7 @@ import { Trend, Counter, Rate } from 'k6/metrics';
 const loginDuration = new Trend('login_duration');
 const apiErrors = new Counter('api_errors_total');
 const errorRate = new Rate('errors');
+const planGenerationDuration = new Trend('plan_generation_duration');
 
 function parseDuration(value) {
     const units = { h: 3600, m: 60, s: 1 };
@@ -46,6 +47,7 @@ export const options = {
         ],
         'api_errors_total': ['count<100'],
         'errors': ['rate<0.01'],
+        'plan_generation_duration': ['p(95)<15000'],
     },
 };
 
@@ -139,6 +141,7 @@ const PROTECTED_PATHS = [
     '/api/v1/leaderboard',
     '/api/v1/health/body-composition',
     '/api/v1/health/menstrual-cycles',
+    '/api/v1/plan/status',
 ];
 
 export default function (data) {
@@ -160,6 +163,20 @@ export default function (data) {
         });
         sleep(0.2);
     }
+
+    group('Plan update', () => {
+        const start = new Date();
+        const res = http.post(
+            `${BASE_URL}/api/v1/plan/update`,
+            JSON.stringify({}),
+            { headers, timeout: '15s' }
+        );
+        planGenerationDuration.add(new Date() - start);
+        check(res, {
+            'plan update accepted or cooled down': (r) =>
+                r.status === 200 || r.status === 429,
+        }) || (apiErrors.add(1), errorRate.add(1));
+    });
 
     sleep(0.5);
 }

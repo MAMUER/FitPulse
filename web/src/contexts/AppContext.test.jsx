@@ -27,6 +27,8 @@ vi.mock('../hooks/useTraining', () => ({
     loadTrainingPlans: vi.fn(),
     loadMealSlots: vi.fn(),
     loadWaterIntake: vi.fn(),
+    loadPlanStatus: vi.fn(),
+    requestPlanUpdate: vi.fn(),
   })),
 }));
 vi.mock('../hooks/useHealth', () => ({
@@ -178,7 +180,7 @@ describe('AppContext', () => {
       loadMenstrualCycles,
       loadBodyComposition,
     });
-    vi.mocked(useTraining).mockReturnValue({ loadTrainingPlans });
+    vi.mocked(useTraining).mockReturnValue({ loadTrainingPlans, loadPlanStatus: vi.fn() });
     renderWithProvider();
     expect(loadProfile).toHaveBeenCalled();
     expect(loadBiometrics).not.toHaveBeenCalled();
@@ -214,6 +216,7 @@ describe('AppContext', () => {
       loadTrainingPlans,
       loadMealSlots,
       loadWaterIntake,
+      loadPlanStatus: vi.fn(),
     });
     renderWithProvider();
     expect(loadBiometrics).toHaveBeenCalled();

@@ -51,7 +51,10 @@ export function AppProvider({ children }) {
       if (toastTimer.current) {
         clearTimeout(toastTimer.current);
       }
-      toastTimer.current = setTimeout(() => update({ __toast: null }), duration);
+      toastTimer.current = setTimeout(
+        () => update({ __toast: null }),
+        duration
+      );
     },
     [update]
   );
@@ -127,8 +130,7 @@ export function AppProvider({ children }) {
         region: state.region,
         storySeen: state.storySeen,
       });
-    } catch {
-    }
+    } catch {}
   }, [state]);
 
   useEffect(() => {
@@ -183,6 +185,7 @@ export function AppProvider({ children }) {
     void health.loadBiometrics();
     void training.loadTrainingPlans();
     void training.loadMealSlots();
+    void training.loadPlanStatus();
     void training.loadWaterIntake(new Date().toISOString().slice(0, 10));
     void health.loadConditions();
     void health.loadMenstrualCycles();

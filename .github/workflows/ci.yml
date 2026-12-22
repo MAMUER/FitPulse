@@ -653,6 +653,40 @@ jobs:
       - name: Run fuzz tests
         run: bash scripts/ci/test/test.sh run_fuzz_tests
 
+  load-test:
+    name: Load Test (k6)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    needs: [binary_build]
+    timeout-minutes: 15
+    if: >-
+      always() &&
+      github.actor != 'dependabot[bot]' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'schedule' ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      )
+    continue-on-error: true
+    steps:
+      - run: git config --global init.defaultBranch main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Install k6
+        run: |
+          wget -q https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz
+          tar -xzf k6-v0.54.0-linux-amd64.tar.gz
+          echo "$PWD/k6-v0.54.0-linux-amd64" >> "$GITHUB_PATH"
+      - name: Run load test
+        env:
+          BASE_URL: ${{ env.BASE_URL }}
+          K6_DURATION: '1m'
+          K6_VUS: '10'
+          INSECURE_SKIP_TLS_VERIFY: 'true'
+        run: python scripts/load-test.py --duration 1m --vus 10 --base-url "${BASE_URL}" --insecure --output results.json
+
   # ============================================================================
   # ЭТАП 4: ПАРАЛЛЕЛЬНОЕ СКАНИРОВАНИЕ БЕЗОПАСНОСТИ (разделено для ускорения)
   # ============================================================================

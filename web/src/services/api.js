@@ -1,6 +1,6 @@
 import { backendRequest } from '../utils/backendRequest';
-import { pathSegment } from '../utils/pathSegment';
 import { validatePassword } from '../utils/passwordPolicy';
+import { pathSegment } from '../utils/pathSegment';
 
 export async function login(email, password) {
   return backendRequest('/api/v1/login', {
@@ -12,8 +12,7 @@ export async function login(email, password) {
 export async function logout() {
   try {
     await backendRequest('/api/v1/logout', { method: 'POST' });
-  } catch {
-  }
+  } catch {}
 }
 
 export async function register(email, password, fullName, role = 'client') {
@@ -52,7 +51,9 @@ export async function forgotPassword(email) {
 }
 
 export async function submitResetEmail(email) {
-  const normalized = String(email || '').trim().toLowerCase();
+  const normalized = String(email || '')
+    .trim()
+    .toLowerCase();
   if (!validateEmailFormat(normalized)) {
     const err = new Error('Введите корректный email');
     err.field = 'email';
@@ -75,7 +76,9 @@ export function submitResetCode(code) {
 }
 
 export async function submitNewPassword(email, code, newPassword) {
-  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedEmail = String(email || '')
+    .trim()
+    .toLowerCase();
   const normalizedCode = String(code || '').trim();
   if (!validateEmailFormat(normalizedEmail)) {
     const err = new Error('Введите корректный email');
@@ -95,7 +98,11 @@ export async function submitNewPassword(email, code, newPassword) {
   }
   return backendRequest('/api/v1/auth/reset', {
     method: 'POST',
-    body: JSON.stringify({ email: normalizedEmail, code: normalizedCode, new_password: newPassword }),
+    body: JSON.stringify({
+      email: normalizedEmail,
+      code: normalizedCode,
+      new_password: newPassword,
+    }),
   });
 }
 
@@ -242,6 +249,18 @@ export async function getPlanDetails(planId) {
   const data = await backendRequest(
     `/api/v1/training/plans/${pathSegment(planId)}`
   );
+  return data;
+}
+
+export async function loadPlanStatus() {
+  const data = await backendRequest('/api/v1/plan/status');
+  return data;
+}
+
+export async function requestPlanUpdate() {
+  const data = await backendRequest('/api/v1/plan/update', {
+    method: 'POST',
+  });
   return data;
 }
 
@@ -458,7 +477,10 @@ export async function deleteMealSlot(slotId) {
   return data;
 }
 
-export async function addDishToSlot(slotId, { dishId, portionGrams, date, eatenAt } = {}) {
+export async function addDishToSlot(
+  slotId,
+  { dishId, portionGrams, date, eatenAt } = {}
+) {
   const data = await backendRequest(
     `/api/v1/nutrition/slots/${pathSegment(slotId)}/dishes`,
     {
@@ -489,10 +511,13 @@ export async function getWaterIntake(date) {
 }
 
 export async function setWaterIntake(date, glasses) {
-  const data = await backendRequest(`/api/v1/nutrition/water?date=${encodeURIComponent(date || '')}`, {
-    method: 'POST',
-    body: JSON.stringify({ glasses }),
-  });
+  const data = await backendRequest(
+    `/api/v1/nutrition/water?date=${encodeURIComponent(date || '')}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ glasses }),
+    }
+  );
   return data;
 }
 
@@ -630,13 +655,11 @@ export async function changeEmail(newEmail, password) {
 export async function deleteAccount() {
   try {
     await backendRequest('/api/v1/account', { method: 'DELETE' });
-  } catch {
-  }
+  } catch {}
   try {
     localStorage.removeItem('fitpulse-merged-v1');
     localStorage.removeItem('fitpulse-merged-v9');
-  } catch {
-  }
+  } catch {}
   return true;
 }
 

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import CookieConsent from './components/CookieConsent';
 import Modal from './components/Modal';
 import Toast from './components/Toast';
-import CookieConsent from './components/CookieConsent';
 import { useApp } from './contexts/AppContext';
 import Achievements from './screens/Achievements';
-import Ai from './screens/AI';
 import Body from './screens/Body';
 import Calendar from './screens/Calendar';
 import Confirm from './screens/Confirm';
@@ -34,7 +33,6 @@ function TabBar() {
     navItem('home', 'Главная', 'Home', 'fas fa-house'),
     navItem('nutrition', 'Питание', 'Nutrition', 'fas fa-utensils'),
     navItem('training', 'Тренировки', 'Training', 'fas fa-dumbbell'),
-    navItem('ai', 'AI', 'AI', 'fas fa-robot'),
     navItem('calendar', 'Календарь', 'Calendar', 'fas fa-calendar-alt'),
   ];
   const moreItems = [
@@ -117,13 +115,13 @@ export default function App() {
     '/training',
     '/integrations',
     '/leaderboard',
-    '/ai',
     '/body',
     '/menstrual',
     '/profile',
     '/achievements',
   ]);
-  const authPending = Boolean(state.registered) && !state.profileLoaded && !state.guest;
+  const authPending =
+    Boolean(state.registered) && !state.profileLoaded && !state.guest;
   const showAppChrome =
     chromeScreens.has(pathname) &&
     (state.authenticated !== false || authPending);
@@ -170,7 +168,6 @@ export default function App() {
           element={protectedRoute(<Integrations />)}
         />
         <Route path='/leaderboard' element={protectedRoute(<Leaderboard />)} />
-        <Route path='/ai' element={protectedRoute(<Ai />)} />
         <Route path='/body' element={protectedRoute(<Body />)} />
         <Route path='/menstrual' element={protectedRoute(<Menstrual />)} />
         <Route path='/profile' element={protectedRoute(<Profile />)} />

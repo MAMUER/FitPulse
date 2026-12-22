@@ -85,6 +85,7 @@ type userServer struct {
 	tokenProvider      port.TokenProvider
 	emailSender        emailpkg.EmailSender
 	emailPublisher     queue.Publisher
+	planPublisher      queue.Publisher
 	baseURL            string
 	yandexClientID     string
 	yandexClientSecret string
@@ -599,12 +600,34 @@ func (s *userServer) UpdateProfile(ctx context.Context, req *pb.UpdateProfileReq
 	if err := s.userRepo.ReplaceUserContraindications(ctx, req.UserId, req.Contraindications); err != nil {
 		return nil, err
 	}
+	if err := s.triggerPlanGeneration(ctx, req.UserId, req.Age, req.HeightCm, req.WeightKg, req.Goals); err != nil {
+		// Публикация в очередь генерации — лучшее усилие, не блокирует ответ профиля.
+		s.log.Warn("Failed to enqueue plan generation", zap.Error(err), zap.String("user_id", sanitize.LogString(req.UserId)))
+	}
 	if s.auditLogger != nil {
 		s.auditLogger.Log(audit.NewEvent(serviceName, audit.EventTypePIIUpdate, "update_profile", "user").
 			WithUser(req.UserId).
 			WithFields("full_name", "nickname", "age", "gender", "height_cm", "weight_kg", "fitness_level", "goals", "nutrition", "sleep_hours", "contraindications"))
 	}
 	return s.GetProfile(ctx, &pb.GetProfileRequest{UserId: req.UserId})
+}
+
+// triggerPlanGeneration лучше-усилие ставит задачу генерации месячного плана в очередь RabbitMQ.
+// Вызывается после успешного заполнения профиля (возраст, рост, вес, цели).
+func (s *userServer) triggerPlanGeneration(ctx context.Context, userID string, age, heightCm *int32, weightKg *float64, goals []string) error {
+	if s.planPublisher == nil {
+		return nil
+	}
+	if age == nil || heightCm == nil || weightKg == nil || len(goals) == 0 {
+		return nil
+	}
+	payload := map[string]interface{}{
+		"user_id": userID,
+		"source":  "profile_update",
+	}
+	publishCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	return s.planPublisher.Publish(publishCtx, payload)
 }
 func (s *userServer) ChangePassword(ctx context.Context, req *pb.ChangePasswordRequest) (*pb.ChangePasswordResponse, error) {
 	if req.UserId == "" {
@@ -1906,6 +1929,7 @@ type userServerConfig struct {
 	yandexClientSecret string
 	emailSender        emailpkg.EmailSender
 	emailPublisher     queue.Publisher
+	planPublisher      queue.Publisher
 	totpService        *totp.Service
 	userSvc            service.UserService
 	userRepo           *postgres.PgsodiumUserRepository
@@ -1941,6 +1965,7 @@ func buildUserServer(cfg userServerConfig) *userServer {
 		tokenProvider:      cfg.tokenProvider,
 		emailSender:        cfg.emailSender,
 		emailPublisher:     cfg.emailPublisher,
+		planPublisher:      cfg.planPublisher,
 		baseURL:            cfg.baseURL,
 		yandexClientID:     cfg.yandexClientID,
 		yandexClientSecret: cfg.yandexClientSecret,
@@ -2072,6 +2097,18 @@ func newEmailPublisher(log *logger.Logger) queue.Publisher {
 	}
 	return pub
 }
+func newPlanPublisher(log *logger.Logger) queue.Publisher {
+	rabbitURL := config.GetEnv("RABBITMQ_URL", "")
+	if rabbitURL == "" {
+		return nil
+	}
+	pub, err := queue.NewPublisher(rabbitURL, "plan.generate", log, queue.WithPublisherPriority("default"))
+	if err != nil {
+		log.Warn("RabbitMQ plan publisher unavailable, plan auto-generation will be skipped", zap.Error(err))
+		return nil
+	}
+	return pub
+}
 func initializeUserService(ctx context.Context, log *logger.Logger, database *sql.DB) *userServer {
 	secrets := loadUserServiceSecrets(log)
 	repos := newUserServiceRepos(database)
@@ -2086,6 +2123,7 @@ func initializeUserService(ctx context.Context, log *logger.Logger, database *sq
 		yandexClientSecret: secrets.yandexClientSecret,
 		emailSender:        emailpkg.NewSMTPClient(emailpkg.LoadConfig()),
 		emailPublisher:     newEmailPublisher(log),
+		planPublisher:      newPlanPublisher(log),
 		totpService:        totp.NewService(secrets.totpEncryptor),
 		userSvc:            userSvc,
 		userRepo:           repos.userRepo,

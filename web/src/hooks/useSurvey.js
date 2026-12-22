@@ -48,8 +48,7 @@ export function useSurvey({ state, update, notify }) {
   const saveSurveyToBackend = useCallback(async (survey) => {
     try {
       await api.saveSurvey({ survey, survey_completed: true });
-    } catch {
-    }
+    } catch {}
   }, []);
 
   const loadSurveyFromBackend = useCallback(async () => {
@@ -58,8 +57,7 @@ export function useSurvey({ state, update, notify }) {
       if (data?.survey) {
         update({ survey: data.survey, surveyCompleted: data.survey_completed });
       }
-    } catch {
-    }
+    } catch {}
   }, [update]);
 
   const surveyNext = useCallback(async () => {

@@ -33,6 +33,7 @@ import (
 	"github.com/MAMUER/project/internal/resilience"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/MAMUER/project/internal/telemetry"
+	"github.com/MAMUER/project/internal/queue"
 	"github.com/go-chi/chi/v5"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -65,6 +66,7 @@ type gateway struct {
 	emailSender                emailpkg.EmailSender
 	deviceClient               *pgrepo.DeviceClient
 	repo                       *pgrepo.GatewayRepository
+	planPublisher              queue.Publisher
 	biometricMu                sync.Mutex
 	trainingMu                 sync.Mutex
 	totpRateLimiters           sync.Map
@@ -125,6 +127,7 @@ func initGateway(ctx context.Context, log *logger.Logger, cfg gatewayConfig, met
 	if rmqClose != nil {
 		defer rmqClose()
 	}
+	planPublisher := newPlanPublisher(log, cfg.rabbitmqURL)
 	valkeyDB, valkeyConnected := connectValkey(ctx, log, cfg.valkeyAddr, valkeyPassword, 0, valkeyMaxRetries, valkeyRetryDelay)
 	sessionStore := newSessionStore(valkeyConnected, valkeyDB)
 	userConn, userClient := connectUserService(ctx, log, cfg.userServiceAddr)
@@ -151,6 +154,7 @@ func initGateway(ctx context.Context, log *logger.Logger, cfg gatewayConfig, met
 		tokenProvider:   tokenProvider,
 		captchaProvider: captchaProvider,
 		captchaSiteKey:  captchaSiteKey,
+		planPublisher:   planPublisher,
 	})
 	if database != nil {
 		g.repo = pgrepo.NewGatewayRepository(database)
@@ -456,6 +460,17 @@ func dialRabbitMQ(rabbitmqURL string) (*amqp.Connection, error) {
 	}
 	return amqp.Dial(rabbitmqURL)
 }
+func newPlanPublisher(log *logger.Logger, rabbitmqURL string) queue.Publisher {
+	if rabbitmqURL == "" {
+		return nil
+	}
+	pub, err := queue.NewPublisher(rabbitmqURL, "plan.generate", log, queue.WithPublisherPriority("default"))
+	if err != nil {
+		log.Warn("RabbitMQ plan publisher unavailable, plan auto-generation will be skipped", zap.Error(err))
+		return nil
+	}
+	return pub
+}
 func maskRabbitMQURL(rawURL string) string {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
@@ -490,6 +505,7 @@ type gatewayBuildOptions struct {
 	tokenProvider   port.TokenProvider
 	captchaProvider CaptchaProvider
 	captchaSiteKey  string
+	planPublisher   queue.Publisher
 }
 
 func buildGateway(opts gatewayBuildOptions) *gateway {
@@ -513,6 +529,7 @@ func buildGateway(opts gatewayBuildOptions) *gateway {
 		captchaSiteKey:             opts.captchaSiteKey,
 		corsOrigins:                opts.cfg.corsOrigins,
 		openWearablesWebhookSecret: opts.cfg.openWearablesWebhookSecret,
+		planPublisher:              opts.planPublisher,
 	}
 	biometricWebhookTarget, err := url.Parse("http://biometric-service:8085")
 	if err != nil {
@@ -775,6 +792,7 @@ func (g *gateway) registerProtectedRoutes(r chi.Router, authMiddleware func(http
 		g.registerTFARoutes(r)
 		g.registerBiometricRoutes(r)
 		g.registerTrainingRoutes(r)
+		g.registerPlanRoutes(r)
 		g.registerNutritionRoutes(r)
 		g.registerMealCalendarRoutes(r)
 		g.registerIntegrationRoutes(r)
@@ -834,6 +852,10 @@ func (g *gateway) registerTrainingRoutes(r chi.Router) {
 	r.Get("/api/v1/dishes", g.getDishesHandler)
 	r.Post("/api/v1/dishes", g.addDishHandler)
 	r.Post("/api/v1/ml/feedback", g.handleMLFeedback)
+}
+func (g *gateway) registerPlanRoutes(r chi.Router) {
+	r.Get("/api/v1/plan/status", g.getPlanStatusHandler)
+	r.Post("/api/v1/plan/update", g.requestPlanUpdateHandler)
 }
 func (g *gateway) registerNutritionRoutes(r chi.Router) {
 	r.Post("/api/v1/nutrition/slots", g.createMealSlotHandler)
