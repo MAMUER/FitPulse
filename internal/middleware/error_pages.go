@@ -27,7 +27,7 @@ func init() {
 	errorPagesDir = filepath.Join(projectRoot, "web", "static", "errors")
 
 	cssPath := filepath.Join(errorPagesDir, "style.css")
-	if cssData, err := os.ReadFile(cssPath); err == nil { //nolint:gosec // CSS path is hardcoded, no user input
+	if cssData, err := os.ReadFile(cssPath); err == nil { //nosec // CSS path is hardcoded via runtime.Caller, no user input
 		errorCSS = string(cssData)
 	}
 }
@@ -84,7 +84,7 @@ func serveErrorPage(w http.ResponseWriter, recorder *errorPageRecorder, status i
 		return
 	}
 	file := errorPageFileForStatus(status)
-	data, readErr := os.ReadFile(file) //nolint:gosec // file path is hardcoded via errorPageFileForStatus, no user input
+	data, readErr := os.ReadFile(file) //nosec // file path is hardcoded via errorPageFileForStatus, no user input
 	if readErr != nil {
 		recorder.replay(status, recorder.body.Bytes())
 		return
@@ -153,7 +153,7 @@ func errorPageFileForStatus(status int) string {
 
 func WriteErrorPage(w http.ResponseWriter, status int) {
 	file := errorPageFileForStatus(status)
-	data, readErr := os.ReadFile(file) //nolint:gosec // file path is hardcoded via errorPageFileForStatus, no user input
+	data, readErr := os.ReadFile(file) //nosec // file path is hardcoded via errorPageFileForStatus, no user input
 	if readErr != nil {
 		http.Error(w, http.StatusText(status), status)
 		return
