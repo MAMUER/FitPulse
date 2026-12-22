@@ -12,11 +12,12 @@ import (
 const errUserIDRequired = "user_id is required"
 
 type trainingService struct {
-	training port.TrainingRepository
+	training  port.TrainingRepository
+	nutrition port.NutritionRepository
 }
 
-func NewTrainingService(training port.TrainingRepository) TrainingService {
-	return &trainingService{training: training}
+func NewTrainingService(training port.TrainingRepository, nutrition port.NutritionRepository) TrainingService {
+	return &trainingService{training: training, nutrition: nutrition}
 }
 func (s *trainingService) GeneratePlan(ctx context.Context, userID, classification string, durationWeeks int, availableDays []int) (*entity.TrainingPlan, error) {
 	if userID == "" {
@@ -78,4 +79,58 @@ func (s *trainingService) GetAchievements(ctx context.Context, userID string) ([
 		return nil, apperrors.Validation(errUserIDRequired)
 	}
 	return s.training.GetAchievements(ctx, userID)
+}
+func (s *trainingService) GetDailyWaterGoal(ctx context.Context, userID string) (int, error) {
+	if userID == "" {
+		return 0, apperrors.Validation(errUserIDRequired)
+	}
+	return s.nutrition.GetDailyWaterGoal(ctx, userID)
+}
+func (s *trainingService) SetDailyWaterGoal(ctx context.Context, userID string, glasses int) error {
+	if userID == "" {
+		return apperrors.Validation(errUserIDRequired)
+	}
+	return s.nutrition.SetDailyWaterGoal(ctx, userID, glasses)
+}
+func (s *trainingService) GetWaterIntake(ctx context.Context, userID, date string) (int, error) {
+	if userID == "" {
+		return 0, apperrors.Validation(errUserIDRequired)
+	}
+	return s.nutrition.GetWaterIntake(ctx, userID, date)
+}
+func (s *trainingService) SetWaterIntake(ctx context.Context, userID, date string, glasses int) error {
+	if userID == "" {
+		return apperrors.Validation(errUserIDRequired)
+	}
+	return s.nutrition.SetWaterIntake(ctx, userID, date, glasses)
+}
+func (s *trainingService) ListMealSlots(ctx context.Context, userID string) ([]*entity.MealSlot, error) {
+	if userID == "" {
+		return nil, apperrors.Validation(errUserIDRequired)
+	}
+	return s.nutrition.ListMealSlots(ctx, userID)
+}
+func (s *trainingService) UpdateMealSlot(ctx context.Context, slot *entity.MealSlot) error {
+	if slot == nil || slot.UserID == "" {
+		return apperrors.Validation("user_id and slot are required")
+	}
+	return s.nutrition.UpdateMealSlot(ctx, slot)
+}
+func (s *trainingService) DeleteMealSlot(ctx context.Context, slotID string) error {
+	if slotID == "" {
+		return apperrors.Validation("slot_id is required")
+	}
+	return s.nutrition.DeleteMealSlot(ctx, slotID)
+}
+func (s *trainingService) AddDishToSlot(ctx context.Context, slotID, dishID string, portionGrams int, date, eatenAt string) error {
+	if slotID == "" || dishID == "" {
+		return apperrors.Validation("slot_id and dish_id are required")
+	}
+	return s.nutrition.AddDishToSlot(ctx, slotID, dishID, portionGrams, date, eatenAt)
+}
+func (s *trainingService) RemoveDishFromSlot(ctx context.Context, slotID, dishID string) error {
+	if slotID == "" || dishID == "" {
+		return apperrors.Validation("slot_id and dish_id are required")
+	}
+	return s.nutrition.RemoveDishFromSlot(ctx, slotID, dishID)
 }

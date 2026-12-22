@@ -422,6 +422,68 @@ export async function updateMeal(mealId, meal) {
   return data;
 }
 
+export async function loadMealSlots() {
+  const data = await backendRequest('/api/v1/nutrition/slots');
+  return data;
+}
+
+export async function updateMealSlot(slotId, payload) {
+  const data = await backendRequest(
+    `/api/v1/nutrition/slots/${pathSegment(slotId)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }
+  );
+  return data;
+}
+
+export async function deleteMealSlot(slotId) {
+  const data = await backendRequest(
+    `/api/v1/nutrition/slots/${pathSegment(slotId)}`,
+    { method: 'DELETE' }
+  );
+  return data;
+}
+
+export async function addDishToSlot(slotId, { dishId, portionGrams, date, eatenAt } = {}) {
+  const data = await backendRequest(
+    `/api/v1/nutrition/slots/${pathSegment(slotId)}/dishes`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        dish_id: dishId,
+        portion_grams: portionGrams,
+        date,
+        eaten_at: eatenAt || '',
+      }),
+    }
+  );
+  return data;
+}
+
+export async function removeDishFromSlot(slotId, dishId) {
+  const data = await backendRequest(
+    `/api/v1/nutrition/slots/${pathSegment(slotId)}/dishes/${pathSegment(dishId)}`,
+    { method: 'DELETE' }
+  );
+  return data;
+}
+
+export async function getWaterIntake(date) {
+  const qs = date ? `?date=${encodeURIComponent(date)}` : '';
+  const data = await backendRequest(`/api/v1/nutrition/water${qs}`);
+  return data;
+}
+
+export async function setWaterIntake(date, glasses) {
+  const data = await backendRequest(`/api/v1/nutrition/water?date=${encodeURIComponent(date || '')}`, {
+    method: 'POST',
+    body: JSON.stringify({ glasses }),
+  });
+  return data;
+}
+
 export async function loadCalendarEvents() {
   const data = await backendRequest('/api/v1/calendar/events');
   return data;

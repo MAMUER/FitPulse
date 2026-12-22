@@ -238,3 +238,15 @@ type RefreshTokenRepository interface {
 	Create(ctx context.Context, rt *RefreshToken) error
 	MarkRevoked(ctx context.Context, token string) error
 }
+
+type NutritionRepository interface {
+	ListMealSlots(ctx context.Context, userID string) ([]*entity.MealSlot, error)
+	UpdateMealSlot(ctx context.Context, slot *entity.MealSlot) error
+	DeleteMealSlot(ctx context.Context, slotID string) error
+	AddDishToSlot(ctx context.Context, slotID, dishID string, portionGrams int, date, eatenAt string) error
+	RemoveDishFromSlot(ctx context.Context, slotID, dishID string) error
+	GetWaterIntake(ctx context.Context, userID, date string) (int, error)
+	SetWaterIntake(ctx context.Context, userID, date string, glasses int) error
+	GetDailyWaterGoal(ctx context.Context, userID string) (int, error)
+	SetDailyWaterGoal(ctx context.Context, userID string, glasses int) error
+}

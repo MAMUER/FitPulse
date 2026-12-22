@@ -182,6 +182,8 @@ export function AppProvider({ children }) {
     if (!state.authenticated) return;
     void health.loadBiometrics();
     void training.loadTrainingPlans();
+    void training.loadMealSlots();
+    void training.loadWaterIntake(new Date().toISOString().slice(0, 10));
     void health.loadConditions();
     void health.loadMenstrualCycles();
     void health.loadBodyComposition();
@@ -189,6 +191,8 @@ export function AppProvider({ children }) {
     state.authenticated,
     health.loadBiometrics,
     training.loadTrainingPlans,
+    training.loadMealSlots,
+    training.loadWaterIntake,
     health.loadConditions,
     health.loadMenstrualCycles,
     health.loadBodyComposition,

@@ -133,8 +133,7 @@ func setupPreparedTrainingRepo(t *testing.T) (*TrainingRepository, sqlmock.Sqlmo
 	mock.ExpectPrepare("completed_workouts")
 	repo := NewTrainingRepository(db)
 	require.NotNil(t, repo)
-	trainingRepo, ok := repo.(*TrainingRepository)
-	require.True(t, ok)
+	trainingRepo := repo
 	require.NotNil(t, trainingRepo.stmts["getPlan"])
 	require.NotNil(t, trainingRepo.stmts["listPlans"])
 	require.NotNil(t, trainingRepo.stmts["getProgress"])

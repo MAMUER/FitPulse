@@ -775,6 +775,7 @@ func (g *gateway) registerProtectedRoutes(r chi.Router, authMiddleware func(http
 		g.registerTFARoutes(r)
 		g.registerBiometricRoutes(r)
 		g.registerTrainingRoutes(r)
+		g.registerNutritionRoutes(r)
 		g.registerMealCalendarRoutes(r)
 		g.registerIntegrationRoutes(r)
 	})
@@ -833,6 +834,16 @@ func (g *gateway) registerTrainingRoutes(r chi.Router) {
 	r.Get("/api/v1/dishes", g.getDishesHandler)
 	r.Post("/api/v1/dishes", g.addDishHandler)
 	r.Post("/api/v1/ml/feedback", g.handleMLFeedback)
+}
+func (g *gateway) registerNutritionRoutes(r chi.Router) {
+	r.Get("/api/v1/nutrition/slots", g.getMealSlotsHandler)
+	r.Put("/api/v1/nutrition/slots/{slot_id}", g.updateMealSlotHandler)
+	r.Delete("/api/v1/nutrition/slots/{slot_id}", g.deleteMealSlotHandler)
+	r.Post("/api/v1/nutrition/slots/{slot_id}/dishes", g.addDishToSlotHandler)
+	r.Delete("/api/v1/nutrition/slots/{slot_id}/dishes/{dish_id}", g.removeDishFromSlotHandler)
+	r.Get("/api/v1/nutrition/water", g.getWaterHandler)
+	r.Post("/api/v1/nutrition/water", g.setWaterHandler)
+	r.Get("/api/v1/nutrition/micronutrients", g.getMicronutrientsHandler)
 }
 func (g *gateway) registerMealCalendarRoutes(r chi.Router) {
 	r.Get("/api/v1/nutrition/meals", g.listMealsHandler)

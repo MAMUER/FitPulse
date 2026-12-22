@@ -653,3 +653,52 @@ CREATE TABLE IF NOT EXISTS classifier_deltas (
     delta      JSONB NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ===================== Приёмы пищи и трекер воды =====================
+CREATE TABLE IF NOT EXISTS meal_slots (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    slot_name   VARCHAR(50) NOT NULL,
+    slot_time   TIME,
+    is_active   BOOLEAN NOT NULL DEFAULT true,
+    sort_order  INT NOT NULL DEFAULT 0,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_meal_slots_user ON meal_slots(user_id);
+CREATE INDEX IF NOT EXISTS idx_meal_slots_user_active ON meal_slots(user_id, is_active);
+
+CREATE TABLE IF NOT EXISTS meal_entries (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    meal_slot_id  UUID NOT NULL REFERENCES meal_slots(id) ON DELETE CASCADE,
+    dish_id       INT NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
+    date          DATE NOT NULL,
+    portion_grams INT NOT NULL CHECK (portion_grams > 0),
+    eaten_at      TIME,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_meal_entries_user_date ON meal_entries(user_id, date);
+CREATE INDEX IF NOT EXISTS idx_meal_entries_slot ON meal_entries(meal_slot_id);
+
+CREATE TABLE IF NOT EXISTS water_intake (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    glasses    INT NOT NULL DEFAULT 1 CHECK (glasses >= 0),
+    date       DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_water_intake_user_date ON water_intake(user_id, date);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_water_intake_user_date ON water_intake(user_id, date);
+
+CREATE TABLE IF NOT EXISTS daily_water_goal (
+    user_id         UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    glasses_per_day INT NOT NULL DEFAULT 8 CHECK (glasses_per_day >= 0),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Дополнить существующий каталог блюд полями воды и иконки (таблица уже существует с SERIAL id)
+ALTER TABLE dishes ADD COLUMN IF NOT EXISTS water_content_g INT NOT NULL DEFAULT 0;
+ALTER TABLE dishes ADD COLUMN IF NOT EXISTS icon_url VARCHAR(500);

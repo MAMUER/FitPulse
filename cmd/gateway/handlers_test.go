@@ -161,6 +161,33 @@ func (m *mockUserServiceClient) SaveSurvey(ctx context.Context, req *userpb.Save
 func (m *mockUserServiceClient) LoadSurvey(ctx context.Context, req *userpb.LoadSurveyRequest, opts ...grpc.CallOption) (*userpb.LoadSurveyResponse, error) {
 	return &userpb.LoadSurveyResponse{Status: "ok"}, nil
 }
+func (m *mockUserServiceClient) GetMealSlots(ctx context.Context, req *userpb.GetMealSlotsRequest, opts ...grpc.CallOption) (*userpb.GetMealSlotsResponse, error) {
+	return &userpb.GetMealSlotsResponse{Slots: []*userpb.MealSlot{}}, nil
+}
+func (m *mockUserServiceClient) UpdateMealSlot(ctx context.Context, req *userpb.UpdateMealSlotRequest, opts ...grpc.CallOption) (*userpb.UpdateMealSlotResponse, error) {
+	return &userpb.UpdateMealSlotResponse{}, nil
+}
+func (m *mockUserServiceClient) DeleteMealSlot(ctx context.Context, req *userpb.DeleteMealSlotRequest, opts ...grpc.CallOption) (*userpb.DeleteMealSlotResponse, error) {
+	return &userpb.DeleteMealSlotResponse{}, nil
+}
+func (m *mockUserServiceClient) AddDishToSlot(ctx context.Context, req *userpb.AddDishToSlotRequest, opts ...grpc.CallOption) (*userpb.AddDishToSlotResponse, error) {
+	return &userpb.AddDishToSlotResponse{}, nil
+}
+func (m *mockUserServiceClient) RemoveDishFromSlot(ctx context.Context, req *userpb.RemoveDishFromSlotRequest, opts ...grpc.CallOption) (*userpb.RemoveDishFromSlotResponse, error) {
+	return &userpb.RemoveDishFromSlotResponse{}, nil
+}
+func (m *mockUserServiceClient) GetWaterIntake(ctx context.Context, req *userpb.GetWaterIntakeRequest, opts ...grpc.CallOption) (*userpb.GetWaterIntakeResponse, error) {
+	return &userpb.GetWaterIntakeResponse{Glasses: 0}, nil
+}
+func (m *mockUserServiceClient) SetWaterIntake(ctx context.Context, req *userpb.SetWaterIntakeRequest, opts ...grpc.CallOption) (*userpb.SetWaterIntakeResponse, error) {
+	return &userpb.SetWaterIntakeResponse{}, nil
+}
+func (m *mockUserServiceClient) GetDailyWaterGoal(ctx context.Context, req *userpb.GetDailyWaterGoalRequest, opts ...grpc.CallOption) (*userpb.GetDailyWaterGoalResponse, error) {
+	return &userpb.GetDailyWaterGoalResponse{Glasses: 8}, nil
+}
+func (m *mockUserServiceClient) SetDailyWaterGoal(ctx context.Context, req *userpb.SetDailyWaterGoalRequest, opts ...grpc.CallOption) (*userpb.SetDailyWaterGoalResponse, error) {
+	return &userpb.SetDailyWaterGoalResponse{}, nil
+}
 func setupGateway() *gateway {
 	log := &logger.Logger{Logger: zap.NewNop()}
 	privateKey, keygenErr := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)

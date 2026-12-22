@@ -935,8 +935,12 @@ func (s *trainingServer) CompleteWorkout(ctx context.Context, req *pb.CompleteWo
 	switch completedCount {
 	case 1:
 		achievementCode = "first_workout"
+	case 7:
+		achievementCode = "streak_7"
 	case 10:
 		achievementCode = "ten_workouts"
+	case 30:
+		achievementCode = "streak_30"
 	case 50:
 		achievementCode = "fifty_workouts"
 	}
@@ -1412,7 +1416,7 @@ func initTrainingServices(dbCfg db.Config, log *logger.Logger) (*sql.DB, *pgxpoo
 		log.Fatal("Не удалось подключиться к пулу pgx", zap.Error(err))
 	}
 	trainingRepo := pgx.NewTrainingRepositoryPGX(pgxPool)
-	trainingSvc := service.NewTrainingService(trainingRepo)
+	trainingSvc := service.NewTrainingService(trainingRepo, trainingRepo)
 	surveyRepo := pgx.NewSurveyRepositoryPGX(pgxPool)
 	bioRepo := pgx.NewBiometricRepositoryPGX(pgxPool)
 	rabbitURL := config.GetEnv("RABBITMQ_URL", "")

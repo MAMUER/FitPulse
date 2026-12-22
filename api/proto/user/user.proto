@@ -50,6 +50,15 @@ service UserService {
     rpc AdminUnbanUser(AdminUnbanUserRequest) returns (AdminUnbanUserResponse);
     rpc SaveSurvey(SaveSurveyRequest) returns (SaveSurveyResponse);
     rpc LoadSurvey(LoadSurveyRequest) returns (LoadSurveyResponse);
+    rpc GetMealSlots(GetMealSlotsRequest) returns (GetMealSlotsResponse);
+    rpc UpdateMealSlot(UpdateMealSlotRequest) returns (UpdateMealSlotResponse);
+    rpc DeleteMealSlot(DeleteMealSlotRequest) returns (DeleteMealSlotResponse);
+    rpc AddDishToSlot(AddDishToSlotRequest) returns (AddDishToSlotResponse);
+    rpc RemoveDishFromSlot(RemoveDishFromSlotRequest) returns (RemoveDishFromSlotResponse);
+    rpc GetWaterIntake(GetWaterIntakeRequest) returns (GetWaterIntakeResponse);
+    rpc SetWaterIntake(SetWaterIntakeRequest) returns (SetWaterIntakeResponse);
+    rpc GetDailyWaterGoal(GetDailyWaterGoalRequest) returns (GetDailyWaterGoalResponse);
+    rpc SetDailyWaterGoal(SetDailyWaterGoalRequest) returns (SetDailyWaterGoalResponse);
 }
 message RegisterRequest {
     string email = 1;
@@ -553,3 +562,77 @@ message LoadSurveyResponse {
     bool survey_completed = 3;
     google.protobuf.Timestamp survey_completed_at = 4;
 }
+
+message MealSlot {
+    string slot_id = 1;
+    string user_id = 2;
+    string slot_name = 3;
+    string slot_time = 4;
+    bool is_active = 5;
+    int32 sort_order = 6;
+    string created_at = 7;
+}
+
+message GetMealSlotsRequest {
+    string user_id = 1;
+}
+message GetMealSlotsResponse {
+    repeated MealSlot slots = 1;
+}
+
+message UpdateMealSlotRequest {
+    string slot_id = 1;
+    string user_id = 2;
+    string slot_time = 3;
+    bool is_active = 4;
+    int32 sort_order = 5;
+}
+message UpdateMealSlotResponse {}
+
+message DeleteMealSlotRequest {
+    string slot_id = 1;
+}
+message DeleteMealSlotResponse {}
+
+message AddDishToSlotRequest {
+    string slot_id = 1;
+    string dish_id = 2;
+    int32 portion_grams = 3;
+    string date = 4;
+    string eaten_at = 5;
+}
+message AddDishToSlotResponse {}
+
+message RemoveDishFromSlotRequest {
+    string slot_id = 1;
+    string dish_id = 2;
+}
+message RemoveDishFromSlotResponse {}
+
+message GetWaterIntakeRequest {
+    string user_id = 1;
+    string date = 2;
+}
+message GetWaterIntakeResponse {
+    int32 glasses = 1;
+}
+
+message SetWaterIntakeRequest {
+    string user_id = 1;
+    string date = 2;
+    int32 glasses = 3;
+}
+message SetWaterIntakeResponse {}
+
+message GetDailyWaterGoalRequest {
+    string user_id = 1;
+}
+message GetDailyWaterGoalResponse {
+    int32 glasses = 1;
+}
+
+message SetDailyWaterGoalRequest {
+    string user_id = 1;
+    int32 glasses = 2;
+}
+message SetDailyWaterGoalResponse {}

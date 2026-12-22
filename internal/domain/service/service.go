@@ -39,4 +39,13 @@ type TrainingService interface {
 	CompleteWorkout(ctx context.Context, userID, planID string, rating int, feedback string) error
 	GetProgress(ctx context.Context, userID string) (map[string]interface{}, error)
 	GetAchievements(ctx context.Context, userID string) ([]*entity.Achievement, error)
+	GetDailyWaterGoal(ctx context.Context, userID string) (int, error)
+	SetDailyWaterGoal(ctx context.Context, userID string, glasses int) error
+	GetWaterIntake(ctx context.Context, userID, date string) (int, error)
+	SetWaterIntake(ctx context.Context, userID, date string, glasses int) error
+	ListMealSlots(ctx context.Context, userID string) ([]*entity.MealSlot, error)
+	UpdateMealSlot(ctx context.Context, slot *entity.MealSlot) error
+	DeleteMealSlot(ctx context.Context, slotID string) error
+	AddDishToSlot(ctx context.Context, slotID, dishID string, portionGrams int, date, eatenAt string) error
+	RemoveDishFromSlot(ctx context.Context, slotID, dishID string) error
 }

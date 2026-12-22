@@ -125,6 +125,52 @@ export function useTraining({ state, update, notify }) {
     }
   }, []);
 
+  const loadMealSlots = useCallback(async () => {
+    try {
+      const data = await api.loadMealSlots();
+      if (data && Array.isArray(data.slots)) {
+        update({ mealSlots: data.slots });
+      }
+    } catch {
+      notify('Ошибка загрузки приёмов пищи');
+    }
+  }, [update, notify]);
+
+  const loadWaterIntake = useCallback(
+    async (date) => {
+      try {
+        const data = await api.getWaterIntake(date);
+        if (data) {
+          update({
+            waterIntake: Number(data.glasses || 0),
+            waterGoal: Number(data.goal || 8),
+            waterDate: data.date || date,
+          });
+        }
+      } catch {
+        notify('Ошибка загрузки нормы воды');
+      }
+    },
+    [update, notify]
+  );
+
+  const setWaterIntake = useCallback(
+    async (glasses) => {
+      const date = state.waterDate || new Date().toISOString().slice(0, 10);
+      const prevIntake = state.waterIntake || 0;
+      const prevGoal = state.waterGoal || 8;
+      update({ waterIntake: glasses, lastWaterUpdate: Date.now() });
+      try {
+        await api.setWaterIntake(date, glasses);
+        notify('Объём воды обновлён');
+      } catch {
+        update({ waterIntake: prevIntake, waterGoal: prevGoal });
+        notify('Ошибка обновления объёма воды');
+      }
+    },
+    [state.waterIntake, state.waterGoal, state.waterDate, update, notify]
+  );
+
   const completeWorkout = useCallback(
     async (planId, workoutId, rating = 5, feedback = '') => {
       try {
@@ -145,6 +191,9 @@ export function useTraining({ state, update, notify }) {
     generatePlan,
     getPlanDetails,
     loadProgress,
+    loadMealSlots,
+    loadWaterIntake,
+    setWaterIntake,
     completeWorkout,
   };
 }

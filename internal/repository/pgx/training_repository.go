@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/MAMUER/project/internal/apperrors"
@@ -215,4 +216,153 @@ func (r *TrainingRepositoryPGX) UpdatePlan(ctx context.Context, plan *entity.Tra
 		return nil, apperrors.Internal("failed to update training plan", err)
 	}
 	return plan, nil
+}
+
+func (r *TrainingRepositoryPGX) ListMealSlots(ctx context.Context, userID string) ([]*entity.MealSlot, error) {
+	query := `
+		SELECT id, slot_name, slot_time, is_active, sort_order, created_at
+		FROM meal_slots
+		WHERE user_id = $1
+		ORDER BY sort_order, created_at
+	`
+	rows, err := r.db.Query(ctx, query, userID)
+	if err != nil {
+		return nil, apperrors.Internal("failed to list meal slots", err)
+	}
+	defer rows.Close()
+	var slots []*entity.MealSlot
+	for rows.Next() {
+		s := &entity.MealSlot{UserID: userID}
+		var slotTime []byte
+		if err := rows.Scan(&s.ID, &s.SlotName, &slotTime, &s.IsActive, &s.SortOrder, &s.CreatedAt); err != nil {
+			return nil, apperrors.Internal("failed to scan meal slot", err)
+		}
+		if len(slotTime) > 0 {
+			t, parseErr := time.Parse("15:04:05", string(slotTime))
+			if parseErr != nil {
+				t, parseErr = time.Parse("15:04", string(slotTime))
+			}
+			if parseErr == nil {
+				s.SlotTime = &t
+			}
+		}
+		slots = append(slots, s)
+	}
+	return slots, rows.Err()
+}
+
+func (r *TrainingRepositoryPGX) UpdateMealSlot(ctx context.Context, slot *entity.MealSlot) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE meal_slots
+		SET slot_time = $1, is_active = $2, sort_order = $3
+		WHERE id = $4 AND user_id = $5
+	`, slot.SlotTime, slot.IsActive, slot.SortOrder, slot.ID, slot.UserID)
+	if err != nil {
+		return apperrors.Internal("failed to update meal slot", err)
+	}
+	return nil
+}
+
+func (r *TrainingRepositoryPGX) DeleteMealSlot(ctx context.Context, slotID string) error {
+	var count int
+	err := r.db.QueryRow(ctx, `SELECT COUNT(*) FROM meal_entries WHERE meal_slot_id = $1`, slotID).Scan(&count)
+	if err != nil {
+		return apperrors.Internal("failed to check meal slot usage", err)
+	}
+	if count > 0 {
+		return apperrors.Conflict("meal slot is not empty")
+	}
+	_, err = r.db.Exec(ctx, `DELETE FROM meal_slots WHERE id = $1`, slotID)
+	if err != nil {
+		return apperrors.Internal("failed to delete meal slot", err)
+	}
+	return nil
+}
+
+func (r *TrainingRepositoryPGX) AddDishToSlot(ctx context.Context, slotID, dishID string, portionGrams int, date, eatenAt string) error {
+	var dishInt int
+	if _, err := fmt.Sscanf(dishID, "%d", &dishInt); err != nil {
+		return apperrors.Validation("invalid dish id")
+	}
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO meal_entries (user_id, meal_slot_id, dish_id, date, portion_grams, eaten_at)
+		VALUES (
+			(SELECT user_id FROM meal_slots WHERE id = $1),
+			$1, $2, $3, $4,
+			NULLIF($5, '')::time
+		)
+	`, slotID, dishInt, date, portionGrams, eatenAt)
+	if err != nil {
+		return apperrors.Internal("failed to add dish to slot", err)
+	}
+	return nil
+}
+
+func (r *TrainingRepositoryPGX) RemoveDishFromSlot(ctx context.Context, slotID, dishID string) error {
+	var dishInt int
+	if _, err := fmt.Sscanf(dishID, "%d", &dishInt); err != nil {
+		return apperrors.Validation("invalid dish id")
+	}
+	_, err := r.db.Exec(ctx, `
+		DELETE FROM meal_entries
+		WHERE meal_slot_id = $1 AND dish_id = $2
+	`, slotID, dishInt)
+	if err != nil {
+		return apperrors.Internal("failed to remove dish from slot", err)
+	}
+	return nil
+}
+
+func (r *TrainingRepositoryPGX) GetWaterIntake(ctx context.Context, userID, date string) (int, error) {
+	var glasses int
+	err := r.db.QueryRow(ctx, `
+		SELECT COALESCE(glasses, 0) FROM water_intake
+		WHERE user_id = $1 AND date = $2
+	`, userID, date).Scan(&glasses)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, nil
+		}
+		return 0, apperrors.Internal("failed to get water intake", err)
+	}
+	return glasses, nil
+}
+
+func (r *TrainingRepositoryPGX) SetWaterIntake(ctx context.Context, userID, date string, glasses int) error {
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO water_intake (user_id, glasses, date)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (user_id, date) DO UPDATE SET glasses = $2
+	`, userID, glasses, date)
+	if err != nil {
+		return apperrors.Internal("failed to set water intake", err)
+	}
+	return nil
+}
+
+func (r *TrainingRepositoryPGX) GetDailyWaterGoal(ctx context.Context, userID string) (int, error) {
+	var glasses int
+	err := r.db.QueryRow(ctx, `
+		SELECT COALESCE(glasses_per_day, 8) FROM daily_water_goal
+		WHERE user_id = $1
+	`, userID).Scan(&glasses)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 8, nil
+		}
+		return 0, apperrors.Internal("failed to get daily water goal", err)
+	}
+	return glasses, nil
+}
+
+func (r *TrainingRepositoryPGX) SetDailyWaterGoal(ctx context.Context, userID string, glasses int) error {
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO daily_water_goal (user_id, glasses_per_day, updated_at)
+		VALUES ($1, $2, NOW())
+		ON CONFLICT (user_id) DO UPDATE SET glasses_per_day = $2, updated_at = NOW()
+	`, userID, glasses)
+	if err != nil {
+		return apperrors.Internal("failed to set daily water goal", err)
+	}
+	return nil
 }

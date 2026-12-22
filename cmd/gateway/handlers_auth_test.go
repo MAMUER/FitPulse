@@ -1431,6 +1431,33 @@ func (m *errorUserServiceClient) SaveSurvey(ctx context.Context, req *user.SaveS
 func (m *errorUserServiceClient) LoadSurvey(ctx context.Context, req *user.LoadSurveyRequest, opts ...grpc.CallOption) (*user.LoadSurveyResponse, error) {
 	return nil, m.err
 }
+func (m *errorUserServiceClient) GetMealSlots(ctx context.Context, req *user.GetMealSlotsRequest, opts ...grpc.CallOption) (*user.GetMealSlotsResponse, error) {
+	return nil, m.err
+}
+func (m *errorUserServiceClient) UpdateMealSlot(ctx context.Context, req *user.UpdateMealSlotRequest, opts ...grpc.CallOption) (*user.UpdateMealSlotResponse, error) {
+	return nil, m.err
+}
+func (m *errorUserServiceClient) DeleteMealSlot(ctx context.Context, req *user.DeleteMealSlotRequest, opts ...grpc.CallOption) (*user.DeleteMealSlotResponse, error) {
+	return nil, m.err
+}
+func (m *errorUserServiceClient) AddDishToSlot(ctx context.Context, req *user.AddDishToSlotRequest, opts ...grpc.CallOption) (*user.AddDishToSlotResponse, error) {
+	return nil, m.err
+}
+func (m *errorUserServiceClient) RemoveDishFromSlot(ctx context.Context, req *user.RemoveDishFromSlotRequest, opts ...grpc.CallOption) (*user.RemoveDishFromSlotResponse, error) {
+	return nil, m.err
+}
+func (m *errorUserServiceClient) GetWaterIntake(ctx context.Context, req *user.GetWaterIntakeRequest, opts ...grpc.CallOption) (*user.GetWaterIntakeResponse, error) {
+	return nil, m.err
+}
+func (m *errorUserServiceClient) SetWaterIntake(ctx context.Context, req *user.SetWaterIntakeRequest, opts ...grpc.CallOption) (*user.SetWaterIntakeResponse, error) {
+	return nil, m.err
+}
+func (m *errorUserServiceClient) GetDailyWaterGoal(ctx context.Context, req *user.GetDailyWaterGoalRequest, opts ...grpc.CallOption) (*user.GetDailyWaterGoalResponse, error) {
+	return nil, m.err
+}
+func (m *errorUserServiceClient) SetDailyWaterGoal(ctx context.Context, req *user.SetDailyWaterGoalRequest, opts ...grpc.CallOption) (*user.SetDailyWaterGoalResponse, error) {
+	return nil, m.err
+}
 
 type totpEnabledUserClient struct{}
 
@@ -1571,6 +1598,33 @@ func (m *totpEnabledUserClient) SaveSurvey(ctx context.Context, req *user.SaveSu
 }
 func (m *totpEnabledUserClient) LoadSurvey(ctx context.Context, req *user.LoadSurveyRequest, opts ...grpc.CallOption) (*user.LoadSurveyResponse, error) {
 	return &user.LoadSurveyResponse{Status: "ok"}, nil
+}
+func (m *totpEnabledUserClient) GetMealSlots(ctx context.Context, req *user.GetMealSlotsRequest, opts ...grpc.CallOption) (*user.GetMealSlotsResponse, error) {
+	return &user.GetMealSlotsResponse{}, nil
+}
+func (m *totpEnabledUserClient) UpdateMealSlot(ctx context.Context, req *user.UpdateMealSlotRequest, opts ...grpc.CallOption) (*user.UpdateMealSlotResponse, error) {
+	return &user.UpdateMealSlotResponse{}, nil
+}
+func (m *totpEnabledUserClient) DeleteMealSlot(ctx context.Context, req *user.DeleteMealSlotRequest, opts ...grpc.CallOption) (*user.DeleteMealSlotResponse, error) {
+	return &user.DeleteMealSlotResponse{}, nil
+}
+func (m *totpEnabledUserClient) AddDishToSlot(ctx context.Context, req *user.AddDishToSlotRequest, opts ...grpc.CallOption) (*user.AddDishToSlotResponse, error) {
+	return &user.AddDishToSlotResponse{}, nil
+}
+func (m *totpEnabledUserClient) RemoveDishFromSlot(ctx context.Context, req *user.RemoveDishFromSlotRequest, opts ...grpc.CallOption) (*user.RemoveDishFromSlotResponse, error) {
+	return &user.RemoveDishFromSlotResponse{}, nil
+}
+func (m *totpEnabledUserClient) GetWaterIntake(ctx context.Context, req *user.GetWaterIntakeRequest, opts ...grpc.CallOption) (*user.GetWaterIntakeResponse, error) {
+	return &user.GetWaterIntakeResponse{}, nil
+}
+func (m *totpEnabledUserClient) SetWaterIntake(ctx context.Context, req *user.SetWaterIntakeRequest, opts ...grpc.CallOption) (*user.SetWaterIntakeResponse, error) {
+	return &user.SetWaterIntakeResponse{}, nil
+}
+func (m *totpEnabledUserClient) GetDailyWaterGoal(ctx context.Context, req *user.GetDailyWaterGoalRequest, opts ...grpc.CallOption) (*user.GetDailyWaterGoalResponse, error) {
+	return &user.GetDailyWaterGoalResponse{}, nil
+}
+func (m *totpEnabledUserClient) SetDailyWaterGoal(ctx context.Context, req *user.SetDailyWaterGoalRequest, opts ...grpc.CallOption) (*user.SetDailyWaterGoalResponse, error) {
+	return &user.SetDailyWaterGoalResponse{}, nil
 }
 func TestAuth_VerifyTOTPHandler_InvalidJSON(t *testing.T) {
 	g := newTestGateway()

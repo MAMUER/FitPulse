@@ -80,13 +80,41 @@ func (m *mockTrainingRepository) GetAchievements(ctx context.Context, userID str
 func (m *mockTrainingRepository) GetAchievementIDByCode(ctx context.Context, code string) (string, error) {
 	return "", nil
 }
+func (m *mockTrainingRepository) ListMealSlots(ctx context.Context, userID string) ([]*entity.MealSlot, error) {
+	return nil, nil
+}
+func (m *mockTrainingRepository) UpdateMealSlot(ctx context.Context, slot *entity.MealSlot) error {
+	return nil
+}
+func (m *mockTrainingRepository) DeleteMealSlot(ctx context.Context, slotID string) error {
+	return nil
+}
+func (m *mockTrainingRepository) AddDishToSlot(ctx context.Context, slotID, dishID string, portionGrams int, date, eatenAt string) error {
+	return nil
+}
+func (m *mockTrainingRepository) RemoveDishFromSlot(ctx context.Context, slotID, dishID string) error {
+	return nil
+}
+func (m *mockTrainingRepository) GetWaterIntake(ctx context.Context, userID, date string) (int, error) {
+	return 0, nil
+}
+func (m *mockTrainingRepository) SetWaterIntake(ctx context.Context, userID, date string, glasses int) error {
+	return nil
+}
+func (m *mockTrainingRepository) GetDailyWaterGoal(ctx context.Context, userID string) (int, error) {
+	return 8, nil
+}
+func (m *mockTrainingRepository) SetDailyWaterGoal(ctx context.Context, userID string, glasses int) error {
+	return nil
+}
 
 var _ port.TrainingRepository = (*mockTrainingRepository)(nil)
+var _ port.NutritionRepository = (*mockTrainingRepository)(nil)
 
 func TestGeneratePlan(t *testing.T) {
 	t.Run("returns validation error when user_id is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plan, err := svc.GeneratePlan(context.Background(), "", "beginner", 4, []int{1, 3, 5})
 		require.Error(t, err)
 		assert.Nil(t, plan)
@@ -94,7 +122,7 @@ func TestGeneratePlan(t *testing.T) {
 	})
 	t.Run("returns validation error when classification is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plan, err := svc.GeneratePlan(context.Background(), "user1", "", 4, []int{1, 3, 5})
 		require.Error(t, err)
 		assert.Nil(t, plan)
@@ -108,7 +136,7 @@ func TestGeneratePlan(t *testing.T) {
 				return plan, nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		_, err := svc.GeneratePlan(context.Background(), "user1", "beginner", 0, []int{1, 3, 5})
 		require.NoError(t, err)
 		assert.Equal(t, 4, capturedDuration)
@@ -121,7 +149,7 @@ func TestGeneratePlan(t *testing.T) {
 				return plan, nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		_, err := svc.GeneratePlan(context.Background(), "user1", "beginner", 4, []int{})
 		require.NoError(t, err)
 		assert.Equal(t, []int{1, 3, 5}, capturedDays)
@@ -134,7 +162,7 @@ func TestGeneratePlan(t *testing.T) {
 				return plan, nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plan, err := svc.GeneratePlan(context.Background(), "user1", "beginner", 8, []int{2, 4, 6})
 		require.NoError(t, err)
 		assert.Equal(t, plan, captured)
@@ -152,7 +180,7 @@ func TestGeneratePlan(t *testing.T) {
 				return nil, apperrors.Internal("db error", nil)
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plan, err := svc.GeneratePlan(context.Background(), "user1", "beginner", 4, []int{1, 3, 5})
 		require.Error(t, err)
 		assert.Nil(t, plan)
@@ -162,7 +190,7 @@ func TestGeneratePlan(t *testing.T) {
 func TestGetPlan(t *testing.T) {
 	t.Run("returns validation error when user_id is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plan, err := svc.GetPlan(context.Background(), "", "plan1")
 		require.Error(t, err)
 		assert.Nil(t, plan)
@@ -170,7 +198,7 @@ func TestGetPlan(t *testing.T) {
 	})
 	t.Run("returns validation error when plan_id is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plan, err := svc.GetPlan(context.Background(), "user1", "")
 		require.Error(t, err)
 		assert.Nil(t, plan)
@@ -186,7 +214,7 @@ func TestGetPlan(t *testing.T) {
 				return nil, apperrors.NotFound("plan not found")
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plan, err := svc.GetPlan(context.Background(), "user1", "plan1")
 		require.NoError(t, err)
 		assert.Equal(t, expected, plan)
@@ -197,7 +225,7 @@ func TestGetPlan(t *testing.T) {
 				return nil, apperrors.NotFound("plan not found")
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plan, err := svc.GetPlan(context.Background(), "user1", "plan1")
 		require.Error(t, err)
 		assert.Nil(t, plan)
@@ -207,7 +235,7 @@ func TestGetPlan(t *testing.T) {
 func TestListPlans(t *testing.T) {
 	t.Run("returns validation error when user_id is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plans, total, err := svc.ListPlans(context.Background(), "", 1, 20)
 		require.Error(t, err)
 		assert.Nil(t, plans)
@@ -222,7 +250,7 @@ func TestListPlans(t *testing.T) {
 				return nil, 0, nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		_, _, err := svc.ListPlans(context.Background(), "user1", 0, 10)
 		require.NoError(t, err)
 		assert.Equal(t, 1, capturedPage)
@@ -235,7 +263,7 @@ func TestListPlans(t *testing.T) {
 				return nil, 0, nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		_, _, err := svc.ListPlans(context.Background(), "user1", 1, 0)
 		require.NoError(t, err)
 		assert.Equal(t, 20, capturedPageSize)
@@ -247,7 +275,7 @@ func TestListPlans(t *testing.T) {
 				return plans, 1, nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		result, total, err := svc.ListPlans(context.Background(), "user1", 2, 10)
 		require.NoError(t, err)
 		assert.Equal(t, plans, result)
@@ -259,7 +287,7 @@ func TestListPlans(t *testing.T) {
 				return nil, 0, apperrors.Internal("db error", nil)
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		plans, total, err := svc.ListPlans(context.Background(), "user1", 1, 20)
 		require.Error(t, err)
 		assert.Nil(t, plans)
@@ -269,14 +297,14 @@ func TestListPlans(t *testing.T) {
 func TestCompleteWorkout(t *testing.T) {
 	t.Run("returns validation error when user_id is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		err := svc.CompleteWorkout(context.Background(), "", "plan1", 5, "great")
 		require.Error(t, err)
 		assert.Equal(t, "VALIDATION", apperrors.Code(err))
 	})
 	t.Run("returns validation error when plan_id is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		err := svc.CompleteWorkout(context.Background(), "user1", "", 5, "great")
 		require.Error(t, err)
 		assert.Equal(t, "VALIDATION", apperrors.Code(err))
@@ -290,7 +318,7 @@ func TestCompleteWorkout(t *testing.T) {
 				return nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		err := svc.CompleteWorkout(context.Background(), "user1", "plan1", 5, "great")
 		require.NoError(t, err)
 		assert.Equal(t, "user1", capturedUserID)
@@ -302,7 +330,7 @@ func TestCompleteWorkout(t *testing.T) {
 				return apperrors.Internal("db error", nil)
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		err := svc.CompleteWorkout(context.Background(), "user1", "plan1", 5, "great")
 		require.Error(t, err)
 		assert.Equal(t, "INTERNAL", apperrors.Code(err))
@@ -311,7 +339,7 @@ func TestCompleteWorkout(t *testing.T) {
 func TestGetProgress(t *testing.T) {
 	t.Run("returns validation error when user_id is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		progress, err := svc.GetProgress(context.Background(), "")
 		require.Error(t, err)
 		assert.Nil(t, progress)
@@ -324,7 +352,7 @@ func TestGetProgress(t *testing.T) {
 				return expected, nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		progress, err := svc.GetProgress(context.Background(), "user1")
 		require.NoError(t, err)
 		assert.Equal(t, expected, progress)
@@ -335,7 +363,7 @@ func TestGetProgress(t *testing.T) {
 				return nil, apperrors.Internal("db error", nil)
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		progress, err := svc.GetProgress(context.Background(), "user1")
 		require.Error(t, err)
 		assert.Nil(t, progress)
@@ -344,7 +372,7 @@ func TestGetProgress(t *testing.T) {
 func TestGetAchievements(t *testing.T) {
 	t.Run("returns validation error when user_id is empty", func(t *testing.T) {
 		mock := &mockTrainingRepository{}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		achievements, err := svc.GetAchievements(context.Background(), "")
 		require.Error(t, err)
 		assert.Nil(t, achievements)
@@ -357,7 +385,7 @@ func TestGetAchievements(t *testing.T) {
 				return expected, nil
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		achievements, err := svc.GetAchievements(context.Background(), "user1")
 		require.NoError(t, err)
 		assert.Equal(t, expected, achievements)
@@ -368,9 +396,53 @@ func TestGetAchievements(t *testing.T) {
 				return nil, apperrors.Internal("db error", nil)
 			},
 		}
-		svc := NewTrainingService(mock)
+		svc := NewTrainingService(mock, mock)
 		achievements, err := svc.GetAchievements(context.Background(), "user1")
 		require.Error(t, err)
 		assert.Nil(t, achievements)
+	})
+}
+func TestDailyWaterGoal(t *testing.T) {
+	t.Run("returns validation error when user_id is empty", func(t *testing.T) {
+		svc := NewTrainingService(&mockTrainingRepository{}, &mockTrainingRepository{})
+		_, err := svc.GetDailyWaterGoal(context.Background(), "")
+		require.Error(t, err)
+		assert.Equal(t, "VALIDATION", apperrors.Code(err))
+	})
+	t.Run("returns default goal from repository", func(t *testing.T) {
+		svc := NewTrainingService(&mockTrainingRepository{}, &mockTrainingRepository{})
+		goal, err := svc.GetDailyWaterGoal(context.Background(), "user1")
+		require.NoError(t, err)
+		assert.Equal(t, 8, goal)
+	})
+	t.Run("set water intake validates user_id", func(t *testing.T) {
+		svc := NewTrainingService(&mockTrainingRepository{}, &mockTrainingRepository{})
+		err := svc.SetWaterIntake(context.Background(), "", "2026-01-01", 1)
+		require.Error(t, err)
+		assert.Equal(t, "VALIDATION", apperrors.Code(err))
+	})
+	t.Run("set water intake delegates to repository", func(t *testing.T) {
+		svc := NewTrainingService(&mockTrainingRepository{}, &mockTrainingRepository{})
+		require.NoError(t, svc.SetWaterIntake(context.Background(), "user1", "2026-01-01", 3))
+	})
+	t.Run("list meal slots validates user_id", func(t *testing.T) {
+		svc := NewTrainingService(&mockTrainingRepository{}, &mockTrainingRepository{})
+		_, err := svc.ListMealSlots(context.Background(), "")
+		require.Error(t, err)
+		assert.Equal(t, "VALIDATION", apperrors.Code(err))
+	})
+	t.Run("add dish to slot validates ids", func(t *testing.T) {
+		svc := NewTrainingService(&mockTrainingRepository{}, &mockTrainingRepository{})
+		err := svc.AddDishToSlot(context.Background(), "", "dish1", 100, "2026-01-01", "")
+		require.Error(t, err)
+		err = svc.AddDishToSlot(context.Background(), "slot1", "", 100, "2026-01-01", "")
+		require.Error(t, err)
+	})
+	t.Run("remove dish from slot validates ids", func(t *testing.T) {
+		svc := NewTrainingService(&mockTrainingRepository{}, &mockTrainingRepository{})
+		err := svc.RemoveDishFromSlot(context.Background(), "", "dish1")
+		require.Error(t, err)
+		err = svc.RemoveDishFromSlot(context.Background(), "slot1", "")
+		require.Error(t, err)
 	})
 }

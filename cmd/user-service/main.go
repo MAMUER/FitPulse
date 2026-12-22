@@ -79,6 +79,7 @@ type userServer struct {
 	userBodyCompRepo   port.UserBodyCompositionRepository
 	userMenstrualRepo  port.UserMenstrualRepository
 	deviceRepo         port.DeviceRepository
+	nutritionRepo      port.NutritionRepository
 	log                *logger.Logger
 	auditLogger        *audit.ConsoleAuditLogger
 	tokenProvider      port.TokenProvider
@@ -867,6 +868,144 @@ func (s *userServer) GetAchievements(ctx context.Context, req *pb.GetAchievement
 	}
 	return &pb.GetAchievementsResponse{Achievements: pbAchievements}, nil
 }
+
+func (s *userServer) GetMealSlots(ctx context.Context, req *pb.GetMealSlotsRequest) (*pb.GetMealSlotsResponse, error) {
+	if req.UserId == "" {
+		return nil, status.Error(codes.InvalidArgument, errUserIDRequired)
+	}
+	slots, err := s.nutritionRepo.ListMealSlots(ctx, req.UserId)
+	if err != nil {
+		s.log.Error("Failed to list meal slots", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	pbSlots := make([]*pb.MealSlot, 0, len(slots))
+	for _, sl := range slots {
+		var slotTime string
+		if sl.SlotTime != nil {
+			slotTime = sl.SlotTime.Format("15:04")
+		}
+		pbSlots = append(pbSlots, &pb.MealSlot{
+			SlotId:     sl.ID,
+			UserId:     sl.UserID,
+			SlotName:   sl.SlotName,
+			SlotTime:   slotTime,
+			IsActive:   sl.IsActive,
+			SortOrder:  int32(sl.SortOrder),
+			CreatedAt:  sl.CreatedAt.Format(time.RFC3339),
+		})
+	}
+	return &pb.GetMealSlotsResponse{Slots: pbSlots}, nil
+}
+
+func (s *userServer) UpdateMealSlot(ctx context.Context, req *pb.UpdateMealSlotRequest) (*pb.UpdateMealSlotResponse, error) {
+	if req.SlotId == "" || req.UserId == "" {
+		return nil, status.Error(codes.InvalidArgument, errUserIDRequired)
+	}
+	slot := &entity.MealSlot{
+		ID:        req.SlotId,
+		UserID:    req.UserId,
+		IsActive:  req.IsActive,
+		SortOrder: int(req.SortOrder),
+	}
+	if req.SlotTime != "" {
+		t, err := time.Parse("15:04", req.SlotTime)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid slot_time")
+		}
+		slot.SlotTime = &t
+	}
+	if err := s.nutritionRepo.UpdateMealSlot(ctx, slot); err != nil {
+		if apperrors.IsConflict(err) {
+			return nil, status.Error(codes.Aborted, apperrors.Message(err))
+		}
+		s.log.Error("Failed to update meal slot", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	return &pb.UpdateMealSlotResponse{}, nil
+}
+
+func (s *userServer) DeleteMealSlot(ctx context.Context, req *pb.DeleteMealSlotRequest) (*pb.DeleteMealSlotResponse, error) {
+	if req.SlotId == "" {
+		return nil, status.Error(codes.InvalidArgument, "slot_id is required")
+	}
+	if err := s.nutritionRepo.DeleteMealSlot(ctx, req.SlotId); err != nil {
+		if apperrors.IsConflict(err) {
+			return nil, status.Error(codes.Aborted, apperrors.Message(err))
+		}
+		s.log.Error("Failed to delete meal slot", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	return &pb.DeleteMealSlotResponse{}, nil
+}
+
+func (s *userServer) AddDishToSlot(ctx context.Context, req *pb.AddDishToSlotRequest) (*pb.AddDishToSlotResponse, error) {
+	if req.SlotId == "" || req.DishId == "" {
+		return nil, status.Error(codes.InvalidArgument, "slot_id and dish_id are required")
+	}
+	if err := s.nutritionRepo.AddDishToSlot(ctx, req.SlotId, req.DishId, int(req.PortionGrams), req.Date, req.EatenAt); err != nil {
+		s.log.Error("Failed to add dish to slot", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	return &pb.AddDishToSlotResponse{}, nil
+}
+
+func (s *userServer) RemoveDishFromSlot(ctx context.Context, req *pb.RemoveDishFromSlotRequest) (*pb.RemoveDishFromSlotResponse, error) {
+	if req.SlotId == "" || req.DishId == "" {
+		return nil, status.Error(codes.InvalidArgument, "slot_id and dish_id are required")
+	}
+	if err := s.nutritionRepo.RemoveDishFromSlot(ctx, req.SlotId, req.DishId); err != nil {
+		s.log.Error("Failed to remove dish from slot", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	return &pb.RemoveDishFromSlotResponse{}, nil
+}
+
+func (s *userServer) GetWaterIntake(ctx context.Context, req *pb.GetWaterIntakeRequest) (*pb.GetWaterIntakeResponse, error) {
+	if req.UserId == "" {
+		return nil, status.Error(codes.InvalidArgument, errUserIDRequired)
+	}
+	glasses, err := s.nutritionRepo.GetWaterIntake(ctx, req.UserId, req.Date)
+	if err != nil {
+		s.log.Error("Failed to get water intake", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	return &pb.GetWaterIntakeResponse{Glasses: int32(glasses)}, nil
+}
+
+func (s *userServer) SetWaterIntake(ctx context.Context, req *pb.SetWaterIntakeRequest) (*pb.SetWaterIntakeResponse, error) {
+	if req.UserId == "" {
+		return nil, status.Error(codes.InvalidArgument, errUserIDRequired)
+	}
+	if err := s.nutritionRepo.SetWaterIntake(ctx, req.UserId, req.Date, int(req.Glasses)); err != nil {
+		s.log.Error("Failed to set water intake", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	return &pb.SetWaterIntakeResponse{}, nil
+}
+
+func (s *userServer) GetDailyWaterGoal(ctx context.Context, req *pb.GetDailyWaterGoalRequest) (*pb.GetDailyWaterGoalResponse, error) {
+	if req.UserId == "" {
+		return nil, status.Error(codes.InvalidArgument, errUserIDRequired)
+	}
+	glasses, err := s.nutritionRepo.GetDailyWaterGoal(ctx, req.UserId)
+	if err != nil {
+		s.log.Error("Failed to get daily water goal", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	return &pb.GetDailyWaterGoalResponse{Glasses: int32(glasses)}, nil
+}
+
+func (s *userServer) SetDailyWaterGoal(ctx context.Context, req *pb.SetDailyWaterGoalRequest) (*pb.SetDailyWaterGoalResponse, error) {
+	if req.UserId == "" {
+		return nil, status.Error(codes.InvalidArgument, errUserIDRequired)
+	}
+	if err := s.nutritionRepo.SetDailyWaterGoal(ctx, req.UserId, int(req.Glasses)); err != nil {
+		s.log.Error("Failed to set daily water goal", zap.Error(err))
+		return nil, status.Error(codes.Internal, errInternalError)
+	}
+	return &pb.SetDailyWaterGoalResponse{}, nil
+}
+
 func extractLocalPart(email string) string {
 	parts := strings.Split(email, "@")
 	if len(parts) > 0 {
@@ -1779,6 +1918,7 @@ type userServerConfig struct {
 	userBodyCompRepo   port.UserBodyCompositionRepository
 	userMenstrualRepo  port.UserMenstrualRepository
 	deviceRepo         port.DeviceRepository
+	nutritionRepo      port.NutritionRepository
 }
 
 func buildUserServer(cfg userServerConfig) *userServer {
@@ -1795,6 +1935,7 @@ func buildUserServer(cfg userServerConfig) *userServer {
 		userBodyCompRepo:   cfg.userBodyCompRepo,
 		userMenstrualRepo:  cfg.userMenstrualRepo,
 		deviceRepo:         cfg.deviceRepo,
+		nutritionRepo:      cfg.nutritionRepo,
 		log:                cfg.log,
 		auditLogger:        cfg.auditLogger,
 		tokenProvider:      cfg.tokenProvider,
@@ -1863,6 +2004,7 @@ func requireEnv(log *logger.Logger, key, message string) string {
 
 type userServiceRepos struct {
 	deviceRepo        port.DeviceRepository
+	nutritionRepo     port.NutritionRepository
 	userRepo          *postgres.PgsodiumUserRepository
 	profileRepo       port.ProfileRepository
 	inviteRepo        port.InviteRepository
@@ -1882,6 +2024,7 @@ type userServiceRepos struct {
 func newUserServiceRepos(database *sql.DB) userServiceRepos {
 	return userServiceRepos{
 		deviceRepo:        postgres.NewDeviceRepository(database),
+		nutritionRepo:     postgres.NewTrainingRepository(database),
 		userRepo:          postgres.NewPgsodiumUserRepository(database),
 		profileRepo:       postgres.NewProfileRepository(database),
 		inviteRepo:        postgres.NewInviteRepository(database),
@@ -1955,6 +2098,7 @@ func initializeUserService(ctx context.Context, log *logger.Logger, database *sq
 		userBodyCompRepo:   repos.userBodyCompRepo,
 		userMenstrualRepo:  repos.userMenstrualRepo,
 		deviceRepo:         repos.deviceRepo,
+		nutritionRepo:      repos.nutritionRepo,
 	})
 	if err := postgres.EnsurePgsodiumKey(ctx, database, log); err != nil {
 		log.Fatal("Failed to initialize pgsodium keyring", zap.Error(err))
