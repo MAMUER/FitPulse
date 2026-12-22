@@ -427,6 +427,18 @@ export async function loadMealSlots() {
   return data;
 }
 
+export async function createMealSlot({ slotName, slotTime, isActive } = {}) {
+  const data = await backendRequest('/api/v1/nutrition/slots', {
+    method: 'POST',
+    body: JSON.stringify({
+      slot_name: slotName,
+      slot_time: slotTime || '',
+      is_active: isActive !== false,
+    }),
+  });
+  return data;
+}
+
 export async function updateMealSlot(slotId, payload) {
   const data = await backendRequest(
     `/api/v1/nutrition/slots/${pathSegment(slotId)}`,

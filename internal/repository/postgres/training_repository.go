@@ -263,6 +263,17 @@ func (r *TrainingRepository) ListMealSlots(ctx context.Context, userID string) (
 	return slots, rows.Err()
 }
 
+func (r *TrainingRepository) CreateMealSlot(ctx context.Context, slot *entity.MealSlot) error {
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO meal_slots (id, user_id, slot_name, slot_time, is_active, sort_order)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, slot.ID, slot.UserID, slot.SlotName, slot.SlotTime, slot.IsActive, slot.SortOrder)
+	if err != nil {
+		return apperrors.Internal("failed to create meal slot", err)
+	}
+	return nil
+}
+
 func (r *TrainingRepository) UpdateMealSlot(ctx context.Context, slot *entity.MealSlot) error {
 	_, err := r.db.ExecContext(ctx, `
 		UPDATE meal_slots

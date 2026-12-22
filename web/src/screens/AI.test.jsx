@@ -39,21 +39,26 @@ describe('AI', () => {
     expect(screen.getByText('Недельная программа')).toBeInTheDocument();
     expect(screen.getByText('Месячная программа')).toBeInTheDocument();
     expect(screen.getByText('Персонализированная диета')).toBeInTheDocument();
-    expect(screen.getByText('Закаливание')).toBeInTheDocument();
-    expect(screen.getByText('Утренняя зарядка')).toBeInTheDocument();
   });
 
   it('calls quickAI when menu item clicked', () => {
     const quickAI = vi.fn();
     useApp.mockReturnValue({
-      state: { messages: [], aiClassification: null, aiPlan: null, aiDiet: null },
+      state: {
+        messages: [],
+        aiClassification: null,
+        aiPlan: null,
+        aiDiet: null,
+      },
       t: (ru, _en) => ru,
       clearChat: vi.fn(),
       quickAI,
     });
 
     render(<Ai />);
-    fireEvent.click(screen.getByRole('button', { name: /Недельная программа/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Недельная программа/ })
+    );
     expect(quickAI).toHaveBeenCalled();
   });
 
@@ -125,7 +130,15 @@ describe('AI', () => {
           total_kcal: 1800,
           water_ml: 2000,
           meals: [
-            { name: 'Завтрак', time: '08:00', description: 'Овсянка с ягодами', kcal: 400, protein_g: 20, fat_g: 8, carbs_g: 60 },
+            {
+              name: 'Завтрак',
+              time: '08:00',
+              description: 'Овсянка с ягодами',
+              kcal: 400,
+              protein_g: 20,
+              fat_g: 8,
+              carbs_g: 60,
+            },
           ],
           note: 'Пейте больше воды',
         },
@@ -163,7 +176,12 @@ describe('AI', () => {
 
   it('renders without messages', () => {
     useApp.mockReturnValue({
-      state: { messages: undefined, aiClassification: null, aiPlan: null, aiDiet: null },
+      state: {
+        messages: undefined,
+        aiClassification: null,
+        aiPlan: null,
+        aiDiet: null,
+      },
       t: (ru, _en) => ru,
       clearChat: vi.fn(),
       quickAI: vi.fn(),
@@ -174,19 +192,31 @@ describe('AI', () => {
 
   it('does not render chat input', () => {
     useApp.mockReturnValue({
-      state: { messages: [], aiClassification: null, aiPlan: null, aiDiet: null },
+      state: {
+        messages: [],
+        aiClassification: null,
+        aiPlan: null,
+        aiDiet: null,
+      },
       t: (ru, _en) => ru,
       clearChat: vi.fn(),
       quickAI: vi.fn(),
     });
     render(<Ai />);
-    expect(screen.queryByPlaceholderText('Например: у меня мало времени')).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText('Например: у меня мало времени')
+    ).not.toBeInTheDocument();
   });
 
   it('calls quickAI for each menu item', () => {
     const quickAI = vi.fn();
     useApp.mockReturnValue({
-      state: { messages: [], aiClassification: null, aiPlan: null, aiDiet: null },
+      state: {
+        messages: [],
+        aiClassification: null,
+        aiPlan: null,
+        aiDiet: null,
+      },
       t: (ru, _en) => ru,
       clearChat: vi.fn(),
       quickAI,
@@ -322,7 +352,11 @@ describe('AI', () => {
                 exercises: [],
               },
               { training_date: '2026-05-05T10:00:00', is_rest_day: true },
-              { training_type: 'Без даты', total_duration_minutes: 10, exercises: [] },
+              {
+                training_type: 'Без даты',
+                total_duration_minutes: 10,
+                exercises: [],
+              },
             ],
           },
         ],

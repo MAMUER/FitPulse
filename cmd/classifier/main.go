@@ -335,20 +335,9 @@ func buildClassifyResponse(
 	}
 }
 func applyPhysiologicalDefaults(data physiologicalData) physiologicalData {
-	data.HeartRateVariability = defaultIfZero(data.HeartRateVariability, 50.0)
-	data.SpO2 = defaultIfZero(data.SpO2, 98.0)
-	data.Temperature = defaultIfZero(data.Temperature, defaultTemperature(data.TemperatureSource))
-	data.BloodPressureSystolic = defaultIfZero(data.BloodPressureSystolic, 120.0)
-	data.BloodPressureDiastolic = defaultIfZero(data.BloodPressureDiastolic, 80.0)
-	data.SleepHours = defaultIfZero(data.SleepHours, 7.0)
 	return data
 }
-func defaultTemperature(source string) float64 {
-	if strings.EqualFold(source, "core") {
-		return 37.0
-	}
-	return 33.5
-}
+
 func resolveAge(profile *userProfile) int {
 	if profile != nil && profile.Age > 0 {
 		return profile.Age

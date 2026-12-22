@@ -240,6 +240,7 @@ type RefreshTokenRepository interface {
 }
 
 type NutritionRepository interface {
+	CreateMealSlot(ctx context.Context, slot *entity.MealSlot) error
 	ListMealSlots(ctx context.Context, userID string) ([]*entity.MealSlot, error)
 	UpdateMealSlot(ctx context.Context, slot *entity.MealSlot) error
 	DeleteMealSlot(ctx context.Context, slotID string) error

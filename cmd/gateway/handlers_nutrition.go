@@ -8,6 +8,7 @@ import (
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -15,6 +16,13 @@ type updateMealSlotRequest struct {
 	SlotTime  string `json:"slot_time"`
 	IsActive  *bool  `json:"is_active"`
 	SortOrder *int   `json:"sort_order"`
+}
+
+type createMealSlotRequest struct {
+	SlotName  string `json:"slot_name"`
+	SlotTime  string `json:"slot_time"`
+	IsActive  bool   `json:"is_active"`
+	SortOrder int    `json:"sort_order"`
 }
 
 type addDishToSlotRequest struct {
@@ -54,6 +62,44 @@ func (g *gateway) getMealSlotsHandler(w http.ResponseWriter, r *http.Request) {
 		"status": "ok",
 		"slots":  slots,
 	})
+}
+
+func (g *gateway) createMealSlotHandler(w http.ResponseWriter, r *http.Request) {
+	userID, ok := requireUserID(w, r)
+	if !ok {
+		return
+	}
+	var req createMealSlotRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErrorPage(w, http.StatusBadRequest)
+		return
+	}
+	if req.SlotName == "" {
+		writeErrorPage(w, http.StatusBadRequest)
+		return
+	}
+	slot := &entity.MealSlot{
+		ID:        uuid.New().String(),
+		UserID:    userID,
+		SlotName:  req.SlotName,
+		IsActive:  req.IsActive,
+		SortOrder: req.SortOrder,
+	}
+	if req.SlotTime != "" {
+		t, err := time.Parse("15:04", req.SlotTime)
+		if err != nil {
+			writeErrorPage(w, http.StatusBadRequest)
+			return
+		}
+		slot.SlotTime = &t
+	}
+	if err := g.repo.CreateMealSlot(r.Context(), slot); err != nil {
+		g.log.Error("Failed to create meal slot", zap.Error(err), zap.String("user_id", userID))
+		httpCode := apperrorsToHTTP(err)
+		writeErrorPage(w, httpCode)
+		return
+	}
+	g.writeJSON(w, http.StatusCreated, map[string]interface{}{"status": "ok", "slot_id": slot.ID})
 }
 
 func (g *gateway) updateMealSlotHandler(w http.ResponseWriter, r *http.Request) {

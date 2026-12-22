@@ -136,6 +136,23 @@ export function useTraining({ state, update, notify }) {
     }
   }, [update, notify]);
 
+  const createMealSlot = useCallback(
+    async ({ slotName, slotTime, isActive } = {}) => {
+      try {
+        const data = await api.createMealSlot({ slotName, slotTime, isActive });
+        if (data && data.slot_id) {
+          notify(t('Приём пищи создан', 'Meal slot created'));
+          await loadMealSlots();
+          return data.slot_id;
+        }
+      } catch {
+        notify('Ошибка создания приёма пищи');
+      }
+      return null;
+    },
+    [loadMealSlots, notify]
+  );
+
   const loadWaterIntake = useCallback(
     async (date) => {
       try {
@@ -194,6 +211,7 @@ export function useTraining({ state, update, notify }) {
     loadMealSlots,
     loadWaterIntake,
     setWaterIntake,
+    createMealSlot,
     completeWorkout,
   };
 }

@@ -39,7 +39,7 @@ export default function Training() {
     minutes: 0,
     workouts: [],
   };
-  
+
   const completedCount = data.completed || 0;
   const goalCount = data.goal || 0;
   const realCalories = data.calories || 0;
@@ -51,7 +51,6 @@ export default function Training() {
   const completedWorkouts = state.completedWorkouts || [];
   const exercises = customExercises || [];
   const plans = state.trainingPlans || [];
-  const instructions = state.instructions || {};
   const cardPlans = plans.flatMap((plan) => {
     if (Array.isArray(plan.title) || Array.isArray(plan.level)) {
       return [plan];
@@ -105,11 +104,7 @@ export default function Training() {
             'Чтобы сгенерировать план, укажите возраст, рост и вес в профиле.',
             'Add your age, height and weight to generate a plan.'
           )}{' '}
-          <button
-            type='button'
-            className='link'
-            onClick={() => go('profile')}
-          >
+          <button type='button' className='link' onClick={() => go('profile')}>
             {t('Открыть профиль', 'Open profile')}
           </button>
         </p>
@@ -255,9 +250,14 @@ export default function Training() {
             </div>
             <div className='exercise-list'>
               {exercises.map((exercise) => {
-                const exName = Array.isArray(exercise) ? exercise[0] : String(exercise);
+                const exName = Array.isArray(exercise)
+                  ? exercise[0]
+                  : String(exercise);
                 const exDesc = Array.isArray(exercise) ? exercise[1] : '';
-                const exWeight = Array.isArray(exercise) && exercise.length > 2 ? exercise[2] : '';
+                const exWeight =
+                  Array.isArray(exercise) && exercise.length > 2
+                    ? exercise[2]
+                    : '';
                 return (
                   <div className='exercise' key={exName}>
                     <strong>{exName}</strong>
@@ -357,7 +357,12 @@ export default function Training() {
             />{' '}
             {t('Правила в зале', 'Gym rules')}
           </strong>
-          <p style={instructionTextStyle}>{instructions.gym}</p>
+          <p style={instructionTextStyle}>
+            {t(
+              '1. Разминка 5–10 мин (кардио + суставная гимнастика).\n2. Силовая тренировка: 3–4 подхода по 8–12 повторений на каждую группу мышц.\n3. Заминка: растяжка 5–10 мин.\n4. Пейте воду во время тренировки (по глотку каждые 15 мин).\n5. Используйте правильную технику, не гонитесь за весом.',
+              '1. Warm-up 5–10 min (cardio + joint gymnastics).\n2. Strength training: 3–4 sets of 8–12 reps per muscle group.\n3. Cool-down: stretching 5–10 min.\n4. Drink water during workout (a sip every 15 min).\n5. Use proper technique, do not chase weight.'
+            )}
+          </p>
         </div>
         <div className='fp-instructions' style={{ marginTop: 6 }}>
           <strong>
@@ -367,7 +372,12 @@ export default function Training() {
             />{' '}
             {t('Правила в бассейне', 'Pool rules')}
           </strong>
-          <p style={instructionTextStyle}>{instructions.pool}</p>
+          <p style={instructionTextStyle}>
+            {t(
+              '1. Разминка на суше: 5 мин (махи, наклоны).\n2. В воде: 5 мин спокойного плавания для разогрева.\n3. Основная часть: интервалы (например, 4×50 м кролем с отдыхом 30 сек).\n4. Заминка: 5 мин спокойного плавания брассом.\n5. После бассейна: душ и растяжка.',
+              '1. Warm-up on land: 5 min (arm swings, bends).\n2. In water: 5 min easy swimming to warm up.\n3. Main part: intervals (e.g. 4×50 m front crawl with 30 sec rest).\n4. Cool-down: 5 min easy breaststroke.\n5. After pool: shower and stretching.'
+            )}
+          </p>
         </div>
       </div>
       <div className='fp-instructions' style={{ marginTop: 6 }}>
@@ -375,7 +385,24 @@ export default function Training() {
           <i className='fas fa-info-circle' style={{ color: 'var(--blue)' }} />{' '}
           {t('Гигиена', 'Hygiene')}
         </strong>
-        <p style={instructionTextStyle}>{instructions.hygiene}</p>
+        <p style={instructionTextStyle}>
+          {t(
+            '1. Всегда принимайте душ до и после тренировки.\n2. Используйте индивидуальное полотенце и тапочки в бассейне.\n3. Дезинфицируйте инвентарь после использования.\n4. Следите за чистотой спортивной одежды.\n5. Не занимайтесь при плохом самочувствии.',
+            '1. Always shower before and after workout.\n2. Use your own towel and flip-flops in the pool.\n3. Disinfect equipment after use.\n4. Keep your sportswear clean.\n5. Do not exercise when feeling unwell.'
+          )}
+        </p>
+      </div>
+      <div className='fp-instructions' style={{ marginTop: 6 }}>
+        <strong>
+          <i className='fas fa-info-circle' style={{ color: 'var(--blue)' }} />{' '}
+          {t('Зарядка и закаливание', 'Morning exercise and hardening')}
+        </strong>
+        <p style={instructionTextStyle}>
+          {t(
+            'Утренняя зарядка: 5–10 минут лёгких упражнений сразу после пробуждения — махи руками, наклоны, приседания, выпады. Помогает разбудить организм и настроиться на день.\n\nЗакаливание: начинайте с прохладного обтирания или душа (не ниже 25 °C), постепенно понижая температуру. Дышите ровно, не переохлаждайтесь. Если есть противопоказания — проконсультируйтесь с врачом.',
+            'Morning exercise: 5–10 min of light exercise right after waking up — arm swings, bends, squats, lunges. Helps wake up the body and tune into the day.\n\nHardening: start with cool rubbing or shower (not below 25 °C), gradually lowering temperature. Breathe evenly, do not overcool. If you have contraindications, consult a doctor.'
+          )}
+        </p>
       </div>
 
       <div className='section'>

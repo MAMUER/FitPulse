@@ -76,11 +76,6 @@ func TestResolveTemperatureSource(t *testing.T) {
 		assert.Equal(t, "wrist", resolveTemperatureSource(physiologicalData{Temperature: 33.5, TemperatureSource: "wrist"}))
 	})
 }
-func TestDefaultTemperature(t *testing.T) {
-	assert.InDelta(t, 33.5, defaultTemperature("wrist"), 1e-9)
-	assert.InDelta(t, 33.5, defaultTemperature(""), 1e-9)
-	assert.InDelta(t, 37.0, defaultTemperature("core"), 1e-9)
-}
 func TestClassifyState_MissingTemperatureIsNotFever(t *testing.T) {
 	data := physiologicalData{
 		HeartRate:              62,

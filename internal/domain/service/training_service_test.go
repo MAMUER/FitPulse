@@ -83,6 +83,9 @@ func (m *mockTrainingRepository) GetAchievementIDByCode(ctx context.Context, cod
 func (m *mockTrainingRepository) ListMealSlots(ctx context.Context, userID string) ([]*entity.MealSlot, error) {
 	return nil, nil
 }
+func (m *mockTrainingRepository) CreateMealSlot(ctx context.Context, slot *entity.MealSlot) error {
+	return nil
+}
 func (m *mockTrainingRepository) UpdateMealSlot(ctx context.Context, slot *entity.MealSlot) error {
 	return nil
 }

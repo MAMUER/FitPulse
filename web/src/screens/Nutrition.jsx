@@ -345,11 +345,22 @@ export default function Nutrition() {
         </button>
       </div>
 
-      {slots.length === 0 ? (
-        <div className='empty-state'>
-          <p>{t('Нет приёмов пищи. Приёмы пищи появятся после генерации меню.', 'No meal slots yet. Meal slots appear after menu generation.')}</p>
-        </div>
-      ) : (
+{slots.length === 0 ? (
+  <div className='empty-state'>
+    <p>{t('Приёмов пищи пока нет. Создайте первое меню или добавьте блюдо вручную.', 'No meal slots yet. Generate a menu or add a dish manually.')}</p>
+    <div className='empty-actions' style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 13 }}>
+      <button type='button' className='primary full' onClick={askAIMenu}>
+        {t('Сгенерировать меню', 'Generate menu')}
+      </button>
+      <button type='button' className='secondary full' onClick={() => {
+        const el = document.querySelector('.form-card');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }}>
+        {t('Добавить своё блюдо', 'Add your own dish')}
+      </button>
+    </div>
+  </div>
+) : (
         <section className='meal-plan'>
           {slots.map((slot) => {
             const slotId = slot.ID || slot.id || slot.slot_id;

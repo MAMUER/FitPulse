@@ -836,6 +836,7 @@ func (g *gateway) registerTrainingRoutes(r chi.Router) {
 	r.Post("/api/v1/ml/feedback", g.handleMLFeedback)
 }
 func (g *gateway) registerNutritionRoutes(r chi.Router) {
+	r.Post("/api/v1/nutrition/slots", g.createMealSlotHandler)
 	r.Get("/api/v1/nutrition/slots", g.getMealSlotsHandler)
 	r.Put("/api/v1/nutrition/slots/{slot_id}", g.updateMealSlotHandler)
 	r.Delete("/api/v1/nutrition/slots/{slot_id}", g.deleteMealSlotHandler)
