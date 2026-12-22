@@ -890,7 +890,7 @@ func (s *userServer) GetMealSlots(ctx context.Context, req *pb.GetMealSlotsReque
 			SlotName:   sl.SlotName,
 			SlotTime:   slotTime,
 			IsActive:   sl.IsActive,
-			SortOrder:  int32(sl.SortOrder),
+			SortOrder:  safeInt32(sl.SortOrder),
 			CreatedAt:  sl.CreatedAt.Format(time.RFC3339),
 		})
 	}
@@ -969,7 +969,7 @@ func (s *userServer) GetWaterIntake(ctx context.Context, req *pb.GetWaterIntakeR
 		s.log.Error("Failed to get water intake", zap.Error(err))
 		return nil, status.Error(codes.Internal, errInternalError)
 	}
-	return &pb.GetWaterIntakeResponse{Glasses: int32(glasses)}, nil
+	return &pb.GetWaterIntakeResponse{Glasses: safeInt32(glasses)}, nil
 }
 
 func (s *userServer) SetWaterIntake(ctx context.Context, req *pb.SetWaterIntakeRequest) (*pb.SetWaterIntakeResponse, error) {
@@ -992,7 +992,7 @@ func (s *userServer) GetDailyWaterGoal(ctx context.Context, req *pb.GetDailyWate
 		s.log.Error("Failed to get daily water goal", zap.Error(err))
 		return nil, status.Error(codes.Internal, errInternalError)
 	}
-	return &pb.GetDailyWaterGoalResponse{Glasses: int32(glasses)}, nil
+	return &pb.GetDailyWaterGoalResponse{Glasses: safeInt32(glasses)}, nil
 }
 
 func (s *userServer) SetDailyWaterGoal(ctx context.Context, req *pb.SetDailyWaterGoalRequest) (*pb.SetDailyWaterGoalResponse, error) {
