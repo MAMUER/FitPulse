@@ -3,11 +3,7 @@ import DishCard from '../components/DishCard';
 import Modal from '../components/Modal';
 import WaterTracker from '../components/WaterTracker';
 import { useApp } from '../contexts/AppContext';
-import {
-  addDishToCatalog,
-  deleteMealSlot,
-  updateMealSlot,
-} from '../services/api';
+import { deleteMealSlot, updateMealSlot } from '../services/api';
 import { containsProfanity } from '../utils/profanity';
 
 const SLOT_ICONS = {
@@ -63,6 +59,7 @@ export default function Nutrition() {
     quickAI,
     removeMeal,
     toggleMealEaten,
+    addDishToCatalog,
   } = useApp();
 
   const [dishForm, setDishForm] = useState(EMPTY_DISH_FORM);

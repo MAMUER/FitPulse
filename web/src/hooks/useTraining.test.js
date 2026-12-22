@@ -53,9 +53,12 @@ describe('useTraining', () => {
       'generatePlan',
       'getPlanDetails',
       'loadAchievements',
+      'loadMealSlots',
       'loadProgress',
       'loadTrainingPlans',
+      'loadWaterIntake',
       'setTrainingPeriod',
+      'setWaterIntake',
       'startWorkout',
       'toggleWorkout',
     ]);

@@ -23,7 +23,11 @@ vi.mock('../hooks/useUI', () => ({ useUI: vi.fn(() => ({})) }));
 vi.mock('../hooks/useCalendar', () => ({ useCalendar: vi.fn(() => ({})) }));
 vi.mock('../hooks/useNutrition', () => ({ useNutrition: vi.fn(() => ({})) }));
 vi.mock('../hooks/useTraining', () => ({
-  useTraining: vi.fn(() => ({ loadTrainingPlans: vi.fn() })),
+  useTraining: vi.fn(() => ({
+    loadTrainingPlans: vi.fn(),
+    loadMealSlots: vi.fn(),
+    loadWaterIntake: vi.fn(),
+  })),
 }));
 vi.mock('../hooks/useHealth', () => ({
   useHealth: vi.fn(() => ({
@@ -188,6 +192,8 @@ describe('AppContext', () => {
     const loadProfile = vi.fn();
     const loadBiometrics = vi.fn();
     const loadTrainingPlans = vi.fn();
+    const loadMealSlots = vi.fn();
+    const loadWaterIntake = vi.fn();
     const loadConditions = vi.fn();
     const loadMenstrualCycles = vi.fn();
     const loadBodyComposition = vi.fn();
@@ -204,10 +210,16 @@ describe('AppContext', () => {
       loadMenstrualCycles,
       loadBodyComposition,
     });
-    vi.mocked(useTraining).mockReturnValue({ loadTrainingPlans });
+    vi.mocked(useTraining).mockReturnValue({
+      loadTrainingPlans,
+      loadMealSlots,
+      loadWaterIntake,
+    });
     renderWithProvider();
     expect(loadBiometrics).toHaveBeenCalled();
     expect(loadTrainingPlans).toHaveBeenCalled();
+    expect(loadMealSlots).toHaveBeenCalled();
+    expect(loadWaterIntake).toHaveBeenCalled();
     expect(loadConditions).toHaveBeenCalled();
     expect(loadMenstrualCycles).toHaveBeenCalled();
     expect(loadBodyComposition).toHaveBeenCalled();

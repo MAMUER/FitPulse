@@ -80,11 +80,18 @@ const lunchEntry = {
 
 function makeContext(overrides = {}) {
   const { state: stateOverrides, t: tOverride, ...rest } = overrides;
+  const defaultMealSlots = [
+    { ID: 'breakfast', slot_name: 'breakfast', slot_time: '08:00', is_active: true, sort_order: 1 },
+    { ID: 'lunch', slot_name: 'lunch', slot_time: '13:00', is_active: true, sort_order: 2 },
+    { ID: 'snack', slot_name: 'snack', slot_time: '16:00', is_active: true, sort_order: 3 },
+    { ID: 'dinner', slot_name: 'dinner', slot_time: '19:00', is_active: true, sort_order: 4 },
+  ];
   return {
     state: {
       language: 'ru',
       meals,
       dishes,
+      mealSlots: stateOverrides?.mealSlots ?? defaultMealSlots,
       nutritionGoals: {},
       survey: { goals: ['Поддерживать форму'] },
       nutritionPeriod: 'day',
@@ -123,6 +130,8 @@ function makeContext(overrides = {}) {
     notify: vi.fn(),
     loadMeals: vi.fn(),
     loadDishes: vi.fn(),
+    loadMealSlots: vi.fn(),
+    loadWaterIntake: vi.fn(),
     openMeal: vi.fn(),
     closeMeal: vi.fn(),
     selectMeal: vi.fn().mockResolvedValue(true),
@@ -155,10 +164,10 @@ describe('Nutrition', () => {
 
     expect(context.loadMeals).toHaveBeenCalled();
     expect(context.loadDishes).toHaveBeenCalled();
+    expect(context.loadMealSlots).toHaveBeenCalled();
+    expect(context.loadWaterIntake).toHaveBeenCalled();
     expect(screen.getByText('План питания')).toBeInTheDocument();
     expect(screen.getByText('1 685')).toBeInTheDocument();
-    expect(screen.getByText(/Курица с рисом/)).toBeInTheDocument();
-    expect(screen.getByText(/Лосось/)).toBeInTheDocument();
     expect(screen.getByText('Яйца')).toBeInTheDocument();
   });
 
@@ -223,13 +232,13 @@ describe('Nutrition', () => {
     expect(context.removeMeal).toHaveBeenCalledWith(7);
   });
 
-  it('groups entries without a slot by their time', () => {
+  it('groups entries by meal slot and shows grams', () => {
     renderWith({
       state: {
         mealsList: [
-          { id: 20, name: 'Дневной перекус', time: '13:30', grams: 80, meal_slot: '' },
-          { id: 21, name: 'Вечерний ужин', time: '19:00', grams: 200, meal_slot: 'any' },
-          { id: 22, name: 'Ранний завтрак', time: '07:15', grams: 90 },
+          { id: 20, name: 'Дневной перекус', time: '13:30', grams: 80, meal_slot: 'lunch' },
+          { id: 21, name: 'Вечерний ужин', time: '19:00', grams: 200, meal_slot: 'dinner' },
+          { id: 22, name: 'Ранний завтрак', time: '07:15', grams: 90, meal_slot: 'breakfast' },
         ],
       },
     });
@@ -240,20 +249,20 @@ describe('Nutrition', () => {
     expect(within(slotArticle('lunch')).getByText('80 г')).toBeInTheDocument();
   });
 
-  it('falls back to breakfast for entries with invalid time', () => {
+  it('renders entries with missing time/grams safely', () => {
     renderWith({
       state: {
-        mealsList: [{ id: 23, name: 'Без времени', time: '', grams: 0, meal_slot: '' }],
+        mealsList: [{ id: 23, name: 'Без времени', time: '', grams: 0, meal_slot: 'breakfast' }],
       },
     });
     expect(within(slotArticle('breakfast')).getByText('Без времени')).toBeInTheDocument();
     expect(within(slotArticle('breakfast')).getByText('0 г')).toBeInTheDocument();
   });
 
-  it('hides the planned dish once actual entries exist', () => {
+  it('shows entry and empty slot state independently', () => {
     renderWith();
-    expect(within(slotArticle('breakfast')).queryByText(/Овсянка/)).not.toBeInTheDocument();
-    expect(within(slotArticle('lunch')).getByText(/Курица с рисом/)).toBeInTheDocument();
+    expect(within(slotArticle('breakfast')).getByText('Яйца')).toBeInTheDocument();
+    expect(within(slotArticle('lunch')).getByText('не выбрано')).toBeInTheDocument();
   });
 
   it('opens the meal picker for a slot', () => {
@@ -541,6 +550,7 @@ describe('Nutrition', () => {
       state: {
         meals: undefined,
         dishes: undefined,
+        mealSlots: [],
         nutritionPeriod: undefined,
         nutritionData: undefined,
         mealsList: undefined,
@@ -551,12 +561,11 @@ describe('Nutrition', () => {
     });
 
     expect(screen.getByText('Plan your menu for a day, week or month.')).toBeInTheDocument();
-    expect(screen.getAllByText(/not chosen/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/No meal slots yet/)).toBeInTheDocument();
     expect(screen.getByText(/not set/)).toBeInTheDocument();
-    expect(screen.getAllByText('Add dish').length).toBe(4);
   });
 
-  it('shows fallback when meal title is missing', () => {
+  it('shows fallback when slot has no entries', () => {
     renderWith({
       state: {
         meals: { breakfast: { ...meals.breakfast, title: undefined } },
@@ -566,7 +575,7 @@ describe('Nutrition', () => {
     expect(screen.getAllByText(/не выбрано/).length).toBeGreaterThan(0);
   });
 
-  it('renders slots with fallback label when meals map is empty', () => {
+  it('renders slots from mealSlots state', () => {
     renderWith({
       state: {
         meals: {},
@@ -575,8 +584,8 @@ describe('Nutrition', () => {
         language: 'ru',
       },
     });
-    expect(screen.getByText(/Завтрак/)).toBeInTheDocument();
-    expect(screen.getByText(/Полдник · опционально/)).toBeInTheDocument();
+    expect(within(slotArticle('breakfast')).getByText('Завтрак')).toBeInTheDocument();
+    expect(within(slotArticle('snack')).getByText('Полдник')).toBeInTheDocument();
   });
 
   it('supports entries with missing fields', () => {

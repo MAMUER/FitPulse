@@ -47,7 +47,7 @@ jobs:
         run: |
           bash scripts/ci/lib/ci-helpers.sh ssh_retry ssh "${VPS_USER}@${VPS_HOST}" \
             "sudo cat /etc/rancher/k3s/k3s.yaml" > /tmp/kubeconfig
-          echo "KUBECONFIG=/tmp/kubeconfig" >> $GITHUB_ENV
+          echo "KUBECONFIG=/tmp/kubeconfig" >> "$GITHUB_ENV"
       - name: Create preview namespace
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -94,7 +94,7 @@ jobs:
         run: |
           bash scripts/ci/lib/ci-helpers.sh ssh_retry ssh "${VPS_USER}@${VPS_HOST}" \
             "sudo cat /etc/rancher/k3s/k3s.yaml" > /tmp/kubeconfig
-          echo "KUBECONFIG=/tmp/kubeconfig" >> $GITHUB_ENV
+          echo "KUBECONFIG=/tmp/kubeconfig" >> "$GITHUB_ENV"
       - name: Delete preview namespace
         env:
           PR_NUMBER: ${{ github.event.number }}
