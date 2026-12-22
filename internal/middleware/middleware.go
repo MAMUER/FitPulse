@@ -58,14 +58,14 @@ func AuthMiddleware(publicKeyPEM string, log *zap.Logger) func(http.Handler) htt
 			token := extractToken(r)
 			if token == "" {
 				log.Debug("Missing authorization header and access token cookie", zap.String("path", sanitize.LogString(sanitizeLogValue(r.URL.Path))))
-				http.Error(w, msgLoginRequired, http.StatusUnauthorized)
-				return
+			http.Error(w, msgLoginRequired, http.StatusNotFound)
+			return
 			}
 			claims, err := jwt.ValidateAccessToken(token, publicKeyPEM)
 			if err != nil {
 				log.Debug("Invalid token", zap.Error(err), zap.String("path", sanitize.LogString(sanitizeLogValue(r.URL.Path))))
-				http.Error(w, msgLoginRequired, http.StatusUnauthorized)
-				return
+			http.Error(w, msgLoginRequired, http.StatusNotFound)
+			return
 			}
 			ctx := context.WithValue(r.Context(), UserIDKey, claims.UserID)
 			ctx = context.WithValue(ctx, RoleKey, claims.Role)

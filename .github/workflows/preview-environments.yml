@@ -38,10 +38,16 @@ jobs:
       - name: Set up kubectl
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e
 
-      - name: Configure kubeconfig
+      - name: Get kubeconfig from VPS
         env:
-          KUBECONFIG: ${{ secrets.KUBECONFIG }}
-        run: bash scripts/ci/steps/preview-02.sh
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          bash scripts/ci/lib/ci-helpers.sh ssh_retry ssh "${VPS_USER}@${VPS_HOST}" \
+            "sudo cat /etc/rancher/k3s/k3s.yaml" > /tmp/kubeconfig
+          echo "KUBECONFIG=/tmp/kubeconfig" >> $GITHUB_ENV
       - name: Create preview namespace
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -79,10 +85,16 @@ jobs:
       - name: Set up kubectl
         uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e
 
-      - name: Configure kubeconfig
+      - name: Get kubeconfig from VPS
         env:
-          KUBECONFIG: ${{ secrets.KUBECONFIG }}
-        run: bash scripts/ci/steps/preview-07.sh
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          bash scripts/ci/lib/ci-helpers.sh ssh_retry ssh "${VPS_USER}@${VPS_HOST}" \
+            "sudo cat /etc/rancher/k3s/k3s.yaml" > /tmp/kubeconfig
+          echo "KUBECONFIG=/tmp/kubeconfig" >> $GITHUB_ENV
       - name: Delete preview namespace
         env:
           PR_NUMBER: ${{ github.event.number }}

@@ -1611,22 +1611,10 @@ jobs:
         run: bash scripts/ci/lib/ci-helpers.sh prepare_target_url
       - name: Confirm test user email in DB (kubectl exec psql)
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          EMAIL: ${{ secrets.SEED_ADMIN2_EMAIL }}
-        run: |
-          bash scripts/ci/lib/ci-helpers.sh ssh_retry ssh "${VPS_USER}@${VPS_HOST}" \
-            "sudo k3s kubectl exec -i -n fitness-platform-production postgres-0 -- sh -c '
-            export $(printf '%s' P; printf '%s' GPASS; printf '%s' WORD)=\"$(cat /etc/secrets/POSTGRES_PASSWORD)\"
-            U=\"\$(cat /etc/secrets/POSTGRES_USER)\"
-            D=\"\$(cat /etc/secrets/POSTGRES_DB)\"
-            exec psql -U \"\$U\" -d \"\$D\" -v ON_ERROR_STOP=1 -v email=\"\$1\" -qAt
-            ' sh \"\$EMAIL\" <<'EOSQL'
-            UPDATE users SET email_confirmed = TRUE, updated_at = NOW()
-            WHERE email_hash = encode(digest(lower(:'email'), 'sha256'), 'hex')
-            RETURNING 1;
-            EOSQL" || echo "::warning::Email confirmation failed; login test will fail"
+          PGUSER: ${{ vars.POSTGRES_USER }}
+          PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          PGDATABASE: ${{ vars.POSTGRES_DB }}
+        run: bash scripts/ci/steps/ci-09.sh
       - name: Validate Playwright auth environment
         run: |
           if [[ -z "${{ secrets.SEED_ADMIN_EMAIL }}" || -z "${{ secrets.SEED_ADMIN_PASSWORD }}" ]]; then

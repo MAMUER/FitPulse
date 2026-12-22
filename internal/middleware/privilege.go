@@ -18,8 +18,8 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 			userID, ok := r.Context().Value(UserIDKey).(string)
 			if !ok || userID == "" {
 				log.Error("Unauthorized access in RequirePrivilege")
-				http.Error(w, msgLoginRequired, http.StatusUnauthorized)
-				return
+			http.Error(w, msgLoginRequired, http.StatusNotFound)
+			return
 			}
 			if db == nil {
 				log.Error("Privilege check unavailable: database not configured")
@@ -33,8 +33,8 @@ func RequirePrivilege(db *sql.DB, requiredRole string, log *zap.Logger) func(htt
 			).Scan(&actualRole)
 			if errors.Is(err, sql.ErrNoRows) {
 				log.Warn("User not found during privilege check", zap.String("user_id", sanitize.LogString(userID)))
-				http.Error(w, msgLoginRequired, http.StatusUnauthorized)
-				return
+			http.Error(w, msgLoginRequired, http.StatusNotFound)
+			return
 			}
 			if err != nil {
 				log.Error("Database error during privilege check", zap.Error(err))

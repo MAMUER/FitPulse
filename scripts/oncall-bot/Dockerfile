@@ -9,7 +9,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt \
+RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r requirements.txt \
     && python -c "from telegram.ext import Application; Application.builder().token('123456:BUILD_TEST').build()" \
     && chown -R appuser:appgroup /app
 COPY main.py .
