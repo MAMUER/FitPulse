@@ -43,8 +43,11 @@ drop_fitness_db() {
 	log_info "Dropping fitness database (recreate-cluster mode)..."
 	local namespace="${PRODUCTION_NAMESPACE:-fitness-platform-production}"
 	kubectl_retry kubectl exec -n "$namespace" postgres-0 -- \
-		psql -U "${POSTGRES_USER:-fitness_admin}" -d postgres -c "DROP DATABASE IF EXISTS fitness;" \
-		|| { log_error "Failed to drop fitness database"; return 1; }
+		psql -U "${POSTGRES_USER:-fitness_admin}" -d postgres -c "DROP DATABASE IF EXISTS fitness;" ||
+		{
+			log_error "Failed to drop fitness database"
+			return 1
+		}
 	log_info "Fitness database dropped"
 }
 

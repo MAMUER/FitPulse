@@ -28,6 +28,27 @@ echo '-> Installing cert-manager CRDs and controller...'
 curl -fsSL https://github.com/cert-manager/cert-manager/releases/download/v1.14.4/cert-manager.yaml | sudo k3s kubectl apply -f -
 echo '-> Waiting for cert-manager pods to be ready...'
 sudo k3s kubectl wait --namespace cert-manager --for=condition=ready pod -l app.kubernetes.io/instance=cert-manager --timeout=120s
+
+echo '-> Waiting for cert-manager deployments to roll out...'
+sudo k3s kubectl -n cert-manager rollout status deploy/cert-manager --timeout=120s
+sudo k3s kubectl -n cert-manager rollout status deploy/cert-manager-cainjector --timeout=120s
+sudo k3s kubectl -n cert-manager rollout status deploy/cert-manager-webhook --timeout=120s
+
+echo '-> Waiting for cert-manager-webhook service endpoints...'
+for i in $(seq 1 30); do
+	endpoints=$(sudo k3s kubectl get endpoints cert-manager-webhook -n cert-manager \
+		-o jsonpath='{.subsets[0].addresses}' 2>/dev/null || true)
+	if [[ -n "$endpoints" ]]; then
+		echo "✅ cert-manager-webhook endpoints ready"
+		break
+	fi
+	[[ "$i" -eq 30 ]] && {
+		echo "❌ cert-manager-webhook endpoints not ready after 60s"
+		exit 1
+	}
+	sleep 2
+done
+
 echo '✅ cert-manager installed successfully'
 echo '-> Creating Let'\''s Encrypt ClusterIssuers...'
 sudo k3s kubectl apply -f /tmp/cert-manager/grpc-selfsigned-ca.yaml

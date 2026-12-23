@@ -113,9 +113,37 @@ create_secrets() {
 		}
 		sleep 2
 	done
-	kubectl apply -f configs/k8s/base/cert-manager/grpc-selfsigned-ca.yaml
-	kubectl apply -f configs/k8s/base/deployments/grpc-server-cert.yaml -n fitness-platform-production
-	kubectl apply -f configs/k8s/base/cert-manager/rabbitmq-cert.yaml
+
+	echo "Waiting for cert-manager-webhook rollout to complete..."
+	kubectl -n cert-manager rollout status deploy/cert-manager-webhook --timeout=300s
+
+	echo "Waiting for cert-manager-webhook service endpoints..."
+	for i in $(seq 1 30); do
+		endpoints=$(kubectl get endpoints cert-manager-webhook -n cert-manager \
+			-o jsonpath='{.subsets[0].addresses}' 2>/dev/null || true)
+		if [[ -n "$endpoints" ]]; then
+			echo "✅ cert-manager-webhook endpoints ready"
+			break
+		fi
+		[[ "$i" -eq 30 ]] && {
+			echo "❌ cert-manager-webhook endpoints not ready after 60s"
+			exit 1
+		}
+		sleep 2
+	done
+	for attempt in $(seq 1 6); do
+		if kubectl apply -f configs/k8s/base/cert-manager/grpc-selfsigned-ca.yaml \
+			&& kubectl apply -f configs/k8s/base/deployments/grpc-server-cert.yaml -n fitness-platform-production \
+			&& kubectl apply -f configs/k8s/base/cert-manager/rabbitmq-cert.yaml; then
+			echo "✅ cert-manager issuer/certs applied"
+			break
+		fi
+		[[ "$attempt" -eq 6 ]] && {
+			echo "❌ cert-manager apply failed after 6 attempts"
+			exit 1
+		}
+		sleep $((attempt * 10))
+	done
 	echo "Waiting for gRPC certificates to be ready..."
 	kubectl wait --for=condition=ready certificate/grpc-server-cert -n fitness-platform-production --timeout=300s || true
 	kubectl wait --for=condition=ready certificate/rabbitmq-cert -n fitness-platform-production --timeout=300s || true
