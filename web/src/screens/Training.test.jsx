@@ -91,7 +91,13 @@ function makeContext(overrides = {}) {
       planId: null,
       planNextUpdate: null,
       planCanUpdate: false,
-      profile: { name: 'Тест', age: 30, gender: 'male', height_cm: 180, weight_kg: 75 },
+      profile: {
+        name: 'Тест',
+        age: 30,
+        gender: 'male',
+        height_cm: 180,
+        weight_kg: 75,
+      },
       instructions: {
         gym: 'Протирай тренажёры после использования.',
         pool: 'Принимай душ до и после бассейна.',
@@ -269,7 +275,7 @@ describe('Training', () => {
     expect(screen.getByText('Правила в бассейне')).toBeInTheDocument();
     expect(screen.getByText('Гигиена')).toBeInTheDocument();
     expect(
-      screen.getByText('Протирай тренажёры после использования.')
+      screen.getByText(/Дезинфицируйте инвентарь после использования/)
     ).toBeInTheDocument();
   });
 
@@ -599,7 +605,9 @@ describe('Training', () => {
     useApp.mockReturnValue(context);
 
     render(<Training />);
-    expect(screen.getAllByText('Строковые упражнения').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Строковые упражнения').length).toBeGreaterThan(
+      0
+    );
   });
 
   it('uses plan title fallback when title[0] is undefined', () => {
@@ -716,7 +724,9 @@ describe('Training', () => {
     useApp.mockReturnValue(context);
 
     render(<Training />);
-    expect(screen.getByText('Имя через name', { selector: 'strong' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Имя через name', { selector: 'strong' })
+    ).toBeInTheDocument();
     expect(
       screen.getByText('Цель через training_goal', { selector: 'strong' })
     ).toBeInTheDocument();

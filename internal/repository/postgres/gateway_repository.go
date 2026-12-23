@@ -626,11 +626,11 @@ func (r *GatewayRepository) CreatePlanGeneration(ctx context.Context, userID str
 	return row, nil
 }
 
-func (r *GatewayRepository) UpdatePlanGenerationStatus(ctx context.Context, userID, status, planID string, generatedAt, nextUpdateAt *time.Time, errorMessage string) error {
+func (r *GatewayRepository) UpdatePlanGenerationStatus(ctx context.Context, userID, status, planID string, nextUpdateAt *time.Time, errorMessage string) error {
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO plan_generations (user_id, status, plan_id, generated_at, next_update_at, error_message, updated_at)
-		VALUES ($1, $2, NULLIF($3, ''), $4, $5, NULLIF($6, ''), NOW())
-	`, userID, status, planID, generatedAt, nextUpdateAt, errorMessage)
+		VALUES ($1, $2, NULLIF($3, ''), NULL, $4, NULLIF($5, ''), NOW())
+	`, userID, status, planID, nextUpdateAt, errorMessage)
 	if err != nil {
 		return apperrors.Internal("failed to update plan generation status", err)
 	}

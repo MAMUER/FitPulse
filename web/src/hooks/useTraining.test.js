@@ -50,13 +50,16 @@ describe('useTraining', () => {
     setup();
     expect(Object.keys(result.current).sort()).toEqual([
       'completeWorkout',
+      'createMealSlot',
       'generatePlan',
       'getPlanDetails',
       'loadAchievements',
       'loadMealSlots',
+      'loadPlanStatus',
       'loadProgress',
       'loadTrainingPlans',
       'loadWaterIntake',
+      'requestPlanUpdate',
       'setTrainingPeriod',
       'setWaterIntake',
       'startWorkout',

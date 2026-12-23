@@ -74,11 +74,11 @@ func (g *gateway) generatePlanHandler(w http.ResponseWriter, r *http.Request) {
 	resp, err := g.executeGeneratePlan(r.Context(), userID, req)
 	if err != nil {
 		writeGeneratePlanError(g, w, err, userID, req.Class)
-		_ = g.recordPlanStatus(r.Context(), userID, "failed", "", nil, nil, err.Error())
+		_ = g.recordPlanStatus(r.Context(), userID, "failed", "", nil, err.Error())
 		return
 	}
 	nextUpdate := time.Now().Add(24 * time.Hour)
-	if err := g.recordPlanStatus(r.Context(), userID, "ready", resp.PlanId, nil, &nextUpdate, ""); err != nil {
+	if err := g.recordPlanStatus(r.Context(), userID, "ready", resp.PlanId, &nextUpdate, ""); err != nil {
 		g.log.Warn("Failed to record plan generation status", zap.Error(err), zap.String("user_id", userID))
 	}
 	writeGeneratePlanResponse(g, w, resp, req)
@@ -476,13 +476,13 @@ func (g *gateway) requestPlanUpdateHandler(w http.ResponseWriter, r *http.Reques
 		writeErrorPage(w, http.StatusTooManyRequests)
 		return
 	}
-	if err := g.recordPlanStatus(r.Context(), userID, "generating", "", nil, nil, ""); err != nil {
+	if err := g.recordPlanStatus(r.Context(), userID, "generating", "", nil, ""); err != nil {
 		g.log.Warn("Failed to mark plan generation as generating", zap.Error(err), zap.String("user_id", userID))
 	}
 	client, err := g.getTrainingClient()
 	if err != nil {
 		g.log.Error(errFailedToGetTrainingClient, zap.Error(err))
-		_ = g.recordPlanStatus(r.Context(), userID, "failed", "", nil, nil, "training service unavailable")
+		_ = g.recordPlanStatus(r.Context(), userID, "failed", "", nil, "training service unavailable")
 		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
@@ -495,12 +495,12 @@ func (g *gateway) requestPlanUpdateHandler(w http.ResponseWriter, r *http.Reques
 	})
 	if err != nil {
 		g.log.Error("Manual plan generation failed", zap.Error(err), zap.String("user_id", userID))
-		_ = g.recordPlanStatus(r.Context(), userID, "failed", "", nil, nil, err.Error())
+		_ = g.recordPlanStatus(r.Context(), userID, "failed", "", nil, err.Error())
 		writeErrorPage(w, http.StatusServiceUnavailable)
 		return
 	}
 	nextUpdate := time.Now().Add(24 * time.Hour)
-	if err := g.recordPlanStatus(r.Context(), userID, "ready", resp.PlanId, nil, &nextUpdate, ""); err != nil {
+	if err := g.recordPlanStatus(r.Context(), userID, "ready", resp.PlanId, &nextUpdate, ""); err != nil {
 		g.log.Warn("Failed to record plan generation status", zap.Error(err), zap.String("user_id", userID))
 	}
 	writeJSON(w, map[string]interface{}{
@@ -526,7 +526,7 @@ func rowGeneratedAtOrNil(row *pgrepo.PlanGenerationRow) string {
 	}
 	return row.GeneratedAt.Time.Format(time.RFC3339)
 }
-func (g *gateway) recordPlanStatus(ctx context.Context, userID, status, planID string, generatedAt, nextUpdateAt *time.Time, errorMessage string) error {
-	return g.repo.UpdatePlanGenerationStatus(ctx, userID, status, planID, generatedAt, nextUpdateAt, errorMessage)
+func (g *gateway) recordPlanStatus(ctx context.Context, userID, status, planID string, nextUpdateAt *time.Time, errorMessage string) error {
+	return g.repo.UpdatePlanGenerationStatus(ctx, userID, status, planID, nextUpdateAt, errorMessage)
 }
 
