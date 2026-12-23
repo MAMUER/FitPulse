@@ -699,16 +699,6 @@ sequenceDiagram
 │   │   ├── queue_metrics_test.go  # тесты
 │   │   └── queue_test.go  # тесты
 │   ├── repository/
-│   │   ├── pgx/
-│   │   │   ├── biometric_repository.go
-│   │   │   ├── biometric_repository_test.go  # тесты
-│   │   │   ├── device_repository.go
-│   │   │   ├── device_repository_test.go  # тесты
-│   │   │   ├── interfaces.go
-│   │   │   ├── survey_repository.go
-│   │   │   ├── survey_repository_test.go  # тесты
-│   │   │   ├── training_repository.go
-│   │   │   └── training_repository_test.go  # тесты
 │   │   ├── postgres/
 │   │   │   ├── achievement_repository.go
 │   │   │   ├── achievement_repository_test.go  # тесты

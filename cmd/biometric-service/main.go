@@ -24,7 +24,6 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/num"
 	"github.com/MAMUER/project/internal/queue"
-	"github.com/MAMUER/project/internal/repository/pgx"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/MAMUER/project/internal/server"
@@ -32,7 +31,6 @@ import (
 	"github.com/MAMUER/project/internal/validator"
 	"github.com/MAMUER/project/internal/webhook"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -368,7 +366,7 @@ func startHealthCheckLoop(db *sql.DB, rq queue.Publisher, hs *health.Server, log
 		}
 	}()
 }
-func setupGracefulShutdown(log *logger.Logger, grpcServer *grpc.Server, metricsSrv *http.Server, database *sql.DB, pgxPool *pgxpool.Pool, rabbitQueue queue.Publisher, webhookSrv *webhook.Server) context.Context {
+func setupGracefulShutdown(log *logger.Logger, grpcServer *grpc.Server, metricsSrv *http.Server, database *sql.DB, rabbitQueue queue.Publisher, webhookSrv *webhook.Server) context.Context {
 	ctx, stop := signal.NotifyContext(context.Background(),
 		syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 	go func() {
@@ -393,7 +391,6 @@ func setupGracefulShutdown(log *logger.Logger, grpcServer *grpc.Server, metricsS
 		if closeErr := database.Close(); closeErr != nil {
 			log.Error("Failed to close database", zap.Error(closeErr))
 		}
-		pgxPool.Close()
 		stop()
 	}()
 	return ctx
@@ -407,7 +404,7 @@ func main() {
 		}
 	}()
 	port, metricsPort, webhookPort, jwtPublicKeyPEM, dbCfg := loadBiometricConfig()
-	database, pgxPool, biometricSvc, rabbitQueue := initBiometricDependencies(dbCfg, log)
+	database, biometricSvc, rabbitQueue := initBiometricDependencies(dbCfg, log)
 	grpcServer, healthServer := createBiometricGRPCServer(log, jwtPublicKeyPEM)
 	metricsSrv := buildMetricsServer(metricsPort, log)
 	webhookSrv := startWebhookServer(webhookPort, database, log)
@@ -417,7 +414,7 @@ func main() {
 	if err != nil {
 		log.Fatal("Failed to listen", zap.Error(err))
 	}
-	setupGracefulShutdown(log, grpcServer, metricsSrv, database, pgxPool, rabbitQueue, webhookSrv)
+	setupGracefulShutdown(log, grpcServer, metricsSrv, database, rabbitQueue, webhookSrv)
 	log.Info("Biometric service starting", zap.String("port", sanitize.LogString(port)))
 	if err := grpcServer.Serve(lis); err != nil && !strings.Contains(err.Error(), "Server closed") {
 		log.Fatal("Failed to serve", zap.Error(err))
@@ -460,16 +457,12 @@ func loadBiometricConfig() (port, metricsPort, webhookPort, jwtPublicKeyPEM stri
 	}
 	return port, metricsPort, webhookPort, jwtPublicKeyPEM, dbCfg
 }
-func initBiometricDependencies(dbCfg db.Config, log *logger.Logger) (*sql.DB, *pgxpool.Pool, service.BiometricService, queue.Publisher) {
+func initBiometricDependencies(dbCfg db.Config, log *logger.Logger) (*sql.DB, service.BiometricService, queue.Publisher) {
 	database, err := db.NewConnection(dbCfg)
 	if err != nil {
 		log.Fatal("Failed to connect to database", zap.Error(err))
 	}
-	pgxPool, err := db.NewPgxPool(dbCfg)
-	if err != nil {
-		log.Fatal("Failed to connect to pgx pool", zap.Error(err))
-	}
-	biometricRepo := pgx.NewBiometricRepositoryPGX(pgxPool)
+	biometricRepo := pgrepo.NewBiometricRepository(database)
 	biometricSvc := service.NewBiometricService(biometricRepo)
 	rabbitURL := config.GetEnv("RABBITMQ_URL", "")
 	queueName := config.GetEnv("BIOMETRIC_QUEUE_NAME", "biometric_events")
@@ -482,7 +475,7 @@ func initBiometricDependencies(dbCfg db.Config, log *logger.Logger) (*sql.DB, *p
 			log.Info("RabbitMQ connected", zap.String("queue", sanitize.LogString(queueName)))
 		}
 	}
-	return database, pgxPool, biometricSvc, rabbitQueue
+	return database, biometricSvc, rabbitQueue
 }
 func createBiometricGRPCServer(log *logger.Logger, jwtPublicKeyPEM string) (*grpc.Server, *health.Server) {
 	return createGRPCServer(log, jwtPublicKeyPEM)

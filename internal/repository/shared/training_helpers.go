@@ -6,13 +6,9 @@ import (
 
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/domain/entity"
-	"github.com/jackc/pgx/v5"
 )
 
 func ScanTrainingPlans(rows *sql.Rows) ([]*entity.TrainingPlan, int, error) {
-	return scanTrainingPlanRows(rows)
-}
-func ScanTrainingPlansPGX(rows pgx.Rows) ([]*entity.TrainingPlan, int, error) {
 	return scanTrainingPlanRows(rows)
 }
 
@@ -46,9 +42,6 @@ func scanTrainingPlanRows(rows trainingPlanScanner) ([]*entity.TrainingPlan, int
 		return nil, 0, apperrors.Internal("failed to iterate training plans", err)
 	}
 	return plans, totalCount, nil
-}
-func ScanAchievementsPGX(rows pgx.Rows) ([]*entity.Achievement, error) {
-	return scanAchievementRows(rows)
 }
 func ScanAchievements(rows *sql.Rows) ([]*entity.Achievement, error) {
 	return scanAchievementRows(rows)

@@ -29,14 +29,12 @@ import (
 	"github.com/MAMUER/project/internal/middleware"
 	"github.com/MAMUER/project/internal/planner"
 	"github.com/MAMUER/project/internal/queue"
-	"github.com/MAMUER/project/internal/repository/pgx"
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/sanitize"
 	"github.com/MAMUER/project/internal/server"
 	"github.com/MAMUER/project/internal/telemetry"
 	"github.com/MAMUER/project/internal/validator"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -81,8 +79,8 @@ type trainingServer struct {
 	trainingRepo  port.TrainingRepository
 	log           *logger.Logger
 	rabbitQueue   queue.Publisher
-	surveyRepo    *pgx.SurveyRepositoryPGX
-	bioRepo       *pgx.BiometricRepositoryPGX
+	surveyRepo    port.SurveyRepository
+	bioRepo       port.BiometricRepository
 	healthRepo    port.UserHealthConditionRepository
 	menstrualRepo port.UserMenstrualRepository
 	ganURL        string
@@ -1286,8 +1284,8 @@ type trainingServerDeps struct {
 	trainingRepo    port.TrainingRepository
 	rabbitQueue     queue.Publisher
 	jwtPublicKeyPEM string
-	surveyRepo      *pgx.SurveyRepositoryPGX
-	bioRepo         *pgx.BiometricRepositoryPGX
+	surveyRepo      port.SurveyRepository
+	bioRepo         port.BiometricRepository
 }
 
 func setupGRPCServer(log *logger.Logger, deps trainingServerDeps) (*grpc.Server, *trainingServer) {
@@ -1325,14 +1323,11 @@ func main() {
 	}()
 	port, metricsPort, jwtPublicKeyPEM, dbCfg, ganServiceURL := loadTrainingConfig()
 	metricsSrv := server.CreateMetricsServer(metricsPort)
-	database, pgxPool, trainingSvc, trainingRepo, rabbitQueue, surveyRepo, bioRepo := initTrainingServices(dbCfg, log)
+	database, trainingSvc, trainingRepo, rabbitQueue, surveyRepo, bioRepo := initTrainingServices(dbCfg, log)
 	defer func() {
 		if closeErr := database.Close(); closeErr != nil {
 			log.Error("Ошибка закрытия базы данных", zap.Error(closeErr))
 		}
-	}()
-	defer func() {
-		pgxPool.Close()
 	}()
 	s, ts := setupGRPCServer(log, trainingServerDeps{
 		db:              database,
@@ -1415,18 +1410,14 @@ func loadTrainingConfig() (port, metricsPort, jwtPublicKeyPEM string, dbCfg db.C
 	}
 	return port, metricsPort, jwtPublicKeyPEM, dbCfg, ganServiceURL
 }
-func initTrainingServices(dbCfg db.Config, log *logger.Logger) (*sql.DB, *pgxpool.Pool, service.TrainingService, port.TrainingRepository, queue.Publisher, *pgx.SurveyRepositoryPGX, *pgx.BiometricRepositoryPGX) {
+func initTrainingServices(dbCfg db.Config, log *logger.Logger) (*sql.DB, service.TrainingService, port.TrainingRepository, queue.Publisher, port.SurveyRepository, port.BiometricRepository) {
 	database := connectDatabase(dbCfg, log)
-	pgxPool, err := db.NewPgxPool(dbCfg)
-	if err != nil {
-		log.Fatal("Не удалось подключиться к пулу pgx", zap.Error(err))
-	}
-	trainingRepo := pgx.NewTrainingRepositoryPGX(pgxPool)
+	trainingRepo := pgrepo.NewTrainingRepository(database)
 	trainingSvc := service.NewTrainingService(trainingRepo, trainingRepo)
-	surveyRepo := pgx.NewSurveyRepositoryPGX(pgxPool)
-	bioRepo := pgx.NewBiometricRepositoryPGX(pgxPool)
+	surveyRepo := pgrepo.NewProfileRepository(database)
+	bioRepo := pgrepo.NewBiometricRepository(database)
 	rabbitURL := config.GetEnv("RABBITMQ_URL", "")
 	queueName := config.GetEnv("TRAINING_QUEUE_NAME", "training_events")
 	rabbitQueue := createRabbitQueue(rabbitURL, queueName, log)
-	return database, pgxPool, trainingSvc, trainingRepo, rabbitQueue, surveyRepo, bioRepo
+	return database, trainingSvc, trainingRepo, rabbitQueue, surveyRepo, bioRepo
 }

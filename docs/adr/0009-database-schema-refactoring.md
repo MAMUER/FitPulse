@@ -34,7 +34,6 @@
 ## Реализация
 
 - изменён `internal/repository/postgres/biometric_repository.go` — запросы возвращают `created_at` через `RETURNING`;
-- добавлен `internal/repository/pgx/training_repository.go` с методами `CreatePlan`, `GetPlan`, `ListPlans`, `GetProgress`, `DeletePlan`, `UpdatePlan`;
 - добавлены unit-тесты: `cmd/data-processor/data_processor_unit_test.go`, `cmd/training-service/training_service_unit_test.go`;
 - добавлены integration-тесты: `cmd/data-processor/data_processor_integration_test.go`, `cmd/training-service/training_service_integration_test.go`.
 

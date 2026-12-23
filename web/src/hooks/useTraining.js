@@ -181,7 +181,7 @@ export function useTraining({ state, update, notify }) {
     async ({ slotName, slotTime, isActive } = {}) => {
       try {
         const data = await api.createMealSlot({ slotName, slotTime, isActive });
-        if (data && data.slot_id) {
+        if (data?.slot_id) {
           notify(t('Приём пищи создан', 'Meal slot created'));
           await loadMealSlots();
           return data.slot_id;

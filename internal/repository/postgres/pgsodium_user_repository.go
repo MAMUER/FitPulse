@@ -13,7 +13,8 @@ import (
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/domain/entity"
 	"github.com/MAMUER/project/internal/repository/shared"
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type PgsodiumUserRepository struct {
@@ -104,8 +105,8 @@ func (r *PgsodiumUserRepository) CreateWithInvite(ctx context.Context, userID, e
 		fullNameHash: fullNameHash, role: role, emailConfirmed: true,
 	})
 	if _, execErr := r.db.ExecContext(ctx, query, args...); execErr != nil {
-		var pqErr *pq.Error
-		if errors.As(execErr, &pqErr) && pqErr.Code == "23505" {
+		var pgErr *pgconn.PgError
+		if errors.As(execErr, &pgErr) && pgErr.Code == "23505" {
 			return apperrors.Conflict("email already exists")
 		}
 		return apperrors.Internal(errFailedToCreateUser, execErr)
@@ -229,13 +230,13 @@ func (r *PgsodiumUserRepository) loadProfile(ctx context.Context, userID string)
 	var heightCm sql.NullInt32
 	var weightKg sql.NullFloat64
 	var fitnessLevel sql.NullString
-	var goals pq.StringArray
+	var goals []string
 	var nutrition sql.NullString
 	var sleepHours sql.NullFloat64
 	err := r.db.QueryRowContext(ctx, r.profileSelectQuery(), userID).Scan( // NOSONAR go:S2077 -- запрос из констант, значения параметризованы
 		&profile.ID, &profile.Email, &profile.FullName, &nickname, &profilePhotoURL, &profile.Role,
 		&age, &gender, &heightCm, &weightKg, &fitnessLevel,
-		&goals, &nutrition, &sleepHours,
+		pgtype.NewMap().SQLScanner(&goals), &nutrition, &sleepHours,
 		&profile.CreatedAt, &profile.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -255,7 +256,7 @@ func (r *PgsodiumUserRepository) loadProfile(ctx context.Context, userID string)
 		Nutrition:       nutrition,
 		SleepHours:      sleepHours,
 	}.applyTo(&profile)
-	profile.Goals = []string(goals)
+	profile.Goals = goals
 	return &profile, nil
 }
 func (r *PgsodiumUserRepository) profileSelectQuery() string {
@@ -560,8 +561,8 @@ func (r *PgsodiumUserRepository) CreateYandexUser(ctx context.Context, yandexID,
 	})
 	_, insertErr := r.db.ExecContext(ctx, query, args...)
 	if insertErr != nil {
-		var pqErr *pq.Error
-		if errors.As(insertErr, &pqErr) && pqErr.Code == "23505" {
+		var pgErr *pgconn.PgError
+		if errors.As(insertErr, &pgErr) && pgErr.Code == "23505" {
 			return "", "", false, apperrors.Conflict("user already exists")
 		}
 		return "", "", false, apperrors.Internal(errFailedToCreateUser, insertErr)
@@ -766,7 +767,7 @@ func (r *PgsodiumUserRepository) GetTOTPState(ctx context.Context, userID string
 	err := r.db.QueryRowContext(ctx, `
 		SELECT totp_secret_encrypted, totp_enabled, totp_backup_codes_hash, totp_backup_codes_remaining
 		FROM users WHERE id = $1
-	`, userID).Scan(&encryptedSecret, &totpEnabled, pq.Array(&backupCodesHash), &backupCodesRemaining)
+	`, userID).Scan(&encryptedSecret, &totpEnabled, pgtype.NewMap().SQLScanner(&backupCodesHash), &backupCodesRemaining)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, false, nil, 0, apperrors.NotFound(errUserNotFound)
 	}
@@ -780,7 +781,7 @@ func (r *PgsodiumUserRepository) EnableTOTP(ctx context.Context, userID string, 
 		UPDATE users
 		SET totp_secret_encrypted = $1, totp_enabled = true, totp_backup_codes_hash = $2, totp_backup_codes_remaining = $3, updated_at = NOW()
 		WHERE id = $4
-	`, encryptedSecret, pq.Array(hashedCodes), backupCodesRemaining, userID)
+	`, encryptedSecret, hashedCodes, backupCodesRemaining, userID)
 	if err != nil {
 		return apperrors.Internal(errFailedToEnableTOTP, err)
 	}

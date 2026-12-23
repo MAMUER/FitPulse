@@ -11,8 +11,7 @@ import (
 
 	"github.com/MAMUER/project/internal/config"
 	"github.com/MAMUER/project/internal/metrics"
-	"github.com/jackc/pgx/v5/pgxpool"
-	_ "github.com/lib/pq" // регистрирует драйвер postgres для database/sql (sql.Open("postgres", ...))
+	_ "github.com/jackc/pgx/v5/stdlib" // регистрирует драйвер pgx для database/sql (sql.Open("pgx", ...))
 )
 
 type Config struct {
@@ -70,7 +69,7 @@ func NewConnection(cfg Config) (*sql.DB, error) {
 		return nil, fmt.Errorf("invalid db config: %w", err)
 	}
 	connStr := cfg.ConnectionString()
-	db, err := sql.Open("postgres", connStr)
+	db, err := sql.Open("pgx", connStr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
@@ -119,37 +118,4 @@ func pingWithRetry(ctx context.Context, ping func(context.Context) error, attemp
 		}
 	}
 	return fmt.Errorf("database ping failed after %d attempts: %w", attempts, lastErr)
-}
-func (c Config) PgxConfig() string {
-	return fmt.Sprintf("postgresql://%s:%s@%s:%s/%s?sslmode=%s",
-		c.User, c.Password, c.Host, c.Port, c.DBName, c.SSLMode)
-}
-func NewPgxPool(cfg Config) (*pgxpool.Pool, error) {
-	if err := cfg.Validate(); err != nil {
-		return nil, fmt.Errorf("invalid db config: %w", err)
-	}
-	connStr := cfg.PgxConfig()
-	pool, err := pgxpool.New(context.Background(), connStr)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create pgx pool: %w", err)
-	}
-	if err := pool.Ping(context.Background()); err != nil {
-		pool.Close()
-		return nil, fmt.Errorf("failed to ping database: %w", err)
-	}
-	poolMetricOnce.Do(func() {
-		go func(dbName string) {
-			ticker := time.NewTicker(15 * time.Second)
-			defer ticker.Stop()
-			for range ticker.C {
-				if pool == nil {
-					continue
-				}
-				stats := pool.Stat()
-				usage := float64(stats.AcquireCount()) / float64(max(int64(stats.MaxConns()), 1))
-				metrics.DBConnectionPoolUsage.WithLabelValues(dbName, "main").Set(usage)
-			}
-		}(cfg.DBName)
-	})
-	return pool, nil
 }

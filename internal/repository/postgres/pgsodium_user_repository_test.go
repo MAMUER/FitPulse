@@ -14,7 +14,7 @@ import (
 	"github.com/MAMUER/project/internal/apperrors"
 	"github.com/MAMUER/project/internal/db"
 	"github.com/MAMUER/project/internal/domain/entity"
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -311,7 +311,7 @@ func TestPgsodiumUserRepo_CreateWithInvite_DuplicateEmail(t *testing.T) {
 	repo, mock := setupPgsodiumUserRepo(t)
 	ctx := context.Background()
 	mock.ExpectExec("INSERT INTO users").
-		WillReturnError(&pq.Error{Code: "23505"})
+		WillReturnError(&pgconn.PgError{Code: "23505"})
 	err := repo.CreateWithInvite(ctx, "user-1", "test@example.com", "email_hash", "hash", "Test User", "coach")
 	require.Error(t, err)
 	assert.True(t, apperrors.IsConflict(err))
@@ -1210,7 +1210,7 @@ func TestPgsodiumUserRepo_CreateYandexUser_Duplicate(t *testing.T) {
 	repo, mock := setupPgsodiumUserRepo(t)
 	ctx := context.Background()
 	mock.ExpectExec("INSERT INTO users").
-		WillReturnError(&pq.Error{Code: "23505"})
+		WillReturnError(&pgconn.PgError{Code: "23505"})
 	_, _, _, err := repo.CreateYandexUser(ctx, "yandex-1", "email_hash", "test@example.com", "Test User", "nick", "nick_hash")
 	require.Error(t, err)
 	assert.True(t, apperrors.IsConflict(err))
@@ -1646,7 +1646,7 @@ func TestPgsodiumUserRepo_GetTOTPState_Error(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 func TestPgsodiumUserRepo_EnableTOTP_Success(t *testing.T) {
-	repo, mock := setupPgsodiumUserRepo(t)
+	repo, mock := pgsodiumUserRepoWithRows(t)
 	ctx := context.Background()
 	mock.ExpectExec("SET totp_secret_encrypted").
 		WithArgs([]byte("secret"), sqlmock.AnyArg(), 5, "user-1").
@@ -1656,7 +1656,7 @@ func TestPgsodiumUserRepo_EnableTOTP_Success(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 func TestPgsodiumUserRepo_EnableTOTP_Error(t *testing.T) {
-	repo, mock := setupPgsodiumUserRepo(t)
+	repo, mock := pgsodiumUserRepoWithRows(t)
 	ctx := context.Background()
 	mock.ExpectExec("SET totp_secret_encrypted").
 		WithArgs([]byte("secret"), sqlmock.AnyArg(), 5, "user-1").

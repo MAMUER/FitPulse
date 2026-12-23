@@ -11,6 +11,7 @@ import (
 
 	"github.com/MAMUER/project/internal/logger"
 	"github.com/google/uuid"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	amqp "github.com/rabbitmq/amqp091-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -37,7 +38,7 @@ func TestDataProcessorIntegration(t *testing.T) {
 	t.Setenv("POSTGRES_DB", "testdb")
 	t.Setenv("DB_SSLMODE", "disable")
 	t.Setenv("RABBITMQ_URL", rabbitURL)
-	db, err := sql.Open("postgres", fmt.Sprintf("postgres://testuser:testpass@%s:%s/testdb?sslmode=disable", pgHost, pgPort))
+	db, err := sql.Open("pgx", fmt.Sprintf("postgres://testuser:testpass@%s:%s/testdb?sslmode=disable", pgHost, pgPort))
 	if err != nil {
 		t.Fatalf("failed to open db: %v", err)
 	}

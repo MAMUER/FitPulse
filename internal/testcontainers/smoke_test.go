@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/MAMUER/project/internal/testcontainers"
-	_ "github.com/lib/pq"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/rabbitmq/amqp091-go"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
@@ -38,7 +38,7 @@ func TestInfrastructureSmoke(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		connStr := fmt.Sprintf("postgres://testuser:testpass@%s:%d/testdb?sslmode=disable", infra.PostgresHost, infra.PostgresPort)
-		db, err := sql.Open("postgres", connStr)
+		db, err := sql.Open("pgx", connStr)
 		require.NoError(t, err)
 		defer db.Close()
 		var result int

@@ -11,6 +11,7 @@ import (
 	pgrepo "github.com/MAMUER/project/internal/repository/postgres"
 	"github.com/MAMUER/project/internal/validator"
 	"github.com/google/uuid"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -109,7 +110,7 @@ func TestInsertBiometricRecord(t *testing.T) {
 		t.Skip("POSTGRES_HOST not set, skipping database test")
 	}
 	ctx := context.Background()
-	database, err := sql.Open("postgres", os.Getenv("POSTGRES_URL"))
+	database, err := sql.Open("pgx", os.Getenv("POSTGRES_URL"))
 	if err != nil {
 		t.Fatalf("failed to open db: %v", err)
 	}

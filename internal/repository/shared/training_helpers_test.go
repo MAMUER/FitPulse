@@ -10,9 +10,6 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/MAMUER/project/internal/domain/entity"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -241,34 +238,6 @@ func TestScanTrainingPlans(t *testing.T) {
 		assert.Equal(t, 0, totalCount)
 	})
 }
-func TestScanTrainingPlansPGX(t *testing.T) {
-	t.Run("scans rows successfully", func(t *testing.T) {
-		now := time.Now()
-		rows := newMockPGXTrainingRows([][]interface{}{
-			{"plan-1", "user-1", "strength", 4, []int{1, 3, 5}, []byte(`{"weeks":4}`), now, now, 1},
-		})
-		plans, totalCount, err := ScanTrainingPlansPGX(rows)
-		require.NoError(t, err)
-		require.Len(t, plans, 1)
-		assert.Equal(t, "plan-1", plans[0].ID)
-		assert.Equal(t, []int{1, 3, 5}, plans[0].AvailableDays)
-		assert.Equal(t, float64(4), plans[0].PlanData["weeks"])
-		assert.Equal(t, 1, totalCount)
-	})
-	t.Run("returns nil plans for empty result", func(t *testing.T) {
-		plans, totalCount, err := ScanTrainingPlansPGX(newMockPGXTrainingRows(nil))
-		require.NoError(t, err)
-		assert.Nil(t, plans)
-		assert.Equal(t, 0, totalCount)
-	})
-	t.Run("returns error on rows iteration failure", func(t *testing.T) {
-		rows := newMockPGXTrainingRows(nil)
-		rows.iterErr = assert.AnError
-		plans, _, err := ScanTrainingPlansPGX(rows)
-		require.Error(t, err)
-		assert.Nil(t, plans)
-	})
-}
 func TestScanTrainingPlanRows_UnmarshalError(t *testing.T) {
 	rows := newRawTrainingPlanRows([]byte(`{"weeks":`))
 	plans, totalCount, err := scanTrainingPlanRows(rows)
@@ -312,32 +281,6 @@ func TestScanAchievements(t *testing.T) {
 			{"ach-1", "user-1", "milestone", "First Workout", "Complete first workout", now},
 		}, assert.AnError)
 		achievements, err := ScanAchievements(rows)
-		require.Error(t, err)
-		assert.Nil(t, achievements)
-	})
-}
-func TestScanAchievementsPGX(t *testing.T) {
-	t.Run("scans rows successfully", func(t *testing.T) {
-		now := time.Now()
-		rows := newMockPGXAchievementRows([][]interface{}{
-			{"ach-1", "user-1", "milestone", "First Workout", "Complete first workout", now},
-		})
-		achievements, err := ScanAchievementsPGX(rows)
-		require.NoError(t, err)
-		require.Len(t, achievements, 1)
-		assert.Equal(t, "ach-1", achievements[0].ID)
-		assert.Equal(t, "First Workout", achievements[0].Title)
-		assert.Equal(t, now, achievements[0].EarnedAt)
-	})
-	t.Run("returns nil achievements for empty result", func(t *testing.T) {
-		achievements, err := ScanAchievementsPGX(newMockPGXAchievementRows(nil))
-		require.NoError(t, err)
-		assert.Nil(t, achievements)
-	})
-	t.Run("returns error on rows iteration failure", func(t *testing.T) {
-		rows := newMockPGXAchievementRows(nil)
-		rows.iterErr = assert.AnError
-		achievements, err := ScanAchievementsPGX(rows)
 		require.Error(t, err)
 		assert.Nil(t, achievements)
 	})
@@ -426,146 +369,5 @@ func (m *rawTrainingPlanRows) Scan(dest ...interface{}) error {
 	return nil
 }
 func (m *rawTrainingPlanRows) Err() error {
-	return nil
-}
-
-type mockPGXTrainingRows struct {
-	values  [][]interface{}
-	idx     int
-	scanErr error
-	iterErr error
-}
-
-func newMockPGXTrainingRows(values [][]interface{}) *mockPGXTrainingRows {
-	return &mockPGXTrainingRows{values: values}
-}
-func (m *mockPGXTrainingRows) Next() bool {
-	if m.idx < len(m.values) {
-		m.idx++
-		return true
-	}
-	return false
-}
-func (m *mockPGXTrainingRows) Scan(dest ...interface{}) error {
-	if m.scanErr != nil {
-		return m.scanErr
-	}
-	value := m.values[m.idx-1]
-	for i, d := range dest {
-		if err := assignScanValue(d, value[i]); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-func (m *mockPGXTrainingRows) Err() error {
-	return m.iterErr
-}
-func (m *mockPGXTrainingRows) Close() {}
-func (m *mockPGXTrainingRows) CommandTag() pgconn.CommandTag {
-	return pgconn.CommandTag{}
-}
-func (m *mockPGXTrainingRows) FieldDescriptions() []pgconn.FieldDescription {
-	return nil
-}
-func (m *mockPGXTrainingRows) Values() ([]interface{}, error) {
-	return nil, assert.AnError
-}
-func (m *mockPGXTrainingRows) RawValues() [][]byte {
-	return nil
-}
-func (m *mockPGXTrainingRows) Conn() *pgx.Conn {
-	return nil
-}
-func (m *mockPGXTrainingRows) TypeMap() *pgtype.Map {
-	return nil
-}
-
-type mockPGXAchievementRows struct {
-	values  [][]interface{}
-	idx     int
-	scanErr error
-	iterErr error
-}
-
-func newMockPGXAchievementRows(values [][]interface{}) *mockPGXAchievementRows {
-	return &mockPGXAchievementRows{values: values}
-}
-func (m *mockPGXAchievementRows) Next() bool {
-	if m.idx < len(m.values) {
-		m.idx++
-		return true
-	}
-	return false
-}
-func (m *mockPGXAchievementRows) Scan(dest ...interface{}) error {
-	if m.scanErr != nil {
-		return m.scanErr
-	}
-	value := m.values[m.idx-1]
-	for i, d := range dest {
-		if err := assignScanValue(d, value[i]); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-func (m *mockPGXAchievementRows) Err() error {
-	return m.iterErr
-}
-func (m *mockPGXAchievementRows) Close() {}
-func (m *mockPGXAchievementRows) CommandTag() pgconn.CommandTag {
-	return pgconn.CommandTag{}
-}
-func (m *mockPGXAchievementRows) FieldDescriptions() []pgconn.FieldDescription {
-	return nil
-}
-func (m *mockPGXAchievementRows) Values() ([]interface{}, error) {
-	return nil, assert.AnError
-}
-func (m *mockPGXAchievementRows) RawValues() [][]byte {
-	return nil
-}
-func (m *mockPGXAchievementRows) Conn() *pgx.Conn {
-	return nil
-}
-func (m *mockPGXAchievementRows) TypeMap() *pgtype.Map {
-	return nil
-}
-func assignScanValue(dest, value interface{}) error {
-	switch ptr := dest.(type) {
-	case *string:
-		s, ok := value.(string)
-		if !ok {
-			return assert.AnError
-		}
-		*ptr = s
-	case *int:
-		n, ok := value.(int)
-		if !ok {
-			return assert.AnError
-		}
-		*ptr = n
-	case *[]int:
-		n, ok := value.([]int)
-		if !ok {
-			return assert.AnError
-		}
-		*ptr = n
-	case *[]byte:
-		b, ok := value.([]byte)
-		if !ok {
-			return assert.AnError
-		}
-		*ptr = b
-	case *time.Time:
-		ts, ok := value.(time.Time)
-		if !ok {
-			return assert.AnError
-		}
-		*ptr = ts
-	default:
-		return assert.AnError
-	}
 	return nil
 }

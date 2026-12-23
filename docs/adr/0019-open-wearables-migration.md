@@ -27,5 +27,4 @@ FitPulse требует надёжной интеграции с носимым�
 
 - `cmd/device-aggregator/webhooks.go` — общий обработчик webhook для Open Wearables.
 - `cmd/device-aggregator/main.go` — роутинг только `/api/v1/integrations/open-wearables/webhook`.
-- `internal/repository/pgx/device_repository.go` — репозиторий устройств без OAuth-логики.
 - K8s deployment оставлен без секретов `FITBIT_*`/`WITHINGS_*`.

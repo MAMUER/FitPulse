@@ -1,47 +1,7 @@
 import { useEffect, useState } from 'react';
+import { planButtonLabel, planStatusView } from '../components/PlanStatus';
 import WorkoutSession from '../components/WorkoutSession';
 import { useApp } from '../contexts/AppContext';
-
-function planStatusView(status, t) {
-  if (status === 'ready') {
-    return (
-      <div className='plan-status ready'>
-        <span className='badge'>Готово</span>
-        <span>{t('План сгенерирован', 'Plan generated')}</span>
-      </div>
-    );
-  }
-  if (status === 'failed') {
-    return (
-      <div className='plan-status failed'>
-        <span className='badge'>Ошибка</span>
-        <span>
-          {t('Не удалось сгенерировать план', 'Failed to generate plan')}
-        </span>
-      </div>
-    );
-  }
-  if (status === 'generating' || status === 'pending') {
-    return (
-      <div className='plan-status generating'>
-        <span className='badge'>Генерация</span>
-        <span>{t('План готовится', 'Plan is being generated')}</span>
-      </div>
-    );
-  }
-  return (
-    <div className='plan-status empty'>
-      <span className='badge'>Нет плана</span>
-      <span>{t('План ещё не сгенерирован', 'No plan yet')}</span>
-    </div>
-  );
-}
-
-function planButtonLabel(planUpdating, planCanUpdate, t) {
-  if (planUpdating) return t('Обновление…', 'Updating…');
-  if (!planCanUpdate) return t('Доступно через 24 ч', 'Available in 24 h');
-  return t('Обновить план', 'Update plan');
-}
 
 export default function Training() {
   const {
