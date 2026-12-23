@@ -1529,6 +1529,13 @@ jobs:
       - name: Wait for Postgres to be ready
         if: steps.connectivity.outputs.reachable == 'true'
         run: bash scripts/ci/test/verify.sh wait_for_postgres
+      - name: Drop existing fitness database (recreate-cluster only)
+        if: steps.connectivity.outputs.reachable == 'true' && github.event_name == 'workflow_dispatch' && inputs.run_mode == 'recreate-cluster'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: bash scripts/ci/deploy/deploy-production.sh drop_fitness_db
       - name: Run database migrations
         if: steps.connectivity.outputs.reachable == 'true'
         run: bash scripts/ci/deploy/deploy-production.sh run_migrations

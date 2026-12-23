@@ -123,6 +123,13 @@ data:
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args: ["echo 'Helper pod started'; sleep 3600"]
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
 ---
 apiVersion: apps/v1
 kind: Deployment

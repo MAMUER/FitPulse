@@ -6,9 +6,9 @@ metadata:
 spec:
   hard:
     requests.cpu: "3000m"
-    requests.memory: "6Gi"
-    limits.cpu: "12000m"
-    limits.memory: "20Gi"
+    requests.memory: "4Gi"
+    limits.cpu: "6000m"
+    limits.memory: "8Gi"
     pods: "100"
     services: "40"
     secrets: "100"

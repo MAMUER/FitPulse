@@ -3,6 +3,10 @@
 -- пользователя: pending / generating / ready / failed.
 -- Используется для карточки состояния плана на /training и /nutrition,
 -- а также для защиты от спама (кулдаун 24 часа на повторную генерацию).
+-- Примечание: литерал 'pending' повторяется в DEFAULT, CHECK и частичном
+-- индексе. PostgreSQL DDL не поддерживает константы для значений по
+-- умолчанию и предикатов индексов, поэтому дублирование неизбежно.
+-- NOSONAR
 CREATE TABLE IF NOT EXISTS plan_generations (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

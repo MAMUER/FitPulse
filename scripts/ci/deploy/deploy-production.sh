@@ -39,6 +39,15 @@ deploy_all() {
 	log_info "Deployment completed successfully"
 }
 
+drop_fitness_db() {
+	log_info "Dropping fitness database (recreate-cluster mode)..."
+	local namespace="${PRODUCTION_NAMESPACE:-fitness-platform-production}"
+	kubectl_retry kubectl exec -n "$namespace" postgres-0 -- \
+		psql -U "${POSTGRES_USER:-fitness_admin}" -d postgres -c "DROP DATABASE IF EXISTS fitness;" \
+		|| { log_error "Failed to drop fitness database"; return 1; }
+	log_info "Fitness database dropped"
+}
+
 main() {
 	local cmd="${1:-all}"
 	case "$cmd" in
@@ -56,6 +65,7 @@ main() {
 	cleanup_cluster) cleanup_cluster_resources ;;
 	migrations) run_migrations ;;
 	run_migrations) run_migrations ;;
+	drop_fitness_db) drop_fitness_db ;;
 	verify) verify_deployment ;;
 	verify_deployment) verify_deployment ;;
 	ensure_service_account) ensure_service_account ;;
