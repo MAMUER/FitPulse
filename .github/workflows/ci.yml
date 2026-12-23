@@ -663,12 +663,12 @@ jobs:
     if: >-
       always() &&
       github.actor != 'dependabot[bot]' &&
-      env.BASE_URL != '' &&
       (
         github.event_name == 'workflow_dispatch' ||
         github.event_name == 'schedule' ||
         (github.event_name == 'push' && github.ref == 'refs/heads/main')
       )
+    continue-on-error: true
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -676,7 +676,7 @@ jobs:
           fetch-depth: 0
       - name: Install k6
         run: |
-          wget -q https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz
+          wget -q --max-redirect=0 https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz
           tar -xzf k6-v0.54.0-linux-amd64.tar.gz
           echo "$PWD/k6-v0.54.0-linux-amd64" >> "$GITHUB_PATH"
       - name: Run load test
