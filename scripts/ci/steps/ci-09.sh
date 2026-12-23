@@ -25,7 +25,7 @@ EOSQL
 confirm_test_email_sql "$EMAIL" || true
 
 if [[ -n "${BASE_URL:-}" ]]; then
-    python scripts/api-test.py --base-url "$BASE_URL" --insecure --confirm-email --email "$EMAIL"
+	python scripts/api-test.py --base-url "$BASE_URL" --insecure --confirm-email --email "$EMAIL"
 fi
 
 confirm_test_email_sql "$EMAIL" || true
