@@ -147,16 +147,19 @@ class TestRunner:
         attempt = 1
         while self._should_retry(status, expected, token) and attempt < MAX_ATTEMPTS:
             delay = RETRY_DELAYS[attempt - 1]
-            reason = (
-                "connection error"
-                if status is None
-                else f"rate-limited (429)"
-                if status == 429
-                else f"auth retry (status={status})"
-                if token and status in (401, 404)
-                else f"unexpected status={status}"
+            if status is None:
+                reason = "connection error"
+            elif status == 429:
+                reason = "rate-limited (429)"
+            elif token and status in (401, 404):
+                reason = f"auth retry (status={status})"
+            else:
+                reason = f"unexpected status={status}"
+            print(
+                f"{reason}, retry {attempt}/{MAX_ATTEMPTS - 1} in {delay}s...",
+                end="",
+                flush=True,
             )
-            print(f"{reason}, retry {attempt}/{MAX_ATTEMPTS - 1} in {delay}s...", end="", flush=True)
             time.sleep(delay)
             status, resp_body = self.request(method, path, body, token=token)
             attempt += 1

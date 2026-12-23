@@ -34,44 +34,10 @@ echo "✅ Provisioner restarted and ready"
 
 echo '-> Smoke-testing PVC provisioning...'
 SMOKE_NAME="lp-smoke-$(date +%s)"
+export SMOKE_NAME
 BOUND=false
 
-cat <<EOF | k3s kubectl apply -f -
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: ${SMOKE_NAME}
-  namespace: local-path-storage
-  labels:
-    app.kubernetes.io/name: lp-smoke
-spec:
-  accessModes: ["ReadWriteOnce"]
-  resources:
-    requests:
-      storage: 1Mi
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: ${SMOKE_NAME}-consumer
-  namespace: local-path-storage
-  labels:
-    app.kubernetes.io/name: lp-smoke
-spec:
-  restartPolicy: Never
-  containers:
-    - name: consumer
-      image: docker.io/rancher/mirrored-library-busybox:1.37.0
-      imagePullPolicy: IfNotPresent
-      command: ["sleep", "3600"]
-      volumeMounts:
-        - name: data
-          mountPath: /data
-  volumes:
-    - name: data
-      persistentVolumeClaim:
-        claimName: ${SMOKE_NAME}
-EOF
+envsubst < configs/k8s/base/local-path-provisioner/smoke-test.yaml | k3s kubectl apply -f -
 
 echo "-> Created PVC '${SMOKE_NAME}' and consumer pod. Waiting for Bound..."
 
