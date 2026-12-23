@@ -661,7 +661,7 @@ jobs:
     needs: [deploy-vps]
     timeout-minutes: 15
     if: >-
-      always() &&
+      needs.deploy-vps.result == 'success' &&
       github.actor != 'dependabot[bot]' &&
       (
         github.event_name == 'workflow_dispatch' ||
@@ -685,7 +685,12 @@ jobs:
           K6_DURATION: '1m'
           K6_VUS: '10'
           INSECURE_SKIP_TLS_VERIFY: 'true'
-        run: python scripts/load-test.py --duration 1m --vus 10 --base-url "${BASE_URL}" --insecure --output results.json || true
+        run: |
+          if [ -z "${BASE_URL}" ]; then
+            echo "Skipping load test: BASE_URL is not set (no cluster deployed)"
+            exit 0
+          fi
+          python scripts/load-test.py --duration 1m --vus 10 --base-url "${BASE_URL}" --insecure --output results.json || true
 
   # ============================================================================
   # ЭТАП 4: ПАРАЛЛЕЛЬНОЕ СКАНИРОВАНИЕ БЕЗОПАСНОСТИ (разделено для ускорения)

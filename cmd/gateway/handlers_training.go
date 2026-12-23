@@ -527,6 +527,9 @@ func rowGeneratedAtOrNil(row *pgrepo.PlanGenerationRow) string {
 	return row.GeneratedAt.Time.Format(time.RFC3339)
 }
 func (g *gateway) recordPlanStatus(ctx context.Context, userID, status, planID string, nextUpdateAt *time.Time, errorMessage string) error {
+	if g.repo == nil {
+		return nil
+	}
 	return g.repo.UpdatePlanGenerationStatus(ctx, userID, status, planID, nextUpdateAt, errorMessage)
 }
 
