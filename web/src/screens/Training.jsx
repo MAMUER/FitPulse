@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { planButtonLabel, planStatusView } from '../components/PlanStatus';
+import PlanCard from '../components/PlanCard';
 import WorkoutSession from '../components/WorkoutSession';
 import { useApp } from '../contexts/AppContext';
 
@@ -61,6 +61,7 @@ export default function Training() {
   const completedWorkouts = state.completedWorkouts || [];
   const exercises = customExercises || [];
   const plans = state.trainingPlans || [];
+  const locale = state.language === 'en' ? 'en-US' : 'ru-RU';
   const cardPlans = plans.flatMap((plan) => {
     if (Array.isArray(plan.title) || Array.isArray(plan.level)) {
       return [plan];
@@ -130,52 +131,17 @@ export default function Training() {
         </p>
       </div>
 
-      <section className='plan-card'>
-        <div className='plan-card-header'>
-          <div className='eyebrow'>{t('МЕСЯЧНЫЙ ПЛАН', 'MONTHLY PLAN')}</div>
-          <h3>{t('Тренировочный план', 'Training plan')}</h3>
-        </div>
-        <div className='plan-card-body'>
-          {planStatus === 'ready' && planId ? (
-            <>
-              {planStatusView(planStatus, t)}
-              <div className='plan-actions'>
-                <button
-                  type='button'
-                  className='secondary'
-                  disabled={!planCanUpdate || planUpdating}
-                  onClick={async () => {
-                    setPlanUpdating(true);
-                    try {
-                      await requestPlanUpdate();
-                    } finally {
-                      setPlanUpdating(false);
-                    }
-                  }}
-                >
-                  {planButtonLabel(planUpdating, planCanUpdate, t)}
-                </button>
-              </div>
-            </>
-          ) : (
-            planStatusView(planStatus, t)
-          )}
-          {planNextUpdate && (
-            <small className='muted'>
-              {t('Следующее обновление', 'Next update')}:{' '}
-              {new Date(planNextUpdate).toLocaleString(
-                state.language === 'en' ? 'en-US' : 'ru-RU',
-                {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                }
-              )}
-            </small>
-          )}
-        </div>
-      </section>
+      <PlanCard
+        planStatus={planStatus}
+        planId={planId}
+        planNextUpdate={planNextUpdate}
+        planCanUpdate={planCanUpdate}
+        planUpdating={planUpdating}
+        setPlanUpdating={setPlanUpdating}
+        requestPlanUpdate={requestPlanUpdate}
+        t={t}
+        locale={locale}
+      />
 
       <section className='fp-training-panel'>
         <h3>{t('План тренировок', 'Training plan')}</h3>

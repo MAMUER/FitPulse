@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import DishCard from '../components/DishCard';
 import Modal from '../components/Modal';
-import { planButtonLabel, planStatusView } from '../components/PlanStatus';
+import PlanCard from '../components/PlanCard';
 import WaterTracker from '../components/WaterTracker';
 import { useApp } from '../contexts/AppContext';
 import { deleteMealSlot, updateMealSlot } from '../services/api';
@@ -285,49 +285,17 @@ export default function Nutrition() {
         <div className='date-number'>{now.getDate()}</div>
       </section>
 
-      <section className='plan-card'>
-        <div className='plan-card-header'>
-          <div className='eyebrow'>{t('МЕСЯЧНЫЙ ПЛАН', 'MONTHLY PLAN')}</div>
-          <h3>{t('Тренировочный план', 'Training plan')}</h3>
-        </div>
-        <div className='plan-card-body'>
-          {planStatus === 'ready' && planId ? (
-            <>
-              {planStatusView(planStatus, t)}
-              <div className='plan-actions'>
-                <button
-                  type='button'
-                  className='secondary'
-                  disabled={!planCanUpdate || planUpdating}
-                  onClick={async () => {
-                    setPlanUpdating(true);
-                    try {
-                      await requestPlanUpdate();
-                    } finally {
-                      setPlanUpdating(false);
-                    }
-                  }}
-                >
-                  {planButtonLabel(planUpdating, planCanUpdate, t)}
-                </button>
-              </div>
-            </>
-          ) : (
-            planStatusView(planStatus, t)
-          )}
-          {planNextUpdate && (
-            <small className='muted'>
-              {t('Следующее обновление', 'Next update')}:{' '}
-              {new Date(planNextUpdate).toLocaleString(locale, {
-                day: 'numeric',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </small>
-          )}
-        </div>
-      </section>
+      <PlanCard
+        planStatus={planStatus}
+        planId={planId}
+        planNextUpdate={planNextUpdate}
+        planCanUpdate={planCanUpdate}
+        planUpdating={planUpdating}
+        setPlanUpdating={setPlanUpdating}
+        requestPlanUpdate={requestPlanUpdate}
+        t={t}
+        locale={locale}
+      />
 
       <WaterTracker />
 
