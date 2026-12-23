@@ -1621,6 +1621,9 @@ jobs:
           BASE_URL: ${{ steps.target.outputs.target }}
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          PGUSER: ${{ vars.POSTGRES_USER }}
+          PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          PGDATABASE: ${{ vars.POSTGRES_DB }}
         run: bash scripts/ci/steps/ci-09.sh
       - name: Collect auth diagnostics after UAT failure
         if: failure()
@@ -1657,6 +1660,7 @@ jobs:
         run: bash scripts/ci/lib/ci-helpers.sh prepare_target_url
       - name: Confirm test user email in DB (kubectl exec psql)
         env:
+          BASE_URL: ${{ steps.target.outputs.target }}
           PGUSER: ${{ vars.POSTGRES_USER }}
           PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           PGDATABASE: ${{ vars.POSTGRES_DB }}

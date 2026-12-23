@@ -132,9 +132,9 @@ create_secrets() {
 		sleep 2
 	done
 	for attempt in $(seq 1 6); do
-		if kubectl apply -f configs/k8s/base/cert-manager/grpc-selfsigned-ca.yaml \
-			&& kubectl apply -f configs/k8s/base/deployments/grpc-server-cert.yaml -n fitness-platform-production \
-			&& kubectl apply -f configs/k8s/base/cert-manager/rabbitmq-cert.yaml; then
+		if kubectl apply -f configs/k8s/base/cert-manager/grpc-selfsigned-ca.yaml &&
+			kubectl apply -f configs/k8s/base/deployments/grpc-server-cert.yaml -n fitness-platform-production &&
+			kubectl apply -f configs/k8s/base/cert-manager/rabbitmq-cert.yaml; then
 			echo "✅ cert-manager issuer/certs applied"
 			break
 		fi

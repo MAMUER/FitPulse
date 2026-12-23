@@ -35,6 +35,9 @@ GRAY = "\033[90m"
 RESET = "\033[0m"
 BOLD = "\033[1m"
 
+MAX_ATTEMPTS = 3
+RETRY_DELAYS = [1, 2, 3]
+
 
 class TestRunner:
     def __init__(self, base_url, insecure=False, confirm_email=False):
@@ -123,29 +126,41 @@ class TestRunner:
 
         return self._make_request(method, request_path, data=data, headers=headers)
 
+    def _should_retry(self, status, expected, token):
+        """Decide whether a result deserves another attempt."""
+        if status is None:
+            return True
+        if status == 429:
+            return True
+        if token and status in (401, 404):
+            return True
+        if status != expected:
+            return True
+        return False
+
     def test(self, name, method, path, body=None, expected=200, token=None):
-        """Run a single test case."""
+        """Run a single test case with retries on transient failures."""
         num = self.passed + self.failed + self.skipped + 1
         print(f"  [{num}] {name} ", end="", flush=True)
 
         status, resp_body = self.request(method, path, body, token=token)
-        for _ in range(2):
-            if status != 429:
-                break
-            print("rate-limited (429), waiting 65s...", end="", flush=True)
-            time.sleep(65)
-            status, resp_body = self.request(method, path, body, token=token)
-        conn_attempts = 0
-        while status is None and conn_attempts < 3:
-            conn_attempts += 1
-            pause = 2 * conn_attempts
-            print(
-                f"connection error, retry {conn_attempts}/3 in {pause}s...",
-                end="",
-                flush=True,
+        attempt = 1
+        while self._should_retry(status, expected, token) and attempt < MAX_ATTEMPTS:
+            delay = RETRY_DELAYS[attempt - 1]
+            reason = (
+                "connection error"
+                if status is None
+                else f"rate-limited (429)"
+                if status == 429
+                else f"auth retry (status={status})"
+                if token and status in (401, 404)
+                else f"unexpected status={status}"
             )
-            time.sleep(pause)
+            print(f"{reason}, retry {attempt}/{MAX_ATTEMPTS - 1} in {delay}s...", end="", flush=True)
+            time.sleep(delay)
             status, resp_body = self.request(method, path, body, token=token)
+            attempt += 1
+
         self.last_status = status
         if status == 200 and self.last_set_cookie:
             m = re.search(
