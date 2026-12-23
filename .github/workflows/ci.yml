@@ -658,7 +658,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    needs: [binary_build]
+    needs: [deploy-vps]
     timeout-minutes: 15
     if: >-
       always() &&
@@ -676,8 +676,8 @@ jobs:
           fetch-depth: 0
       - name: Install k6
         run: |
-          wget -q --max-redirect=0 https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz
-          tar -xzf k6-v0.54.0-linux-amd64.tar.gz
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -LfsS https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz -o k6.tar.gz
+          tar -xzf k6.tar.gz
           echo "$PWD/k6-v0.54.0-linux-amd64" >> "$GITHUB_PATH"
       - name: Run load test
         env:
