@@ -280,6 +280,19 @@ create_secrets() {
 		echo "::warning::SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD not set — skipping seed-admin provisioning" >&2
 	fi
 
+	if [[ -n "${SEED_ADMIN2_EMAIL}" && -n "${SEED_ADMIN2_PASSWORD}" ]]; then
+		kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"SEED_ADMIN2_EMAIL\":\"${SEED_ADMIN2_EMAIL}\",\"SEED_ADMIN2_PASSWORD\":\"${SEED_ADMIN2_PASSWORD}\"}}" >/dev/null 2>&1 || true
+
+		SEED_ADMIN2_HASH="$(printf '%s' "${SEED_ADMIN2_PASSWORD}" | go run ./cmd/hash-password)"
+		if [[ -z "${SEED_ADMIN2_HASH}" ]]; then
+			echo "::error::failed to generate SEED_ADMIN2_HASH via cmd/hash-password" >&2
+			return 1
+		fi
+		kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"SEED_ADMIN2_HASH\":\"${SEED_ADMIN2_HASH}\"}}" >/dev/null 2>&1 || true
+	else
+		echo "::warning::SEED_ADMIN2_EMAIL/SEED_ADMIN2_PASSWORD not set — skipping second seed-admin provisioning" >&2
+	fi
+
 	if [[ -n "${DB_ENCRYPTION_KEY:-}" ]]; then
 		kubectl patch secret app-secrets -n fitness-platform-production --type=merge -p "{\"stringData\":{\"DB_ENCRYPTION_KEY\":\"${DB_ENCRYPTION_KEY}\"}}" >/dev/null 2>&1 || true
 	elif ! kubectl get secret app-secrets -n fitness-platform-production -o jsonpath='{.data.DB_ENCRYPTION_KEY}' 2>/dev/null | grep -q .; then

@@ -335,12 +335,20 @@ run_seed_admin() {
 	echo "=== Running seed-admin job ==="
 	echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	echo "-> Checking required secrets..."
-	if [[ -z "${SEED_ADMIN_EMAIL}" ]]; then
+	if [[ -z "${SEED_ADMIN_EMAIL:-}" ]]; then
 		echo "SEED_ADMIN_EMAIL is empty!"
 		exit 1
 	fi
-	if [[ -z "${SEED_ADMIN_PASSWORD}" ]]; then
+	if [[ -z "${SEED_ADMIN_PASSWORD:-}" ]]; then
 		echo "SEED_ADMIN_PASSWORD is empty!"
+		exit 1
+	fi
+	if [[ -n "${SEED_ADMIN2_EMAIL:-}" && -z "${SEED_ADMIN2_PASSWORD:-}" ]]; then
+		echo "SEED_ADMIN2_PASSWORD is empty!"
+		exit 1
+	fi
+	if [[ -n "${SEED_ADMIN2_PASSWORD:-}" && -z "${SEED_ADMIN2_EMAIL:-}" ]]; then
+		echo "SEED_ADMIN2_EMAIL is empty!"
 		exit 1
 	fi
 	echo "Secrets present (values hidden)"
@@ -388,7 +396,7 @@ run_seed_admin() {
 	else
 		echo "::error::seed-admin job did not complete; collecting diagnostics before cleanup" >&2
 		diagnose_job "${PRODUCTION_NAMESPACE}" seed-admin
-		echo "-> Checking whether admin exists using the encrypted-email hash..."
+		echo "-> Checking whether seeded admins exist using the encrypted-email hash..."
 		seed_check_script=$(
 			cat <<'REMOTE'
 export PGPASSWORD="$(cat /etc/secrets/POSTGRES_PASSWORD)"
@@ -397,24 +405,31 @@ exec psql -U "$(cat /etc/secrets/POSTGRES_USER)" \
 	-v ON_ERROR_STOP=1 -v email="$1" -At
 REMOTE
 		)
-		DB_CHECK=$(
-			kubectl exec -i -n "${PRODUCTION_NAMESPACE}" postgres-0 -- \
-				sh -c "$seed_check_script" sh "$SEED_ADMIN_EMAIL" 2>&1 <<'SQL'
+		ADMIN_EMAILS=("$SEED_ADMIN_EMAIL")
+		if [[ -n "${SEED_ADMIN2_EMAIL:-}" ]]; then
+			ADMIN_EMAILS+=("$SEED_ADMIN2_EMAIL")
+		fi
+		for admin_email in "${ADMIN_EMAILS[@]}"; do
+			if DB_CHECK=$(
+				kubectl exec -i -n "${PRODUCTION_NAMESPACE}" postgres-0 -- \
+					sh -c "$seed_check_script" sh "$admin_email" 2>&1 <<'SQL'
 		SELECT EXISTS (
 			SELECT 1 FROM users
-			WHERE email_hash = encode(convert_to(btrim(:'email'), 'UTF8'), 'hex')
+			WHERE email_hash = encode(digest(lower(btrim(:'email')), 'sha256'), 'hex')
 		);
 SQL
-		) || {
-			echo "::error::Could not verify whether the admin user exists: $DB_CHECK" >&2
-			SEED_STATUS=1
-		}
-		if [[ "$DB_CHECK" == "t" ]]; then
-			echo "Admin user exists in database (idempotent check passed)"
-		else
-			echo "::error::seed-admin job failed and admin user was not found in database" >&2
-			SEED_STATUS=1
-		fi
+			); then
+				if [[ "$DB_CHECK" == "t" ]]; then
+					echo "Admin user ${admin_email} exists in database (idempotent check passed)"
+				else
+					echo "::error::seed-admin job failed and admin user ${admin_email} was not found in database" >&2
+					SEED_STATUS=1
+				fi
+			else
+				echo "::error::Could not verify whether admin user ${admin_email} exists: $DB_CHECK" >&2
+				SEED_STATUS=1
+			fi
+		done
 	fi
 	echo "-> Cleaning up completed job..."
 	kubectl delete job seed-admin -n "${PRODUCTION_NAMESPACE}" --ignore-not-found=true 2>&1 || true

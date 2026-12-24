@@ -167,6 +167,10 @@ def build_k6_command(k6_path, args):
         f"K6_VUS={args.vus}",
         "--env",
         f"INSECURE_SKIP_TLS_VERIFY={'true' if args.insecure else 'false'}",
+        "--env",
+        f"SEED_ADMIN_EMAIL={args.admin_email}",
+        "--env",
+        f"SEED_ADMIN_PASSWORD={args.admin_password}",
     ]
     return cmd
 
@@ -221,7 +225,28 @@ Examples:
     parser.add_argument(
         "--output", default="results.json", help="Output file for results"
     )
+    parser.add_argument(
+        "--admin-email",
+        default=os.getenv("SEED_ADMIN_EMAIL", ""),
+        help="Confirmed seeded admin email used by k6 setup() (default: SEED_ADMIN_EMAIL)",
+    )
+    parser.add_argument(
+        "--admin-password",
+        default=os.getenv("SEED_ADMIN_PASSWORD", ""),
+        help="Seeded admin password used by k6 setup() (default: SEED_ADMIN_PASSWORD)",
+    )
     args = parser.parse_args()
+
+    if not args.admin_email or not args.admin_password:
+        print(
+            f"{RED}SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (or --admin-email/--admin-password) "
+            f"are required: k6 authenticates as a confirmed admin user.{RESET}"
+        )
+        sys.exit(1)
+
+    if not args.base_url:
+        print(f"{RED}--base-url must not be empty.{RESET}")
+        sys.exit(1)
 
     k6_path = find_k6()
     if not k6_path:
@@ -251,6 +276,7 @@ Examples:
     print(f"  k6 path     : {k6_path}")
     print(f"  Script      : {LOAD_TEST_K6.name}")
     print(f"  Base URL    : {args.base_url}")
+    print(f"  Admin email : {args.admin_email}")
     print(f"  Duration    : {args.duration}")
     print(f"  VUs (max)   : {args.vus}")
     print(f"  TLS Verify  : {not args.insecure}")

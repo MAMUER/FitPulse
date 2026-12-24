@@ -118,7 +118,6 @@ function makeContext(overrides = {}) {
     generatePlan: vi.fn(),
     addCustomExercise: vi.fn(),
     removeCustomExercise: vi.fn(),
-    quickAI: vi.fn(),
     go: vi.fn(),
     notify: vi.fn(),
     ...rest,
@@ -252,18 +251,6 @@ describe('Training', () => {
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(context.generatePlan).not.toHaveBeenCalled();
-  });
-
-  it('asks AI for a home exercise', () => {
-    const context = makeContext();
-    useApp.mockReturnValue(context);
-
-    render(<Training />);
-    fireEvent.click(screen.getByText('Спросить AI'));
-
-    expect(context.quickAI).toHaveBeenCalledWith(
-      'Предложи упражнение для дома'
-    );
   });
 
   it('renders training instructions', () => {

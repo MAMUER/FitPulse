@@ -142,7 +142,6 @@ function makeContext(overrides = {}) {
     closeMeal: vi.fn(),
     selectMeal: vi.fn().mockResolvedValue(true),
     setNutritionPeriod: vi.fn(),
-    quickAI: vi.fn(),
     removeMeal: vi.fn().mockResolvedValue(true),
     toggleMealEaten: vi.fn().mockResolvedValue(true),
     addDishToCatalog: vi.fn().mockResolvedValue(true),
@@ -185,7 +184,8 @@ describe('Nutrition', () => {
     expect(screen.queryByText('Записей пока нет')).not.toBeInTheDocument();
     expect(document.getElementById('mealSearch')).toBeNull();
     expect(document.getElementById('customSlot')).toBeNull();
-    expect(document.querySelector('.ai-suggestions')).toBeNull();
+    expect(screen.queryByText('Спросить AI')).not.toBeInTheDocument();
+    expect(screen.queryByText('Сгенерировать меню')).not.toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).toBeNull();
     expect(screen.queryByText(/Добавить фото/)).not.toBeInTheDocument();
     expect(screen.queryByText('Приём пищи (необязательно)')).not.toBeInTheDocument();
@@ -503,13 +503,6 @@ describe('Nutrition', () => {
   it('hides the dish submit button when editing is not allowed', () => {
     renderWith({ canEdit: false });
     expect(screen.queryByText('Добавить в каталог')).not.toBeInTheDocument();
-  });
-
-  it('asks AI for a menu', () => {
-    const context = renderWith();
-    fireEvent.click(screen.getByText('Спросить AI'));
-
-    expect(context.quickAI).toHaveBeenCalledWith('Составь меню на сегодня');
   });
 
   it('routes goal chip to survey', () => {

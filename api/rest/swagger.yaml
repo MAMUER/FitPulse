@@ -691,32 +691,6 @@ paths:
       summary: CAPTCHA verification
       tags:
       - Security
-  /api/v1/chat:
-    post:
-      consumes:
-      - application/json
-      description: Rule-based FAQ/чат
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: Bad Request
-          schema:
-            additionalProperties: true
-            type: object
-        "401":
-          description: Unauthorized
-          schema:
-            additionalProperties: true
-            type: object
-      summary: Chat
-      tags:
-      - Chat
   /api/v1/dishes:
     get:
       description: Returns the dish catalog (global + user), optionally filtered.

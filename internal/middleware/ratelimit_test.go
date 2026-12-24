@@ -262,3 +262,54 @@ func TestResetUserRateLimiterForID(t *testing.T) {
 	handler.ServeHTTP(rr, req)
 	assert.Equal(t, http.StatusOK, rr.Code)
 }
+
+func TestAuthRateLimitLoginAndRegisterUseSeparateBuckets(t *testing.T) {
+	resetRateLimiters()
+	log := zap.NewNop()
+	handler := AuthRateLimit(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	ip := "192.0.2.50:12345"
+	loginReq := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/login", nil)
+	loginReq.RemoteAddr = ip
+	for i := 0; i < 5; i++ {
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, loginReq)
+		require.Equal(t, http.StatusOK, rr.Code)
+	}
+	rr := httptest.NewRecorder()
+	handler.ServeHTTP(rr, loginReq)
+	require.Equal(t, http.StatusTooManyRequests, rr.Code)
+
+	registerReq := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/register", nil)
+	registerReq.RemoteAddr = ip
+	for i := 0; i < 5; i++ {
+		rr = httptest.NewRecorder()
+		handler.ServeHTTP(rr, registerReq)
+		assert.Equal(t, http.StatusOK, rr.Code, "register bucket must not be exhausted by login attempts")
+	}
+}
+
+func TestAuthRateLimitSetsRetryAfter(t *testing.T) {
+	resetRateLimiters()
+	log := zap.NewNop()
+	handler := AuthRateLimit(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/login", nil)
+	req.RemoteAddr = "192.0.2.51:12345"
+	for i := 0; i < 5; i++ {
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, req)
+		require.Equal(t, http.StatusOK, rr.Code)
+	}
+	rr := httptest.NewRecorder()
+	handler.ServeHTTP(rr, req)
+	require.Equal(t, http.StatusTooManyRequests, rr.Code)
+	assert.Equal(t, "12", rr.Header().Get("Retry-After"))
+
+	ResetRateLimiterForIP("192.0.2.51")
+	rr = httptest.NewRecorder()
+	handler.ServeHTTP(rr, req)
+	assert.Equal(t, http.StatusOK, rr.Code)
+}

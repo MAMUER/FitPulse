@@ -808,7 +808,6 @@ func (g *gateway) registerAccountRoutes(r chi.Router) {
 	r.Get(profilePath+"/export", g.exportUserDataHandler)
 	r.Get("/api/v1/survey", g.loadSurveyHandler)
 	r.Post("/api/v1/survey", g.saveSurveyHandler)
-	r.Post("/api/v1/chat", g.chatHandler)
 }
 func (g *gateway) registerHealthFeatureRoutes(r chi.Router) {
 	r.Get("/api/v1/health/conditions", g.listHealthConditionsHandler)

@@ -105,10 +105,10 @@ describe('useNavigation', () => {
   });
 
   it('openLegal returns to the origin screen for privacy', () => {
-    setup({ screen: 'ai', guest: false });
+    setup({ screen: 'body', guest: false });
     act(() => result.current.openLegal('privacy'));
     expect(update).toHaveBeenCalledWith({
-      legalReturnScreen: 'ai',
+      legalReturnScreen: 'body',
       screen: 'privacy',
     });
     expect(result.current.location.pathname).toBe('/privacy');

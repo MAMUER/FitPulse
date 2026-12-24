@@ -29,7 +29,6 @@ type TranslationKeys = {
     calendar: string;
     training: string;
     timer: string;
-    ai: string;
     profile: string;
     guest: string;
     terms: string;
@@ -42,7 +41,6 @@ type TranslationKeys = {
     water: string;
     body: string;
     videos: string;
-    aiAdvisor: string;
     logout: string;
     theme: string;
     language: string;
@@ -61,7 +59,6 @@ type TranslationKeys = {
     calendar: string;
     training: string;
     timer: string;
-    ai: string;
     profile: string;
     guest: string;
     terms: string;
@@ -74,7 +71,6 @@ type TranslationKeys = {
     water: string;
     body: string;
     videos: string;
-    aiAdvisor: string;
     logout: string;
     theme: string;
     language: string;
@@ -109,7 +105,6 @@ function getText(key: TextKey, config: (typeof CONFIGS)[number]) {
       calendar: 'Календарь',
       training: 'Тренировки',
       timer: 'Таймер',
-      ai: 'AI',
       profile: 'Профиль',
       guest: 'Продолжить как гость',
       terms: 'Пользовательское соглашение',
@@ -122,7 +117,6 @@ function getText(key: TextKey, config: (typeof CONFIGS)[number]) {
       water: 'Вода, мл',
       body: 'Профиль тела',
       videos: 'Видео-тренировки',
-      aiAdvisor: 'AI-советник',
       logout: 'Выйти из аккаунта',
       theme: 'Тема',
       language: 'Язык',
@@ -141,7 +135,6 @@ function getText(key: TextKey, config: (typeof CONFIGS)[number]) {
       calendar: 'Calendar',
       training: 'Training',
       timer: 'Timer',
-      ai: 'AI',
       profile: 'Profile',
       guest: 'Continue as guest',
       terms: 'Terms of Use',
@@ -154,7 +147,6 @@ function getText(key: TextKey, config: (typeof CONFIGS)[number]) {
       water: 'Water, ml',
       body: 'Body profile',
       videos: 'Video workouts',
-      aiAdvisor: 'AI Advisor',
       logout: 'Logout',
       theme: 'Theme',
       language: 'Language',
@@ -227,7 +219,7 @@ for (const config of HAS_AUTH ? CONFIGS.slice(0, 1) : []) {
       });
 
       test('home navigates to main screens', async ({ page }) => {
-        for (const key of ['nutrition', 'calendar', 'training', 'ai'] as const) {
+        for (const key of ['nutrition', 'calendar', 'training'] as const) {
           const label = getText(key, config);
           await navButton(page, label).click();
           await expect(page.locator('.bottom-nav .nav.active')).toContainText(
@@ -361,7 +353,6 @@ if (HAS_AUTH) {
         { nav: 'Питание', heading: 'Питание' },
         { nav: 'Календарь', heading: 'Календарь' },
         { nav: 'Тренировки', heading: 'Тренировки' },
-        { nav: 'AI', heading: 'FitPulse AI' },
       ];
       for (const target of targets) {
         await page

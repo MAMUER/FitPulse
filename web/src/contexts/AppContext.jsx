@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useAI } from '../hooks/useAI';
 import { useAuth } from '../hooks/useAuth';
 import { useCalendar } from '../hooks/useCalendar';
 import { useHealth } from '../hooks/useHealth';
@@ -85,7 +84,6 @@ export function AppProvider({ children }) {
         email: state.profile.email,
         phone: state.profile.phone,
         twoFactor: state.profile.twoFactor,
-        assistantStyle: state.profile.assistantStyle,
         devices: state.profile.devices,
         bio: state.profile.bio,
         status: state.profile.status,
@@ -119,9 +117,6 @@ export function AppProvider({ children }) {
         calendarEventsList: state.calendarEventsList,
         achievementsBackend: state.achievementsBackend,
         conditions: state.conditions,
-        aiClassification: state.aiClassification,
-        aiPlan: state.aiPlan,
-        aiDiet: state.aiDiet,
         survey: state.survey,
         surveyCompleted: state.surveyCompleted,
         surveyDeferred: state.surveyDeferred,
@@ -172,7 +167,6 @@ export function AppProvider({ children }) {
   const profile = useProfile({ state, update, notify });
   const stories = useStories({ state, update });
   const survey = useSurvey({ state, update, notify });
-  const ai = useAI({ state, update, notify });
   const settings = useSettings({ state, update, notify });
 
   useEffect(() => {
@@ -221,7 +215,6 @@ export function AppProvider({ children }) {
       ...profile,
       ...stories,
       ...survey,
-      ...ai,
       ...settings,
     }),
     [
@@ -238,7 +231,6 @@ export function AppProvider({ children }) {
       profile,
       stories,
       survey,
-      ai,
       settings,
     ]
   );

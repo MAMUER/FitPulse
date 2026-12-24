@@ -48,6 +48,24 @@ func TestParseBiometricEvent(t *testing.T) {
 		assert.False(t, event.Timestamp.IsZero())
 		assert.True(t, event.Timestamp.After(before) || event.Timestamp.Equal(before))
 	})
+	t.Run("missing source defaults to unknown", func(t *testing.T) {
+		body := `{"user_id":"user-1","metric_type":"heart_rate","value":140.0}`
+		event, err := parseBiometricEvent([]byte(body))
+		assert.NoError(t, err)
+		assert.Equal(t, "unknown", event.Source)
+	})
+	t.Run("invalid source normalizes to unknown", func(t *testing.T) {
+		body := `{"user_id":"user-1","metric_type":"heart_rate","value":140.0,"source":"custom-device"}`
+		event, err := parseBiometricEvent([]byte(body))
+		assert.NoError(t, err)
+		assert.Equal(t, "unknown", event.Source)
+	})
+	t.Run("allowed source is normalized and preserved", func(t *testing.T) {
+		body := `{"user_id":"user-1","metric_type":"heart_rate","value":140.0,"source":"  Open_Wearables "}`
+		event, err := parseBiometricEvent([]byte(body))
+		assert.NoError(t, err)
+		assert.Equal(t, "open_wearables", event.Source)
+	})
 }
 func TestValidateBiometricEvent(t *testing.T) {
 	t.Run("valid heart_rate", func(t *testing.T) {

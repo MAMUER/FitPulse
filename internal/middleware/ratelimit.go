@@ -1,7 +1,10 @@
 package middleware
 
 import (
+	"math"
 	"net/http"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -93,7 +96,27 @@ func resetRateLimiters() {
 }
 func ResetRateLimiterForIP(ip string) {
 	RateLimiterInstance.visitors.Delete(ip)
-	AuthRateLimiterInstance.visitors.Delete(ip)
+	suffix := "\x00" + ip
+	AuthRateLimiterInstance.visitors.Range(func(key, value interface{}) bool {
+		if keyString, ok := key.(string); ok && strings.HasSuffix(keyString, suffix) {
+			AuthRateLimiterInstance.visitors.Delete(key)
+		}
+		return true
+	})
+}
+
+func setRetryAfter(w http.ResponseWriter, limiter *rate.Limiter) {
+	seconds := 60
+	if limiter != nil {
+		limit := float64(limiter.Limit())
+		if limit > 0 {
+			seconds = int(math.Ceil(1.0 / limit))
+		}
+	}
+	if seconds < 1 {
+		seconds = 1
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(seconds))
 }
 func ResetUserRateLimiterForID(userID string) {
 	UserRateLimiterInstance.visitors.Delete(userID)
@@ -126,7 +149,7 @@ func authorizeAuthRequest(
 		return
 	}
 	ip := getClientIP(r)
-	visitor := authVisitorFor(ip)
+	visitor := authVisitorFor(ip, r.URL.Path)
 	visitor.mu.Lock()
 	visitor.lastSeen = time.Now()
 	visitor.mu.Unlock()
@@ -144,16 +167,18 @@ func authorizeAuthRequest(
 		zap.String("ip", sanitize.LogString(ip)),
 	)
 	w.Header().Set("X-Captcha-Required", "true")
-		WriteErrorPage(w, http.StatusTooManyRequests)
+	setRetryAfter(w, visitor.limiter)
+	WriteErrorPage(w, http.StatusTooManyRequests)
 }
-func authVisitorFor(ip string) *authVisitor {
-	visitor, ok := AuthRateLimiterInstance.visitors.Load(ip)
+func authVisitorFor(ip, path string) *authVisitor {
+	key := path + "\x00" + ip
+	visitor, ok := AuthRateLimiterInstance.visitors.Load(key)
 	if !ok {
 		created := &authVisitor{
 			limiter:  rate.NewLimiter(5.0/60.0, 5),
 			lastSeen: time.Now(),
 		}
-		actual, _ := AuthRateLimiterInstance.visitors.LoadOrStore(ip, created)
+		actual, _ := AuthRateLimiterInstance.visitors.LoadOrStore(key, created)
 		visitor = actual
 	}
 	return visitor.(*authVisitor)
@@ -185,6 +210,7 @@ func RateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 			if !vis.limiter.Allow() {
 				log.Warn("Rate limit exceeded", zap.String("path", sanitize.LogString(r.URL.Path)), zap.String("ip", sanitize.LogString(ip)))
 				w.Header().Set("X-Captcha-Required", "true")
+				setRetryAfter(w, vis.limiter)
 				WriteErrorPage(w, http.StatusTooManyRequests)
 				return
 			}
@@ -218,6 +244,7 @@ func UserRateLimit(log *zap.Logger) func(http.Handler) http.Handler {
 			vis.mu.Unlock()
 			if !vis.limiter.Allow() {
 				log.Warn("User rate limit exceeded", zap.String("user_id", sanitize.LogString(userID)), zap.String("path", sanitize.LogString(r.URL.Path)))
+				setRetryAfter(w, vis.limiter)
 				WriteErrorPage(w, http.StatusTooManyRequests)
 				return
 			}

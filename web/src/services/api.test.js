@@ -597,27 +597,7 @@ describe('calendar', () => {
   });
 });
 
-describe('ai, survey and integrations', () => {
-  it('sendAIMessage posts message', async () => {
-    mocked.mockResolvedValue({ reply: 'Привет' });
-    await expect(api.sendAIMessage('Привет')).resolves.toEqual({
-      reply: 'Привет',
-    });
-    expect(mocked).toHaveBeenCalledWith('/api/v1/chat', {
-      method: 'POST',
-      body: JSON.stringify({ message: 'Привет' }),
-    });
-  });
-
-  it('sendAIMessage propagates errors', async () => {
-    mocked.mockRejectedValue(new Error('Backend 500'));
-    await expect(api.sendAIMessage('Привет')).rejects.toThrow('Backend 500');
-  });
-
-  it('quickAI is sendAIMessage', () => {
-    expect(api.quickAI).toBe(api.sendAIMessage);
-  });
-
+describe('survey and integrations', () => {
   it('saveSurvey and loadSurvey', async () => {
     mocked.mockResolvedValue({ ok: true });
     await expect(api.saveSurvey({ goals: [] })).resolves.toEqual({ ok: true });

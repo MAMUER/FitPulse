@@ -256,38 +256,6 @@ func (r *GatewayRepository) DeleteRefreshTokens(ctx context.Context, userID stri
 	return nil
 }
 
-type DietProfileRow struct {
-	Age       int
-	Gender    string
-	HeightCm  int
-	WeightKg  float64
-	Nutrition string
-	SurveyRaw []byte
-}
-
-func (r *GatewayRepository) LoadDietProfile(ctx context.Context, userID string) (*DietProfileRow, error) {
-	row := &DietProfileRow{}
-	err := r.db.QueryRowContext(ctx, `
-		SELECT age, gender, height_cm, weight_kg, nutrition, survey_data
-		FROM user_profiles WHERE user_id = $1`, userID).
-		Scan(&row.Age, &row.Gender, &row.HeightCm, &row.WeightKg, &row.Nutrition, &row.SurveyRaw)
-	if err != nil {
-		return nil, err
-	}
-	return row, nil
-}
-func (r *GatewayRepository) LatestMenstrualPhase(ctx context.Context, userID string) string {
-	var start string
-	err := r.db.QueryRowContext(ctx, `
-		SELECT cycle_start_date FROM user_menstrual_cycles
-		WHERE user_id = $1
-		ORDER BY cycle_start_date DESC
-		LIMIT 1`, userID).Scan(&start)
-	if err != nil {
-		return ""
-	}
-	return start
-}
 func (r *GatewayRepository) UserExistsByEmailHash(ctx context.Context, emailHash string) (bool, error) {
 	var exists bool
 	if err := r.db.QueryRowContext(ctx,

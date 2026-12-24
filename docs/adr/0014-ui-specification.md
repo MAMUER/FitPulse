@@ -31,7 +31,6 @@ web/
 │   │   ├── useNutrition.js
 │   │   ├── useProfile.js
 │   │   ├── useHealth.js
-│   │   ├── useAI.js
 │   │   └── ...
 │   ├── screens/
 │   │   ├── Login.jsx
@@ -40,7 +39,6 @@ web/
 │   │   ├── Nutrition.jsx
 │   │   ├── Training.jsx
 │   │   ├── Profile.jsx
-│   │   ├── AI.jsx / Chat.jsx
 │   │   ├── Achievements.jsx
 │   │   ├── Body.jsx
 │   │   ├── Calendar.jsx
@@ -70,19 +68,18 @@ web/
 
 1. **Архитектура**: React 19 + Vite + React Router v7; экраны в `web/src/screens/`; хуки в `web/src/hooks/`; сервисы в `web/src/services/`.
 2. **Auth flow**: экраны Login/Register/Reset + 2FA setup/verify. Детали реализации аутентификации описаны в ADR 0024.
-3. **Dashboard/Home**: health-summary карточки, today's workout, AI-рекомендации.
+3. **Dashboard/Home**: health-summary карточки, today's workout.
 4. **Profile**: форма с группами (основное, параметры тела, образ жизни, цели) + danger-zone.
 5. **Training**: список планов, FAB для генерации через форму параметров.
 6. **Achievements**: сетка карточек достижений, загрузка с бэкенда `/api/v1/achievements`.
 7. **Diet/Nutrition**: карточки приёмов пищи (калории, БЖУ), период просмотра (день/неделя/месяц).
-8. **AI/Chat**: rule-based FAQ через `/api/v1/chat`, классификация состояния через `cmd/classifier/main.go`.
-9. **Integrations**: управление источниками данных через Open Wearables.
-10. **Body**:body composition экран.
-11. **Calendar**: календарь тренировок.
-12. **Videos**: видеоплощадки.
-13. **Безопасность**: XSS mitigation через textContent; HTTPS-only в production. Детали аутентификации и cookie security описаны в ADR 0024.
-14. **API-слой**: `web/src/services/api.js` и `web/src/utils/backendRequest.js` централизуют REST-вызовы.
-15. **Тестирование**: Vitest + React Testing Library + Playwright E2E; Biome линтинг и форматирование.
+8. **Integrations**: управление источниками данных через Open Wearables.
+9. **Body**:body composition экран.
+10. **Calendar**: календарь тренировок.
+11. **Videos**: видеоплощадки.
+12. **Безопасность**: XSS mitigation через textContent; HTTPS-only в production. Детали аутентификации и cookie security описаны в ADR 0024.
+13. **API-слой**: `web/src/services/api.js` и `web/src/utils/backendRequest.js` централизуют REST-вызовы.
+14. **Тестирование**: Vitest + React Testing Library + Playwright E2E; Biome линтинг и форматирование.
 
 ## Последствия
 
@@ -92,9 +89,9 @@ web/
 ## Реализация
 
 - `docs/UI_SPECIFICATION.md`
-- `web/src/screens/` — все экраны (Login, Register, Home, Nutrition, Training, Profile, AI, Chat, Achievements, Body, Calendar, Integrations, TwoFA, Legal и др.)
+- `web/src/screens/` — все экраны (Login, Register, Home, Nutrition, Training, Profile, Achievements, Body, Calendar, Integrations, TwoFA, Legal и др.)
 - `web/src/components/` — переиспользуемые компоненты (MetricCard, Panel, AuthLayout, EmptyState и др.)
-- `web/src/hooks/` — кастомные хуки (useAuth, useTraining, useNutrition, useProfile, useHealth, useAI и др.)
+- `web/src/hooks/` — кастомные хуки (useAuth, useTraining, useNutrition, useProfile, useHealth и др.)
 - `web/src/contexts/AppContext.jsx` — глобальный state
 - `web/src/services/api.js`, `web/src/utils/backendRequest.js` — API-слой
 - `web/src/reducers/` — state management

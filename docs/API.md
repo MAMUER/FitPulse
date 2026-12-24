@@ -45,7 +45,6 @@ Refresh token используется для ротации через `POST /a
 |POST|`/training/generate`|Сгенерировать план|`{duration_weeks, available_days, class?, confidence?}`|`{status, plan_id, plan_data, training_type}`|
 |POST|`/training/complete`|Завершить тренировку|`{plan_id, workout_id, rating?, feedback?}`|`{status}`|
 |GET|`/training/progress`|Прогресс|—|`{status, progress_data}`|
-|POST|`/api/v1/chat`|FAQ/чат (rule-based)|`{message}`|`{status, answer, user_id, timestamp}`|
 |POST|`/api/v1/ml/feedback`|Обратная связь по ML-рекомендациям|`{plan_id?, workout_id?, rating?, feedback?}`|`{status}`|
 |GET|`/api/v1/survey`|Загрузить анкету|—|`{status, survey, survey_completed, survey_completed_at}`|
 |POST|`/api/v1/survey`|Сохранить анкету|`{survey, survey_completed?}`|`{status}`|

@@ -7,6 +7,7 @@ export function useProfileActions({
   state,
   notify,
   go,
+  logout,
   code,
   setCode,
   setLoading,
@@ -66,19 +67,19 @@ export function useProfileActions({
     }
     api
       .deleteAccount()
-      .then(() => {
+      .then(async () => {
+        await logout?.();
         notify(
           t(
             'Аккаунт удалён. Локальные данные очищены.',
             'Account deleted. Local data has been cleared.'
           )
         );
-        go('login');
       })
       .catch(() => {
         notify('Ошибка удаления аккаунта');
       });
-  }, [notify, go]);
+  }, [notify, logout]);
 
   const handleDisable2FA = useCallback(async () => {
     if (!code.trim()) {

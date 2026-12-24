@@ -133,7 +133,6 @@ FitPulse реализует комплексные меры безопаснос
 | POST | `/api/v1/training/generate` | Сгенерировать план |
 | POST | `/api/v1/training/complete` | Завершить тренировку |
 | GET | `/api/v1/training/progress` | Прогресс |
-| POST | `/api/v1/chat` | FAQ/чат (rule-based) |
 | POST | `/api/v1/devices/register` | Регистрация устройства |
 | POST | `/api/v1/devices/{device_id}/ingest` | Приём данных с устройства |
 | GET | `/api/v1/devices` | Список устройств |

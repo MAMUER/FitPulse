@@ -25,17 +25,15 @@ Single Page Application (SPA). All screens are React components under `web/src/s
 | `/calendar` | `Calendar` | Month view, quick events |
 | `/training` | `Training` | Plans, start workout, places |
 | `/videos` | `Videos` | Video workout cards |
-| `/ai` | `AI` | AI chat + quick actions |
 | `/body` | `Body` | Body composition, metrics |
 | `/profile` | `Profile` | Profile, settings, account |
-| `/chat` | `Chat` | Chat contacts and messages |
 | `/legal` | `Legal` | Privacy, terms, consent |
 
 Unauthenticated users see auth routes only. Authenticated users see main routes with a bottom tab bar.
 
 ### 1.3. Bottom tab bar
 
-Tabs: Home, Nutrition, Calendar, Training, AI, Chat. Active tab is highlighted with the blue accent.
+Tabs: Home, Nutrition, Training, Calendar, plus a More menu (Leaderboard, Body, Cycle, Devices, Profile). Active tab is highlighted with the blue accent.
 
 ### 1.4. Technologies
 
@@ -175,7 +173,6 @@ Dark high-contrast overrides are also defined via `[data-theme="dark"][data-high
 - Meal slots: breakfast, lunch, snack, dinner.
 - Meal modal with alternatives (`openMeal`, `selectMeal`).
 - Custom meal save (`saveCustomMeal`).
-- Ask AI shortcut (`askAI`).
 
 ### 3.7. Body
 
@@ -203,15 +200,7 @@ Dark high-contrast overrides are also defined via `[data-theme="dark"][data-high
 - Equipment tags, duration, level.
 - Navigation via bottom tab bar.
 
-### 3.10. AI
-
-**File:** `web/src/screens/AI.jsx`
-
-- Quick action buttons: menu, dinner, calendar, body composition.
-- Chat-like message list (`sendAI`, `quickAI`).
-- AI can add calendar events from natural language.
-
-### 3.11. Profile
+### 3.10. Profile
 
 **File:** `web/src/screens/Profile.jsx`
 
@@ -222,28 +211,17 @@ Dark high-contrast overrides are also defined via `[data-theme="dark"][data-high
 - Change password (`changePassword`).
 - Connected devices (`showDevices`).
 - Restrictions/allergies (`showRestrictions`).
-- Chat settings (`chatSettings`).
 - Delete account (`deleteAccount`).
 - Legal links: privacy, terms, personal data.
 
-### 3.12. Chat
-
-**File:** `web/src/screens/Chat.jsx`
-
-- Chat contacts list.
-- Chat messages for selected contact.
-- Chat settings (`chatSettings`).
-- Legal links.
-- Navigation to login/register for guests.
-
-### 3.13. Legal
+### 3.11. Legal
 
 **File:** `web/src/screens/Legal.jsx`
 
 - Privacy policy, terms of use, personal data agreement.
 - Back button returns to previous screen.
 
-### 3.14. Cookie Consent
+### 3.12. Cookie Consent
 
 **File:** `web/src/components/CookieConsent.jsx`
 
@@ -254,7 +232,7 @@ Dark high-contrast overrides are also defined via `[data-theme="dark"][data-high
 - Accessibility: `role="dialog"`, `aria-label="Cookie consent"`.
 - Does not block scrolling; `position: fixed` at bottom.
 
-### 3.15. Medical Disclaimer
+### 3.13. Medical Disclaimer
 
 **File:** Inline in `web/src/screens/Body.jsx`, `web/src/screens/Register.jsx`
 
@@ -264,7 +242,7 @@ Dark high-contrast overrides are also defined via `[data-theme="dark"][data-high
 - High contrast mode: applies high-contrast colors.
 - Does not auto-dismiss; user must explicitly proceed.
 
-### 3.16. Special Category Consent (Register)
+### 3.14. Special Category Consent (Register)
 
 **File:** `web/src/screens/Register.jsx`
 
@@ -272,7 +250,7 @@ Dark high-contrast overrides are also defined via `[data-theme="dark"][data-high
 - Required for registration (cannot proceed without checking).
 - Accessibility: `aria-describedby` linked to consent text.
 
-### 3.17. Real-time Metrics & ARIA Live
+### 3.15. Real-time Metrics & ARIA Live
 
 **File:** `web/src/screens/Home.jsx`, `web/src/screens/Body.jsx`
 
@@ -292,10 +270,9 @@ Centralized state via React Context. State shape includes:
 - `screen`, `theme`, `highContrast`, `language`
 - `profile`, `events`, `meals`, `alternatives`
 - `metricInfo`, `weightHistory`, `trainingData`, `nutritionData`
-- `messages`, `chatContacts`, `chatMessages`
 - `stories`, `pinnedPlaces`, `trainingVideos`
 - `achievements`, `dailyQuests`, `lifeHacks`
-- `survey`, `chatSettings`, `progressGoals`
+- `survey`, `progressGoals`
 
 State is persisted to `localStorage` under `fitpulse-merged-v9`.
 

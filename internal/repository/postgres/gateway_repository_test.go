@@ -249,29 +249,6 @@ func TestGatewayRepository_PasswordAndTokens(t *testing.T) {
 	require.NoError(t, repo.DeleteRefreshTokens(context.Background(), "u1"))
 	require.NoError(t, mock.ExpectationsWereMet())
 }
-func TestGatewayRepository_LoadDietProfile(t *testing.T) {
-	repo, mock := newGatewayRepoMock(t)
-	mock.ExpectQuery(`(?s)SELECT age, gender, height_cm, weight_kg, nutrition, survey_data.*FROM user_profiles`).
-		WithArgs("u1").
-		WillReturnRows(sqlmock.NewRows([]string{"age", "gender", "height_cm", "weight_kg", "nutrition", "survey_data"}).
-			AddRow(30, "m", 180, 80.5, "balanced", []byte("{}")))
-	p, err := repo.LoadDietProfile(context.Background(), "u1")
-	require.NoError(t, err)
-	assert.Equal(t, 30, p.Age)
-	require.NoError(t, mock.ExpectationsWereMet())
-}
-func TestGatewayRepository_LatestMenstrualPhase(t *testing.T) {
-	repo, mock := newGatewayRepoMock(t)
-	mock.ExpectQuery(`(?s)SELECT cycle_start_date FROM user_menstrual_cycles`).
-		WithArgs("u1").
-		WillReturnRows(sqlmock.NewRows([]string{"cycle_start_date"}).AddRow("2026-01-01"))
-	assert.Equal(t, "2026-01-01", repo.LatestMenstrualPhase(context.Background(), "u1"))
-	mock.ExpectQuery(`(?s)SELECT cycle_start_date FROM user_menstrual_cycles`).
-		WithArgs("u2").
-		WillReturnError(errors.New("no rows"))
-	assert.Equal(t, "", repo.LatestMenstrualPhase(context.Background(), "u2"))
-	require.NoError(t, mock.ExpectationsWereMet())
-}
 func TestGatewayRepository_Leaderboard(t *testing.T) {
 	repo, mock := newGatewayRepoMock(t)
 	mock.ExpectQuery(`(?s)SELECT user_id, display_name, points, xp, workouts.*FROM leaderboard`).
@@ -350,10 +327,6 @@ func TestGatewayRepository_Errors(t *testing.T) {
 	mock.ExpectExec(`(?s)DELETE FROM refresh_tokens`).
 		WithArgs("u1").WillReturnError(errors.New("del"))
 	require.Error(t, repo.DeleteRefreshTokens(context.Background(), "u1"))
-	mock.ExpectQuery(`(?s)SELECT age, gender.*FROM user_profiles`).
-		WithArgs("u1").WillReturnError(errors.New("no rows"))
-	_, err = repo.LoadDietProfile(context.Background(), "u1")
-	require.Error(t, err)
 	mock.ExpectQuery(`(?s)SELECT user_id, display_name, points, xp, workouts.*FROM leaderboard`).
 		WillReturnError(errors.New("lb"))
 	_, err = repo.ListLeaderboard(context.Background())

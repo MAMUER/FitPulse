@@ -35,8 +35,9 @@ GRAY = "\033[90m"
 RESET = "\033[0m"
 BOLD = "\033[1m"
 
-MAX_ATTEMPTS = 3
-RETRY_DELAYS = [1, 2, 3]
+MAX_ATTEMPTS = 5
+RETRY_DELAYS = [1, 2, 5, 10]
+MAX_RETRY_AFTER_SECONDS = 65.0
 
 
 class TestRunner:
@@ -50,6 +51,7 @@ class TestRunner:
         self.skipped = 0
         self.results = []
         self.last_status = None
+        self.last_retry_after = None
         self.parsed_base_url = urlsplit(self.base_url)
         self.host = self.parsed_base_url.hostname
         try:
@@ -96,6 +98,7 @@ class TestRunner:
                 conn.request(method, path, body=data, headers=headers or {})
                 resp = conn.getresponse()
                 self.last_set_cookie = "; ".join(resp.msg.get_all("Set-Cookie") or [])
+                self.last_retry_after = resp.getheader("Retry-After")
                 body = resp.read().decode("utf-8", errors="replace")
                 if not body:
                     return resp.status, {}
@@ -106,6 +109,7 @@ class TestRunner:
             finally:
                 conn.close()
         except (OSError, http.client.HTTPException) as e:
+            self.last_retry_after = None
             return None, {"error": str(e)}
 
     def request(self, method, path, body=None, token=None):
@@ -125,6 +129,39 @@ class TestRunner:
             request_path = f"{request_path}?{parsed.query}"
 
         return self._make_request(method, request_path, data=data, headers=headers)
+
+    def retry_delay(self, attempt, status):
+        """Choose retry delay, honoring Retry-After for 429 responses."""
+        if status == 429 and self.last_retry_after:
+            try:
+                retry_after = float(self.last_retry_after)
+            except ValueError:
+                retry_after = 0.0
+            if retry_after > 0:
+                return min(retry_after, MAX_RETRY_AFTER_SECONDS)
+        return RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)]
+
+    def request_with_retries(
+        self, method, path, body=None, token=None, retry_statuses=(429,), label=""
+    ):
+        """Send a request, retrying transient failures with Retry-After."""
+        status, resp_body = self.request(method, path, body, token=token)
+        attempt = 1
+        while (
+            status is None or status in retry_statuses
+        ) and attempt < MAX_ATTEMPTS:
+            delay = self.retry_delay(attempt, status)
+            reason = "connection error" if status is None else f"status={status}"
+            prefix = f"  [{label}] " if label else ""
+            print(
+                f"{prefix}{reason}, retry {attempt}/{MAX_ATTEMPTS - 1} in {delay:g}s...",
+                end="",
+                flush=True,
+            )
+            time.sleep(delay)
+            status, resp_body = self.request(method, path, body, token=token)
+            attempt += 1
+        return status, resp_body
 
     def _should_retry(self, status, expected, token):
         """Decide whether a result deserves another attempt."""
@@ -146,7 +183,7 @@ class TestRunner:
         status, resp_body = self.request(method, path, body, token=token)
         attempt = 1
         while self._should_retry(status, expected, token) and attempt < MAX_ATTEMPTS:
-            delay = RETRY_DELAYS[attempt - 1]
+            delay = self.retry_delay(attempt, status)
             if status is None:
                 reason = "connection error"
             elif status == 429:
@@ -156,7 +193,7 @@ class TestRunner:
             else:
                 reason = f"unexpected status={status}"
             print(
-                f"{reason}, retry {attempt}/{MAX_ATTEMPTS - 1} in {delay}s...",
+                f"{reason}, retry {attempt}/{MAX_ATTEMPTS - 1} in {delay:g}s...",
                 end="",
                 flush=True,
             )
@@ -293,18 +330,9 @@ def test_auth(t, test_email):
         "full_name": "API Test User",
         "role": "client",
     }
-    reg_status, reg_resp = t.request("POST", REGISTER_PATH, body=reg_body)
-    reg_attempts = 0
-    while reg_status is None and reg_attempts < 3:
-        reg_attempts += 1
-        pause = 2 * reg_attempts
-        print(
-            f"  [reg] register connection error, retry {reg_attempts}/3 in {pause}s...",
-            end="",
-            flush=True,
-        )
-        time.sleep(pause)
-        reg_status, reg_resp = t.request("POST", REGISTER_PATH, body=reg_body)
+    reg_status, reg_resp = t.request_with_retries(
+        "POST", REGISTER_PATH, body=reg_body, label="reg"
+    )
 
     num = t.passed + t.failed + t.skipped + 1
     print(f"  [{num}] Register ", end="", flush=True)
@@ -337,7 +365,9 @@ def test_auth(t, test_email):
             f"FAIL | POST {REGISTER_PATH} | Exp:200 | Act:{reg_status} | {str(reg_resp)[:120]}"
         )
 
-    dup_status, _ = t.request("POST", REGISTER_PATH, body=reg_body)
+    dup_status, _ = t.request_with_retries(
+        "POST", REGISTER_PATH, body=reg_body, label="reg-dup"
+    )
     if dup_status in (200, 409):
         num = t.passed + t.failed + t.skipped + 1
         print(f"  [{num}] Register (dup) PASS ({dup_status})")
@@ -560,7 +590,7 @@ def test_training(t):
 
 
 def test_integrations(t):
-    section("9. OPEN WEARABLES")
+    section("6. OPEN WEARABLES")
     providers = t.test(
         "List providers",
         "GET",
@@ -579,20 +609,6 @@ def test_integrations(t):
         )
     else:
         t.check("Providers payload is a JSON object", False, "non-JSON body")
-
-
-def test_chat(t):
-    section("6. Chat")
-    chat_resp = t.test(
-        "Chat",
-        "POST",
-        "/api/v1/chat",
-        token=t.token,
-        body={"message": "plan"},
-        expected=200,
-    )
-    if isinstance(chat_resp, dict) and chat_resp.get("answer"):
-        print(f"       {GRAY}answer: {chat_resp['answer'][:50]}...{RESET}")
 
 
 def test_totp(t):
@@ -702,7 +718,6 @@ def main():
     test_post_logout(t)
     test_training(t)
     test_integrations(t)
-    test_chat(t)
     test_totp(t)
     test_security(t)
     print_summary(t)

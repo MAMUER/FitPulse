@@ -555,16 +555,6 @@ export async function deleteCalendarEvent(eventId) {
   return data;
 }
 
-export async function sendAIMessage(text) {
-  const data = await backendRequest('/api/v1/chat', {
-    method: 'POST',
-    body: JSON.stringify({ message: text }),
-  });
-  return data;
-}
-
-export const quickAI = sendAIMessage;
-
 export async function loadConditions() {
   const data = await backendRequest('/api/v1/health/conditions');
   return data;

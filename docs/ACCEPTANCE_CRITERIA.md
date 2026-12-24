@@ -70,13 +70,11 @@
 - [ ] Security events: MTTD < 5 мин, MTTR SEV-1 < 1 час
 - [ ] Audit log delivery lag: < 5 сек (Phase 2, centralized ELK)
 
-### ML / AI
+### ML
 
 - [x] Classifier (rule-based) — Phase 1 production
 - [x] Plan Engine (template-based, Go) — Phase 1 production
-- [x] Rule-based chat with dataset-backed FAQ — Phase 1 production
 - [x] ONNX classifier inference with fallback (Phase 1 production)
-- [ ] External LLM with opt-in (Phase 2)
 
 ### Устройства
 

@@ -230,8 +230,6 @@ sequenceDiagram
 │   │   ├── handlers_biometric.go      # обработчики биометрии
 │   │   ├── handlers_biometric_test.go
 │   │   ├── handlers_catalog_test.go
-│   │   ├── handlers_chat.go           # обработчики чата
-│   │   ├── handlers_chat_test.go
 │   │   ├── handlers_csp_report.go     # отчёты CSP (Content Security Policy)
 │   │   ├── handlers_csp_report_test.go
 │   │   ├── handlers_dishes.go         # обработчики блюд/питания
@@ -577,16 +575,6 @@ sequenceDiagram
 │   │   ├── cache_test.go
 │   │   ├── session.go
 │   │   └── session_test.go
-│   ├── chat/
-│   │   ├── faq.go
-│   │   ├── faq_test.go
-│   │   ├── food_data.json
-│   │   ├── food_db.go
-│   │   ├── menu.go
-│   │   ├── menu_profile.go
-│   │   ├── menu_profile_extra_test.go
-│   │   ├── menu_profile_test.go
-│   │   └── menu_test.go
 │   ├── config/
 │   │   ├── config.go
 │   │   ├── config_test.go
@@ -839,7 +827,6 @@ sequenceDiagram
 │   ├── csp-check.sh                   # проверка Content Security Policy
 │   ├── edf_reader.py                  # чтение файлов EDF (носимые устройства)
 │   ├── export_go_model.py             # экспорт модели классификатора в формат Go
-│   ├── export_menu_food.py            # экспорт данных о еде из меню
 │   ├── load-test.py                   # скрипт нагрузочного тестирования
 │   ├── ml-e2e.py                      # скрипт сквозного тестирования ML
 │   ├── oncall-bot/                    # сервис оповещений дежурному
@@ -906,8 +893,6 @@ sequenceDiagram
     │   ├── data/
     │   │   └── surveyQuestions.js     # вопросы опроса онбординга
     │   ├── hooks/                     # пользовательские хуки React
-    │   │   ├── useAI.js
-    │   │   ├── useAI.test.js
     │   │   ├── useAuth.js
     │   │   ├── useAuth.test.js
     │   │   ├── useCalendar.js
@@ -938,8 +923,6 @@ sequenceDiagram
     │   │   ├── appState.js
     │   │   └── appState.test.js
     │   ├── screens/                   # экраны приложения
-    │   │   ├── AI.jsx
-    │   │   ├── AI.test.jsx
     │   │   ├── Achievements.jsx
     │   │   ├── Achievements.test.jsx
     │   │   ├── Body.jsx

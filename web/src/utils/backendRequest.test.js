@@ -214,7 +214,7 @@ describe('backendRequest', () => {
     const { mod, fetchMock } = await setup({ baseUrl: BASE });
     fetchMock.mockResolvedValueOnce(jsonResponse({}, 404));
     await expect(
-      mod.backendRequest('/api/v1/chat', { retryOnNotFound: true })
+      mod.backendRequest('/api/v1/profile', { retryOnNotFound: true })
     ).rejects.toMatchObject({ message: 'Backend 404', status: 404 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

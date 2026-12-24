@@ -233,22 +233,7 @@ ML применяется **только** для `unknown`; если ML-уве�
 
 ---
 
-## 8. Меню
-
-**Файл:** `internal/chat/menu_profile.go` (`BuildDayMenuForProfile`)
-
-Учитывает:
-
-- цель → шаблон (похудение / масса / баланс);
-- вес, рост, возраст, пол → калораж (Миффлин–Сан Жеор) × активность × цель;
-- аллергии → замена блюд на безопасные (`allergenSafeMeals`);
-- диабет → перекус без сахара;
-- менструация → акцент на железо; лютеиновая фаза → магний и сложные углеводы;
-- стресс ≥ 7 → меньше кофеина, больше магния.
-
----
-
-## 9. Pipeline: Data → Training → Deployment
+## 8. Pipeline: Data → Training → Deployment
 
 ### 9.1. Подготовка данных
 
@@ -301,7 +286,7 @@ python scripts\export_go_model.py
 
 ---
 
-## 10. Датасеты (используемые)
+## 9. Датасеты (используемые)
 
 Все данные лежат в **`datasets/raw`**, которая является junction на `H:\Games\raw`.
 Репозиторий не содержит сами файлы — только ссылку.
@@ -367,7 +352,7 @@ Get-ChildItem datasets\raw | Select-Object Name, LinkType, Target
 
 Ожидаемо: `datasets\raw` → `Junction` → `H:\Games\raw`.
 
-## 11. Пайплайн
+## 10. Пайплайн
 
 ```powershell
 # 1. 13 датасетов -> classifier_dataset.csv (сырые значения)
@@ -407,7 +392,7 @@ go test ./cmd/classifier -run TestTreeModelMatchesGoldenSet -v
 
 ---
 
-## 12. Метрики
+## 11. Метрики
 
 | Метрика | Значение |
 | --------- | ---------- |
@@ -431,7 +416,7 @@ go test ./cmd/classifier -run TestTreeModelMatchesGoldenSet -v
 
 ---
 
-## 13. API (Classifier Service: 8001)
+## 12. API (Classifier Service: 8001)
 
 | Метод | Путь | Описание |
 | ------- | ------ | ---------- |
@@ -444,7 +429,7 @@ go test ./cmd/classifier -run TestTreeModelMatchesGoldenSet -v
 
 ---
 
-## 14. Структура файлов
+## 13. Структура файлов
 
 ```text
 scripts/
@@ -478,15 +463,11 @@ internal/planner/
 ├── engine.go                      # шаблонный план
 ├── gan.go                         # GAN-вектор → план
 └── personalize.go                 # персонализация плана
-
-internal/chat/
-├── menu.go                        # статичное меню
-└── menu_profile.go                # персонализированное меню
 ```
 
 ---
 
-## 15. Известные проблемы / Планы
+## 14. Известные проблемы / Планы
 
 1. **Дисбаланс классов** — `recovery` (15) и `illness` (125) в сырых данных; компенсируется oversampling и `class_weight='balanced'`, но точность на них ниже.
 2. **Температура** — в датасетах кожа запястья (~33 °C), в проде может быть core; нужна калибровка `temperature_source` на фронте/устройстве.
@@ -496,22 +477,20 @@ internal/chat/
 
 ---
 
-## 16. Дополнение: реальные данные
+## 15. Дополнение: реальные данные
 
 - **Open Food Facts**: `nutriments` — массив `{name, 100g}`; парсер `prepare_food_datasets.py` извлекает 50 000 продуктов. Вместе с USDA (16 301) — `food_nutrients.csv` (66 301).
 - **Sleep-EDF**: PSG читается (`mne`), `Temp rectal` — core temperature → `datasets/processed/sleep_edf_dataset.csv` (18 записей). Гипнограммы в скачанной копии битые (S3 `NoSuchKey`), их нужно перекачать по `https://physionet-open.s3.amazonaws.com/sleep-edfx/1.0.0/sleep-cassette/SC4001EC-Hypnogram.edf`.
 - **Core vs skin**: температура ядра (~37 °C) и кожи запястья (~33 °C) хранятся раздельно, чтобы не смешивать семантику.
 - **UCDDB**: 25 записей EDF → SpO2 + стадии сна → `sleep_dataset.csv` (всего 81 строка).
 
-### 16.1. EDF+ гипнограммы (TAL)
+### 15.1. EDF+ гипнограммы (TAL)
 
 `scripts/edf_reader.py` читает EDF+ аннотации формата `+onset\x15duration\x14text\x14\x00`.
 `process_sleep_edf()` объединяет `SC*-PSG.edf` (core temp) и `SC*-Hypnogram.edf` (стадии сна) по префиксу subject id.
 Скачана только `SC4001EC-Hypnogram.edf` (1.175 ч сна); остальные гипнограммы в копии — S3 `NoSuchKey`, их нужно перекачать:
 `https://physionet-open.s3.amazonaws.com/sleep-edfx/1.0.0/sleep-cassette/SC4001EC-Hypnogram.edf`
 
-## 17. Меню из реальных продуктов и базлайн температуры
+## 16. Базлайн температуры
 
-- `scripts/export_menu_food.py` отбирает 1 500 блюд из `food_nutrients.csv` → `internal/chat/food_data.json` (go:embed, 203 КБ).
-- `BuildDayMenuForProfile` при наличии профиля строит меню из базы: 4 приёма пищи, калораж по Миффлину–Сан Жеору, фильтр аллергий, ограничения (диабет), менструальная фаза, стресс.
 - `training-service.temperatureBaseline()` считает среднюю температуру за 14 дней и передаёт её как `temperature_baseline` — wrist-пороги становятся относительными.

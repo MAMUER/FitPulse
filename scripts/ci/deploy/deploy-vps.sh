@@ -95,11 +95,26 @@ create_secrets() {
 		--from-literal=OPEN_WEARABLES_WEBHOOK_SECRET="${OPEN_WEARABLES_WEBHOOK_SECRET:-}" \
 		--from-literal=SEED_ADMIN_EMAIL="${SEED_ADMIN_EMAIL:-}" \
 		--from-literal=SEED_ADMIN_PASSWORD="${SEED_ADMIN_PASSWORD:-}" \
+		--from-literal=SEED_ADMIN2_EMAIL="${SEED_ADMIN2_EMAIL:-}" \
+		--from-literal=SEED_ADMIN2_PASSWORD="${SEED_ADMIN2_PASSWORD:-}" \
 		--from-file=JWT_PRIVATE_KEY_PEM=/tmp/jwt_private.pem \
 		--from-file=JWT_PUBLIC_KEY_PEM=/tmp/jwt_public.pem \
 		--from-file=TOTP_ENCRYPTION_KEY=/tmp/totp.key \
 		--dry-run=client -o yaml | kubectl apply -f -
 	rm -f /tmp/jwt_private.pem /tmp/jwt_public.pem /tmp/totp.key
+
+	if [[ -n "${SEED_ADMIN_EMAIL:-}" && -n "${SEED_ADMIN_PASSWORD:-}" ]]; then
+		local seed_admin_hash
+		seed_admin_hash="$(printf '%s' "$SEED_ADMIN_PASSWORD" | go run ./cmd/hash-password)"
+		[[ -n "$seed_admin_hash" ]] || die "failed to generate SEED_ADMIN_HASH via cmd/hash-password"
+		kubectl patch secret app-secrets -n "$NAMESPACE" --type=merge -p "{\"stringData\":{\"SEED_ADMIN_HASH\":\"${seed_admin_hash}\"}}"
+	fi
+	if [[ -n "${SEED_ADMIN2_EMAIL:-}" && -n "${SEED_ADMIN2_PASSWORD:-}" ]]; then
+		local seed_admin2_hash
+		seed_admin2_hash="$(printf '%s' "$SEED_ADMIN2_PASSWORD" | go run ./cmd/hash-password)"
+		[[ -n "$seed_admin2_hash" ]] || die "failed to generate SEED_ADMIN2_HASH via cmd/hash-password"
+		kubectl patch secret app-secrets -n "$NAMESPACE" --type=merge -p "{\"stringData\":{\"SEED_ADMIN2_HASH\":\"${seed_admin2_hash}\"}}"
+	fi
 
 	for svc in user-service biometric-service training-service classifier; do
 		kubectl create secret generic "${svc}-db-credentials" -n "$NAMESPACE" \

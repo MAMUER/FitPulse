@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -33,6 +34,26 @@ type biometricEvent struct {
 	Value      float64   `json:"value"`
 	Timestamp  time.Time `json:"timestamp"`
 	DeviceType *string   `json:"device_type,omitempty"`
+	Source     string    `json:"source,omitempty"`
+}
+
+var allowedBiometricSources = map[string]struct{}{
+	"apple_health": {},
+	"garmin":       {},
+	"health_connect": {},
+	"open_wearables": {},
+	"fitbit":         {},
+	"withings":       {},
+	"manual":         {},
+	"unknown":        {},
+}
+
+func normalizeBiometricSource(source string) string {
+	normalized := strings.ToLower(strings.TrimSpace(source))
+	if _, ok := allowedBiometricSources[normalized]; ok {
+		return normalized
+	}
+	return "unknown"
 }
 
 const (
@@ -149,6 +170,7 @@ func processBiometricEvent(ctx context.Context, repo port.BiometricRepository, c
 		Value:      event.Value,
 		Timestamp:  event.Timestamp,
 		DeviceType: derefString(event.DeviceType),
+		Source:     normalizeBiometricSource(event.Source),
 	}
 	if _, err := repo.Create(ctx, record); err != nil {
 		log.Error("Failed to insert biometric record",
@@ -195,6 +217,7 @@ func parseBiometricEvent(body []byte) (biometricEvent, error) {
 	if event.Timestamp.IsZero() {
 		event.Timestamp = time.Now().UTC()
 	}
+	event.Source = normalizeBiometricSource(event.Source)
 	return event, nil
 }
 func validateBiometricEvent(event biometricEvent) error {

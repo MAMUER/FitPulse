@@ -93,6 +93,8 @@ func (s *biometricServer) AddRecord(ctx context.Context, req *pb.AddRecordReques
 			"metric_type": req.MetricType,
 			"value":       req.Value,
 			"timestamp":   record.Timestamp,
+			"device_type": record.DeviceType,
+			"source":      record.Source,
 		}
 		if s.rabbitQueue != nil {
 			if err := s.rabbitQueue.Publish(ctx, event); err != nil {

@@ -106,9 +106,6 @@ describe('getInitialState saved values', () => {
       achievementsBackend: [{ id: 'a1' }],
       conditions: [{ id: 'c1' }],
       menstrualCycles: [{ id: 'm1' }],
-      aiClassification: { class: 'endurance_basic' },
-      aiPlan: { weeks: 4 },
-      aiDiet: { kcal: 2000 },
       loading: { profile: true },
       survey: { step: 2 },
       surveyCompleted: true,
@@ -172,9 +169,6 @@ describe('getInitialState saved values', () => {
     expect(state.achievementsBackend).toEqual([{ id: 'a1' }]);
     expect(state.conditions).toEqual([{ id: 'c1' }]);
     expect(state.menstrualCycles).toEqual([]);
-    expect(state.aiClassification).toEqual({ class: 'endurance_basic' });
-    expect(state.aiPlan).toEqual({ weeks: 4 });
-    expect(state.aiDiet).toEqual({ kcal: 2000 });
     expect(state.loading).toEqual({ profile: true });
     expect(state.survey).toEqual({ step: 2 });
     expect(state.surveyCompleted).toBe(true);

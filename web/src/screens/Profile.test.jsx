@@ -167,7 +167,7 @@ describe('Profile', () => {
     });
   });
 
-  it('confirms account deletion before navigating to login', async () => {
+  it('confirms account deletion and clears the session', async () => {
     const user = userEvent.setup();
     const context = baseContext();
     renderProfile(context);
@@ -176,8 +176,11 @@ describe('Profile', () => {
 
     expect(api.deleteAccount).toHaveBeenCalled();
     await waitFor(() => {
-      expect(context.go).toHaveBeenCalledWith('login');
+      expect(context.logout).toHaveBeenCalled();
     });
+    expect(context.notify).toHaveBeenCalledWith(
+      'Аккаунт удалён. Локальные данные очищены.'
+    );
   });
 
   it('logs out from the profile', () => {

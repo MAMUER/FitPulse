@@ -1,10 +1,13 @@
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Page, Response } from '@playwright/test';
+import type { APIRequestContext, Page, Response } from '@playwright/test';
 
 const E2E_DIR = dirname(fileURLToPath(import.meta.url));
 
 export const AUTH_STATE_PATH = resolve(E2E_DIR, '../../.auth/admin.json');
+export const E2E_PASSWORD = 'Qx7#vLm2@kR9';
 
 export const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL ?? '';
 export const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? '';
@@ -91,11 +94,239 @@ type LoginAttemptResult =
   | { status: 'retry'; error: string; delayMs?: number }
   | { status: 'fatal'; error: string };
 
-function getRetryAfterMs(headers: Record<string, string>): number {
+export function getRetryAfterMs(
+  headers: Record<string, string>,
+  fallbackMs = 15_000
+): number {
   const retryAfter = Number(headers['retry-after'] ?? '');
   const delayMs =
-    Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 15_000;
+    Number.isFinite(retryAfter) && retryAfter > 0
+      ? retryAfter * 1000
+      : fallbackMs;
   return Math.min(delayMs, 65_000);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolvePromise) => {
+    setTimeout(resolvePromise, ms);
+  });
+}
+
+function uniqueSuffix(): string {
+  return `${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
+}
+
+export type TestUser = {
+  email: string;
+  password: string;
+  fullName: string;
+  displayName: string;
+};
+
+export function makeTestUser(prefix: string): TestUser {
+  const suffix = uniqueSuffix();
+  return {
+    email: `e2e-${prefix}-${suffix}@example.com`,
+    password: E2E_PASSWORD,
+    fullName: `E2E ${prefix} ${suffix}`,
+    displayName: `E2E ${prefix} ${suffix}`,
+  };
+}
+
+export async function apiPostWithRetry(
+  request: APIRequestContext,
+  path: string,
+  data: unknown,
+  maxAttempts = 5
+): Promise<Record<string, unknown>> {
+  let lastError = 'unknown error';
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const response = await request.post(path, {
+      data,
+      failOnStatusCode: false,
+    });
+    const status = response.status();
+    const rawBody = await response.text().catch(() => '');
+    if (response.ok()) {
+      try {
+        return rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : {};
+      } catch {
+        throw new Error(
+          `POST ${path} returned invalid JSON (HTTP ${status}): ${rawBody.slice(0, 200)}`
+        );
+      }
+    }
+    if (status === 429) {
+      lastError = `HTTP 429 rate limited: ${rawBody.slice(0, 200)}`;
+      if (attempt < maxAttempts) {
+        await sleep(getRetryAfterMs(response.headers()));
+      }
+      continue;
+    }
+    if (status >= 500) {
+      lastError = `HTTP ${status}: ${rawBody.slice(0, 200)}`;
+      if (attempt < maxAttempts) {
+        await sleep(3000);
+      }
+      continue;
+    }
+    throw new Error(
+      `POST ${path} failed: HTTP ${status} ${rawBody.slice(0, 300)}`
+    );
+  }
+  throw new Error(
+    `POST ${path} failed after ${maxAttempts} attempts: ${lastError}`
+  );
+}
+
+export function runPsql(
+  sql: string,
+  variables: Record<string, string> = {}
+): string {
+  const namespace =
+    process.env.E2E_NAMESPACE || 'fitness-platform-production';
+  const pod = process.env.E2E_POSTGRES_POD || 'postgres-0';
+  const pguser = process.env.PGUSER || 'fitness_admin';
+  const pgpassword = process.env.PGPASSWORD || 'fitpulse';
+  const pgdatabase = process.env.PGDATABASE || 'fitness';
+  const pghost = process.env.PGHOST || 'localhost';
+  const args = [
+    'exec',
+    '-i',
+    '-n',
+    namespace,
+    pod,
+    '--',
+    'env',
+    `PGPASSWORD=${pgpassword}`,
+    `PGUSER=${pguser}`,
+    `PGDATABASE=${pgdatabase}`,
+    `PGHOST=${pghost}`,
+    'psql',
+    '-U',
+    pguser,
+    '-h',
+    pghost,
+    '-d',
+    pgdatabase,
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-qAt',
+  ];
+  for (const [key, value] of Object.entries(variables)) {
+    args.push('-v', `${key}=${value}`);
+  }
+  const result = spawnSync('kubectl', args, {
+    input: sql,
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+  if (result.error) {
+    throw new Error(`kubectl exec psql failed to start: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    throw new Error(
+      `kubectl exec psql failed (exit ${result.status}): ${(result.stderr || result.stdout || '').trim().slice(0, 500)}`
+    );
+  }
+  return (result.stdout || '').trim();
+}
+
+export function confirmEmailInDb(email: string): void {
+  const output = runPsql(
+    `UPDATE users
+SET email_confirmed = TRUE, updated_at = NOW()
+WHERE email_hash = encode(digest(lower(btrim(:'email')), 'sha256'), 'hex')
+RETURNING 1;`,
+    { email }
+  );
+  if (!output.split(/\r?\n/).some((line) => line.trim() === '1')) {
+    throw new Error(
+      `confirmEmailInDb: user ${email} was not found in the database (output=${JSON.stringify(output)})`
+    );
+  }
+}
+
+export function seedLeaderboardInDb(user: TestUser): void {
+  const output = runPsql(
+    `INSERT INTO leaderboard (user_id, display_name, points, xp, workouts)
+SELECT id, :'display_name', 0, 0, 0
+FROM users
+WHERE email_hash = encode(digest(lower(btrim(:'email')), 'sha256'), 'hex')
+ON CONFLICT (user_id) DO UPDATE SET
+  display_name = EXCLUDED.display_name,
+  updated_at = CURRENT_TIMESTAMP
+RETURNING 1;`,
+    { email: user.email, display_name: user.displayName }
+  );
+  if (!output.split(/\r?\n/).some((line) => line.trim() === '1')) {
+    throw new Error(
+      `seedLeaderboardInDb: user ${user.email} was not found in the database`
+    );
+  }
+}
+
+export function userExistsInDb(email: string): boolean {
+  const output = runPsql(
+    `SELECT COUNT(*) FROM users
+WHERE email_hash = encode(digest(lower(btrim(:'email')), 'sha256'), 'hex');`,
+    { email }
+  );
+  return Number(output.trim()) > 0;
+}
+
+export function deleteTestUserByEmail(email: string): void {
+  runPsql(
+    `DELETE FROM users
+WHERE email_hash = encode(digest(lower(btrim(:'email')), 'sha256'), 'hex');`,
+    { email }
+  );
+}
+
+export function cleanupTestUsers(emails: string[]): void {
+  for (const email of emails) {
+    try {
+      deleteTestUserByEmail(email);
+    } catch (error) {
+      console.warn(
+        `[playwright] Failed to clean up test user ${email}: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+    }
+  }
+}
+
+export async function registerTestUser(
+  request: APIRequestContext,
+  prefix: string
+): Promise<TestUser> {
+  const user = makeTestUser(prefix);
+  const body = await apiPostWithRetry(request, '/api/v1/register', {
+    email: user.email,
+    password: user.password,
+    full_name: user.fullName,
+    role: 'client',
+  });
+  if (body.status !== 'ok') {
+    throw new Error(
+      `Registration for ${user.email} failed: ${JSON.stringify(body).slice(0, 300)}`
+    );
+  }
+  return user;
+}
+
+export async function registerConfirmedUser(
+  request: APIRequestContext,
+  prefix: string,
+  options: { leaderboard?: boolean } = {}
+): Promise<TestUser> {
+  const user = await registerTestUser(request, prefix);
+  confirmEmailInDb(user.email);
+  if (options.leaderboard) {
+    seedLeaderboardInDb(user);
+  }
+  return user;
 }
 
 async function classifyLoginResponse(
@@ -196,7 +427,7 @@ export async function login(
   page: Page,
   email: string,
   password: string,
-  maxAttempts = 4
+  maxAttempts = 5
 ): Promise<void> {
   let lastError = 'unknown error';
 

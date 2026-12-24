@@ -17,7 +17,6 @@ export default function Training() {
     customExercises,
     addCustomExercise,
     removeCustomExercise,
-    quickAI,
     go,
     loadPlanStatus,
     requestPlanUpdate,
@@ -478,17 +477,6 @@ export default function Training() {
               {t('Добавить', 'Add')}
             </button>
           )}
-          <button
-            type='button'
-            className='primary'
-            onClick={() => {
-              quickAI(
-                t('Предложи упражнение для дома', 'Suggest a home exercise')
-              );
-            }}
-          >
-            <i className='fas fa-robot' /> {t('Спросить AI', 'Ask AI')}
-          </button>
         </div>
       </section>
 

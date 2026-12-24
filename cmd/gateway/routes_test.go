@@ -24,7 +24,6 @@ func TestProtectedRoutesAreMountedAtAPIV1(t *testing.T) {
 		"/api/v1/logout",
 		"/api/v1/training/plans",
 		"/api/v1/training/progress",
-		"/api/v1/chat",
 		"/api/v1/auth/2fa/setup",
 	} {
 		assert.Truef(t, registered[path], "маршрут %s не зарегистрирован (проверьте двойной префикс /api/v1)", path)

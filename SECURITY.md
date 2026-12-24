@@ -185,7 +185,6 @@
 | `cmd/classifier/onnx_classifier.go` | 155-156 | `total <= 0` в `confidence` недостижим: `math.Exp` всегда возвращает > 0, а `peak` — максимум из scores, поэтому все `exp(v - peak)` ∈ (0, 1] и сумма > 0. |
 | `cmd/classifier/onnx_classifier.go` | 202-203 | Ошибка `filepath.Abs` в `defaultTreeModelPath` недостижима: `filepath.Abs` не возвращает ошибку для валидных относительных путей. |
 | `cmd/classifier/onnx_classifier.go` | 218-219 | Ошибка `filepath.Abs` в `DefaultONNXWeightsPath` недостижима: та же причина. |
-| `internal/chat/menu_profile.go` | 186-187 | `if len(menu.Meals) < 4 { return menu }` в `BuildDayMenuForProfile` недостижим: `BuildDayMenu` всегда возвращает ровно 4 приёма пищи (breakfast, lunch, snack, dinner). |
 | `web/src/screens/Training.jsx` | 84 | `String(e[1] ?? '')` в `cardPlans` недостижим: `day.exercises` всегда содержит массивы `[имя, подходы]`, поэтому `Array.isArray(e)` всегда истинно. |
 | `web/src/screens/Training.jsx` | 200-203 | `workout.title ?? workout.name ?? workout.training_goal ?? ''` в `cardPlans.map` недостижим: `workout.title` из `cardPlans` всегда массив `[ru, en]`, поэтому `Array.isArray(workout.title)` всегда истинно. |
 | `web/src/screens/Training.jsx` | 205-207 | `workout.level ?? ''` в `cardPlans.map` недостижим: `workout.level` из `cardPlans` всегда массив `[ru, en]`, поэтому `Array.isArray(workout.level)` всегда истинно. |

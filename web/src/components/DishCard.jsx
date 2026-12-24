@@ -8,11 +8,11 @@ export default function DishCard({ dish, t, onChoose }) {
     ? ` · ${t('на 100 г', 'per 100 g')}: ${t('Б', 'P')} ${dish.protein_g ?? 0} · ${t('Ж', 'F')} ${dish.fat_g ?? 0} · ${t('У', 'C')} ${dish.carbs_g ?? 0}`
     : '';
   return (
-    <article className='ai-suggestion'>
-      <div className='ai-suggestion-info'>
+    <article className='dish-card'>
+      <div className='dish-card-info'>
         <i className='fas fa-utensils' />
       </div>
-      <div className='ai-suggestion-info'>
+      <div className='dish-card-info'>
         <strong>{dish.name}</strong>
         <small>
           {dish.kcal} {t('ккал', 'kcal')}

@@ -59,7 +59,6 @@ export default function Nutrition() {
     closeMeal,
     selectMeal,
     setNutritionPeriod,
-    quickAI,
     removeMeal,
     toggleMealEaten,
     addDishToCatalog,
@@ -128,10 +127,6 @@ export default function Nutrition() {
         ...meals[selectedMealSlot],
       }
     : null;
-
-  const askAIMenu = () => {
-    quickAI(t('Составь меню на сегодня', 'Make a menu for today'));
-  };
 
   const openPicker = (slot, mode) => {
     const found = slots.find(
@@ -368,19 +363,16 @@ export default function Nutrition() {
         </div>
       </section>
 
-      <div className='between section'>
+      <div className='section'>
         <h3>{t('Меню на сегодня', "Today's menu")}</h3>
-        <button type='button' className='link' onClick={askAIMenu}>
-          {t('Спросить AI', 'Ask AI')}
-        </button>
       </div>
 
       {slots.length === 0 ? (
         <div className='empty-state'>
           <p>
             {t(
-              'Приёмов пищи пока нет. Создайте первое меню или добавьте блюдо вручную.',
-              'No meal slots yet. Generate a menu or add a dish manually.'
+              'Приёмов пищи пока нет. Добавьте блюдо вручную.',
+              'No meal slots yet. Add a dish manually.'
             )}
           </p>
           <div
@@ -393,9 +385,6 @@ export default function Nutrition() {
               marginTop: 13,
             }}
           >
-            <button type='button' className='primary full' onClick={askAIMenu}>
-              {t('Сгенерировать меню', 'Generate menu')}
-            </button>
             <button
               type='button'
               className='secondary full'

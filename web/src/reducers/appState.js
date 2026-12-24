@@ -21,7 +21,6 @@ export const defaultState = {
     phone: '',
     twoFactor: false,
     backupCodesRemaining: 0,
-    assistantStyle: 'Дружелюбный',
     devices: [],
     bio: '',
     status: '',
@@ -30,13 +29,6 @@ export const defaultState = {
   },
   twoFactorSetup: null,
   twoFactorTempToken: null,
-  messages: [
-    {
-      id: 'default-ai',
-      type: 'ai',
-      text: 'Привет! Я FitPulse AI. Могу помочь с питанием, тренировками, календарём и ответить на вопросы.',
-    },
-  ],
   events: [],
   weightHistory: [],
   meals: {},
@@ -140,9 +132,6 @@ export const defaultState = {
   conditions: [],
   menstrualCycles: [],
   profileLoaded: false,
-  aiClassification: null,
-  aiPlan: null,
-  aiDiet: null,
   loading: {},
   lifeHacks: [
     {
@@ -399,9 +388,6 @@ export function getInitialState() {
       achievementsBackend: saved.achievementsBackend || [],
       conditions: saved.conditions || [],
       profileLoaded: false,
-      aiClassification: saved.aiClassification || null,
-      aiPlan: saved.aiPlan || null,
-      aiDiet: saved.aiDiet || null,
       loading: saved.loading || {},
       survey: saved.survey || defaultState.survey,
       surveyCompleted: saved.surveyCompleted || false,

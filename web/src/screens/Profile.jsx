@@ -581,6 +581,7 @@ export default function Profile() {
     state,
     notify,
     go,
+    logout,
     code,
     setCode,
     setLoading,

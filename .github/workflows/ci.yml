@@ -668,12 +668,36 @@ jobs:
         github.event_name == 'schedule' ||
         (github.event_name == 'push' && github.ref == 'refs/heads/main')
       )
-    continue-on-error: true
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+      - name: Подключение к Tailscale
+        uses: ./.github/actions/tailscale-connect
+        with:
+          oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+      - name: Download kubeconfig artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: kubeconfig
+          path: ./kubeconfig
+      - name: Resolve VPS hostname and add to /etc/hosts
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: bash scripts/ci/lib/ci-helpers.sh resolve_vps_hostname
+      - name: Configure kubectl
+        run: bash scripts/ci/lib/ci-helpers.sh configure_kubectl
+      - name: Prepare target URL
+        id: target
+        run: bash scripts/ci/lib/ci-helpers.sh prepare_target_url
+      - name: Wait for production API health
+        env:
+          BASE_URL: ${{ steps.target.outputs.target }}
+        run: bash scripts/ci/steps/ci-07.sh
       - name: Install k6
         run: |
           curl --proto '=https' --proto-redir '=https' --tlsv1.2 -LfsS https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz -o k6.tar.gz
@@ -681,16 +705,19 @@ jobs:
           echo "$PWD/k6-v0.54.0-linux-amd64" >> "$GITHUB_PATH"
       - name: Run load test
         env:
-          BASE_URL: ${{ env.BASE_URL }}
-          K6_DURATION: '1m'
-          K6_VUS: '10'
-          INSECURE_SKIP_TLS_VERIFY: 'true'
+          BASE_URL: ${{ steps.target.outputs.target }}
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
         run: |
           if [ -z "${BASE_URL}" ]; then
-            echo "Skipping load test: BASE_URL is not set (no cluster deployed)"
-            exit 0
+            echo "::error::BASE_URL is not set; refusing to skip the load test" >&2
+            exit 1
           fi
-          python scripts/load-test.py --duration 1m --vus 10 --base-url "${BASE_URL}" --insecure --output results.json || true
+          if [ -z "${SEED_ADMIN_EMAIL}" ] || [ -z "${SEED_ADMIN_PASSWORD}" ]; then
+            echo "::error::SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD are required to run the load test" >&2
+            exit 1
+          fi
+          python scripts/load-test.py --duration 1m --vus 10 --base-url "${BASE_URL}" --insecure --output results.json
 
   # ============================================================================
   # ЭТАП 4: ПАРАЛЛЕЛЬНОЕ СКАНИРОВАНИЕ БЕЗОПАСНОСТИ (разделено для ускорения)
@@ -1445,6 +1472,8 @@ jobs:
           POSTGRES_DB: ${{ vars.POSTGRES_DB }}
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SEED_ADMIN2_EMAIL: ${{ secrets.SEED_ADMIN2_EMAIL }}
+          SEED_ADMIN2_PASSWORD: ${{ secrets.SEED_ADMIN2_PASSWORD }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
@@ -1547,6 +1576,8 @@ jobs:
         env:
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SEED_ADMIN2_EMAIL: ${{ secrets.SEED_ADMIN2_EMAIL }}
+          SEED_ADMIN2_PASSWORD: ${{ secrets.SEED_ADMIN2_PASSWORD }}
         run: bash scripts/ci/deploy/deploy-production.sh run_seed_admin
       - name: Restart application deployments
         if: steps.connectivity.outputs.reachable == 'true'
@@ -1633,7 +1664,7 @@ jobs:
     name: Playwright E2E Tests
     runs-on: ubuntu-latest
     needs: [deploy-vps]
-    timeout-minutes: 15
+    timeout-minutes: 20
     if: always() && needs.deploy-vps.result == 'success'
     steps:
       - run: git config --global init.defaultBranch main
@@ -1650,29 +1681,30 @@ jobs:
           oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
-      - name: Resolve VPS hostname
+      - name: Download kubeconfig artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: kubeconfig
+          path: ./kubeconfig
+      - name: Resolve VPS hostname and add to /etc/hosts
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
         run: bash scripts/ci/lib/ci-helpers.sh resolve_vps_hostname
+      - name: Configure kubectl
+        run: bash scripts/ci/lib/ci-helpers.sh configure_kubectl
       - name: Prepare target URL
         id: target
         run: bash scripts/ci/lib/ci-helpers.sh prepare_target_url
-      - name: Confirm test user email in DB (kubectl exec psql)
+      - name: Wait for production API health
         env:
           BASE_URL: ${{ steps.target.outputs.target }}
-          PGUSER: ${{ vars.POSTGRES_USER }}
-          PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          PGDATABASE: ${{ vars.POSTGRES_DB }}
-        run: bash scripts/ci/steps/ci-09.sh
+        run: bash scripts/ci/steps/ci-07.sh
+      - name: Wait for application deployments to be ready
+        run: bash scripts/ci/steps/ci-08.sh
       - name: Validate Playwright auth environment
         run: |
           if [[ -z "${{ secrets.SEED_ADMIN_EMAIL }}" || -z "${{ secrets.SEED_ADMIN_PASSWORD }}" ]]; then
             echo "::error::SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD secrets are required for Playwright E2E"
-            exit 1
-          fi
-          if [[ -z "${{ secrets.SEED_ADMIN2_EMAIL }}" || -z "${{ secrets.SEED_ADMIN2_PASSWORD }}" ]]; then
-            echo "::error::SEED_ADMIN2_EMAIL and SEED_ADMIN2_PASSWORD secrets are required for Playwright E2E"
             exit 1
           fi
       - name: Install frontend dependencies
@@ -1685,8 +1717,9 @@ jobs:
           PLAYWRIGHT_IGNORE_HTTPS_ERRORS: "true"
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
-          SEED_ADMIN2_EMAIL: ${{ secrets.SEED_ADMIN2_EMAIL }}
-          SEED_ADMIN2_PASSWORD: ${{ secrets.SEED_ADMIN2_PASSWORD }}
+          PGUSER: ${{ vars.POSTGRES_USER }}
+          PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          PGDATABASE: ${{ vars.POSTGRES_DB }}
         run: cd web && npm run test:e2e -- --project=chromium --workers=4
       - name: Verify Playwright executed tests
         run: |
