@@ -1615,9 +1615,9 @@ jobs:
   test-e2e:
     name: Test Deployment (E2E API)
     runs-on: ubuntu-latest
-    needs: [deploy-vps]
+    needs: [deploy-vps, load-test]
     timeout-minutes: 30
-    if: always() && needs.deploy-vps.result == 'success'
+    if: always() && needs.deploy-vps.result == 'success' && needs.load-test.result != 'cancelled'
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -1663,9 +1663,9 @@ jobs:
   playwright-e2e:
     name: Playwright E2E Tests
     runs-on: ubuntu-latest
-    needs: [deploy-vps]
+    needs: [deploy-vps, test-e2e]
     timeout-minutes: 20
-    if: always() && needs.deploy-vps.result == 'success'
+    if: always() && needs.deploy-vps.result == 'success' && needs.test-e2e.result != 'cancelled'
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -1720,7 +1720,7 @@ jobs:
           PGUSER: ${{ vars.POSTGRES_USER }}
           PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           PGDATABASE: ${{ vars.POSTGRES_DB }}
-        run: cd web && npm run test:e2e -- --project=chromium --workers=4
+        run: cd web && npm run test:e2e -- --project=chromium --workers=2
       - name: Verify Playwright executed tests
         run: |
           node <<'NODE'
@@ -1760,9 +1760,9 @@ jobs:
   ml-e2e:
     name: ML E2E Tests
     runs-on: ubuntu-latest
-    needs: [deploy-vps]
+    needs: [deploy-vps, playwright-e2e]
     timeout-minutes: 20
-    if: always() && needs.deploy-vps.result == 'success'
+    if: always() && needs.deploy-vps.result == 'success' && needs.playwright-e2e.result != 'cancelled'
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
