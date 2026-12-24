@@ -759,13 +759,13 @@ func (g *gateway) registerRoutes() *chi.Mux {
 	return r
 }
 func (g *gateway) registerPublicRoutes(r chi.Router) {
-	r.With(middleware.AuthRateLimit(g.log.Logger, g)).Post("/api/v1/register", g.registerHandler)
-	r.Post("/api/v1/register/invite", g.registerWithInviteHandler)
+	r.With(g.CaptchaMiddleware, middleware.AuthRateLimit(g.log.Logger, g)).Post("/api/v1/register", g.registerHandler)
+	r.With(g.CaptchaMiddleware).Post("/api/v1/register/invite", g.registerWithInviteHandler)
 	r.Post("/api/v1/invite/validate", g.validateInviteCodeHandler)
-	r.With(middleware.AuthRateLimit(g.log.Logger, g)).Post("/api/v1/login", g.loginHandler)
+	r.With(g.CaptchaMiddleware, middleware.AuthRateLimit(g.log.Logger, g)).Post("/api/v1/login", g.loginHandler)
 	r.Post("/api/v1/auth/confirm", g.confirmEmailHandler)
 	r.Get("/api/v1/auth/yandex", g.yandexLoginHandler)
-	r.Get("/api/v1/auth/yandex/callback", g.yandexCallbackHandler)
+	r.With(g.CaptchaMiddleware).Get("/api/v1/auth/yandex/callback", g.yandexCallbackHandler)
 	r.Get("/health", g.healthHandler)
 	r.Method("GET", "/metrics", promhttp.Handler())
 	r.Get("/.well-known/jwks.json", g.jwksHandler)

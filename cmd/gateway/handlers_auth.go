@@ -41,6 +41,8 @@ const (
 	errCriticalSessionRequired  = "Critical session required"
 	errTOTPRateLimitExceeded    = "TOTP rate limit exceeded"
 	yandexOAuthStateCookie      = "yandex_oauth_state"
+	yandexCaptchaCookieName     = "yandex_captcha_token"
+	yandexCaptchaCookieMaxAge   = 600
 	headerContentType           = "Content-Type"
 	headerCorrelationID         = "X-Correlation-ID"
 	contentTypeJSON             = "application/json"
@@ -754,6 +756,18 @@ func (g *gateway) yandexLoginHandler(w http.ResponseWriter, r *http.Request) {
 		middleware.WriteErrorPage(w, http.StatusNotImplemented)
 		return
 	}
+	if captchaToken := r.URL.Query().Get("captcha_token"); captchaToken != "" && g.captchaProvider != nil {
+		http.SetCookie(w, &http.Cookie{
+			Name:     yandexCaptchaCookieName,
+			Value:    captchaToken,
+			Path:     "/",
+			MaxAge:   yandexCaptchaCookieMaxAge,
+			Expires:  time.Now().Add(time.Duration(yandexCaptchaCookieMaxAge) * time.Second),
+			HttpOnly: true,
+			Secure:   true,
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
 	state, err := generateOAuthState()
 	if err != nil {
 		g.log.Error("Failed to generate Yandex OAuth state", zap.Error(err))
@@ -793,6 +807,40 @@ func (g *gateway) yandexCallbackHandler(w http.ResponseWriter, r *http.Request) 
 		g.log.Error(errYandexOAuthNotConfigured)
 		middleware.WriteErrorPage(w, http.StatusNotImplemented)
 		return
+	}
+	if g.captchaProvider != nil {
+		var captchaToken string
+		if cookie, err := r.Cookie(yandexCaptchaCookieName); err == nil {
+			captchaToken = cookie.Value
+		}
+		clientIP := getClientIP(r)
+		if !g.ValidateCaptcha(captchaToken, clientIP) {
+			g.log.Warn("Yandex OAuth callback without valid CAPTCHA", zap.String("ip", sanitize.LogString(clientIP)))
+			http.SetCookie(w, &http.Cookie{
+				Name:     yandexCaptchaCookieName,
+				Value:    "",
+				Path:     "/",
+				HttpOnly: true,
+				Secure:   true,
+				SameSite: http.SameSiteLaxMode,
+				MaxAge:   -1,
+			})
+			mw := &captchaMiddleware{
+				provider: g.captchaProvider,
+				log:      g.log.Logger,
+			}
+			mw.WriteCaptchaRequired(w, g.captchaSiteKey)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{
+			Name:     yandexCaptchaCookieName,
+			Value:    "",
+			Path:     "/",
+			HttpOnly: true,
+			Secure:   true,
+			SameSite: http.SameSiteLaxMode,
+			MaxAge:   -1,
+		})
 	}
 	accessToken, ok := g.yandexAccessToken(w, r)
 	if !ok {

@@ -181,7 +181,12 @@ func (g *gateway) CaptchaMiddleware(next http.Handler) http.Handler {
 	if g.captchaProvider == nil {
 		return next
 	}
+	bypassSecret := os.Getenv("CAPTCHA_BYPASS_SECRET")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if bypassSecret != "" && r.Header.Get("X-Captcha-Bypass") == bypassSecret {
+			next.ServeHTTP(w, r)
+			return
+		}
 		token := r.Header.Get("X-Captcha-Token")
 		if token != "" {
 			clientIP := getClientIP(r)

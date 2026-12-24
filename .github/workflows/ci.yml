@@ -708,6 +708,7 @@ jobs:
           BASE_URL: ${{ steps.target.outputs.target }}
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          CAPTCHA_BYPASS_TOKEN: ${{ secrets.CAPTCHA_BYPASS_SECRET }}
         run: |
           if [ -z "${BASE_URL}" ]; then
             echo "::error::BASE_URL is not set; refusing to skip the load test" >&2
@@ -1466,6 +1467,7 @@ jobs:
           JWT_PUBLIC_KEY_PEM: ${{ secrets.JWT_PUBLIC_KEY_PEM }}
           OPEN_WEARABLES_WEBHOOK_SECRET: ${{ secrets.OPEN_WEARABLES_WEBHOOK_SECRET }}
           CLOUDFLARE_TURNSTILE_SECRET_KEY: ${{ secrets.CLOUDFLARE_TURNSTILE_SECRET_KEY }}
+          CAPTCHA_BYPASS_SECRET: ${{ secrets.CAPTCHA_BYPASS_SECRET }}
           RABBITMQ_URL: ${{ secrets.RABBITMQ_URL }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           POSTGRES_USER: ${{ vars.POSTGRES_USER }}
@@ -1652,6 +1654,7 @@ jobs:
           BASE_URL: ${{ steps.target.outputs.target }}
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          CAPTCHA_BYPASS_TOKEN: ${{ secrets.CAPTCHA_BYPASS_SECRET }}
           PGUSER: ${{ vars.POSTGRES_USER }}
           PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           PGDATABASE: ${{ vars.POSTGRES_DB }}

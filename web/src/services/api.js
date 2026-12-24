@@ -1,4 +1,4 @@
-import { backendRequest } from '../utils/backendRequest';
+import { backendRequest, getCaptchaToken } from '../utils/backendRequest';
 import { validatePassword } from '../utils/passwordPolicy';
 import { pathSegment } from '../utils/pathSegment';
 
@@ -112,7 +112,11 @@ export function continueAsGuest() {
 
 export function socialLogin(provider) {
   if (provider === 'yandex') {
-    return { redirect: '/api/v1/auth/yandex' };
+    const captchaToken = getCaptchaToken();
+    const url = captchaToken
+      ? '/api/v1/auth/yandex?captcha_token=' + encodeURIComponent(captchaToken)
+      : '/api/v1/auth/yandex';
+    return { redirect: url };
   }
   throw new Error(`Интеграция ${provider} не поддерживается`);
 }

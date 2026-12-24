@@ -36,6 +36,10 @@ export function setCaptchaToken(token) {
   captchaToken = typeof token === 'string' ? token : '';
 }
 
+export function getCaptchaToken() {
+  return captchaToken;
+}
+
 function captchaHeaders() {
   return captchaToken ? { 'X-Captcha-Token': captchaToken } : {};
 }
