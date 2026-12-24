@@ -1,4 +1,8 @@
-# FitPulse — структура проекта и архитектура
+# FitPulse — архитектура проекта
+
+Этот документ содержит полное описание архитектуры платформы FitPulse: структуру репозитория, назначение каждого каталога и каждого файла, стек технологий, диаграммы C4, поток данных и инфраструктурное развёртывание.
+
+---
 
 ## 1. Контекстная диаграмма (C4, уровень 1)
 
@@ -13,6 +17,8 @@ graph LR
     S --> MQ[RabbitMQ]
     G --> ML[Classifier / GAN]
 ```
+
+---
 
 ## 2. Контейнерная диаграмма (C4, уровень 2)
 
@@ -36,6 +42,8 @@ graph TB
     OW --> DB
 ```
 
+---
+
 ## 3. Диаграмма развёртывания
 
 ```mermaid
@@ -55,6 +63,8 @@ graph TB
 ```
 
 Публичный доступ: браузер → домен в Cloudflare → Cloudflare Tunnel (`cloudflared` на Windows) → `localhost:30081` (portproxy Windows) → NodePort `30081` в k3s внутри WSL2 → `gateway`. CI/CD: разработчик на Windows делает push в GitHub → GitHub Actions подключается к узлу по Tailscale → выполняет SSH/kubectl-деплой в k3s (WSL2).
+
+---
 
 ## 4. Поток данных
 
@@ -77,15 +87,17 @@ sequenceDiagram
     GW-->>U: plan_data
 ```
 
-## 5. Структура проекта
+---
+
+## 5. Структура репозитория и описание файлов
 
 ```text
 .
-├── .checkov.yaml  # исключения Checkov
-├── .dockerignore  # исключения Docker
-├── .gci.yaml  # конфигурация gci
+├── .checkov.yaml                      # исключения Checkov (IaC сканирование)
+├── .dockerignore                      # исключения при сборке Docker-образов
+├── .gci.yaml                          # конфигурация gci (импорты Go)
 ├── .github/
-│   ├── CODEOWNERS
+│   ├── CODEOWNERS                     # владельцы частей репозитория
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug_report.yml
 │   │   ├── config.yml
@@ -107,206 +119,184 @@ sequenceDiagram
 │   │   │   └── action.yml
 │   │   └── ssh-setup/
 │   │       └── action.yml
-│   ├── codeql-config.yml
-│   ├── dependabot.yml
+│   ├── codeql-config.yml              # конфигурация CodeQL сканирования
+│   ├── dependabot.yml                 # автоматические обновления зависимостей
 │   ├── linters/
-│   │   ├── .flake8
-│   │   └── pyproject.toml  # Python-инструменты
-│   ├── super-linter.env
+│   │   ├── .flake8                    # правила линтера Python
+│   │   └── pyproject.toml             # конфигурация Python-инструментов
+│   ├── super-linter.env               # переменные окружения для Super-Linter
 │   └── workflows/
-│       ├── ci.yml
-│       ├── docs-check.yml
-│       └── preview-environments.yml
-├── .gitleaks.toml  # исключения gitleaks
-├── .golangci.yml  # конфигурация golangci-lint
-├── .hadolint.yaml  # исключения hadolint
-├── .markdownlintignore  # исключения markdownlint
-├── .mypy_cache/
-│   ├── 3.14/
-│   │   ├── cache.0.db
-│   │   ├── cache.1.db
-│   │   ├── cache.10.db
-│   │   ├── cache.11.db
-│   │   ├── cache.12.db
-│   │   ├── cache.13.db
-│   │   ├── cache.14.db
-│   │   ├── cache.15.db
-│   │   ├── cache.2.db
-│   │   ├── cache.3.db
-│   │   ├── cache.4.db
-│   │   ├── cache.5.db
-│   │   ├── cache.6.db
-│   │   ├── cache.7.db
-│   │   ├── cache.8.db
-│   │   └── cache.9.db
-│   └── CACHEDIR.TAG
-├── .nvmrc  # версия Node
-├── .osv-scanner.toml  # исключения OSV
-├── .pytest_cache/
-│   ├── CACHEDIR.TAG
-│   └── v/
-│       └── cache/
-│           ├── lastfailed
-│           └── nodeids
-├── .semgrepignore  # исключения Semgrep
+│       ├── ci.yml                     # основной CI-конвейер (тесты, линтинг, деплой)
+│       ├── docs-check.yml             # проверка документации
+│       └── preview-environments.yml   # окружения предварительного просмотра (PR)
+├── .gitleaks.toml                     # исключения Gitleaks (сканирование секретов)
+├── .golangci.yml                      # конфигурация golangci-lint
+├── .hadolint.yaml                     # исключения Hadolint (Dockerfile линтер)
+├── .markdownlintignore                # исключения MarkdownLint
+├── .mypy_cache/                       # кэш mypy (проверка типов Python)
+├── .nvmrc                             # версия Node.js
+├── .osv-scanner.toml                  # исключения OSV (уязвимости зависимостей)
+├── .pytest_cache/                     # кэш pytest
+├── .semgrepignore                     # исключения Semgrep (статический анализ кода)
 ├── .sonarlint/
 │   └── connectedMode.json
-├── .trivyignore  # исключения Trivy
+├── .trivyignore                       # исключения Trivy (сканирование образов)
 ├── .vscode/
-│   └── settings.json
-├── BUG_BOUNTY_SCOPE.md  # scope Bug Bounty
-├── CODE_OF_CONDUCT.md  # кодекс поведения
-├── CONTRIBUTING.md  # как внести вклад
-├── Dockerfile.service  # универсальный образ Go-сервиса
-├── LICENSE  # лицензия MIT
-├── Makefile  # команды
-├── README.md  # описание проекта
-├── SECURITY.md  # политика безопасности
+│   └── settings.json                  # настройки редактора VS Code
+├── BUG_BOUNTY_SCOPE.md                # область Bug Bounty программы
+├── CODE_OF_CONDUCT.md                 # кодекс поведения
+├── CONTRIBUTING.md                    # руководство по внесению вклада
+├── Dockerfile.service                 # универсальный образ Go-сервиса (многоэтапная сборка)
+├── LICENSE                            # лицензия MIT
+├── Makefile                           # команды сборки и тестирования
+├── README.md                          # описание проекта (главный файл)
+├── SECURITY.md                        # политика безопасности
 ├── api/
-│   ├── gen/
+│   ├── gen/                           # сгенерированный Go-код из protobuf
 │   │   ├── biometric/
-│   │   │   ├── biometric.pb.go  # сгенерированный protobuf
-│   │   │   └── biometric_grpc.pb.go  # сгенерированный protobuf
+│   │   │   ├── biometric.pb.go        # сгенерированный protobuf код
+│   │   │   └── biometric_grpc.pb.go   # сгенерированный gRPC код
 │   │   ├── training/
-│   │   │   ├── training.pb.go  # сгенерированный protobuf
-│   │   │   └── training_grpc.pb.go  # сгенерированный protobuf
+│   │   │   ├── training.pb.go         # сгенерированный protobuf код
+│   │   │   └── training_grpc.pb.go    # сгенерированный gRPC код
 │   │   └── user/
-│   │       ├── user.pb.go  # сгенерированный protobuf
-│   │       └── user_grpc.pb.go  # сгенерированный protobuf
-│   ├── proto/
+│   │       ├── user.pb.go             # сгенерированный protobuf код
+│   │       └── user_grpc.pb.go        # сгенерированный gRPC код
+│   ├── proto/                         # исходники protobuf
 │   │   ├── biometric/
 │   │   │   └── biometric.proto
-│   │   ├── buf.gen.yaml  # плагины protobuf
-│   │   ├── buf.yaml  # конфигурация buf
+│   │   ├── buf.gen.yaml               # плагины protobuf
+│   │   ├── buf.yaml                   # конфигурация buf
 │   │   ├── training/
 │   │   │   └── training.proto
 │   │   └── user/
 │   │       └── user.proto
 │   └── rest/
-│       └── swagger.yaml
-├── cmd/
+│       └── swagger.yaml               # спецификация OpenAPI (Swagger)
+├── cmd/                               # точки входа (точки запуска сервисов)
 │   ├── admin-cli/
-│   │   └── main.go
+│   │   └── main.go                    # CLI для администрирования
 │   ├── biometric-service/
-│   │   ├── biometric_service_coverage_test.go  # тесты
-│   │   ├── biometric_service_integration_test.go  # тесты
-│   │   ├── biometric_service_test.go  # тесты
-│   │   ├── biometric_service_unit_test.go  # тесты
-│   │   ├── main.go
-│   │   └── main_helpers_test.go  # тесты
+│   │   ├── biometric_service_coverage_test.go
+│   │   ├── biometric_service_integration_test.go
+│   │   ├── biometric_service_test.go
+│   │   ├── biometric_service_unit_test.go
+│   │   ├── main.go                    # точка входа биометрического сервиса
+│   │   └── main_helpers_test.go
 │   ├── classifier/
-│   │   ├── Dockerfile  # образ gateway
-│   │   ├── classifier_integration_test.go  # тесты
-│   │   ├── classifier_test.go  # тесты
-│   │   ├── classifier_unit_test.go  # тесты
-│   │   ├── dataset_dump.go
-│   │   ├── dataset_dump_extra_test.go  # тесты
-│   │   ├── dataset_dump_test.go  # тесты
-│   │   ├── db.go
-│   │   ├── db_test.go  # тесты
-│   │   ├── main.go
-│   │   ├── model_quality_test.go  # тесты
-│   │   ├── onnx_classifier.go
-│   │   ├── onnx_classifier_test.go  # тесты
-│   │   ├── personal_delta.go
-│   │   ├── personal_delta_test.go  # тесты
-│   │   ├── temperature_test.go  # тесты
-│   │   └── tree_model.go
+│   │   ├── Dockerfile                 # образ классификатора
+│   │   ├── classifier_integration_test.go
+│   │   ├── classifier_test.go
+│   │   ├── classifier_unit_test.go
+│   │   ├── dataset_dump.go            # выгрузка датасета классификатора
+│   │   ├── dataset_dump_extra_test.go
+│   │   ├── dataset_dump_test.go
+│   │   ├── db.go                      # работа с БД классификатора
+│   │   ├── db_test.go
+│   │   ├── main.go                    # точка входа классификатора
+│   │   ├── model_quality_test.go      # тесты качества модели
+│   │   ├── onnx_classifier.go         # реализация классификатора ONNX
+│   │   ├── onnx_classifier_test.go
+│   │   ├── personal_delta.go          # логика персональной дельты Δ_u
+│   │   ├── personal_delta_test.go
+│   │   ├── temperature_test.go
+│   │   └── tree_model.go              # модель дерева решений
 │   ├── data-processor/
-│   │   ├── data_processor_integration_test.go  # тесты
-│   │   ├── data_processor_test.go  # тесты
-│   │   ├── data_processor_unit_test.go  # тесты
-│   │   └── main.go
+│   │   ├── data_processor_integration_test.go
+│   │   ├── data_processor_test.go
+│   │   ├── data_processor_unit_test.go
+│   │   └── main.go                    # точка входа обработчика данных
 │   ├── device-aggregator/
-│   │   ├── Dockerfile  # образ gateway
-│   │   ├── main.go
-│   │   ├── webhooks.go
-│   │   └── webhooks_test.go  # тесты
+│   │   ├── Dockerfile                 # образ агрегатора устройств
+│   │   ├── main.go                    # точка входа агрегатора
+│   │   ├── webhooks.go                # обработка веб-хуков устройств
+│   │   └── webhooks_test.go
 │   ├── gan-service/
-│   │   ├── Dockerfile  # образ gateway
-│   │   ├── main.go
-│   │   └── requirements.txt
+│   │   ├── Dockerfile                 # образ GAN-сервиса
+│   │   ├── main.go                    # точка входа GAN-сервиса
+│   │   └── requirements.txt           # зависимости Python
 │   ├── gateway/
-│   │   ├── Dockerfile  # образ gateway
-│   │   ├── captcha.go
-│   │   ├── captcha_test.go  # тесты
-│   │   ├── email_confirm_test.go  # тесты
-│   │   ├── gateway_integration_test.go  # тесты
-│   │   ├── gateway_test.go  # тесты
-│   │   ├── gateway_unit_test.go  # тесты
-│   │   ├── handlers_account.go
-│   │   ├── handlers_account_test.go  # тесты
-│   │   ├── handlers_auth.go
-│   │   ├── handlers_auth_test.go  # тесты
-│   │   ├── handlers_biometric.go
-│   │   ├── handlers_biometric_test.go  # тесты
-│   │   ├── handlers_catalog_test.go  # тесты
-│   │   ├── handlers_chat.go
-│   │   ├── handlers_chat_test.go  # тесты
-│   │   ├── handlers_csp_report.go
-│   │   ├── handlers_csp_report_test.go  # тесты
-│   │   ├── handlers_dishes.go
-│   │   ├── handlers_friends.go
-│   │   ├── handlers_health.go
+│   │   ├── Dockerfile                 # образ шлюза (Gateway)
+│   │   ├── captcha.go                 # логика CAPTCHA
+│   │   ├── captcha_test.go
+│   │   ├── email_confirm_test.go
+│   │   ├── gateway_integration_test.go
+│   │   ├── gateway_test.go
+│   │   ├── gateway_unit_test.go
+│   │   ├── handlers_account.go        # обработчики аккаунта
+│   │   ├── handlers_account_test.go
+│   │   ├── handlers_auth.go           # обработчики аутентификации
+│   │   ├── handlers_auth_test.go
+│   │   ├── handlers_biometric.go      # обработчики биометрии
+│   │   ├── handlers_biometric_test.go
+│   │   ├── handlers_catalog_test.go
+│   │   ├── handlers_chat.go           # обработчики чата
+│   │   ├── handlers_chat_test.go
+│   │   ├── handlers_csp_report.go     # отчёты CSP (Content Security Policy)
+│   │   ├── handlers_csp_report_test.go
+│   │   ├── handlers_dishes.go         # обработчики блюд/питания
+│   │   ├── handlers_friends.go        # обработчики друзей
+│   │   ├── handlers_health.go         # обработчики состояния здоровья
 │   │   ├── handlers_health_features.go
-│   │   ├── handlers_health_features_test.go  # тесты
-│   │   ├── handlers_health_test.go  # тесты
-│   │   ├── handlers_ml_feedback.go
-│   │   ├── handlers_ml_feedback_test.go  # тесты
-│   │   ├── handlers_ml_test.go  # тесты
-│   │   ├── handlers_password.go
-│   │   ├── handlers_password_test.go  # тесты
-│   │   ├── handlers_profile.go
-│   │   ├── handlers_profile_test.go  # тесты
-│   │   ├── handlers_report.go
-│   │   ├── handlers_report_test.go  # тесты
+│   │   ├── handlers_health_features_test.go
+│   │   ├── handlers_health_test.go
+│   │   ├── handlers_ml_feedback.go    # обработчик обратной связи ML
+│   │   ├── handlers_ml_feedback_test.go
+│   │   ├── handlers_ml_test.go
+│   │   ├── handlers_password.go       # обработчики паролей
+│   │   ├── handlers_password_test.go
+│   │   ├── handlers_profile.go        # обработчики профиля
+│   │   ├── handlers_profile_test.go
+│   │   ├── handlers_report.go         # обработчики отчётов
+│   │   ├── handlers_report_test.go
 │   │   ├── handlers_simple.go
-│   │   ├── handlers_simple_db_test.go  # тесты
-│   │   ├── handlers_simple_store_test.go  # тесты
-│   │   ├── handlers_simple_test.go  # тесты
-│   │   ├── handlers_social.go
-│   │   ├── handlers_social_test.go  # тесты
-│   │   ├── handlers_survey.go
-│   │   ├── handlers_survey_test.go  # тесты
-│   │   ├── handlers_test.go  # тесты
-│   │   ├── handlers_training.go
-│   │   ├── handlers_training_test.go  # тесты
-│   │   ├── helpers.go
-│   │   ├── helpers_test.go  # тесты
-│   │   ├── main.go
-│   │   ├── main_helpers_test.go  # тесты
-│   │   ├── ml_helpers.go
-│   │   ├── ml_helpers_test.go  # тесты
-│   │   ├── mocks_test.go  # тесты
-│   │   ├── openwearables_proxy_test.go  # тесты
-│   │   ├── routes_test.go  # тесты
-│   │   ├── static.go
-│   │   └── static_test.go  # тесты
+│   │   ├── handlers_simple_db_test.go
+│   │   ├── handlers_simple_store_test.go
+│   │   ├── handlers_simple_test.go
+│   │   ├── handlers_social.go         # обработчики социальных функций
+│   │   ├── handlers_social_test.go
+│   │   ├── handlers_survey.go         # обработчики опроса
+│   │   ├── handlers_survey_test.go
+│   │   ├── handlers_test.go
+│   │   ├── handlers_training.go       # обработчики тренировок
+│   │   ├── handlers_training_test.go
+│   │   ├── helpers.go                 # вспомогательные функции Gateway
+│   │   ├── helpers_test.go
+│   │   ├── main.go                    # точка входа Gateway
+│   │   ├── main_helpers_test.go
+│   │   ├── ml_helpers.go              # вспомогательные функции ML
+│   │   ├── ml_helpers_test.go
+│   │   ├── mocks_test.go
+│   │   ├── openwearables_proxy_test.go # прокси OpenWearables
+│   │   ├── routes_test.go             # тесты маршрутизации
+│   │   ├── static.go                  # статические файлы фронтенда
+│   │   └── static_test.go
 │   ├── hash-password/
-│   │   └── main.go
+│   │   └── main.go                    # утилита хеширования паролей
 │   ├── ml_generator/
-│   │   ├── gan_model.py
-│   │   ├── gan_train.py
-│   │   └── gan_train_test.py
+│   │   ├── Dockerfile                 # образ ML-генератора
+│   │   ├── main.go                    # точка входа ML-генератора
+│   │   └── requirements.txt           # зависимости Python
 │   ├── training-service/
-│   │   ├── gan_integration_test.go  # тесты
-│   │   ├── main.go
-│   │   ├── main_helpers_test.go  # тесты
-│   │   ├── resolve_classification_test.go  # тесты
-│   │   ├── training_service_integration_test.go  # тесты
-│   │   ├── training_service_test.go  # тесты
-│   │   └── training_service_unit_test.go  # тесты
+│   │   ├── Dockerfile                 # образ сервиса тренировок
+│   │   ├── gan_integration_test.go    # интеграционные тесты GAN
+│   │   ├── main.go                    # точка входа сервиса тренировок
+│   │   ├── main_helpers_test.go
+│   │   ├── resolve_classification_test.go
+│   │   ├── training_service_integration_test.go
+│   │   ├── training_service_test.go
+│   │   └── training_service_unit_test.go
 │   └── user-service/
-│       ├── main.go
-│       ├── main_helpers_test.go  # тесты
-│       ├── user_service_integration_test.go  # тесты
-│       ├── user_service_test.go  # тесты
-│       ├── user_service_unit_test.go  # тесты
-│       └── yandex_auth_test.go  # тесты
-├── configs/
-│   ├── config.yaml.example
+│       ├── main.go                    # точка входа сервиса пользователей
+│       ├── main_helpers_test.go
+│       ├── user_service_integration_test.go
+│   │   ├── user_service_test.go
+│   │   ├── user_service_unit_test.go
+│   │   └── yandex_auth_test.go        # тесты аутентификации через Яндекс ID
+├── configs/                           # конфигурация и манифесты
+│   ├── config.yaml.example            # пример конфигурационного файла
 │   └── k8s/
-│       ├── base/
+│       ├── base/                      # базовые манифесты Kubernetes (kustomize)
 │       │   ├── captcha/
 │       │   │   ├── configmap.yaml
 │       │   │   └── secret.yaml
@@ -315,8 +305,8 @@ sequenceDiagram
 │       │   │   ├── kustomization.yaml
 │       │   │   ├── namespace.yaml
 │       │   │   └── rabbitmq-cert.yaml
-│       │   ├── configmap.yaml
-│       │   ├── deployments/
+│       │   ├── configmap.yaml         # общая ConfigMap
+│       │   ├── deployments/           # манифесты Deployment для всех сервисов
 │       │   │   ├── app-service-account-role.yaml
 │       │   │   ├── biometric-service-pdb.yaml
 │       │   │   ├── biometric-service.yaml
@@ -353,7 +343,7 @@ sequenceDiagram
 │       │   │       ├── kustomization.yaml
 │       │   │       ├── training-service-vpa.yaml
 │       │   │       └── user-service-vpa.yaml
-│       │   ├── ingress-nginx/
+│       │   ├── ingress-nginx/         # манифесты Ingress-Nginx
 │       │   │   ├── clusterrole.yaml
 │       │   │   ├── clusterrolebinding.yaml
 │       │   │   ├── configmap.yaml
@@ -367,8 +357,8 @@ sequenceDiagram
 │       │   │   ├── resource-quota.yaml
 │       │   │   ├── service.yaml
 │       │   │   └── serviceaccount.yaml
-│       │   ├── jobs/
-│       │   │   ├── Dockerfile  # образ gateway
+│       │   ├── jobs/                  # манифесты Job для разовых задач
+│       │   │   ├── Dockerfile         # образ gateway
 │       │   │   ├── Dockerfile.backup
 │       │   │   ├── backup-scripts-configmap.yaml
 │       │   │   ├── create-open-wearables-db.yaml
@@ -393,7 +383,7 @@ sequenceDiagram
 │       │   │   ├── namespace.yaml
 │       │   │   ├── pvc.yaml
 │       │   │   └── service.yaml
-│       │   ├── monitoring/
+│       │   ├── monitoring/            # манифесты мониторинга (Prometheus, Loki, Grafana, Jaeger, OpenTelemetry)
 │       │   │   ├── alertmanager-config.yaml
 │       │   │   ├── alertmanager-deployment.yaml
 │       │   │   ├── grafana-dashboards.yaml
@@ -414,12 +404,13 @@ sequenceDiagram
 │       │   │   ├── prometheus-configmap.yaml
 │       │   │   ├── prometheus-deployment.yaml
 │       │   │   ├── prometheus-rbac.yaml
+│       │   │   ├── prometheus-rules.yaml
 │       │   │   ├── promtail-configmap.yaml
 │       │   │   └── promtail-daemonset.yaml
 │       │   ├── namespace-database.yaml
 │       │   ├── namespace-ml-system.yaml
 │       │   ├── namespace.yaml
-│       │   ├── network-policies/
+│       │   ├── network-policies/      # сетевые политики (NetworkPolicies)
 │       │   │   ├── allow-backends-ingress.yaml
 │       │   │   ├── allow-backends-to-infrastructure.yaml
 │       │   │   ├── allow-backup-to-minio.yaml
@@ -439,17 +430,17 @@ sequenceDiagram
 │       │   │   ├── default-deny-all.yaml
 │       │   │   ├── kustomization.yaml
 │       │   │   └── security-zones.yaml
-│       │   ├── policies/
+│       │   ├── policies/              # политики безопасности (OPA Gatekeeper)
 │       │   │   └── opa-gatekeeper.yaml
-│       │   ├── rbac/
+│       │   ├── rbac/                  # роли и привязки RBAC
 │       │   │   ├── kustomization.yaml
 │       │   │   └── rbac.yaml
-│       │   ├── resource-quota.yaml
-│       │   ├── secrets/
+│       │   ├── resource-quota.yaml    # квоты ресурсов
+│       │   ├── secrets/               # секреты (шаблоны)
 │       │   │   └── rabbitmq-secret.yaml
 │       │   ├── serviceaccount-open-wearables.yaml
 │       │   ├── serviceaccount.yaml
-│       │   └── services/
+│       │   └── services/              # манифесты Service для всех микросервисов
 │       │       ├── biometric-service.yaml
 │       │       ├── classifier-service.yaml
 │       │       ├── data-processor-service.yaml
@@ -464,48 +455,49 @@ sequenceDiagram
 │       │       ├── training-service.yaml
 │       │       ├── user-service.yaml
 │       │       └── valkey-service.yaml
-│       ├── overlays/
+│       ├── overlays/                  # переопределения Kustomize по окружениям
 │       │   └── production/
 │       │       ├── hpa.yaml
 │       │       ├── ingress-nginx-tls-role.yaml
 │       │       ├── ingress-nginx-watch-namespace-patch.yaml
 │       │       └── kustomization.yaml
-│       ├── policy/
+│       ├── policy/                    # политики безопасности (OPA Gatekeeper)
 │       │   ├── disallow-privileged.yaml
 │       │   ├── require-readonly-root-filesystem.yaml
 │       │   ├── require-resource-limits.yaml
 │       │   └── require-run-as-non-root.yaml
-│       └── scripts/
+│       └── scripts/                   # скрипты настройки инфраструктуры
 │           ├── check-server-health.sh
 │           ├── configure-storage-encryption.sh
 │           ├── configure-swap.sh
 │           ├── fix-dns.sh
 │           ├── fix-local-path.sh
 │           └── generate-k3s-config.sh
-├── datasets/
+├── datasets/                          # тестовые наборы данных
 │   └── logs.txt
-├── db/
+├── db/                                # миграции базы данных
 │   └── migrations/
-│       └── V1__full_schema.sql
-├── docker/
+│       └── V1__full_schema.sql        # полная схема БД
+├── docker/                            # Docker-файлы компонентов
 │   └── postgres-pgsodium/
-│       ├── Dockerfile  # образ gateway
-│       └── pgsodium_getkey
-├── docker-compose.yml  # локальный запуск
-├── docs/
-│   ├── A11Y.md
-│   ├── ACCEPTANCE_CRITERIA.md
-│   ├── API.md
-│   ├── ARCHITECTURE.md
-│   ├── DB_NORMALIZATION.md
-│   ├── DEPLOYMENT.md
-│   ├── FEATURES.md
-│   ├── FREE_STACK.md
-│   ├── ML_SPECIFICATION.md
-│   ├── TECHNICAL_SPECIFICATION.md
-│   ├── THESIS_DRAFT.md
-│   ├── UI_SPECIFICATION.md
-│   ├── adr/
+│       ├── Dockerfile                 # образ PostgreSQL с pgsodium
+│       └── pgsodium_getkey            # утилита получения ключа pgsodium
+├── docker-compose.yml                 # файл развёртывания Docker Compose (локальная разработка)
+├── docs/                              # документация
+│   ├── A11Y.md                        # спецификация доступности (WCAG 2.1 AA)
+│   ├── ACCEPTANCE_CRITERIA.md         # критерии приёмки
+│   ├── API.md                         # спецификация REST/gRPC API
+│   ├── ARCHITECTURE.md                # данный документ — архитектура системы
+│   ├── DB_NORMALIZATION.md            # нормализация БД
+│   ├── DEPLOYMENT.md                  # инструкция развёртывания
+│   ├── FEATURES.md                    # возможности платформы
+│   ├── FREE_STACK.md                  # используемый стек с открытым исходным кодом
+│   ├── ML_SPECIFICATION.md            # спецификация ML-моделей
+│   ├── TECHNICAL_SPECIFICATION.md     # техническое задание
+│   ├── THESIS_DRAFT.md                # черновик магистерской диссертации
+│   ├── THESIS_DRAFT_SHORT.md          # краткий черновик диссертации
+│   ├── UI_SPECIFICATION.md            # спецификация пользовательского интерфейса
+│   ├── adr/                           # Architecture Decision Records
 │   │   ├── 0001-valkey-migration.md
 │   │   ├── 0002-infrastructure-components.md
 │   │   ├── 0003-environment-matrix.md
@@ -530,7 +522,7 @@ sequenceDiagram
 │   │   ├── 0022-rabbitmq-message-broker.md
 │   │   ├── 0023-pgsodium-pii-encryption.md
 │   │   └── 0024-cookie-based-auth.md
-│   ├── compliance/
+│   ├── compliance/                    # документы соответствия
 │   │   ├── DPA_YANDEX_ID.md
 │   │   ├── DPIA.md
 │   │   ├── SLO_MONTHLY_REPORT_TEMPLATE.md
@@ -556,67 +548,67 @@ sequenceDiagram
 │   │   ├── INCIDENT_RESPONSE.md
 │   │   ├── OPERATIONS_RUNBOOK.md
 │   │   └── QUARTERLY_ACCESS_REVIEW.md
-│   └── slo-sli.md
-├── go.mod  # зависимости Go
-├── go.sum  # контрольные суммы
-├── internal/
+│   └── slo-sli.md                     # SLO/SLI метрики
+├── go.mod                             # зависимости Go
+├── go.sum                             # контрольные суммы зависимостей Go
+├── internal/                          # внутренние пакеты Go (не экспортируются)
 │   ├── apperrors/
 │   │   ├── apperrors.go
-│   │   ├── apperrors_test.go  # тесты
+│   │   ├── apperrors_test.go
 │   │   └── errors.go
 │   ├── architecture/
-│   │   └── architecture_test.go  # тесты
+│   │   └── architecture_test.go       # тесты архитектуры
 │   ├── audit/
 │   │   ├── audit.go
-│   │   └── audit_test.go  # тесты
+│   │   └── audit_test.go
 │   ├── auth/
 │   │   ├── claims/
 │   │   │   └── claims.go
 │   │   ├── jwt/
 │   │   │   ├── adapter.go
-│   │   │   ├── adapter_test.go  # тесты
+│   │   │   ├── adapter_test.go
 │   │   │   ├── jwt.go
-│   │   │   └── jwt_test.go  # тесты
+│   │   │   └── jwt_test.go
 │   │   └── password/
 │   │       ├── argon2id.go
-│   │       └── argon2id_test.go  # тесты
+│   │       └── argon2id_test.go
 │   ├── cache/
 │   │   ├── cache.go
-│   │   ├── cache_test.go  # тесты
+│   │   ├── cache_test.go
 │   │   ├── session.go
-│   │   └── session_test.go  # тесты
+│   │   └── session_test.go
 │   ├── chat/
 │   │   ├── faq.go
-│   │   ├── faq_test.go  # тесты
+│   │   ├── faq_test.go
 │   │   ├── food_data.json
 │   │   ├── food_db.go
 │   │   ├── menu.go
 │   │   ├── menu_profile.go
-│   │   ├── menu_profile_extra_test.go  # тесты
-│   │   ├── menu_profile_test.go  # тесты
-│   │   └── menu_test.go  # тесты
+│   │   ├── menu_profile_extra_test.go
+│   │   ├── menu_profile_test.go
+│   │   └── menu_test.go
 │   ├── config/
 │   │   ├── config.go
-│   │   ├── config_test.go  # тесты
+│   │   ├── config_test.go
 │   │   ├── env.go
-│   │   ├── env_test.go  # тесты
+│   │   ├── env_test.go
 │   │   ├── limits.go
-│   │   ├── limits_test.go  # тесты
+│   │   ├── limits_test.go
 │   │   ├── viper.go
-│   │   └── viper_test.go  # тесты
+│   │   └── viper_test.go
 │   ├── contract/
-│   │   └── contract_test.go  # тесты
+│   │   └── contract_test.go
 │   ├── crypto/
-│   │   ├── fuzz_test.go  # тесты
+│   │   ├── fuzz_test.go
 │   │   ├── totp_crypto.go
-│   │   └── totp_crypto_test.go  # тесты
+│   │   └── totp_crypto_test.go
 │   ├── db/
 │   │   ├── db.go
-│   │   ├── db_test.go  # тесты
+│   │   ├── db_test.go
 │   │   ├── pgp.go
-│   │   ├── pgp_test.go  # тесты
+│   │   ├── pgp_test.go
 │   │   ├── pgsodium.go
-│   │   └── pgsodium_test.go  # тесты
+│   │   └── pgsodium_test.go
 │   ├── domain/
 │   │   ├── entity/
 │   │   │   ├── external_secret.go
@@ -627,200 +619,199 @@ sequenceDiagram
 │   │   │   └── repository.go
 │   │   └── service/
 │   │       ├── biometric_service.go
-│   │       ├── biometric_service_test.go  # тесты
+│   │       ├── biometric_service_test.go
 │   │       ├── service.go
 │   │       ├── training_service.go
-│   │       ├── training_service_test.go  # тесты
+│   │       ├── training_service_test.go
 │   │       ├── user_service.go
-│   │       └── user_service_test.go  # тесты
+│   │       └── user_service_test.go
 │   ├── email/
 │   │   ├── email.css
 │   │   ├── email.go
-│   │   ├── email_test.go  # тесты
+│   │   ├── email_test.go
 │   │   ├── password_reset.go
 │   │   ├── password_reset.html
-│   │   ├── password_reset_test.go  # тесты
+│   │   ├── password_reset_test.go
 │   │   ├── task.go
-│   │   ├── task_test.go  # тесты
+│   │   ├── task_test.go
 │   │   └── verification.html
 │   ├── grpc/
 │   │   ├── grpc.go
-│   │   ├── grpc_test.go  # тесты
+│   │   ├── grpc_test.go
 │   │   └── tls.go
 │   ├── logger/
 │   │   ├── logger.go
-│   │   ├── logger_test.go  # тесты
-│   │   └── observer_test_helper_test.go  # тесты
+│   │   ├── logger_test.go
+│   │   └── observer_test_helper_test.go
 │   ├── metrics/
 │   │   ├── class_names.go
 │   │   ├── extended.go
 │   │   ├── metrics.go
-│   │   ├── metrics_test.go  # тесты
+│   │   ├── metrics_test.go
 │   │   ├── rpc.go
-│   │   └── rpc_test.go  # тесты
+│   │   └── rpc_test.go
 │   ├── middleware/
 │   │   ├── context_keys.go
 │   │   ├── correlation.go
-│   │   ├── correlation_test.go  # тесты
+│   │   ├── correlation_test.go
 │   │   ├── cors.go
 │   │   ├── error_handler.go
-│   │   ├── error_handler_test.go  # тесты
+│   │   ├── error_handler_test.go
 │   │   ├── error_pages.go
-│   │   ├── error_pages_test.go  # тесты
+│   │   ├── error_pages_test.go
 │   │   ├── grpc_auth.go
-│   │   ├── grpc_auth_test.go  # тесты
+│   │   ├── grpc_auth_test.go
 │   │   ├── middleware.go
-│   │   ├── middleware_test.go  # тесты
+│   │   ├── middleware_test.go
 │   │   ├── nonce_inject.go
-│   │   ├── nonce_inject_test.go  # тесты
-│   │   ├── observer_test_helper_test.go  # тесты
+│   │   ├── nonce_inject_test.go
+│   │   ├── observer_test_helper_test.go
 │   │   ├── privilege.go
-│   │   ├── privilege_test.go  # тесты
+│   │   ├── privilege_test.go
 │   │   ├── ratelimit.go
-│   │   ├── ratelimit_test.go  # тесты
+│   │   ├── ratelimit_test.go
 │   │   ├── security_headers.go
-│   │   └── security_headers_test.go  # тесты
+│   │   └── security_headers_test.go
 │   ├── planner/
 │   │   ├── engine.go
-│   │   ├── engine_test.go  # тесты
+│   │   ├── engine_test.go
 │   │   ├── gan.go
-│   │   ├── gan_test.go  # тесты
+│   │   ├── gan_test.go
 │   │   ├── personalize.go
-│   │   ├── personalize_extra_test.go  # тесты
-│   │   └── personalize_test.go  # тесты
+│   │   ├── personalize_extra_test.go
+│   │   └── personalize_test.go
 │   ├── profanity/
 │   │   ├── profanity.go
-│   │   └── profanity_test.go  # тесты
+│   │   └── profanity_test.go
 │   ├── queue/
 │   │   ├── dlq.go
-│   │   ├── dlq_test.go  # тесты
+│   │   ├── dlq_test.go
 │   │   ├── interface.go
 │   │   ├── queue.go
-│   │   ├── queue_metrics_test.go  # тесты
-│   │   └── queue_test.go  # тесты
+│   │   ├── queue_metrics_test.go
+│   │   └── queue_test.go
 │   ├── repository/
 │   │   ├── postgres/
 │   │   │   ├── achievement_repository.go
-│   │   │   ├── achievement_repository_test.go  # тесты
+│   │   │   ├── achievement_repository_test.go
 │   │   │   ├── biometric_repository.go
-│   │   │   ├── biometric_repository_test.go  # тесты
+│   │   │   ├── biometric_repository_test.go
 │   │   │   ├── body_composition_repository.go
-│   │   │   ├── body_composition_repository_test.go  # тесты
+│   │   │   ├── body_composition_repository_test.go
 │   │   │   ├── delta_store.go
-│   │   │   ├── delta_store_test.go  # тесты
+│   │   │   ├── delta_store_test.go
 │   │   │   ├── device_client.go
-│   │   │   ├── device_client_test.go  # тесты
+│   │   │   ├── device_client_test.go
 │   │   │   ├── doc.go
 │   │   │   ├── email_verification_repository.go
-│   │   │   ├── email_verification_repository_test.go  # тесты
+│   │   │   ├── email_verification_repository_test.go
 │   │   │   ├── external_secrets_repository.go
-│   │   │   ├── external_secrets_repository_test.go  # тесты
+│   │   │   ├── external_secrets_repository_test.go
 │   │   │   ├── gateway_repository.go
 │   │   │   ├── health_condition_repository.go
-│   │   │   ├── health_condition_repository_test.go  # тесты
+│   │   │   ├── health_condition_repository_test.go
 │   │   │   ├── invite_repository.go
-│   │   │   ├── invite_repository_test.go  # тесты
+│   │   │   ├── invite_repository_test.go
 │   │   │   ├── menstrual_repository.go
-│   │   │   ├── menstrual_repository_test.go  # тесты
+│   │   │   ├── menstrual_repository_test.go
 │   │   │   ├── migration.go
-│   │   │   ├── migration_test.go  # тесты
+│   │   │   ├── migration_test.go
 │   │   │   ├── pgsodium_user_repository.go
-│   │   │   ├── pgsodium_user_repository_test.go  # тесты
+│   │   │   ├── pgsodium_user_repository_test.go
 │   │   │   ├── profile_repository.go
-│   │   │   ├── profile_repository_test.go  # тесты
+│   │   │   ├── profile_repository_test.go
 │   │   │   ├── query_helpers.go
 │   │   │   ├── refresh_token_repository.go
-│   │   │   ├── refresh_token_repository_test.go  # тесты
+│   │   │   ├── refresh_token_repository_test.go
 │   │   │   ├── training_helpers.go
 │   │   │   ├── training_repository.go
-│   │   │   ├── training_repository_test.go  # тесты
+│   │   │   ├── training_repository_test.go
 │   │   │   ├── user_repository.go
-│   │   │   └── user_repository_test.go  # тесты
+│   │   │   └── user_repository_test.go
 │   │   └── shared/
 │   │       ├── biometric_queries.go
-│   │       ├── biometric_queries_test.go  # тесты
+│   │       ├── biometric_queries_test.go
 │   │       ├── db_errors.go
-│   │       ├── db_errors_test.go  # тесты
+│   │       ├── db_errors_test.go
 │   │       ├── doc.go
 │   │       ├── training_helpers.go
-│   │       ├── training_helpers_test.go  # тесты
 │   │       └── training_queries.go
 │   ├── resilience/
 │   │   ├── circuit_breaker.go
-│   │   ├── circuit_breaker_coverage_test.go  # тесты
-│   │   ├── circuit_breaker_test.go  # тесты
+│   │   ├── circuit_breaker_coverage_test.go
+│   │   ├── circuit_breaker_test.go
 │   │   ├── grpc_interceptor.go
-│   │   └── grpc_interceptor_test.go  # тесты
+│   │   └── grpc_interceptor_test.go
 │   ├── sanitize/
-│   │   ├── fuzz_test.go  # тесты
+│   │   ├── fuzz_test.go
 │   │   ├── sanitize.go
-│   │   └── sanitize_test.go  # тесты
+│   │   └── sanitize_test.go
 │   ├── server/
 │   │   ├── doc.go
 │   │   ├── lifecycle.go
-│   │   └── lifecycle_test.go  # тесты
+│   │   └── lifecycle_test.go
 │   ├── telemetry/
 │   │   ├── grpc.go
-│   │   ├── grpc_test.go  # тесты
+│   │   ├── grpc_test.go
 │   │   ├── http.go
-│   │   ├── http_test.go  # тесты
-│   │   ├── telemetry_test.go  # тесты
+│   │   ├── http_test.go
+│   │   ├── telemetry_test.go
 │   │   ├── trace.go
-│   │   └── trace_test.go  # тесты
+│   │   └── trace_test.go
 │   ├── templates/
 │   │   ├── training_templates.go
-│   │   └── training_templates_test.go  # тесты
+│   │   └── training_templates_test.go
 │   ├── testcontainers/
 │   │   ├── containers.go
-│   │   ├── containers_test.go  # тесты
-│   │   └── smoke_test.go  # тесты
+│   │   ├── containers_test.go
+│   │   └── smoke_test.go
 │   ├── totp/
 │   │   ├── totp_service.go
-│   │   └── totp_service_test.go  # тесты
+│   │   └── totp_service_test.go
 │   ├── validator/
 │   │   ├── biometric.go
 │   │   ├── helpers.go
 │   │   ├── training.go
 │   │   ├── user.go
-│   │   └── validator_test.go  # тесты
+│   │   └── validator_test.go
 │   └── webhook/
 │       ├── handler.go
-│       ├── handler_coverage_test.go  # тесты
-│       ├── storage.go
-│       ├── storage_close_error_test.go  # тесты
-│       ├── storage_test.go  # тесты
-│       ├── types.go
-│       ├── validator.go
-│       └── webhook_test.go  # тесты
-├── load-test.k6  # нагрузочный тест
-├── models/
-│   ├── classifier.pkl
-│   ├── classifier_golden.json
-│   ├── classifier_scaler.json
-│   ├── classifier_trees.json
-│   ├── classifier_weights.json
-│   ├── gan_generator.pt
-│   ├── gan_history.json
-│   ├── gan_norm_params.json
-│   └── train_metrics.json
-├── renovate.json  # Renovate
-├── scripts/
-│   ├── api-test.py
-│   ├── backup-db-with-minio.sh
-│   ├── build_training_plans_from_gym.py
-│   ├── chaos-test-all.sh
-│   ├── chaos-test-postgres.sh
-│   ├── chaos-test-valkey.sh
-│   ├── chaos-test-vault.sh
-│   ├── ci/
+│       ├── handler_coverage_test.go
+│   │   ├── storage.go
+│   │   ├── storage_close_error_test.go
+│   │   ├── storage_test.go
+│   │   ├── types.go
+│   │   ├── validator.go
+│   │   └── webhook_test.go
+├── load-test.k6                       # нагрузочный тест (k6)
+├── models/                            # обучённые модели ML
+│   ├── classifier.pkl                 # бинарный файл классификатора
+│   ├── classifier_golden.json         # эталонные предсказания классификатора
+│   ├── classifier_scaler.json         # скейлер классификатора
+│   ├── classifier_trees.json          # деревья бустинга классификатора
+│   ├── classifier_weights.json        # веса классификатора
+│   ├── gan_generator.pt               # модель генератора GAN (PyTorch)
+│   ├── gan_history.json               # история обучения GAN
+│   ├── gan_norm_params.json           # параметры нормализации GAN
+│   └── train_metrics.json             # метрики обучения классификатора
+├── renovate.json                      # конфигурация Renovate (автообновление зависимостей)
+├── scripts/                           # скрипты сборки, деплоя и утилиты
+│   ├── api-test.py                    # скрипт тестирования API
+│   ├── backup-db-with-minio.sh        # бэкап базы данных в MinIO
+│   ├── build_training_plans_from_gym.py  # сборка планов тренировок из датасета Gym Members
+│   ├── chaos-test-all.sh              # тест устойчивости ко всем сервисам
+│   ├── chaos-test-postgres.sh         # тест устойчивости PostgreSQL
+│   ├── chaos-test-valkey.sh           # тест устойчивости Valkey
+│   ├── chaos-test-vault.sh            # тест устойчивости Vault
+│   ├── ci/                            # скрипты CI/CD
 │   │   ├── build/
-│   │   │   └── build-push.sh
+│   │   │   └── build-push.sh          # сборка и отправка образов
 │   │   ├── deploy/
-│   │   │   ├── deploy-production.sh
-│   │   │   ├── deploy-vps.sh
-│   │   │   ├── k8s-setup.sh
-│   │   │   └── vps-provision.sh
-│   │   ├── lib/
+│   │   │   ├── deploy-production.sh   # развёртывание на продакшн
+│   │   │   ├── deploy-vps.sh          # развёртывание на VPS
+│   │   │   ├── k8s-setup.sh           # настройка k3s кластера
+│   │   │   └── vps-provision.sh       # подготовка VPS
+│   │   ├── lib/                       # общие библиотеки скриптов CI
 │   │   │   ├── ci-helpers.sh
 │   │   │   ├── github.sh
 │   │   │   ├── images.sh
@@ -829,270 +820,260 @@ sequenceDiagram
 │   │   │   ├── secrets.sh
 │   │   │   └── utils.sh
 │   │   ├── notify/
-│   │   │   └── telegram-digest.py
+│   │   │   └── telegram-digest.py     # отправка дайджеста в Telegram
 │   │   ├── security/
-│   │   │   ├── osv_ignore_sync.py
-│   │   │   └── security.sh
-│   │   ├── steps/
-│   │   │   ├── ci-01.sh
-│   │   │   ├── ci-02.sh
-│   │   │   ├── ci-03.sh
-│   │   │   ├── ci-04.sh
-│   │   │   ├── ci-05.sh
-│   │   │   ├── ci-06.sh
-│   │   │   ├── ci-07.sh
-│   │   │   ├── ci-08.sh
-│   │   │   ├── ci-09.sh
-│   │   │   ├── ci-10.sh
-│   │   │   ├── ci-11.sh
-│   │   │   ├── ci-12.sh
-│   │   │   ├── ci-13.sh
-│   │   │   ├── ci-14.sh
-│   │   │   ├── ci-15.sh
-│   │   │   ├── ci-16.sh
-│   │   │   ├── ci-17.sh
-│   │   │   ├── preview-01.sh
-│   │   │   ├── preview-02.sh
-│   │   │   ├── preview-03.sh
-│   │   │   ├── preview-04.sh
-│   │   │   ├── preview-05.sh
-│   │   │   ├── preview-06.sh
-│   │   │   ├── preview-07.sh
-│   │   │   └── preview-08.sh
-│   │   └── test/
+│   │   │   ├── osv_ignore_sync.py     # синхронизация игнорирования OSV
+│   │   │   └── security.sh            # скрипт проверки безопасности
+│   │   ├── steps/                     # шаги конвейера CI
+│   │   │   ├── ci-01.sh ... ci-17.sh   # шаги конвейера CI
+│   │   │   ├── preview-01.sh ... preview-08.sh  # шаги конвейера preview-окружений
+│   │   │   └── test/                  # шаги тестирования CI
 │   │       ├── coverage-check.sh
-│   │       ├── docs-01.sh
-│   │       ├── docs-02.sh
-│   │       ├── docs-03.sh
-│   │       ├── docs-04.sh
-│   │       ├── docs-05.sh
-│   │       ├── docs-06.sh
-│   │       ├── docs-07.sh
-│   │       ├── docs-08.sh
-│   │       ├── docs-09.sh
+│   │       ├── docs-01.sh ... docs-09.sh   # шаги проверки документации
 │   │       ├── docs-validate-secondary.sh
 │   │       ├── docs-validate.sh
 │   │       ├── lint.sh
 │   │       ├── test.sh
 │   │       └── verify.sh
-│   ├── cleanup_raw_datasets.py
-│   ├── csp-check.sh
-│   ├── edf_reader.py
-│   ├── export_go_model.py
-│   ├── export_menu_food.py
-│   ├── load-test.py
-│   ├── ml-e2e.py
-│   ├── oncall-bot/
-│   │   ├── Dockerfile  # образ gateway
-│   │   ├── main.py
-│   │   └── requirements.txt
-│   ├── pgp-setup.sh
-│   ├── pre-commit
-│   ├── prepare_classifier_dataset.py
-│   ├── prepare_food_datasets.py
-│   ├── prepare_menstrual_datasets.py
-│   ├── prepare_raw_datasets.py
-│   ├── prepare_sleep_datasets.py
-│   ├── proto.sh
-│   ├── restore-db.sh
-│   ├── restore-to-clone.sh
-│   ├── simulate_wearable.py
-│   ├── ssh-retry.sh
-│   ├── train_classifier.py
-│   ├── train_classifier_linear.py
-│   └── upload-wal-to-minio.sh
-├── sonar-project.properties  # SonarQube Cloud
-├── trivy.yaml  # конфигурация Trivy
-└── web/
-    ├── .npmrc
-    ├── Dockerfile  # образ gateway
-    ├── biome.json
-    ├── index.html
-    ├── package-lock.json
-    ├── package.json  # зависимости Node
-    ├── playwright.config.ts
+│   ├── cleanup_raw_datasets.py        # очистка сырых датасетов
+│   ├── csp-check.sh                   # проверка Content Security Policy
+│   ├── edf_reader.py                  # чтение файлов EDF (носимые устройства)
+│   ├── export_go_model.py             # экспорт модели классификатора в формат Go
+│   ├── export_menu_food.py            # экспорт данных о еде из меню
+│   ├── load-test.py                   # скрипт нагрузочного тестирования
+│   ├── ml-e2e.py                      # скрипт сквозного тестирования ML
+│   ├── oncall-bot/                    # сервис оповещений дежурному
+│   │   ├── Dockerfile                 # образ сервиса оповещений
+│   │   ├── main.py                    # точка входа сервиса оповещений
+│   │   └── requirements.txt           # зависимости Python
+│   ├── pgp-setup.sh                   # настройка PGP-ключей
+│   ├── pre-commit                     # хуки pre-commit
+│   ├── prepare_classifier_dataset.py  # подготовка датасета классификатора
+│   ├── prepare_food_datasets.py       # подготовка датасетов питания
+│   ├── prepare_menstrual_datasets.py  # подготовка датасетов менструальных циклов
+│   ├── prepare_raw_datasets.py        # подготовка сырых датасетов
+│   ├── prepare_sleep_datasets.py      # подготовка датасетов сна
+│   ├── proto.sh                       # генерация кода из protobuf
+│   ├── restore-db.sh                  # восстановление базы данных
+│   ├── restore-to-clone.sh            # восстановление базы в клон
+│   ├── simulate_wearable.py           # симуляция носимого устройства
+│   ├── ssh-retry.sh                   # утилита повторных попыток SSH
+│   ├── train_classifier.py            # обучение классификатора
+│   ├── train_classifier_linear.py     # обучение классификатора (линейная версия)
+│   └── upload-wal-to-minio.sh         # загрузка WAL-архива в MinIO
+├── sonar-project.properties           # конфигурация SonarQube Cloud
+├── trivy.yaml                         # конфигурация Trivy (сканирование уязвимостей)
+└── web/                               # фронтенд (React)
+    ├── .npmrc                         # конфигурация npm
+    ├── Dockerfile                     # образ фронтенда
+    ├── biome.json                     # конфигурация Biome (линтер/форматтер)
+    ├── index.html                     # точка входа HTML
+    ├── package-lock.json              # блокировка зависимостей Node
+    ├── package.json                   # зависимости Node
+    ├── playwright.config.ts           # конфигурация Playwright (E2E тесты)
     ├── src/
-    │   ├── App.jsx
-    │   ├── App.test.jsx  # тесты
-    │   ├── components/
+    │   ├── App.jsx                    # главный компонент React
+    │   ├── App.test.jsx               # тесты App
+    │   ├── components/                # переиспользуемые компоненты
     │   │   ├── AuthLayout.jsx
-    │   │   ├── AuthLayout.test.jsx  # тесты
+    │   │   ├── AuthLayout.test.jsx
     │   │   ├── Captcha.jsx
-    │   │   ├── Captcha.test.jsx  # тесты
+    │   │   ├── Captcha.test.jsx
     │   │   ├── CookieConsent.jsx
-    │   │   ├── CookieConsent.test.jsx  # тесты
+    │   │   ├── CookieConsent.test.jsx
     │   │   ├── EmptyState.jsx
     │   │   ├── ErrorBoundary.jsx
-    │   │   ├── ErrorBoundary.test.jsx  # тесты
+    │   │   ├── ErrorBoundary.test.jsx
     │   │   ├── ListItem.jsx
     │   │   ├── MetricCard.jsx
-    │   │   ├── MetricCard.test.jsx  # тесты
+    │   │   ├── MetricCard.test.jsx
     │   │   ├── Modal.jsx
-    │   │   ├── Modal.test.jsx  # тесты
+    │   │   ├── Modal.test.jsx
     │   │   ├── MonthSwitcher.jsx
     │   │   ├── Panel.jsx
     │   │   ├── PlaceMap.jsx
-    │   │   ├── PlaceMap.test.jsx  # тесты
+    │   │   ├── PlaceMap.test.jsx
     │   │   ├── SectionHeader.jsx
-    │   │   ├── SectionHeader.test.jsx  # тесты
+    │   │   ├── SectionHeader.test.jsx
     │   │   ├── Toast.jsx
-    │   │   ├── Toast.test.jsx  # тесты
+    │   │   ├── Toast.test.jsx
     │   │   ├── WaterTracker.jsx
-    │   │   ├── WorkoutSession.jsx
-    │   │   └── WorkoutSession.test.jsx  # тесты
-    │   ├── contexts/
+    │   │   └── WorkoutSession.jsx
+    │   │   └── WorkoutSession.test.jsx
+    │   ├── contexts/                  # контексты React
     │   │   ├── AppContext.jsx
-    │   │   └── AppContext.test.jsx  # тесты
+    │   │   └── AppContext.test.jsx
     │   ├── data/
-    │   │   └── surveyQuestions.js
-    │   ├── hooks/
+    │   │   └── surveyQuestions.js     # вопросы опроса онбординга
+    │   ├── hooks/                     # пользовательские хуки React
     │   │   ├── useAI.js
-    │   │   ├── useAI.test.js  # тесты
+    │   │   ├── useAI.test.js
     │   │   ├── useAuth.js
-    │   │   ├── useAuth.test.js  # тесты
+    │   │   ├── useAuth.test.js
     │   │   ├── useCalendar.js
-    │   │   ├── useCalendar.test.js  # тесты
+    │   │   ├── useCalendar.test.js
     │   │   ├── useHealth.js
-    │   │   ├── useHealth.test.js  # тесты
+    │   │   ├── useHealth.test.js
     │   │   ├── useNavigation.js
-    │   │   ├── useNavigation.test.js  # тесты
+    │   │   ├── useNavigation.test.js
     │   │   ├── useNutrition.js
-    │   │   ├── useNutrition.test.js  # тесты
+    │   │   ├── useNutrition.test.js
     │   │   ├── useProfile.js
-    │   │   ├── useProfile.test.js  # тесты
+    │   │   ├── useProfile.test.js
     │   │   ├── useSettings.js
-    │   │   ├── useSettings.test.js  # тесты
+    │   │   ├── useSettings.test.js
     │   │   ├── useStories.js
-    │   │   ├── useStories.test.js  # тесты
+    │   │   ├── useStories.test.js
     │   │   ├── useSurvey.js
-    │   │   ├── useSurvey.test.js  # тесты
+    │   │   ├── useSurvey.test.js
     │   │   ├── useTraining.js
-    │   │   ├── useTraining.test.js  # тесты
+    │   │   ├── useTraining.test.js
     │   │   ├── useUI.js
-    │   │   └── useUI.test.js  # тесты
-    │   ├── index.css
-    │   ├── main.jsx
-    │   ├── reducers/
+    │   │   └── useUI.test.js
+    │   ├── index.css                  # глобальные стили CSS
+    │   ├── main.jsx                   # точка входа React
+    │   ├── reducers/                  # редюкеры управления состоянием
     │   │   ├── appReducer.js
-    │   │   ├── appReducer.test.js  # тесты
+    │   │   ├── appReducer.test.js
     │   │   ├── appState.js
-    │   │   └── appState.test.js  # тесты
-    │   ├── screens/
+    │   │   └── appState.test.js
+    │   ├── screens/                   # экраны приложения
     │   │   ├── AI.jsx
-    │   │   ├── AI.test.jsx  # тесты
+    │   │   ├── AI.test.jsx
     │   │   ├── Achievements.jsx
-    │   │   ├── Achievements.test.jsx  # тесты
+    │   │   ├── Achievements.test.jsx
     │   │   ├── Body.jsx
-    │   │   ├── Body.test.jsx  # тесты
+    │   │   ├── Body.test.jsx
     │   │   ├── Calendar.jsx
-    │   │   ├── Calendar.test.jsx  # тесты
+    │   │   ├── Calendar.test.jsx
     │   │   ├── Confirm.jsx
-    │   │   ├── Confirm.test.jsx  # тесты
+    │   │   ├── Confirm.test.jsx
     │   │   ├── Home.jsx
-    │   │   ├── Home.test.jsx  # тесты
+    │   │   ├── Home.test.jsx
     │   │   ├── Integrations.jsx
-    │   │   ├── Integrations.test.jsx  # тесты
+    │   │   ├── Integrations.test.jsx
     │   │   ├── Landing.jsx
-    │   │   ├── Landing.test.jsx  # тесты
+    │   │   ├── Landing.test.jsx
     │   │   ├── Leaderboard.jsx
-    │   │   ├── Leaderboard.test.jsx  # тесты
+    │   │   ├── Leaderboard.test.jsx
     │   │   ├── Legal.jsx
-    │   │   ├── Legal.test.jsx  # тесты
+    │   │   ├── Legal.test.jsx
     │   │   ├── Login.jsx
-    │   │   ├── Login.test.jsx  # тесты
+    │   │   ├── Login.test.jsx
     │   │   ├── Menstrual.jsx
-    │   │   ├── Menstrual.test.jsx  # тесты
+    │   │   ├── Menstrual.test.jsx
     │   │   ├── Nutrition.jsx
-    │   │   ├── Nutrition.test.jsx  # тесты
+    │   │   ├── Nutrition.test.jsx
     │   │   ├── Profile.jsx
-    │   │   ├── Profile.test.jsx  # тесты
+    │   │   ├── Profile.test.jsx
     │   │   ├── Register.jsx
-    │   │   ├── Register.test.jsx  # тесты
+    │   │   ├── Register.test.jsx
     │   │   ├── Reset.jsx
-    │   │   ├── Reset.test.jsx  # тесты
+    │   │   ├── Reset.test.jsx
     │   │   ├── Survey.jsx
-    │   │   ├── Survey.test.jsx  # тесты
+    │   │   ├── Survey.test.jsx
     │   │   ├── Training.jsx
-    │   │   ├── Training.test.jsx  # тесты
+    │   │   ├── Training.test.jsx
     │   │   ├── TwoFASetup.jsx
-    │   │   ├── TwoFASetup.test.jsx  # тесты
+    │   │   ├── TwoFASetup.test.jsx
     │   │   ├── TwoFAVerify.jsx
-    │   │   └── TwoFAVerify.test.jsx  # тесты
-    │   ├── services/
-    │   │   ├── api.js
-    │   │   ├── api.test.js  # тесты
-    │   │   ├── storage.js
-    │   │   └── storage.test.js  # тесты
+    │   │   └── TwoFAVerify.test.jsx
+    │   ├── services/                  # сервисный слой фронтенда
+    │   │   ├── api.js                 # клиент API
+    │   │   ├── api.test.js            # тесты клиента API
+    │   │   ├── storage.js             # работа с локальным хранилищем
+    │   │   └── storage.test.js        # тесты хранилища
     │   ├── test/
-    │   │   └── setup.js
-    │   ├── types.d.ts
-    │   ├── utils/
+    │   │   └── setup.js               # настройка тестового окружения
+    │   ├── types.d.ts                 # объявления типов TypeScript
+    │   ├── utils/                     # утилиты фронтенда
     │   │   ├── backendRequest.js
-    │   │   ├── backendRequest.test.js  # тесты
+    │   │   ├── backendRequest.test.js
     │   │   ├── biometrics.js
     │   │   ├── helpers.js
-    │   │   ├── helpers.test.js  # тесты
+    │   │   ├── helpers.test.js
     │   │   ├── i18n.js
-    │   │   ├── i18n.test.js  # тесты
+    │   │   ├── i18n.test.js
     │   │   ├── pathSegment.js
-    │   │   ├── pathSegment.test.js  # тесты
+    │   │   ├── pathSegment.test.js
     │   │   └── profanity.js
-    │   └── vite-env.d.ts
-    ├── static/
-    │   ├── errors/
-    │   │   ├── 403.html
-    │   │   ├── 404.html
-    │   │   └── 500.html
-    │   ├── fontawesome/
-    │   │   ├── css/
-    │   │   │   └── all.min.css
-    │   │   └── webfonts/
-    │   │       ├── fa-brands-400.woff2
-    │   │       ├── fa-regular-400.woff2
-    │   │       └── fa-solid-900.woff2
-    │   ├── fonts/
-    │   │   ├── BarlowCondensed-500.ttf
-    │   │   ├── BarlowCondensed-600.ttf
-    │   │   ├── BarlowCondensed-700.ttf
-    │   │   ├── BarlowCondensed-800.ttf
-    │   │   ├── BarlowCondensed-900.ttf
-    │   │   ├── Manrope-400.ttf
-    │   │   ├── Manrope-600.ttf
-    │   │   ├── Manrope-700.ttf
-    │   │   ├── Manrope-800.ttf
-    │   │   └── fonts.css
-    │   ├── images/
+    │   └── vite-env.d.ts              # объявления типов Vite
+    ├── static/                        # статические файлы фронтенда
+    │   ├── errors/                    # страницы ошибок (403, 404, 500)
+    │   ├── fontawesome/               # шрифты и стили FontAwesome
+    │   ├── fonts/                     # шрифты (BarlowCondensed, Manrope)
+    │   ├── images/                    # изображения и иконки
     │   │   ├── ai.jpg
-    │   │   ├── avatar-1.jpg
-    │   │   ├── avatar-2.jpg
-    │   │   ├── avatar-3.jpg
-    │   │   ├── avatar-4.jpg
-    │   │   ├── avatar-5.jpg
-    │   │   ├── avatar-6.jpg
+    │   │   ├── avatar-1.jpg ... avatar-6.jpg
     │   │   ├── logo.jpg
-    │   │   ├── meal-1473093295043-cdd812d0e601.jpg
-    │   │   ├── meal-1488477181946-6428a0291777.jpg
-    │   │   ├── meal-1490474418585-ba9bad8fd0ea.jpg
-    │   │   ├── meal-1490645935967-10de6ba17061.jpg
-    │   │   ├── meal-1512621776951-a57141f2eefd.jpg
-    │   │   ├── meal-1517836357463-d25dfeac3438.jpg
-    │   │   ├── meal-1517964603305-11c0f6f66012.jpg
-    │   │   ├── meal-1518611012118-696072aa579a.jpg
-    │   │   ├── meal-1519708227418-c8fd9a32b7a2.jpg
-    │   │   ├── meal-1525351484163-7529414344d8.jpg
-    │   │   ├── meal-1530549387789-4c1017266635.jpg
-    │   │   ├── meal-1534438327276-14e5300c3a48.jpg
-    │   │   ├── meal-1541519227354-08fa5d50c44d.jpg
-    │   │   ├── meal-1544367567-0f2fcb009e0b.jpg
-    │   │   ├── meal-1547592166-23ac45744acd.jpg
-    │   │   ├── meal-1547592180-85f173990554.jpg
-    │   │   └── meal-1553530666-ba11a7da3888.jpg
-    │   └── logo/
-    │       └── ja6T4uPhKUJeDhjuREwt4ivbGLeh402ah0tmJjBgrtdDPxljl8qphOdUgpwZRrYi_u-FOCv1WlAFOuiWrYozVRnB.jpg
-    ├── tests/
-    │   └── e2e/
-    │       └── app.spec.ts
-    ├── tsconfig.json  # TypeScript
-    ├── vite.config.js  # Vite
-    └── vitest.config.js  # Vitest
+    │   │   ├── meal-*.jpg             # изображения блюд
+    │   │   └── logo/                  # логотип
+    │   └── tests/
+    │       └── e2e/
+    │           └── app.spec.ts        # сквозной E2E тест Playwright
+    ├── tsconfig.json                  # конфигурация TypeScript
+    ├── vite.config.js                 # конфигурация Vite
+    └── vitest.config.js               # конфигурация Vitest (тестирование)
 ```
+
+---
+
+## 6. Описание ключевых компонентов
+
+### 6.1.Backend (Go)
+
+| Компонент | Путь | Назначение |
+| ----------- | ------ | ------------ |
+| Gateway | `cmd/gateway/` | Точка входа, аутентификация, маршрутизация, �б-хуки, мобилка API |
+| User Service | `cmd/user-service/` | Управление пользователями, профилями, инвайтами |
+| Training Service | `cmd/training-service/` | Генерация и управление тренировочными планами |
+| Classifier | `cmd/classifier/` | ML-классификатор состояния (Hybrid Boosting + Rules) |
+| ML Generator | `cmd/ml_generator/` | Генерация планов через условную ГАН |
+| Biometric Service | `cmd/biometric-service/` | Приём и хранение биометрии |
+| Device Aggregator | `cmd/device-aggregator/` | Агрегация данных с носимых устройств (OpenWearables) |
+| Data Processor | `cmd/data-processor/` | Обработка и трансформация данных |
+
+### 6.2. Фронтенд (React)
+
+Директория `web/` содержит React-приложение:
+
+- `src/components/` — переиспользуемые UI-компоненты
+- `src/hooks/` — пользовательские хуки (useAuth, useProfile, useTraining и др.)
+- `src/screens/` — экраны приложения (Login, Home, Training, Nutrition и др.)
+- `src/services/api.js` — клиент для взаимодействия с бэкенд-API
+
+### 6.3. Инфраструктура (Kubernetes/k3s)
+
+Директория `configs/k8s/` содержит все манифесты:
+
+- Манифесты Deployment, Service, Role, RoleBinding для каждого микросервиса
+- NetworkPolicies для сегментации трафика
+- ResourceQuota и LimitRange для ограничения ресурсов
+- Конфигурации мониторинга (Prometheus, Loki, Grafana, Jaeger, OpenTelemetry)
+- Cert-manager и ClusterIssuer для TLS-сертификатов
+
+### 6.4. Модели ML (директория `models/`)
+
+| Файл | Описание |
+| ------ | ---------- |
+| `classifier.pkl` | Обученный классификатор состояния |
+| `classifier_trees.json` | Деревья бустинга (350 деревьев) |
+| `classifier_scaler.json` | Параметры нормализации |
+| `gan_generator.pt` | Модель генератора GAN (PyTorch) |
+| `train_metrics.json` | Метрики обучения (точность 0.9997) |
+
+---
+
+## 7. Экономическая эффективность
+
+| Метрика | Значение |
+| --------- | ---------- |
+| Затраты на разработку | 466 960 руб. |
+| Внедрение | 68 400 руб. |
+| Первоначальные вложения | 535 360 руб. |
+| Годовые эксплуатационные расходы | 288 000 руб. |
+| Чистый годовой эффект | 468 000 руб. |
+| ROI | ~87,4 % |
+| Срок окупаемости | ~13,7 месяцев |
+
+---
