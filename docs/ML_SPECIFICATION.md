@@ -9,7 +9,7 @@
 FitPulse использует **гибридный классификатор**:
 
 1. **Rule-based (Go, первичный)** — детерминированные правила на физиологических признаках. Всегда доступен, не требует модели.
-2. **ML (Python → JSON → Go, для `unknown`)** — HistGradientBoosting, экспортированный в JSON-деревья. Применяется только тогда, когда правила не могут дать ответ.
+2. **ML (JSON → Go, для `unknown`)** — HistGradientBoosting, экспортированный в JSON-деревья. Применяется только тогда, когда правила не могут дать ответ.
 
 **Почему правила первичны.** Публичные датасеты (WESAD, ADARP, PPG-DaLiA и др.) измеряют **кожную температуру запястья** (~33 °C), а SpO2 присутствует менее чем в 0.5% строк, сон и давление — почти отсутствуют. Модель, обученная на таких данных, вне распределения ведёт себя произвольно. Правила кодируют предметную семантику (core-температура, SpO2, сон) и работают во всём диапазоне.
 
@@ -34,23 +34,23 @@ FitPulse использует **гибридный классификатор**:
         │ classifyState (Go rules)                 │
         └──────────────────┬───────────────────────┘
                            ▼
-                 Класс == unknown?
-                           │
-              ┌────────────┴────────────┐
-              ▼                         ▼
-            ДА                         НЕТ
-              │                         │
-              ▼                         ▼
-   ┌────────────────────┐      ┌──────────────────┐
-   │ ML: деревья + Δ_u  │      │  Используем      │
-   │ (tree_model.go)    │      │  правило         │
-   └─────────┬──────────┘      └────────┬─────────┘
-             │                          │
-             ▼                          ▼
-   confidence × quality-штраф     confidence × quality-штраф
-             │                          │
-             └────────────┬─────────────┘
-                          ▼
+                  Класс == unknown?
+                            │
+               ┌────────────┴────────────┐
+               ▼                         ▼
+             ДА                         НЕТ
+               │                         │
+               ▼                         ▼
+    ┌────────────────────┐      ┌──────────────────┐
+    │ ML: деревья + Δ_u  │      │  Используем      │
+    │ (tree_model.go)    │      │  правило         │
+    └─────────┬──────────┘      └────────┬─────────┘
+              │                          │
+              ▼                          ▼
+    confidence × quality-штраф     confidence × quality-штраф
+              │                          │
+              └────────────┬─────────────┘
+                           ▼
         ┌──────────────────────────────────────────┐
         │ Ответ: state, confidence, probabilities, │
         │ model, data_quality, missing_metrics     │
@@ -70,6 +70,8 @@ FitPulse использует **гибридный классификатор**:
 | 5 | `blood_pressure_systolic` | float64 | мм рт.ст. | часто отсутствует |
 | 6 | `blood_pressure_diastolic` | float64 | мм рт.ст. | часто отсутствует |
 | 7 | `sleep_hours` | float64 | часы | часто отсутствует |
+
+**Важно:** ML-модель (HistGradientBoosting) использует только 4 признака: `heart_rate`, `hrv`, `spo2`, `temperature`. Давление и сон собираются и хранятся, но не подаются на вход модели — правила используют их отдельно.
 
 ### 3.1. Температура: wrist или core
 
@@ -115,15 +117,16 @@ FitPulse использует **гибридный классификатор**:
 
 ### 5.1. Полная модель (Python)
 
-- **Файл:** `models/classifier.pkl` (joblib, HistGradientBoostingClassifier).
-- **Данные:** 12.9 млн строк из 13 датасетов → после очистки 6.18 млн → балансировка.
-- **Признаки:** `heart_rate`, `hrv`, `spo2`, `temperature` (BP и сон отсутствуют в данных).
+- **Файл:** `models/classifier.pkl` (joblib, HistGradientBoostingClassifier) — создаётся скриптом `scripts/train_classifier.py`, но **не загружается в Go**. Go использует экспортированные деревья (см. 5.2).
+- **Данные:** 31 227 838 сырых строк из 13 датасетов → после очистки 21 107 086 → после балансировки 120 070 (по 20 000 на класс, кроме `recovery` — 70).
+- **Признаки:** `heart_rate`, `hrv`, `spo2`, `temperature` (BP и сон отсутствуют в обучающих данных).
 - **Классы:** 7.
-- **Accuracy на валидации:** ≈ 0.999.
+- **Accuracy на валидации:** 0.9997.
+- **Accuracy на тесте:** 0.9995.
 
 ### 5.2. Экспорт для Go — деревья (histgb-v1)
 
-**Файл:** `models/classifier_trees.json` (~1.9 МБ, 700 деревьев, 39 800 узлов).
+**Файл:** `models/classifier_trees.json` (350 деревьев, 39 800 узлов, ~1.07 МБ).
 
 Формат:
 
@@ -133,7 +136,7 @@ FitPulse использует **гибридный классификатор**:
   "n_classes": 7,
   "learning_rate": 0.05,
   "baseline": [...],
-  "feature_keys": ["heart_rate","hrv","spo2","temperature"],
+  "feature_keys": ["heart_rate","hrv","spo2","temperature","sleep_hours"],
   "feature_min": [25.0, 1.28, 83.0, 30.01],
   "feature_max": [210.47, 390.61, 100.0, 37.43],
   "classes": [...],
@@ -146,7 +149,8 @@ FitPulse использует **гибридный классификатор**:
 
 - значения листьев **уже содержат** `learning_rate` — Go не умножает повторно;
 - пороги внутренних узлов могут быть `+inf` — экспортируются как `1e308` (JSON не поддерживает Infinity);
-- пропуски в признаках кодируются как `NaN` и обрабатываются через `missing_go_to_left`.
+- пропуски в признаках кодируются как `NaN` и обрабатываются через `missing_go_to_left`;
+- в `feature_keys` значится 5 признаков (включая `sleep_hours`), но деревья используют только 4 (`heart_rate`, `hrv`, `spo2`, `temperature`) — `sleep_hours` извлекается, но не участвует в разделении узлов.
 
 ### 5.3. Экспортёр
 
@@ -187,6 +191,8 @@ func (s *classifierServer) activeModel() scoreModel {
     return nil
 }
 ```
+
+Приоритет: **деревья > линейная модель > персональная дельтированная модель**. Если ничего не загружено, ответ — только правила.
 
 ### 6.2. Формула
 
@@ -233,15 +239,15 @@ ML применяется **только** для `unknown`; если ML-уве�
 
 ---
 
-## 8. Pipeline: Data → Training → Deployment
+## 8. Pipeline: данные → обучение → экспорт → инференс
 
-### 9.1. Подготовка данных
+### 8.1. Подготовка данных
 
 **Скрипты:** `scripts/prepare_raw_datasets.py`, `scripts/prepare_classifier_dataset.py`
 
 ```powershell
-python -u scripts\prepare_raw_datasets.py       # 13 датасетов -> classifier_dataset.csv (сырые значения)
-python -u scripts\prepare_classifier_dataset.py # очистка + min-max + балансировка
+python scripts/prepare_raw_datasets.py       # 13 датасетов -> classifier_dataset.csv (сырые значения)
+python scripts/prepare_classifier_dataset.py # очистка + min-max + балансировка
 ```
 
 `prepare_classifier_dataset.py`:
@@ -252,35 +258,36 @@ python -u scripts\prepare_classifier_dataset.py # очистка + min-max + б�
 
 **Выход:** `datasets/processed/classifier_dataset.csv` (~100 000 строк, сбалансировано).
 
-### 9.2. Обучение
+### 8.2. Обучение
 
 ```powershell
-python -u scripts\train_classifier.py `
-    --dataset datasets\processed\classifier_dataset.csv `
-    --output models\classifier.onnx --max-iter 100 --lr 0.05
+python scripts/train_classifier.py `
+    --dataset datasets/processed/classifier_dataset.csv `
+    --output models/classifier.pkl `
+    --max-iter 100 --lr 0.05
 ```
 
 Результат:
 
-- `models/classifier.pkl` — HistGradientBoosting;
+- `models/classifier.pkl` — HistGradientBoosting (не загружается в Go, используется только для экспорта);
 - `models/classifier_weights.json` — линейные веса (legacy);
 - `models/train_metrics.json` — метрики.
 
-### 9.3. Экспорт деревьев
+### 8.3. Экспорт деревьев
 
 ```powershell
-python scripts\export_go_model.py
+python scripts/export_go_model.py
 ```
 
 Создаёт `models/classifier_trees.json` и `models/classifier_golden.json`.
 
-### 9.4. Go-инференс
+### 8.4. Go-инференс
 
 - `tree_model.go` загружает деревья и обходит их;
 - `onnx_classifier.go` — fallback;
 - `/health` возвращает фактическое состояние (`model_loaded`, `scaler_loaded`).
 
-### 9.5. Сборка образа
+### 8.5. Сборка образа
 
 `cmd/classifier/Dockerfile` копирует `models/` (включая деревья), иначе ML молча отключается.
 
@@ -288,8 +295,7 @@ python scripts\export_go_model.py
 
 ## 9. Датасеты (используемые)
 
-Все данные лежат в **`datasets/raw`**, которая является junction на `H:\Games\raw`.
-Репозиторий не содержит сами файлы — только ссылку.
+Все данные лежат в **`datasets/raw`**, которая является junction на `H:\Games\raw`. Репозиторий не содержит сами файлы — только ссылку.
 
 | Датасет | Папка | Ссылка | Лицензия | Что используем |
 | --------- | ------- | -------- | ---------- | ---------------- |
@@ -306,11 +312,9 @@ python scripts\export_go_model.py
 | **ue4w** | `datasets/raw/ue4w` | <https://huggingface.co/datasets/FcmC/E4SelfLearning> | CC BY 4.0 | E4 CSV |
 | **WEEE** | `datasets/raw/WEEE` | <https://huggingface.co/datasets/FcmC/E4SelfLearning> | CC BY 4.0 | Fitbit/Apple Watch JSON/CSV |
 
-> **ADARP, big-ideas, in-gauge_en-gage, SPD, stress_nurses, Toadstool, ue4w, WEEE** — это подвыборки
-> одного датасета **E4SelfLearning** (<https://huggingface.co/datasets/FcmC/E4SelfLearning/tree/main>).
-> Они уже распакованы в `datasets/raw/<ИМЯ>`.
+> **ADARP, big-ideas, in-gauge_en-gage, SPD, stress_nurses, Toadstool, ue4w, WEEE** — это подвыборки одного датасета **E4SelfLearning** (<https://huggingface.co/datasets/FcmC/E4SelfLearning/tree/main>). Они уже распакованы в `datasets/raw/<ИМЯ>`.
 
-### 10.1. Данные сна и SpO2 (PhysioNet)
+### 9.1. Данные сна и SpO2 (PhysioNet)
 
 Эти датасеты закрывают `sleep_hours` и `spo2`, которых нет в E4/PPG:
 
@@ -325,7 +329,7 @@ python scripts\export_go_model.py
 
 Скрипт: `scripts/prepare_sleep_datasets.py` → `datasets/processed/sleep_dataset.csv`.
 
-### 10.2. Питание и менструальный цикл
+### 9.2. Питание и менструальный цикл
 
 | Датасет | Папка | Ссылка | Скрипт | Результат |
 | --------- | ------- | -------- | -------- | ----------- |
@@ -334,7 +338,7 @@ python scripts\export_go_model.py
 | **Menstrual (factors)** | `datasets/raw/Menstrual_cycle_data_with_factors` | <https://www.kaggle.com/datasets/akshayas02/menstrual-cycle-data-with-factors-dataset> | `prepare_menstrual_datasets.py` | `menstrual_dataset.csv` |
 | **Menstrual Health** | `datasets/raw/Menstrual_Health_&_Productivity` | <https://www.kaggle.com/datasets/puspitachowdhury2/menstrual-health-dataset> | `prepare_menstrual_datasets.py` | 18 871 запись (цикл, стресс, сон) |
 
-### 10.3. Тренировочные планы (условная ГАН)
+### 9.3. Тренировочные планы (условная ГАН)
 
 | Датасет | Путь | Ссылка | Лицензия | Что используется |
 | ------- | ---- | ------ | -------- | ---------------- |
@@ -342,7 +346,7 @@ python scripts\export_go_model.py
 
 Скрипт: `scripts/build_training_plans_from_gym.py` → `datasets/processed/training_plans.csv` (973 строки, классы 0–5: 222/70/169/281/102/129).
 
-### 10.4. Подготовка
+### 9.4. Подготовка
 
 Все архивы распакованы, лишние файлы удалены. Проверить:
 
@@ -367,18 +371,18 @@ python -u scripts\prepare_food_datasets.py
 # 2b. менструальный цикл -> menstrual_dataset.csv
 python -u scripts\prepare_menstrual_datasets.py
 
-# 2. очистка выбросов + min-max (models/classifier_scaler.json) + балансировка
+# 3. очистка выбросов + min-max (models/classifier_scaler.json) + балансировка
 python -u scripts\prepare_classifier_dataset.py
 
-# 3. HistGradientBoosting + линейные веса
+# 4. HistGradientBoosting + линейные веса
 python -u scripts\train_classifier.py `
     --dataset datasets\processed\classifier_dataset.csv `
-    --output models\classifier.onnx --max-iter 100 --lr 0.05
+    --output models/classifier.onnx --max-iter 100 --lr 0.05
 
-# 4. экспорт деревьев + golden set для Go
+# 5. экспорт деревьев + golden set для Go
 python scripts\export_go_model.py
 
-# 5. проверка Go-инференса
+# 6. проверка Go-инференса
 go test ./cmd/classifier -run TestTreeModelMatchesGoldenSet -v
 ```
 
@@ -400,11 +404,11 @@ go test ./cmd/classifier -run TestTreeModelMatchesGoldenSet -v
 | После очистки (выбросы, NaN) | 21 107 086 |
 | После балансировки | 120 070 (по 20 000 на класс, `recovery` — 70) |
 | HistGradientBoosting, validation accuracy | 0.9997 |
-| HistGradientBoosting, test accuracy | 0.9994 |
+| HistGradientBoosting, test accuracy | 0.9995 |
 | Деревья для Go | 700 деревьев, 39 800 узлов, 1.9 МБ |
 | Go vs Python (golden set) | 400 / 400 |
 
-### 12.1. Ограничение модели
+### 11.1. Ограничение модели
 
 Метрики 0.999+ относятся к **отложенной выборке того же распределения**, что и обучение (правила `rule_based_label` на реальных E4/PPG-данных). На синтетических «канонических» состояниях (например, HR 50 / HRV 90 / сон 8) модель тяготеет к `overtraining`, потому что в публичных датасетах почти нет примеров `recovery` (15) и `illness` (125).
 
@@ -441,8 +445,8 @@ scripts/
 └── cleanup_raw_datasets.py        # утилита очистки
 
 models/
-├── classifier.pkl                 # HistGradientBoosting
-├── classifier_trees.json          # деревья для Go (histgb-v1)
+├── classifier.pkl                 # HistGradientBoosting (обучен, но не загружается в Go)
+├── classifier_trees.json          # деревья для Go (histgb-v1) — основная модель
 ├── classifier_weights.json        # линейные веса (legacy)
 ├── classifier_scaler.json         # min/max нормализация
 ├── classifier_golden.json         # 400 эталонных случаев для теста
@@ -452,7 +456,7 @@ models/
 
 cmd/classifier/
 ├── main.go                        # HTTP-сервер, правила, качество данных
-├── tree_model.go                  # Go-инференс деревьев
+├── tree_model.go                  # Go-инференс деревьев (histgb-v1)
 ├── onnx_classifier.go             # линейная модель (legacy) + нормализация
 ├── personal_delta.go              # дельты Δ_u
 ├── dataset_dump.go                # генерация дистиллированного датасета
@@ -474,6 +478,7 @@ internal/planner/
 3. **SpO2/сон/давление** — почти отсутствуют в публичных датасетах; правила используют нейтральные значения.
 4. **Нет GPU** — HistGradientBoosting обучается на CPU.
 5. **Локальные пути** — часть датасетов лежит вне репозитория (`H:\Games\raw`); для CI их нужно либо кэшировать, либо исключить из пайплайна.
+6. **Гиперпараметры не валидированы** — `max_iter=100`, `lr=0.05` выбраны эмпирически, без формального нинга.
 
 ---
 
@@ -491,6 +496,6 @@ internal/planner/
 Скачана только `SC4001EC-Hypnogram.edf` (1.175 ч сна); остальные гипнограммы в копии — S3 `NoSuchKey`, их нужно перекачать:
 `https://physionet-open.s3.amazonaws.com/sleep-edfx/1.0.0/sleep-cassette/SC4001EC-Hypnogram.edf`
 
-## 16. Базлайн температуры
+### 15.2. Базлайн температуры
 
 - `training-service.temperatureBaseline()` считает среднюю температуру за 14 дней и передаёт её как `temperature_baseline` — wrist-пороги становятся относительными.
