@@ -147,9 +147,7 @@ class TestRunner:
         """Send a request, retrying transient failures with Retry-After."""
         status, resp_body = self.request(method, path, body, token=token)
         attempt = 1
-        while (
-            status is None or status in retry_statuses
-        ) and attempt < MAX_ATTEMPTS:
+        while (status is None or status in retry_statuses) and attempt < MAX_ATTEMPTS:
             delay = self.retry_delay(attempt, status)
             reason = "connection error" if status is None else f"status={status}"
             prefix = f"  [{label}] " if label else ""

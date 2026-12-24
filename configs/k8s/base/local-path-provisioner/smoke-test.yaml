@@ -35,12 +35,12 @@ spec:
           cpu: "200m"
           memory: "256Mi"
           ephemeral-storage: "100Mi"
-        securityContext:
-          allowPrivilegeEscalation: false
-          runAsNonRoot: true
-          runAsUser: 1000
-          seccompProfile:
-            type: RuntimeDefault
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
       volumeMounts:
         - name: data
           mountPath: /data
