@@ -37,7 +37,7 @@ SMOKE_NAME="lp-smoke-$(date +%s)"
 export SMOKE_NAME
 BOUND=false
 
-envsubst < configs/k8s/base/local-path-provisioner/smoke-test.yaml | k3s kubectl apply -f -
+envsubst </tmp/smoke-test.yaml | k3s kubectl apply -f -
 
 echo "-> Created PVC '${SMOKE_NAME}' and consumer pod. Waiting for Bound..."
 

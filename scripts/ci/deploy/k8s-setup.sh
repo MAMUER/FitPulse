@@ -14,6 +14,7 @@ EOF
 fix_local_path_rbac() {
 	./scripts/ssh-retry.sh scp configs/k8s/scripts/fix-local-path.sh "${VPS_USER}@${VPS_HOST}:/tmp/fix-local-path.sh"
 	./scripts/ssh-retry.sh scp configs/k8s/base/local-path-provisioner.yaml "${VPS_USER}@${VPS_HOST}:/tmp/local-path-provisioner.yaml"
+	./scripts/ssh-retry.sh scp configs/k8s/base/local-path-provisioner/smoke-test.yaml "${VPS_USER}@${VPS_HOST}:/tmp/smoke-test.yaml"
 	./scripts/ssh-retry.sh ssh "${VPS_USER}@${VPS_HOST}" "sudo chmod +x /tmp/fix-local-path.sh && sudo /tmp/fix-local-path.sh"
 }
 install_cert_manager() {
