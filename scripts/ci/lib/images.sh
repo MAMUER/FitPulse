@@ -134,7 +134,7 @@ deploy_image_refs() {
 }
 
 pre_pull_images() {
-	local image_tag remote_script
+	local image_tag remote_script present
 	image_tag=$(short_sha)
 	if [[ -z "${GITHUB_ACTOR:-}" || -z "${GHCR_TOKEN:-}" ]]; then
 		echo "::error::GITHUB_ACTOR and GHCR_TOKEN are required to pre-pull private GHCR images" >&2
@@ -142,13 +142,25 @@ pre_pull_images() {
 	fi
 
 	log_info "-> Pre-pulling application images on VPS..."
+
+	local ssh_target="${VPS_USER}@${VPS_HOST}"
+	local ssh_opts=(-p "${VPS_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=30
+		-o ServerAliveInterval=15 -o ServerAliveCountMax=8)
+	present="$(ssh "${ssh_opts[@]}" "$ssh_target" 'sudo k3s ctr -n k8s.io images ls -q' 2>/dev/null || true)"
+
 	remote_script=$(
 		printf 'GITHUB_ACTOR=%q\nGHCR_TOKEN=%q\n' \
 			"$GITHUB_ACTOR" "$GHCR_TOKEN"
 		printf 'set -euo pipefail\n\nimages=(\n%s\n)\n' "$(deploy_image_refs "$image_tag")"
 		cat <<'REMOTE'
 
+present_images="$(sudo k3s ctr -n k8s.io images ls -q 2>/dev/null || true)"
+
 for img in "${images[@]}"; do
+	if printf '%s\n' "$present_images" | grep -qxF "$img"; then
+		echo "-> $img already present on VPS, skipping pull"
+		continue
+	fi
 	echo "-> Pulling $img (download progress hidden)..."
 	ctr_output=""
 	pulled=0

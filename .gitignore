@@ -144,3 +144,4 @@ pgp-private-key.asc
 .sonarlint/
 
 web/nutrition_test_results.txt
+coverage
