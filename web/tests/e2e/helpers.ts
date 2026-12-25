@@ -7,7 +7,14 @@ import type { APIRequestContext, Page, Response } from '@playwright/test';
 const E2E_DIR = dirname(fileURLToPath(import.meta.url));
 
 export const AUTH_STATE_PATH = resolve(E2E_DIR, '../../.auth/admin.json');
-export const E2E_PASSWORD = 'Qx7#vLm2@kR9';
+
+function generateE2EPassword(): string {
+  const envPassword = process.env.E2E_PASSWORD;
+  if (envPassword) return envPassword;
+  return randomBytes(16).toString('base64url');
+}
+
+export const E2E_PASSWORD = generateE2EPassword();
 
 export const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL ?? '';
 export const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? '';
@@ -170,6 +177,56 @@ export function makeTestUser(prefix: string): TestUser {
   };
 }
 
+type ApiResponseResult =
+  | { status: 'success'; data: Record<string, unknown> }
+  | { status: 'retry'; error: string; delayMs?: number }
+  | { status: 'fatal'; error: string };
+
+function classifyApiResponse(
+  status: number,
+  rawBody: string,
+  response: { ok(): boolean; headers: () => Record<string, string> },
+  path: string
+): ApiResponseResult {
+  if (response.ok()) {
+    try {
+      return {
+        status: 'success',
+        data: rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : {},
+      };
+    } catch {
+      return {
+        status: 'fatal',
+        error: `POST ${path} returned invalid JSON (HTTP ${status}): ${rawBody.slice(0, 200)}`,
+      };
+    }
+  }
+  if (status === 429) {
+    if (isCaptchaRequiredResponse(response, rawBody)) {
+      return {
+        status: 'fatal',
+        error: `POST ${path} requires CAPTCHA/rate-limit bypass (HTTP 429, CAPTCHA_BYPASS_TOKEN ${captchaBypassConfiguredLabel()}): ${rawBody.slice(0, 240)}`,
+      };
+    }
+    return {
+      status: 'retry',
+      error: `HTTP 429 rate limited: ${rawBody.slice(0, 200)}`,
+      delayMs: getRetryAfterMs(response.headers()),
+    };
+  }
+  if (status >= 500) {
+    return {
+      status: 'retry',
+      error: `HTTP ${status}: ${rawBody.slice(0, 200)}`,
+      delayMs: 3000,
+    };
+  }
+  return {
+    status: 'fatal',
+    error: `POST ${path} failed: HTTP ${status} ${rawBody.slice(0, 300)}`,
+  };
+}
+
 export async function apiPostWithRetry(
   request: APIRequestContext,
   path: string,
@@ -185,41 +242,15 @@ export async function apiPostWithRetry(
     });
     const status = response.status();
     const rawBody = await response.text().catch(() => '');
-    if (response.ok()) {
-      try {
-        return rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : {};
-      } catch {
-        throw new Error(
-          `POST ${path} returned invalid JSON (HTTP ${status}): ${rawBody.slice(0, 200)}`
-        );
-      }
+    const result = classifyApiResponse(status, rawBody, response, path);
+    if (result.status === 'success') return result.data;
+    lastError = result.error;
+    if (result.status === 'fatal') throw new Error(result.error);
+    if (result.delayMs && attempt < maxAttempts) {
+      await sleep(result.delayMs);
     }
-    if (status === 429) {
-      if (isCaptchaRequiredResponse(response, rawBody)) {
-        throw new Error(
-          `POST ${path} requires CAPTCHA/rate-limit bypass (HTTP 429, CAPTCHA_BYPASS_TOKEN ${captchaBypassConfiguredLabel()}): ${rawBody.slice(0, 240)}`
-        );
-      }
-      lastError = `HTTP 429 rate limited: ${rawBody.slice(0, 200)}`;
-      if (attempt < maxAttempts) {
-        await sleep(getRetryAfterMs(response.headers()));
-      }
-      continue;
-    }
-    if (status >= 500) {
-      lastError = `HTTP ${status}: ${rawBody.slice(0, 200)}`;
-      if (attempt < maxAttempts) {
-        await sleep(3000);
-      }
-      continue;
-    }
-    throw new Error(
-      `POST ${path} failed: HTTP ${status} ${rawBody.slice(0, 300)}`
-    );
   }
-  throw new Error(
-    `POST ${path} failed after ${maxAttempts} attempts: ${lastError}`
-  );
+  throw new Error(`POST ${path} failed after ${maxAttempts} attempts: ${lastError}`);
 }
 
 export function runPsql(
@@ -263,6 +294,7 @@ export function runPsql(
     input: sql,
     encoding: 'utf8',
     timeout: 30_000,
+    env: { ...process.env, PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' },
   });
   if (result.error) {
     throw new Error(`kubectl exec psql failed to start: ${result.error.message}`);

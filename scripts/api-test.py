@@ -150,10 +150,7 @@ class TestRunner:
 
     def _captcha_required(self, resp_body):
         """True when the gateway answered with the CAPTCHA challenge."""
-        return (
-            isinstance(resp_body, dict)
-            and resp_body.get("captcha_required") is True
-        )
+        return isinstance(resp_body, dict) and resp_body.get("captcha_required") is True
 
     def request_with_retries(
         self, method, path, body=None, token=None, retry_statuses=(429,), label=""
@@ -726,7 +723,9 @@ def main():
     print(f"{BOLD}{CYAN}{'=' * 50}{RESET}")
     print(f"  Base URL : {args.base_url}")
     print(f"  Test User: {test_email}")
-    captcha_status = "bypass configured" if t.captcha_bypass else "bypass NOT configured"
+    captcha_status = (
+        "bypass configured" if t.captcha_bypass else "bypass NOT configured"
+    )
     print(f"  CAPTCHA  : {captcha_status}")
     print()
 

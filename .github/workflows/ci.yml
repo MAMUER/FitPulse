@@ -1733,6 +1733,7 @@ jobs:
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
           CAPTCHA_BYPASS_TOKEN: ${{ secrets.CAPTCHA_BYPASS_SECRET }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
           PGUSER: ${{ vars.POSTGRES_USER }}
           PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           PGDATABASE: ${{ vars.POSTGRES_DB }}
