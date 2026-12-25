@@ -290,6 +290,63 @@ func TestAuthRateLimitLoginAndRegisterUseSeparateBuckets(t *testing.T) {
 	}
 }
 
+func TestAuthRateLimitHonorsCaptchaBypass(t *testing.T) {
+	resetRateLimiters()
+	t.Setenv("CAPTCHA_BYPASS_SECRET", "ci-bypass-secret")
+	log := zap.NewNop()
+	handler := AuthRateLimit(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/login", nil)
+	req.RemoteAddr = "192.0.2.60:12345"
+	req.Header.Set("X-Captcha-Bypass", "ci-bypass-secret")
+	for i := 0; i < 20; i++ {
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, req)
+		assert.Equal(t, http.StatusOK, rr.Code)
+	}
+}
+
+func TestAuthRateLimitRejectsInvalidCaptchaBypass(t *testing.T) {
+	resetRateLimiters()
+	t.Setenv("CAPTCHA_BYPASS_SECRET", "ci-bypass-secret")
+	log := zap.NewNop()
+	handler := AuthRateLimit(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/login", nil)
+	req.RemoteAddr = "192.0.2.61:12345"
+	req.Header.Set("X-Captcha-Bypass", "wrong-secret")
+	for i := 0; i < 5; i++ {
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, req)
+		require.Equal(t, http.StatusOK, rr.Code)
+	}
+	rr := httptest.NewRecorder()
+	handler.ServeHTTP(rr, req)
+	assert.Equal(t, http.StatusTooManyRequests, rr.Code)
+}
+
+func TestAuthRateLimitCaptchaBypassRequiresConfiguredSecret(t *testing.T) {
+	resetRateLimiters()
+	t.Setenv("CAPTCHA_BYPASS_SECRET", "")
+	log := zap.NewNop()
+	handler := AuthRateLimit(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/api/v1/login", nil)
+	req.RemoteAddr = "192.0.2.62:12345"
+	req.Header.Set("X-Captcha-Bypass", "anything")
+	for i := 0; i < 5; i++ {
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, req)
+		require.Equal(t, http.StatusOK, rr.Code)
+	}
+	rr := httptest.NewRecorder()
+	handler.ServeHTTP(rr, req)
+	assert.Equal(t, http.StatusTooManyRequests, rr.Code)
+}
+
 func TestAuthRateLimitSetsRetryAfter(t *testing.T) {
 	resetRateLimiters()
 	log := zap.NewNop()

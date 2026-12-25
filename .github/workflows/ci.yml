@@ -718,6 +718,10 @@ jobs:
             echo "::error::SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD are required to run the load test" >&2
             exit 1
           fi
+          if [ -z "${CAPTCHA_BYPASS_TOKEN:-}" ]; then
+            echo "::error::CAPTCHA_BYPASS_SECRET is required to run the load test against CAPTCHA-protected auth" >&2
+            exit 1
+          fi
           python scripts/load-test.py --duration 1m --vus 10 --base-url "${BASE_URL}" --insecure --output results.json
 
   # ============================================================================
@@ -1705,9 +1709,17 @@ jobs:
       - name: Wait for application deployments to be ready
         run: bash scripts/ci/steps/ci-08.sh
       - name: Validate Playwright auth environment
+        env:
+          SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          CAPTCHA_BYPASS_TOKEN: ${{ secrets.CAPTCHA_BYPASS_SECRET }}
         run: |
-          if [[ -z "${{ secrets.SEED_ADMIN_EMAIL }}" || -z "${{ secrets.SEED_ADMIN_PASSWORD }}" ]]; then
+          if [[ -z "$SEED_ADMIN_EMAIL" || -z "$SEED_ADMIN_PASSWORD" ]]; then
             echo "::error::SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD secrets are required for Playwright E2E"
+            exit 1
+          fi
+          if [[ -z "$CAPTCHA_BYPASS_TOKEN" ]]; then
+            echo "::error::CAPTCHA_BYPASS_SECRET secret is required for Playwright E2E against CAPTCHA-protected auth"
             exit 1
           fi
       - name: Install frontend dependencies
@@ -1720,6 +1732,7 @@ jobs:
           PLAYWRIGHT_IGNORE_HTTPS_ERRORS: "true"
           SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          CAPTCHA_BYPASS_TOKEN: ${{ secrets.CAPTCHA_BYPASS_SECRET }}
           PGUSER: ${{ vars.POSTGRES_USER }}
           PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           PGDATABASE: ${{ vars.POSTGRES_DB }}

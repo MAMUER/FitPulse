@@ -172,6 +172,11 @@ def build_k6_command(k6_path, args):
         "--env",
         f"SEED_ADMIN_PASSWORD={args.admin_password}",
     ]
+    captcha_bypass = (
+        os.getenv("CAPTCHA_BYPASS_TOKEN") or os.getenv("CAPTCHA_BYPASS_SECRET") or ""
+    )
+    if captcha_bypass:
+        cmd.extend(["--env", f"CAPTCHA_BYPASS_TOKEN={captcha_bypass}"])
     return cmd
 
 

@@ -208,6 +208,12 @@ spec:
                   name: captcha-secrets
                   key: CLOUDFLARE_TURNSTILE_SECRET_KEY
                   # Mandatory: gateway fails closed without it (no silent CAPTCHA bypass).
+            - name: CAPTCHA_BYPASS_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: captcha-secrets
+                  key: CAPTCHA_BYPASS_SECRET
+                  optional: true
             - name: HCAPTCHA_SITE_KEY
               valueFrom:
                 configMapKeyRef:

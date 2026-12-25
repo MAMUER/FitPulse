@@ -740,7 +740,7 @@ func (g *gateway) registerRoutes() *chi.Mux {
 	r.Use(middleware.CORS(middleware.CORSConfig{
 		AllowedOrigins:   g.corsOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Content-Type", "Authorization", headerCorrelationID, "X-Captcha-Token"},
+		AllowedHeaders:   []string{"Content-Type", "Authorization", headerCorrelationID, "X-Captcha-Token", "X-Captcha-Bypass"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))

@@ -373,11 +373,17 @@ create_secrets() {
 		--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::monitoring-secrets creation failed (API server may be flapping)" >&2
 	echo "✅ monitoring-secrets created"
 
-	if [[ -n "${CLOUDFLARE_TURNSTILE_SECRET_KEY:-}" ]]; then
+	if [[ -n "${CLOUDFLARE_TURNSTILE_SECRET_KEY:-}" || -n "${CAPTCHA_BYPASS_SECRET:-}" ]]; then
 		echo "Creating captcha-secrets..."
+		captcha_secret_args=(--namespace=fitness-platform-production)
+		if [[ -n "${CLOUDFLARE_TURNSTILE_SECRET_KEY:-}" ]]; then
+			captcha_secret_args+=(--from-literal=CLOUDFLARE_TURNSTILE_SECRET_KEY="$CLOUDFLARE_TURNSTILE_SECRET_KEY")
+		fi
+		if [[ -n "${CAPTCHA_BYPASS_SECRET:-}" ]]; then
+			captcha_secret_args+=(--from-literal=CAPTCHA_BYPASS_SECRET="$CAPTCHA_BYPASS_SECRET")
+		fi
 		kubectl create secret generic captcha-secrets \
-			--namespace=fitness-platform-production \
-			--from-literal=CLOUDFLARE_TURNSTILE_SECRET_KEY="$CLOUDFLARE_TURNSTILE_SECRET_KEY" \
+			"${captcha_secret_args[@]}" \
 			--dry-run=client -o yaml | kubectl apply --validate=false -f - || echo "::warning::captcha-secrets creation failed (API server may be flapping)" >&2
 		echo "✅ captcha-secrets created"
 	fi

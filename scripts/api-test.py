@@ -52,6 +52,11 @@ class TestRunner:
         self.results = []
         self.last_status = None
         self.last_retry_after = None
+        self.captcha_bypass = (
+            os.getenv("CAPTCHA_BYPASS_TOKEN")
+            or os.getenv("CAPTCHA_BYPASS_SECRET")
+            or ""
+        )
         self.parsed_base_url = urlsplit(self.base_url)
         self.host = self.parsed_base_url.hostname
         try:
@@ -122,6 +127,8 @@ class TestRunner:
         headers = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
+        if self.captcha_bypass:
+            headers["X-Captcha-Bypass"] = self.captcha_bypass
 
         data = json.dumps(body).encode("utf-8") if body else None
         request_path = parsed.path or "/"
@@ -141,13 +148,24 @@ class TestRunner:
                 return min(retry_after, MAX_RETRY_AFTER_SECONDS)
         return RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)]
 
+    def _captcha_required(self, resp_body):
+        """True when the gateway answered with the CAPTCHA challenge."""
+        return (
+            isinstance(resp_body, dict)
+            and resp_body.get("captcha_required") is True
+        )
+
     def request_with_retries(
         self, method, path, body=None, token=None, retry_statuses=(429,), label=""
     ):
         """Send a request, retrying transient failures with Retry-After."""
         status, resp_body = self.request(method, path, body, token=token)
         attempt = 1
-        while (status is None or status in retry_statuses) and attempt < MAX_ATTEMPTS:
+        while (
+            (status is None or status in retry_statuses)
+            and not self._captcha_required(resp_body)
+            and attempt < MAX_ATTEMPTS
+        ):
             delay = self.retry_delay(attempt, status)
             reason = "connection error" if status is None else f"status={status}"
             prefix = f"  [{label}] " if label else ""
@@ -180,7 +198,11 @@ class TestRunner:
 
         status, resp_body = self.request(method, path, body, token=token)
         attempt = 1
-        while self._should_retry(status, expected, token) and attempt < MAX_ATTEMPTS:
+        while (
+            self._should_retry(status, expected, token)
+            and not self._captcha_required(resp_body)
+            and attempt < MAX_ATTEMPTS
+        ):
             delay = self.retry_delay(attempt, status)
             if status is None:
                 reason = "connection error"
@@ -704,6 +726,8 @@ def main():
     print(f"{BOLD}{CYAN}{'=' * 50}{RESET}")
     print(f"  Base URL : {args.base_url}")
     print(f"  Test User: {test_email}")
+    captcha_status = "bypass configured" if t.captcha_bypass else "bypass NOT configured"
+    print(f"  CAPTCHA  : {captcha_status}")
     print()
 
     if not test_health(t):

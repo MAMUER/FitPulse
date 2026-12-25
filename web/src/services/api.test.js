@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { backendRequest } from '../utils/backendRequest';
 import * as api from './api';
 
-vi.mock('../utils/backendRequest', () => ({ backendRequest: vi.fn() }));
+vi.mock('../utils/backendRequest', () => ({
+  backendRequest: vi.fn(),
+  getCaptchaToken: vi.fn(),
+}));
 
 const mocked = vi.mocked(backendRequest);
 

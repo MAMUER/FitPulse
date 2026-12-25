@@ -115,8 +115,11 @@ export function setup() {
 
     const token = extractAccessToken(loginRes);
     if (!token) {
+        const bypassNote = CAPTCHA_BYPASS
+            ? ''
+            : '; CAPTCHA_BYPASS_TOKEN is not set';
         throw new Error(
-            `login failed: HTTP ${loginRes.status} (нет cookie ${ACCESS_COOKIE}; задан ли SEED_ADMIN?)`
+            `login failed: HTTP ${loginRes.status} (нет cookie ${ACCESS_COOKIE}; задан ли SEED_ADMIN?${bypassNote})`
         );
     }
 

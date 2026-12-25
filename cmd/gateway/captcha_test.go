@@ -422,6 +422,51 @@ func TestCaptchaMiddleware_MissingToken(t *testing.T) {
 	assert.Equal(t, http.StatusTooManyRequests, w.Code)
 	assert.Contains(t, w.Body.String(), "captcha_required")
 }
+func TestCaptchaMiddleware_BypassSecret(t *testing.T) {
+	t.Setenv("CAPTCHA_BYPASS_SECRET", "ci-bypass-secret")
+	provider := &captchaMockProvider{valid: false}
+	g := captchaTestGateway(provider, "site-key")
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("passed"))
+	})
+	h := g.CaptchaMiddleware(next)
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/login", nil)
+	req.Header.Set("X-Captcha-Bypass", "ci-bypass-secret")
+	h.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "passed", w.Body.String())
+	assert.Empty(t, provider.verifyTkn, "bypass must skip provider verification")
+}
+func TestCaptchaMiddleware_WrongBypassSecret(t *testing.T) {
+	t.Setenv("CAPTCHA_BYPASS_SECRET", "ci-bypass-secret")
+	provider := &captchaMockProvider{valid: true}
+	g := captchaTestGateway(provider, "site-key")
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("passed"))
+	})
+	h := g.CaptchaMiddleware(next)
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/login", nil)
+	req.Header.Set("X-Captcha-Bypass", "wrong-secret")
+	h.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusTooManyRequests, w.Code)
+	assert.Contains(t, w.Body.String(), "captcha_required")
+	assert.Empty(t, provider.verifyTkn)
+}
+func TestCaptchaMiddleware_BypassIgnoredWhenUnset(t *testing.T) {
+	t.Setenv("CAPTCHA_BYPASS_SECRET", "")
+	g := captchaTestGateway(&captchaMockProvider{valid: true}, "site-key")
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("passed"))
+	})
+	h := g.CaptchaMiddleware(next)
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/login", nil)
+	req.Header.Set("X-Captcha-Bypass", "")
+	h.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusTooManyRequests, w.Code)
+}
 
 type closeFailingBodyTransport struct{}
 

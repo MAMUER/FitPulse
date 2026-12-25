@@ -2,6 +2,9 @@
 /// <reference types="node" />
 import { defineConfig, devices } from '@playwright/test';
 
+const captchaBypassToken =
+  process.env.CAPTCHA_BYPASS_TOKEN || process.env.CAPTCHA_BYPASS_SECRET || '';
+
 export default defineConfig({
   testDir: './tests/e2e',
   globalSetup: './tests/e2e/global-setup.ts',
@@ -26,6 +29,9 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
+    ...(captchaBypassToken
+      ? { extraHTTPHeaders: { 'X-Captcha-Bypass': captchaBypassToken } }
+      : {}),
   },
   projects: [
     {

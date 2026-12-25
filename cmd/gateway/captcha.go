@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -183,9 +184,12 @@ func (g *gateway) CaptchaMiddleware(next http.Handler) http.Handler {
 	}
 	bypassSecret := os.Getenv("CAPTCHA_BYPASS_SECRET")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if bypassSecret != "" && r.Header.Get("X-Captcha-Bypass") == bypassSecret {
-			next.ServeHTTP(w, r)
-			return
+		if bypassSecret != "" {
+			provided := r.Header.Get("X-Captcha-Bypass")
+			if subtle.ConstantTimeCompare([]byte(provided), []byte(bypassSecret)) == 1 {
+				next.ServeHTTP(w, r)
+				return
+			}
 		}
 		token := r.Header.Get("X-Captcha-Token")
 		if token != "" {

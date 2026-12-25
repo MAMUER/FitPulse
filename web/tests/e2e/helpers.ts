@@ -15,6 +15,43 @@ export const HAS_AUTH = Boolean(
   process.env.BASE_URL && ADMIN_EMAIL && ADMIN_PASSWORD
 );
 
+export function getCaptchaBypassToken(): string {
+  return (
+    process.env.CAPTCHA_BYPASS_TOKEN ||
+    process.env.CAPTCHA_BYPASS_SECRET ||
+    ''
+  );
+}
+
+export function captchaBypassHeaders(): Record<string, string> {
+  const token = getCaptchaBypassToken();
+  return token ? { 'X-Captcha-Bypass': token } : {};
+}
+
+function bodyRequiresCaptcha(rawBody: string): boolean {
+  if (!rawBody) return false;
+  try {
+    const parsed = JSON.parse(rawBody) as { captcha_required?: unknown };
+    return parsed.captcha_required === true;
+  } catch {
+    return /"captcha_required"\s*:\s*true/.test(rawBody);
+  }
+}
+
+function isCaptchaRequiredResponse(
+  response: { headers: () => Record<string, string> },
+  rawBody: string
+): boolean {
+  return (
+    response.headers()['x-captcha-required'] === 'true' ||
+    bodyRequiresCaptcha(rawBody)
+  );
+}
+
+function captchaBypassConfiguredLabel(): string {
+  return getCaptchaBypassToken() ? 'configured' : 'NOT configured';
+}
+
 export type E2EConfig = {
   name?: string;
   lang: string;
@@ -143,6 +180,7 @@ export async function apiPostWithRetry(
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const response = await request.post(path, {
       data,
+      headers: captchaBypassHeaders(),
       failOnStatusCode: false,
     });
     const status = response.status();
@@ -157,6 +195,11 @@ export async function apiPostWithRetry(
       }
     }
     if (status === 429) {
+      if (isCaptchaRequiredResponse(response, rawBody)) {
+        throw new Error(
+          `POST ${path} requires CAPTCHA/rate-limit bypass (HTTP 429, CAPTCHA_BYPASS_TOKEN ${captchaBypassConfiguredLabel()}): ${rawBody.slice(0, 240)}`
+        );
+      }
       lastError = `HTTP 429 rate limited: ${rawBody.slice(0, 200)}`;
       if (attempt < maxAttempts) {
         await sleep(getRetryAfterMs(response.headers()));
@@ -336,6 +379,13 @@ async function classifyLoginResponse(
   if (!response) return null;
   const status = response.status();
   if (status === 429) {
+    const body = await response.text().catch(() => '');
+    if (isCaptchaRequiredResponse(response, body)) {
+      return {
+        status: 'fatal',
+        error: `login failed for ${email}: CAPTCHA/rate-limit bypass rejected (HTTP 429, CAPTCHA_BYPASS_TOKEN ${captchaBypassConfiguredLabel()}) ${body.slice(0, 200)}`,
+      };
+    }
     return {
       status: 'retry',
       error: 'rate limited (HTTP 429)',

@@ -6,6 +6,7 @@ import {
   ADMIN_PASSWORD,
   AUTH_STATE_PATH,
   HAS_AUTH,
+  captchaBypassHeaders,
   login,
   preparePage,
   waitForRegisteredState,
@@ -24,6 +25,7 @@ export default async function globalSetup() {
     const context = await browser.newContext({
       baseURL: process.env.BASE_URL,
       ignoreHTTPSErrors: process.env.PLAYWRIGHT_IGNORE_HTTPS_ERRORS === 'true',
+      extraHTTPHeaders: captchaBypassHeaders(),
     });
     const page = await context.newPage();
     await preparePage(page);

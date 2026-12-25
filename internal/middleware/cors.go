@@ -18,7 +18,7 @@ func DefaultCORSConfig() CORSConfig {
 	return CORSConfig{
 		AllowedOrigins:   []string{},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Content-Type", "Authorization", "X-Correlation-ID", "X-Captcha-Token"},
+		AllowedHeaders:   []string{"Content-Type", "Authorization", "X-Correlation-ID", "X-Captcha-Token", "X-Captcha-Bypass"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}

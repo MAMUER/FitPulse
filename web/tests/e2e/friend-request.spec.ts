@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  captchaBypassHeaders,
   cleanupTestUsers,
   login,
   preparePage,
@@ -33,10 +34,12 @@ if (HAS_BACKEND) {
         contextA = await browser.newContext({
           baseURL: BASE_URL,
           ignoreHTTPSErrors: IGNORE_HTTPS,
+          extraHTTPHeaders: captchaBypassHeaders(),
         });
         contextB = await browser.newContext({
           baseURL: BASE_URL,
           ignoreHTTPSErrors: IGNORE_HTTPS,
+          extraHTTPHeaders: captchaBypassHeaders(),
         });
         const pageA = await contextA.newPage();
         const pageB = await contextB.newPage();
@@ -51,7 +54,7 @@ if (HAS_BACKEND) {
         ] as const) {
           page.on('request', (req) => {
             const url = req.url();
-            if (url.includes('/api/v1/friends/')) {
+            if (url.includes('/api/v1/friends')) {
               bucket.push(`${req.method()} ${url}`);
             }
           });
@@ -127,7 +130,7 @@ if (HAS_BACKEND) {
         const [respondResponse] = await Promise.all([
           pageB.waitForResponse(
             (r) =>
-              r.url().includes('/api/v1/friends/respond') &&
+              /\/api\/v1\/friends\/requests\/[^/]+\/accept$/.test(r.url()) &&
               r.request().method() === 'POST',
             { timeout: 20_000 }
           ),
@@ -141,21 +144,31 @@ if (HAS_BACKEND) {
         );
 
         expect(
-          requestsA.some((r) => r.includes('/api/v1/friends/request'))
-        ).toBeTruthy();
-        expect(
-          requestsB.some((r) => r.includes('/api/v1/friends/requests'))
-        ).toBeTruthy();
-        expect(
-          requestsB.some((r) => r.includes('/api/v1/friends/respond'))
+          requestsA.some(
+            (r) =>
+              r.startsWith('POST ') &&
+              /\/api\/v1\/friends\/request(?:\?|$)/.test(r)
+          )
         ).toBeTruthy();
         expect(
           requestsB.some(
             (r) =>
-              r.includes('/api/v1/friends') &&
-              !r.includes('/friends/request') &&
-              !r.includes('/friends/requests') &&
-              !r.includes('/friends/respond')
+              r.startsWith('GET ') &&
+              /\/api\/v1\/friends\/requests(?:\?|$)/.test(r)
+          )
+        ).toBeTruthy();
+        expect(
+          requestsB.some(
+            (r) =>
+              r.startsWith('POST ') &&
+              /\/api\/v1\/friends\/requests\/[^/]+\/accept$/.test(r)
+          )
+        ).toBeTruthy();
+        expect(
+          requestsB.some(
+            (r) =>
+              r.startsWith('GET ') &&
+              /\/api\/v1\/friends(?:\?|$)/.test(r)
           )
         ).toBeTruthy();
       } finally {
