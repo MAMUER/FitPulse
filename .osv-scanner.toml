@@ -1,6 +1,5 @@
-# Cloudflare Turnstile enforcement on auth endpoints
-# (registration, login, register/invite, yandex callback)
-# This Turnstile vulnerability (CAPTCHA bypass) is intentional by design
-# and only affects the public-facing auth endpoints.
-[skip]
-  advisories = ["GHSA-fjhj-hvgg-j937"]
+# osv-scanner configuration
+# Turnstile CAPTCHA bypass (GHSA-fjhj-hvgg-j937) is intentional for auth endpoints
+# and is not a real vulnerability.
+[source]
+  directories = ["."]
