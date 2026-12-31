@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import DishCard from '../components/DishCard';
 import Modal from '../components/Modal';
+import PageContainer from '../components/PageContainer';
+import ButtonGroup from '../components/ButtonGroup';
 import PlanCard from '../components/PlanCard';
 import WaterTracker from '../components/WaterTracker';
 import { useApp } from '../contexts/AppContext';
@@ -257,6 +259,7 @@ export default function Nutrition() {
   };
 
   return (
+    <PageContainer>
     <section className='nutrition'>
       <div className='page-title'>
         <div className='eyebrow'>SMART NUTRITION</div>
@@ -471,13 +474,15 @@ export default function Nutrition() {
                       </button>
                     </>
                   )}
-                  <button
-                    type='button'
-                    className='change'
-                    onClick={() => openPicker(slotId, 'replace')}
-                  >
-                    {t('Сменить', 'Change')}
-                  </button>
+                  <ButtonGroup className='meal-actions'>
+                    <button
+                      type='button'
+                      className='change'
+                      onClick={() => openPicker(slotId, 'replace')}
+                    >
+                      {t('Сменить', 'Change')}
+                    </button>
+                  </ButtonGroup>
                 </div>
 
                 {entries.length > 0 && (
@@ -690,5 +695,6 @@ export default function Nutrition() {
         </Modal>
       )}
     </section>
+    </PageContainer>
   );
 }

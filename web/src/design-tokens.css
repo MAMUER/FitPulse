@@ -1,0 +1,205 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   DESIGN TOKENS — single source of truth for all UI values
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Colors (light theme) ── */
+:root {
+  /* Base surface colors */
+  --color-bg: #f1f8f4;
+  --color-card: #ffffff;
+  --color-card-2: #e2f0e8;
+  --color-line: rgba(20, 70, 45, 0.13);
+
+  /* Text colors */
+  --color-text: #13251b;
+  --color-text-inverse: #ffffff;
+  --color-muted: #607669;
+
+  /* Semantic colors */
+  --color-primary: #3f7a10;
+  --color-primary-hover: #2c5e0a;
+  --color-primary-glow: #6fae204d;
+  --color-secondary-bg: var(--color-card-2);
+  --color-secondary-text: var(--color-text);
+  --color-secondary-border: var(--color-line);
+  --color-disabled: #607669;
+  --color-disabled-bg: #e2f0e8;
+
+  --color-green: #075f18;
+  --color-green-light: #075f18;
+  --color-blue: #0057a8;
+  --color-orange: #8a3b00;
+  --color-red: #9b0000;
+  --color-purple: #5b1aa8;
+  --color-yellow: #6b5700;
+  --color-gold: #705500;
+
+  /* ── Shadows & borders ── */
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+  --shadow-neon: 0 0 20px var(--color-blue), 0 0 60px var(--color-blue), 0 0 100px var(--color-green);
+  --transition: 0.25s ease;
+
+  /*   ── Typography ── */
+  --font-body: "Manrope", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", system-ui, sans-serif;
+  --font: var(--font-body);
+  --font-size-base: 14px;
+  --line-height-base: 1.5;
+
+  /* ── Spacing ── */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --page-padding: 16px;
+  --max-form-width: 480px;
+
+  /* ── Button gaps ── */
+  --btn-gap: 12px;
+  --btn-height: 44px;
+  --btn-padding-inline: 16px;
+
+  /* ── Z-index ── */
+  --z-modal: 10050;
+  --z-toast: 9999;
+  --z-offline: 9998;
+}
+
+/* ── Dark theme overrides ── */
+[data-theme="dark"] {
+  --color-bg: #050b08;
+  --color-card: #0d1b14;
+  --color-card-2: #15291f;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-text: #f3fff7;
+  --color-text-inverse: #000000;
+  --color-muted: #8da99a;
+
+  --color-primary: #6fae20;
+  --color-primary-hover: #a5ed38;
+  --color-primary-glow: #6fae204d;
+  --color-secondary-bg: var(--color-card-2);
+  --color-secondary-text: var(--color-text);
+  --color-secondary-border: var(--color-line);
+  --color-disabled: #8da99a;
+  --color-disabled-bg: var(--color-card-2);
+
+  --color-green: #6fae20;
+  --color-green-light: #a5ed38;
+  --color-blue: #19d8da;
+  --color-orange: #ff9947;
+  --color-red: #ff6375;
+  --color-purple: #a78bfa;
+  --color-yellow: #f5d45d;
+  --color-gold: #f5c842;
+}
+
+/* ── High contrast mode ── */
+[data-highcontrast="on"],
+[data-theme="dark"][data-highcontrast="on"],
+[data-theme="light"][data-highcontrast="on"] {
+  --color-bg: #ffffff;
+  --color-card: #ffffff;
+  --color-card-2: #f2f2f2;
+  --color-line: #111111;
+  --color-text: #000000;
+  --color-muted: #333333;
+  --color-green: #075f18;
+  --color-green-light: #075f18;
+  --color-blue: #0057a8;
+  --color-orange: #8a3b00;
+  --color-red: #9b0000;
+  --color-purple: #5b1aa8;
+  --color-yellow: #6b5700;
+  --color-gold: #705500;
+
+  --color-primary: #000000;
+  --color-primary-hover: #000000;
+  --color-primary-glow: none;
+  --color-secondary-bg: #f2f2f2;
+  --color-secondary-text: #000000;
+  --color-secondary-border: #111111;
+  --color-disabled: #333333;
+  --color-disabled-bg: #f2f2f2;
+
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+  --shadow-neon: none;
+
+  --border-width: 2px;
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0.01ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Forced colors (Windows high contrast) ── */
+@media (forced-colors: active) {
+  :root {
+    --color-bg: Canvas;
+    --color-card: Canvas;
+    --color-card-2: Canvas;
+    --color-line: CanvasText;
+    --color-text: CanvasText;
+    --color-muted: GrayText;
+    --color-primary: CanvasText;
+    --color-primary-hover: CanvasText;
+    --color-secondary-bg: Canvas;
+    --color-secondary-text: CanvasText;
+    --color-secondary-border: CanvasText;
+    --color-disabled: GrayText;
+    --color-disabled-bg: Canvas;
+    --color-green: CanvasText;
+    --color-blue: CanvasText;
+    --color-orange: CanvasText;
+    --color-red: CanvasText;
+    --color-purple: CanvasText;
+    --color-yellow: CanvasText;
+    --color-gold: CanvasText;
+    --shadow: none;
+    --shadow-neon: none;
+    --border-width: 2px;
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  .card,
+  .fp-profile-box {
+    border: var(--border-width) solid CanvasText !important;
+  }
+
+  .primary,
+  .secondary,
+  button {
+    border: var(--border-width) solid CanvasText !important;
+    color: CanvasText !important;
+    background: Canvas !important;
+  }
+
+  .primary {
+    background: Canvas !important;
+    color: CanvasText !important;
+  }
+
+  .secondary {
+    background: Canvas !important;
+    color: CanvasText !important;
+  }
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 
 export default function Achievements() {
-  const { state, t, go, loadAchievements, showAchievement } = useApp();
+  const { state, t, loadAchievements, showAchievement } = useApp();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -98,14 +98,6 @@ export default function Achievements() {
       </div>
 
       {renderBody()}
-
-      <button
-        type='button'
-        className='secondary full'
-        onClick={() => go('home')}
-      >
-        <i className='fas fa-arrow-left' /> {t('Назад', 'Back')}
-      </button>
     </section>
   );
 }

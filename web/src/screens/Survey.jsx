@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
+import ButtonGroup from '../components/ButtonGroup';
 import { QUESTIONS } from '../data/surveyQuestions';
 
 function dotState(index, step) {
@@ -136,20 +137,22 @@ export default function Survey() {
           );
         })}
       </div>
-      <div className='form-row' style={{ marginTop: 14 }}>
-        {step > 0 && (
-          <button type='button' className='secondary' onClick={surveyPrev}>
-            {t('Назад', 'Back')}
+      <div className='form-row' style={{ marginTop: 20 }}>
+        <ButtonGroup className='survey-nav'>
+          {step > 0 && (
+            <button type='button' className='secondary' onClick={surveyPrev}>
+              {t('Назад', 'Back')}
+            </button>
+          )}
+          <button type='button' className='primary full' onClick={handleNext}>
+            {step < QUESTIONS.length - 1
+              ? t('Далее', 'Next')
+              : t('Завершить', 'Complete')}
           </button>
-        )}
-        <button type='button' className='primary full' onClick={handleNext}>
-          {step < QUESTIONS.length - 1
-            ? t('Далее', 'Next')
-            : t('Завершить', 'Complete')}
-        </button>
-        <button type='button' className='secondary full' onClick={handleDefer}>
-          {t('Заполнить позже', 'Complete later')}
-        </button>
+          <button type='button' className='secondary full' onClick={handleDefer}>
+            {t('Заполнить позже', 'Complete later')}
+          </button>
+        </ButtonGroup>
       </div>
     </section>
   );

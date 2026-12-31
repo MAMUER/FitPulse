@@ -40,6 +40,22 @@ describe('Login', () => {
     expect(socialLogin).toHaveBeenCalledWith('yandex');
   });
 
+  it('opens consent legal page', async () => {
+    const openLegal = vi.fn();
+    useApp.mockReturnValue({ t: (ru) => ru, doLogin: vi.fn(), socialLogin: vi.fn(), forgotPassword: vi.fn(), go: vi.fn(), openLegal });
+    render(<Login />);
+    fireEvent.click(screen.getByText('Соглашение об использовании персональных данных'));
+    expect(openLegal).toHaveBeenCalledWith('consent');
+  });
+
+  it('opens privacy legal page', async () => {
+    const openLegal = vi.fn();
+    useApp.mockReturnValue({ t: (ru) => ru, doLogin: vi.fn(), socialLogin: vi.fn(), forgotPassword: vi.fn(), go: vi.fn(), openLegal });
+    render(<Login />);
+    fireEvent.click(screen.getByText('Политику конфиденциальности'));
+    expect(openLegal).toHaveBeenCalledWith('privacy');
+  });
+
   it('shows backend field error', async () => {
     const doLogin = vi.fn().mockResolvedValue({ field: 'email', message: 'Email не зарегистрирован' });
     useApp.mockReturnValue({ t: (ru) => ru, doLogin, socialLogin: vi.fn(), forgotPassword: vi.fn(), go: vi.fn(), openLegal: vi.fn() });

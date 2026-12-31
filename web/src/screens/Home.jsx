@@ -145,11 +145,11 @@ export default function Home() {
     <section className='home'>
       <header className='topbar'>
         <div>
-          <div className='eyebrow'>FITPULSE · {t('СЕГОДНЯ', 'TODAY')}</div>
-          <h1 className='profile-greeting-title'>
-            {t('Привет', 'Hello')}
-            {profileName ? `, ${profileName}` : '!'}
-          </h1>
+        <div className='eyebrow'>FITPULSE · {t('СЕГОДНЯ', 'TODAY')}</div>
+        <h1 className='profile-greeting-title' style={{ maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {t('Привет', 'Hello')}
+          {profileName ? `, ${profileName}` : '!'}
+        </h1>
         </div>
         <div className='row' style={{ gap: 7 }}>
           <button
@@ -238,7 +238,7 @@ export default function Home() {
           {t('Все истории', 'All stories')}
         </button>
       </div>
-      <div className='fp-story-carousel'>
+        <div className='fp-story-carousel'>
         <button
           type='button'
           className='fp-story-arrow left'

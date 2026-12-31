@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import PageContainer from '../components/PageContainer';
+import ButtonGroup from '../components/ButtonGroup';
 import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
 import { validateEmailFormat } from '../services/api';
 import { validatePassword } from '../utils/passwordPolicy';
 
-const fieldErrorStyle = { fontSize: 10, marginTop: 4, color: 'var(--red, #ff6375)' };
+const fieldErrorStyle = { fontSize: 10, marginTop: 4, color: 'var(--color-red)' };
 
 export default function Reset({ initialResetting = false }) {
   const { state, t, submitResetEmail, submitResetCode, submitNewPassword, go } =
@@ -23,180 +25,182 @@ export default function Reset({ initialResetting = false }) {
 
   if (step === 0) {
     return (
-      <section className='auth'>
-        <div className='auth-brand'>
-          <h1>{t('Восстановление', 'Recovery')}</h1>
-          <p>
-            {t(
-              'Укажи email для получения кода',
-              'Enter your email to receive a code'
-            )}
-          </p>
-        </div>
-        <div className='field'>
-          <label htmlFor='resetEmail'>Email</label>
-          <input
-            id='resetEmail'
-            type='email'
-            placeholder='example@mail.com'
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setFieldError('email', '');
+      <PageContainer>
+        <section className='auth'>
+          <div className='auth-brand'>
+            <h1>{t('Восстановление', 'Recovery')}</h1>
+            <p>
+              {t(
+                'Укажите email для получения кода',
+                'Enter your email to receive a code'
+              )}
+            </p>
+          </div>
+          <div className='field'>
+            <label htmlFor='resetEmail'>Email</label>
+            <input
+              id='resetEmail'
+              type='email'
+              placeholder='example@mail.com'
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setFieldError('email', '');
+              }}
+            />
+            {errors.email ? <p className='err-text'>{errors.email}</p> : null}
+          </div>
+          <button
+            type='button'
+            className='primary full'
+            onClick={async () => {
+              const normalized = email.trim().toLowerCase();
+              if (!validateEmailFormat(normalized)) {
+                setFieldError('email', t('Введите корректный email', 'Enter a valid email'));
+                return;
+              }
+              setSending(true);
+              const err = await submitResetEmail(normalized);
+              setSending(false);
+              if (err) setFieldError('email', err);
             }}
-          />
-          {errors.email ? <p className='muted' style={fieldErrorStyle}>{errors.email}</p> : null}
-        </div>
-        <button
-          type='button'
-          className='primary full'
-          onClick={async () => {
-            const normalized = email.trim().toLowerCase();
-            if (!validateEmailFormat(normalized)) {
-              setFieldError('email', t('Введите корректный email', 'Enter a valid email'));
-              return;
-            }
-            setSending(true);
-            const err = await submitResetEmail(normalized);
-            setSending(false);
-            if (err) setFieldError('email', err);
-          }}
-          disabled={sending}
-        >
-          {sending
-            ? t('Отправка...', 'Sending...')
-            : t('Получить код', 'Get code')}
-        </button>
-        <button
-          type='button'
-          className='secondary full'
-          onClick={() => go('login')}
-        >
-          {t('Другие варианты входа', 'Other sign-in options')}
-        </button>
-      </section>
+            disabled={sending}
+          >
+            {sending
+              ? t('Отправка...', 'Sending...')
+              : t('Получить код', 'Get code')}
+          </button>
+          <ButtonGroup className='auth-actions'>
+            <button type='button' className='secondary' onClick={() => go('login')}>
+              {t('Другие варианты входа', 'Other sign-in options')}
+            </button>
+          </ButtonGroup>
+        </section>
+      </PageContainer>
     );
   }
   if (step === 1) {
     return (
-      <section className='auth'>
-        <div className='auth-brand'>
-          <h1>{t('Код из письма', 'Email code')}</h1>
-          <p>{state.resetEmail || ''}</p>
-        </div>
-        <div className='field'>
-          <label htmlFor='resetCode'>{t('Код', 'Code')}</label>
-          <input
-            id='resetCode'
-            inputMode='numeric'
-            maxLength={6}
-            value={code}
-            onChange={(e) => {
-              const next = e.target.value.replace(/\D/g, '').slice(0, 6);
-              setCode(next);
-              setFieldError('code', '');
+      <PageContainer>
+        <section className='auth'>
+          <div className='auth-brand'>
+            <h1>{t('Код из письма', 'Email code')}</h1>
+            <p>{state.resetEmail || ''}</p>
+          </div>
+          <div className='field'>
+            <label htmlFor='resetCode'>{t('Код', 'Code')}</label>
+            <input
+              id='resetCode'
+              inputMode='numeric'
+              maxLength={6}
+              value={code}
+              onChange={(e) => {
+                const next = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setCode(next);
+                setFieldError('code', '');
+              }}
+            />
+            {errors.code ? <p className='err-text'>{errors.code}</p> : null}
+          </div>
+          <button
+            type='button'
+            className='primary full'
+            onClick={() => {
+              const normalized = code.trim();
+              if (!/^\d{6}$/.test(normalized)) {
+                setFieldError('code', t('Код должен состоять из 6 цифр', 'Code must be 6 digits'));
+                return;
+              }
+              const err = submitResetCode(normalized);
+              if (err) setFieldError('code', err);
             }}
-          />
-          {errors.code ? <p className='muted' style={fieldErrorStyle}>{errors.code}</p> : null}
-        </div>
-        <button
-          type='button'
-          className='primary full'
-          onClick={() => {
-            const normalized = code.trim();
-            if (!/^\d{6}$/.test(normalized)) {
-              setFieldError('code', t('Код должен состоять из 6 цифр', 'Code must be 6 digits'));
-              return;
-            }
-            const err = submitResetCode(normalized);
-            if (err) setFieldError('code', err);
-          }}
-        >
-          {t('Продолжить', 'Continue')}
-        </button>
-        <button
-          type='button'
-          className='secondary full'
-          onClick={() => go('login')}
-        >
-          {t('Назад', 'Back')}
-        </button>
-      </section>
+          >
+            {t('Продолжить', 'Continue')}
+          </button>
+          <ButtonGroup className='auth-actions'>
+            <button type='button' className='secondary' onClick={() => go('login')}>
+              {t('Назад', 'Back')}
+            </button>
+          </ButtonGroup>
+        </section>
+      </PageContainer>
     );
   }
   return (
-    <section className='auth'>
-      <div className='auth-brand'>
-        <h1>{t('Новый пароль', 'New password')}</h1>
-      </div>
-      <div className='field'>
-        <label htmlFor='newPassword'>{t('Новый пароль', 'New password')}</label>
-        <PasswordInput
-          id='newPassword'
-          t={t}
-          value={newPass}
-          onChange={(e) => {
-            setNewPass(e.target.value);
-            setFieldError('password', '');
-          }}
-        />
-        <p className='muted' style={{ fontSize: 10, marginTop: 4 }}>
-          {t(
-            'Минимум 8 символов: заглавная и строчная буквы, цифра и спецсимвол. Не используйте последовательности, слова и даты.',
-            'At least 8 characters: uppercase and lowercase letters, a digit and a symbol. Avoid sequences, common words and dates.'
-          )}
-        </p>
-        {errors.password ? <p className='muted' style={fieldErrorStyle}>{errors.password}</p> : null}
-      </div>
-      <div className='field'>
-        <label htmlFor='newPasswordConfirm'>
-          {t('Подтверждение пароля', 'Confirm password')}
-        </label>
-        <PasswordInput
-          id='newPasswordConfirm'
-          t={t}
-          value={confirmPass}
-          onChange={(e) => {
-            setConfirmPass(e.target.value);
-            setFieldError('confirm', '');
-          }}
-        />
-        {(confirmPass && confirmPass !== newPass) || errors.confirm ? (
-          <p className='muted' style={fieldErrorStyle}>
-            {errors.confirm || t('Пароли не совпадают', 'Passwords do not match')}
+    <PageContainer>
+      <section className='auth'>
+        <div className='auth-brand'>
+          <h1>{t('Новый пароль', 'New password')}</h1>
+        </div>
+        <div className='field'>
+          <label htmlFor='newPassword'>{t('Новый пароль', 'New password')}</label>
+          <PasswordInput
+            id='newPassword'
+            t={t}
+            value={newPass}
+            onChange={(e) => {
+              setNewPass(e.target.value);
+              setFieldError('password', '');
+            }}
+          />
+          <p className='muted' style={{ fontSize: 10, marginTop: 4 }}>
+            {t(
+              'Минимум 8 символов: заглавная и строчная буквы, цифра и спецсимвол. Не используйте последовательности, слова и даты.',
+              'At least 8 characters: uppercase and lowercase letters, a digit and a symbol. Avoid sequences, common words and dates.'
+            )}
           </p>
-        ) : null}
-      </div>
-      {errors.code ? <p className='muted' style={fieldErrorStyle}>{errors.code}</p> : null}
-      {errors.form ? <p className='muted' style={fieldErrorStyle}>{errors.form}</p> : null}
-      <button
-        type='button'
-        className='primary full'
-        onClick={async () => {
-          const passwordError = validatePassword(newPass);
-          if (passwordError) {
-            setFieldError('password', passwordError);
-            return;
-          }
-          if (newPass !== confirmPass) {
-            setFieldError('confirm', t('Пароли не совпадают', 'Passwords do not match'));
-            return;
-          }
-          setSending(true);
-          const err = await submitNewPassword(newPass, confirmPass, code);
-          setSending(false);
-          if (err?.field === 'code') {
-            setFieldError('code', err.message);
-          } else if (err?.field === 'password') {
-            setFieldError('password', err.message);
-          } else if (err?.message) {
-            setFieldError('form', err.message);
-          }
-        }}
-        disabled={resetting || sending}
-      >
-        {resetting || sending ? t('Сохранение...', 'Saving...') : t('Сохранить', 'Save')}
-      </button>
-    </section>
+          {errors.password ? <p className='err-text'>{errors.password}</p> : null}
+        </div>
+        <div className='field'>
+          <label htmlFor='newPasswordConfirm'>
+            {t('Подтверждение пароля', 'Confirm password')}
+          </label>
+          <PasswordInput
+            id='newPasswordConfirm'
+            t={t}
+            value={confirmPass}
+            onChange={(e) => {
+              setConfirmPass(e.target.value);
+              setFieldError('confirm', '');
+            }}
+          />
+          {(confirmPass && confirmPass !== newPass) || errors.confirm ? (
+            <p className='err-text'>
+              {errors.confirm || t('Пароли не совпадают', 'Passwords do not match')}
+            </p>
+          ) : null}
+        </div>
+        {errors.code ? <p className='err-text'>{errors.code}</p> : null}
+        {errors.form ? <p className='err-text'>{errors.form}</p> : null}
+        <button
+          type='button'
+          className='primary full'
+          onClick={async () => {
+            const passwordError = validatePassword(newPass);
+            if (passwordError) {
+              setFieldError('password', passwordError);
+              return;
+            }
+            if (newPass !== confirmPass) {
+              setFieldError('confirm', t('Пароли не совпадают', 'Passwords do not match'));
+              return;
+            }
+            setSending(true);
+            const err = await submitNewPassword(newPass, confirmPass, code);
+            setSending(false);
+            if (err?.field === 'code') {
+              setFieldError('code', err.message);
+            } else if (err?.field === 'password') {
+              setFieldError('password', err.message);
+            } else if (err?.message) {
+              setFieldError('form', err.message);
+            }
+          }}
+          disabled={resetting || sending}
+        >
+          {resetting || sending ? t('Сохранение...', 'Saving...') : t('Сохранить', 'Save')}
+        </button>
+      </section>
+    </PageContainer>
   );
 }

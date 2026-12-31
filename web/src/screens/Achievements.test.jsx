@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from '../contexts/AppContext';
+import PageContainer from '../components/PageContainer';
 import Achievements from './Achievements';
 
 vi.mock('../contexts/AppContext', async () => {
@@ -34,7 +35,9 @@ function renderPage(context) {
   return render(
     <BrowserRouter>
       <AppProvider>
-        <Achievements />
+        <PageContainer>
+          <Achievements />
+        </PageContainer>
       </AppProvider>
     </BrowserRouter>
   );
