@@ -37,6 +37,7 @@ coverage:
 	@echo "Generating Go coverage..."
 	@mkdir -p $(BIN_DIR)
 	@go test -short -covermode=atomic -coverprofile="$(BIN_DIR)/coverage.out" ./...
+	@grep -v 'api/rest/docs.go' "$(BIN_DIR)/coverage.out" > "$(BIN_DIR)/coverage.out.tmp" && mv "$(BIN_DIR)/coverage.out.tmp" "$(BIN_DIR)/coverage.out"
 	@echo "Coverage report generated at $(BIN_DIR)/coverage.out"
 	@go tool cover -func=$(BIN_DIR)/coverage.out | tail -1
 
