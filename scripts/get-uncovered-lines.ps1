@@ -74,7 +74,11 @@ function Get-JsUncoveredLines {
     if (-not (Test-Path $CoverageFile)) { return $lines }
     $content = Get-Content $CoverageFile
     $currentFile = ""
+    # Normalize target path: web/src/components/Captcha.jsx -> src/components/Captcha.jsx
     $targetNorm = $FilePath.Replace("\", "/")
+    if ($targetNorm.StartsWith("web/")) {
+        $targetNorm = $targetNorm.Substring(4)  # remove "web/" prefix
+    }
     foreach ($line in $content) {
         if ($line -match "^SF:(.+)$") {
             $currentFile = $Matches[1].Replace("\", "/")
@@ -83,7 +87,7 @@ function Get-JsUncoveredLines {
             $covLine = [int]$Matches[1]
             $covCount = [int]$Matches[2]
             if ($covCount -eq 0 -and $currentFile -ne "") {
-                if ($currentFile -eq $targetNorm -or $currentFile.EndsWith($targetNorm)) {
+                if ($currentFile -eq $targetNorm -or $currentFile.EndsWith("/$targetNorm")) {
                     $lines += $covLine
                 }
             }
@@ -177,21 +181,46 @@ try {
         exit 0
     }
 
-    # 3. Check for local coverage files
+    # 3. Auto-generate coverage files if missing
     $goCoverage = "bin/coverage.out"
-    $jsCoverage = "bin/lcov.info"
-    $pyCoverage = "bin/coverage.xml"
+    $jsCoverage = "web/coverage/lcov.info"
+    $pyCoverage = "coverage.xml"
+    if (-not (Test-Path $pyCoverage)) { $pyCoverage = "bin/coverage.xml" }
 
     $hasGoCov = Test-Path $goCoverage
     $hasJsCov = Test-Path $jsCoverage
     $hasPyCov = Test-Path $pyCoverage
 
+    if (-not $hasGoCov) {
+        Write-Host "Generating Go coverage..." -ForegroundColor Cyan
+        go test -short -covermode=atomic -coverprofile="$goCoverage" ./... | Out-Null
+        $hasGoCov = Test-Path $goCoverage
+        Write-Host "Go coverage generated: $hasGoCov" -ForegroundColor Gray
+    }
+
+    if (-not $hasJsCov) {
+        Write-Host "Generating JS coverage..." -ForegroundColor Cyan
+        npm --prefix web run test -- --coverage | Out-Null
+        $hasJsCov = Test-Path $jsCoverage
+        Write-Host "JS coverage generated: $hasJsCov" -ForegroundColor Gray
+    }
+
+    if (-not $hasPyCov) {
+        Write-Host "Generating Python coverage..." -ForegroundColor Cyan
+        $pyTestFiles = Get-ChildItem -Recurse -Filter "*test*.py" | Where-Object { $_.FullName -notlike "*scripts*" -and $_.FullName -notlike "*web*" } | Select-Object -ExpandProperty FullName
+        if ($pyTestFiles.Count -gt 0) {
+            coverage run -m pytest $pyTestFiles | Out-Null
+            coverage xml | Out-Null
+        } else {
+            coverage run -m pytest | Out-Null
+            coverage xml | Out-Null
+        }
+        $hasPyCov = Test-Path $pyCoverage
+        Write-Host "Python coverage generated: $hasPyCov" -ForegroundColor Gray
+    }
+
     if (-not $hasGoCov -and -not $hasJsCov -and -not $hasPyCov) {
-        Write-Host "WARNING: No local coverage files found. Exact line numbers unavailable." -ForegroundColor Red
-        Write-Host "Generate coverage first:" -ForegroundColor Gray
-        Write-Host "  Go:    go test -short -covermode=atomic -coverprofile=bin/coverage.out ./..." -ForegroundColor Gray
-        Write-Host "  JS:    npm --prefix web run test -- --coverage" -ForegroundColor Gray
-        Write-Host "  Python: coverage run -m pytest && coverage xml" -ForegroundColor Gray
+        Write-Host "WARNING: No local coverage files. Exact line numbers unavailable." -ForegroundColor Red
         Write-Host ""
     }
 
@@ -220,8 +249,15 @@ try {
             Write-Host "$filePath : $lineStr" -ForegroundColor Gray
             $allUncovered[$filePath] = $lineStr
         } else {
-            Write-Host "$filePath : $count uncovered lines (coverage file not available for exact lines)" -ForegroundColor Gray
-            $allUncovered[$filePath] = "$count lines (no coverage data)"
+            if ($ext -eq ".py" -and $hasPyCov) {
+                # Locally fully covered - skip from output
+            } elseif ($ext -eq ".py") {
+                Write-Host "$filePath : $count uncovered lines (no Python coverage data - run: coverage run -m pytest && coverage xml)" -ForegroundColor Gray
+                $allUncovered[$filePath] = "$count lines (no coverage data)"
+            } else {
+                Write-Host "$filePath : $count uncovered lines (coverage file not available for exact lines)" -ForegroundColor Gray
+                $allUncovered[$filePath] = "$count lines (no coverage data)"
+            }
         }
     }
 

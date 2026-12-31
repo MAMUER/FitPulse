@@ -145,3 +145,4 @@ pgp-private-key.asc
 
 web/nutrition_test_results.txt
 coverage
+coverage.xml
