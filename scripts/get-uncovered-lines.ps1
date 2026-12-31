@@ -47,7 +47,6 @@ function Get-SonarResource {
     Invoke-RestMethod @splat
 }
 
-# Parse Go coverage.out (format: github.com/MAMUER/project/file.go:line.col,line.col count 0)
 function Get-GoUncoveredLines {
     param([string]$CoverageFile, [string]$FilePath)
     $lines = @()
@@ -55,7 +54,6 @@ function Get-GoUncoveredLines {
     $content = Get-Content $CoverageFile
     $targetNorm = $FilePath.Replace("\", "/")
     foreach ($line in $content) {
-        # Match: github.com/MAMUER/project/file.go:10.1,20.1 4 0  (last field 0 = uncovered)
         if ($line -match "^([^:]+):(\d+)\.\d+,\d+\.\d+\s+\d+\s+0$") {
             $covFile = $Matches[1].Replace("\", "/")
             $covLine = [int]$Matches[2]
@@ -67,17 +65,15 @@ function Get-GoUncoveredLines {
     return ($lines | Sort-Object -Unique)
 }
 
-# Parse LCOV coverage (format: DA:line,count)
 function Get-JsUncoveredLines {
     param([string]$CoverageFile, [string]$FilePath)
     $lines = @()
     if (-not (Test-Path $CoverageFile)) { return $lines }
     $content = Get-Content $CoverageFile
     $currentFile = ""
-    # Normalize target path: web/src/components/Captcha.jsx -> src/components/Captcha.jsx
     $targetNorm = $FilePath.Replace("\", "/")
     if ($targetNorm.StartsWith("web/")) {
-        $targetNorm = $targetNorm.Substring(4)  # remove "web/" prefix
+        $targetNorm = $targetNorm.Substring(4)
     }
     foreach ($line in $content) {
         if ($line -match "^SF:(.+)$") {
@@ -96,7 +92,6 @@ function Get-JsUncoveredLines {
     return ($lines | Sort-Object -Unique)
 }
 
-# Parse Python coverage.xml
 function Get-PyUncoveredLines {
     param([string]$CoverageFile, [string]$FilePath)
     $lines = @()
@@ -118,7 +113,6 @@ function Get-PyUncoveredLines {
     return ($lines | Sort-Object -Unique)
 }
 
-# 1. Overall project metrics
 $apiUrl = "$BaseUrl/api/measures/component?component=$ProjectKey&metricKeys=coverage,uncovered_lines,new_coverage,new_uncovered_lines"
 
 try {
@@ -147,7 +141,6 @@ try {
     Write-Host "Coverage: $([math]::Round($coveragePct, 2))%" -ForegroundColor Gray
     Write-Host ""
 
-    # 2. Get list of files with uncovered lines from SonarCloud
     $treeUrl = "$BaseUrl/api/components/tree?component=$ProjectKey&qualifiers=FIL&ps=500"
     $treeResponse = Get-SonarResource -Uri $treeUrl
 
@@ -181,7 +174,6 @@ try {
         exit 0
     }
 
-    # 3. Auto-generate coverage files if missing
     $goCoverage = "bin/coverage.out"
     $jsCoverage = "web/coverage/lcov.info"
     $pyCoverage = "coverage.xml"
@@ -224,7 +216,6 @@ try {
         Write-Host ""
     }
 
-    # 4. Output exact uncovered lines per file
     Write-Host "=== Uncovered lines (exact line numbers) ===" -ForegroundColor Yellow
     Write-Host ("=" * 70) -ForegroundColor Cyan
 
@@ -250,7 +241,6 @@ try {
             $allUncovered[$filePath] = $lineStr
         } else {
             if ($ext -eq ".py" -and $hasPyCov) {
-                # Locally fully covered - skip from output
             } elseif ($ext -eq ".py") {
                 Write-Host "$filePath : $count uncovered lines (no Python coverage data - run: coverage run -m pytest && coverage xml)" -ForegroundColor Gray
                 $allUncovered[$filePath] = "$count lines (no coverage data)"
