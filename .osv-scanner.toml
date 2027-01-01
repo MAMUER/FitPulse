@@ -1,5 +1,7 @@
 # osv-scanner configuration
 # Turnstile CAPTCHA bypass (GHSA-fjhj-hvgg-j937) is intentional for auth endpoints
 # and is not a real vulnerability.
-[source]
-  directories = ["."]
+
+[[IgnoredVulns]]
+id = "GHSA-fjhj-hvgg-j937"
+reason = "Turnstile CAPTCHA bypass is intentional for auth endpoints"

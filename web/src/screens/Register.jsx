@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import AuthLayout from '../components/AuthLayout';
-import PageContainer from '../components/PageContainer';
 import ButtonGroup from '../components/ButtonGroup';
 import Captcha from '../components/Captcha';
+import PageContainer from '../components/PageContainer';
 import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
-import { setCaptchaToken } from '../utils/backendRequest';
 import { validateEmailFormat } from '../services/api';
+import { setCaptchaToken } from '../utils/backendRequest';
 import { validatePassword } from '../utils/passwordPolicy';
 import { containsProfanity } from '../utils/profanity';
 
@@ -35,15 +35,30 @@ export default function Register() {
     const name = form.name.trim();
     const email = form.email.trim().toLowerCase();
     if (!name) next.name = t('Укажите имя', 'Enter your name');
-    else if (containsProfanity(name)) next.name = t('Имя содержит недопустимые слова', 'Name contains inappropriate words');
-    if (!email || !validateEmailFormat(email)) next.email = t('Введите корректный email', 'Enter a valid email');
+    else if (containsProfanity(name))
+      next.name = t(
+        'Имя содержит недопустимые слова',
+        'Name contains inappropriate words'
+      );
+    if (!email || !validateEmailFormat(email))
+      next.email = t('Введите корректный email', 'Enter a valid email');
     const passwordError = validatePassword(form.password);
     if (!form.password) next.password = t('Укажите пароль', 'Enter password');
     else if (passwordError) next.password = passwordError;
-    if (!form.confirm) next.confirm = t('Подтвердите пароль', 'Confirm password');
-    else if (form.password !== form.confirm) next.confirm = t('Пароли не совпадают', 'Passwords do not match');
-    if (!form.consent) next.consent = t('Подтвердите согласие с документами.', 'Please accept the terms.');
-    if (!form.consentSpecial) next.consentSpecial = t('Подтвердите согласие на обработку специальных категорий данных.', 'Please consent to special category data processing.');
+    if (!form.confirm)
+      next.confirm = t('Подтвердите пароль', 'Confirm password');
+    else if (form.password !== form.confirm)
+      next.confirm = t('Пароли не совпадают', 'Passwords do not match');
+    if (!form.consent)
+      next.consent = t(
+        'Подтвердите согласие с документами.',
+        'Please accept the terms.'
+      );
+    if (!form.consentSpecial)
+      next.consentSpecial = t(
+        'Подтвердите согласие на обработку специальных категорий данных.',
+        'Please consent to special category data processing.'
+      );
     return next;
   };
 
@@ -63,7 +78,11 @@ export default function Register() {
     setSubmitting(false);
     if (!res) return;
     if (res.field) setErrors((prev) => ({ ...prev, [res.field]: res.message }));
-    else setErrors((prev) => ({ ...prev, form: res.message || t('Ошибка регистрации', 'Registration error') }));
+    else
+      setErrors((prev) => ({
+        ...prev,
+        form: res.message || t('Ошибка регистрации', 'Registration error'),
+      }));
   };
 
   return (
@@ -79,7 +98,11 @@ export default function Register() {
             value={form.name}
             onChange={(e) => setField('name', e.target.value)}
           />
-          {errors.name ? <p className='err-text'>{errors.name}</p> : null}
+          {errors.name ? (
+            <p className='err-text' style={errStyle}>
+              {errors.name}
+            </p>
+          ) : null}
         </div>
         <div className='field'>
           <label htmlFor='regEmail'>{t('Электронная почта', 'Email')}</label>
@@ -91,7 +114,11 @@ export default function Register() {
             value={form.email}
             onChange={(e) => setField('email', e.target.value)}
           />
-          {errors.email ? <p className='err-text'>{errors.email}</p> : null}
+          {errors.email ? (
+            <p className='err-text' style={errStyle}>
+              {errors.email}
+            </p>
+          ) : null}
         </div>
         <div className='field'>
           <label htmlFor='regPassword'>{t('Пароль', 'Password')}</label>
@@ -109,10 +136,16 @@ export default function Register() {
               'At least 8 characters: uppercase and lowercase letters, a digit and a symbol. Avoid sequences, common words and dates.'
             )}
           </small>
-          {errors.password ? <p className='err-text'>{errors.password}</p> : null}
+          {errors.password ? (
+            <p className='err-text' style={errStyle}>
+              {errors.password}
+            </p>
+          ) : null}
         </div>
         <div className='field'>
-          <label htmlFor='regConfirm'>{t('Подтверждение пароля', 'Confirm password')}</label>
+          <label htmlFor='regConfirm'>
+            {t('Подтверждение пароля', 'Confirm password')}
+          </label>
           <PasswordInput
             id='regConfirm'
             t={t}
@@ -121,7 +154,11 @@ export default function Register() {
             value={form.confirm}
             onChange={(e) => setField('confirm', e.target.value)}
           />
-          {errors.confirm ? <p className='err-text'>{errors.confirm}</p> : null}
+          {errors.confirm ? (
+            <p className='err-text' style={errStyle}>
+              {errors.confirm}
+            </p>
+          ) : null}
         </div>
         <label className='consent-row'>
           <input
@@ -135,20 +172,37 @@ export default function Register() {
               'Я согласен(на) с Пользовательским соглашением и Политикой конфиденциальности.',
               'I agree to the Terms of Use and Privacy Policy.'
             )}{' '}
-            <button type='button' className='legal-link' onClick={() => openLegal('terms')}>
+            <button
+              type='button'
+              className='legal-link'
+              onClick={() => openLegal('terms')}
+            >
               {t('Соглашение', 'Terms')}
             </button>{' '}
             ·{' '}
-            <button type='button' className='legal-link' onClick={() => openLegal('consent')}>
+            <button
+              type='button'
+              className='legal-link'
+              onClick={() => openLegal('consent')}
+            >
               {t('Персональные данные', 'Personal Data')}
             </button>{' '}
             ·{' '}
-            <button type='button' className='legal-link' aria-label='Политика' onClick={() => openLegal('privacy')}>
+            <button
+              type='button'
+              className='legal-link'
+              aria-label='Политика'
+              onClick={() => openLegal('privacy')}
+            >
               {t('Политика', 'Privacy')}
             </button>
           </span>
         </label>
-        {errors.consent ? <p className='err-text'>{errors.consent}</p> : null}
+        {errors.consent ? (
+          <p className='err-text' style={errStyle}>
+            {errors.consent}
+          </p>
+        ) : null}
         <label className='consent-row'>
           <input
             id='regConsentSpecial'
@@ -163,25 +217,48 @@ export default function Register() {
             )}
           </span>
         </label>
-        {errors.consentSpecial ? <p className='err-text'>{errors.consentSpecial}</p> : null}
+        {errors.consentSpecial ? (
+          <p className='err-text' style={errStyle}>
+            {errors.consentSpecial}
+          </p>
+        ) : null}
         <p className='medical-disclaimer'>
           {t(
             'FitPulse не является медицинским сервисом и не ставит диагнозов. При заболеваниях или травмах проконсультируйтесь с врачом.',
             'FitPulse is not a medical service and does not provide diagnoses. Consult a doctor for medical conditions or injuries.'
           )}
         </p>
-        {errors.form ? <p className='err-text'>{errors.form}</p> : null}
+        {errors.form ? (
+          <p className='err-text' style={errStyle}>
+            {errors.form}
+          </p>
+        ) : null}
         <Captcha onToken={setCaptchaToken} />
-        <button type='button' className='primary full' onClick={submit} disabled={submitting}>
-          {submitting ? t('Регистрация...', 'Registering...') : t('Зарегистрироваться', 'Register')}
+        <button
+          type='button'
+          className='primary full'
+          onClick={submit}
+          disabled={submitting}
+        >
+          {submitting
+            ? t('Регистрация...', 'Registering...')
+            : t('Зарегистрироваться', 'Register')}
         </button>
         <ButtonGroup className='auth-actions'>
-          <button type='button' className='secondary' onClick={() => go('login')}>
+          <button
+            type='button'
+            className='secondary'
+            onClick={() => go('login')}
+          >
             {t('Войти', 'Sign in')}
           </button>
         </ButtonGroup>
         <div className='socials'>
-          <button type='button' className='yandex' onClick={() => socialLogin('yandex')}>
+          <button
+            type='button'
+            className='yandex'
+            onClick={() => socialLogin('yandex')}
+          >
             <i className='fab fa-yandex'></i> {t('Яндекс', 'Yandex')}
           </button>
         </div>

@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import PageContainer from '../components/PageContainer';
 import ButtonGroup from '../components/ButtonGroup';
+import PageContainer from '../components/PageContainer';
 import PasswordInput from '../components/PasswordInput';
 import { useApp } from '../contexts/AppContext';
 import { validateEmailFormat } from '../services/api';
 import { validatePassword } from '../utils/passwordPolicy';
 
-const fieldErrorStyle = { fontSize: 10, marginTop: 4, color: 'var(--color-red)' };
+const fieldErrorStyle = {
+  fontSize: 10,
+  marginTop: 4,
+  color: 'var(--color-red)',
+};
 
 export default function Reset({ initialResetting = false }) {
   const { state, t, submitResetEmail, submitResetCode, submitNewPassword, go } =
@@ -48,7 +52,11 @@ export default function Reset({ initialResetting = false }) {
                 setFieldError('email', '');
               }}
             />
-            {errors.email ? <p className='err-text'>{errors.email}</p> : null}
+            {errors.email ? (
+              <p className='err-text' style={fieldErrorStyle}>
+                {errors.email}
+              </p>
+            ) : null}
           </div>
           <button
             type='button'
@@ -56,7 +64,10 @@ export default function Reset({ initialResetting = false }) {
             onClick={async () => {
               const normalized = email.trim().toLowerCase();
               if (!validateEmailFormat(normalized)) {
-                setFieldError('email', t('Введите корректный email', 'Enter a valid email'));
+                setFieldError(
+                  'email',
+                  t('Введите корректный email', 'Enter a valid email')
+                );
                 return;
               }
               setSending(true);
@@ -71,7 +82,11 @@ export default function Reset({ initialResetting = false }) {
               : t('Получить код', 'Get code')}
           </button>
           <ButtonGroup className='auth-actions'>
-            <button type='button' className='secondary' onClick={() => go('login')}>
+            <button
+              type='button'
+              className='secondary'
+              onClick={() => go('login')}
+            >
               {t('Другие варианты входа', 'Other sign-in options')}
             </button>
           </ButtonGroup>
@@ -100,7 +115,11 @@ export default function Reset({ initialResetting = false }) {
                 setFieldError('code', '');
               }}
             />
-            {errors.code ? <p className='err-text'>{errors.code}</p> : null}
+            {errors.code ? (
+              <p className='err-text' style={fieldErrorStyle}>
+                {errors.code}
+              </p>
+            ) : null}
           </div>
           <button
             type='button'
@@ -108,7 +127,10 @@ export default function Reset({ initialResetting = false }) {
             onClick={() => {
               const normalized = code.trim();
               if (!/^\d{6}$/.test(normalized)) {
-                setFieldError('code', t('Код должен состоять из 6 цифр', 'Code must be 6 digits'));
+                setFieldError(
+                  'code',
+                  t('Код должен состоять из 6 цифр', 'Code must be 6 digits')
+                );
                 return;
               }
               const err = submitResetCode(normalized);
@@ -118,7 +140,11 @@ export default function Reset({ initialResetting = false }) {
             {t('Продолжить', 'Continue')}
           </button>
           <ButtonGroup className='auth-actions'>
-            <button type='button' className='secondary' onClick={() => go('login')}>
+            <button
+              type='button'
+              className='secondary'
+              onClick={() => go('login')}
+            >
               {t('Назад', 'Back')}
             </button>
           </ButtonGroup>
@@ -133,7 +159,9 @@ export default function Reset({ initialResetting = false }) {
           <h1>{t('Новый пароль', 'New password')}</h1>
         </div>
         <div className='field'>
-          <label htmlFor='newPassword'>{t('Новый пароль', 'New password')}</label>
+          <label htmlFor='newPassword'>
+            {t('Новый пароль', 'New password')}
+          </label>
           <PasswordInput
             id='newPassword'
             t={t}
@@ -149,7 +177,11 @@ export default function Reset({ initialResetting = false }) {
               'At least 8 characters: uppercase and lowercase letters, a digit and a symbol. Avoid sequences, common words and dates.'
             )}
           </p>
-          {errors.password ? <p className='err-text'>{errors.password}</p> : null}
+          {errors.password ? (
+            <p className='err-text' style={fieldErrorStyle}>
+              {errors.password}
+            </p>
+          ) : null}
         </div>
         <div className='field'>
           <label htmlFor='newPasswordConfirm'>
@@ -165,13 +197,22 @@ export default function Reset({ initialResetting = false }) {
             }}
           />
           {(confirmPass && confirmPass !== newPass) || errors.confirm ? (
-            <p className='err-text'>
-              {errors.confirm || t('Пароли не совпадают', 'Passwords do not match')}
+            <p className='err-text' style={fieldErrorStyle}>
+              {errors.confirm ||
+                t('Пароли не совпадают', 'Passwords do not match')}
             </p>
           ) : null}
         </div>
-        {errors.code ? <p className='err-text'>{errors.code}</p> : null}
-        {errors.form ? <p className='err-text'>{errors.form}</p> : null}
+        {errors.code ? (
+          <p className='err-text' style={fieldErrorStyle}>
+            {errors.code}
+          </p>
+        ) : null}
+        {errors.form ? (
+          <p className='err-text' style={fieldErrorStyle}>
+            {errors.form}
+          </p>
+        ) : null}
         <button
           type='button'
           className='primary full'
@@ -182,7 +223,10 @@ export default function Reset({ initialResetting = false }) {
               return;
             }
             if (newPass !== confirmPass) {
-              setFieldError('confirm', t('Пароли не совпадают', 'Passwords do not match'));
+              setFieldError(
+                'confirm',
+                t('Пароли не совпадают', 'Passwords do not match')
+              );
               return;
             }
             setSending(true);
@@ -198,7 +242,9 @@ export default function Reset({ initialResetting = false }) {
           }}
           disabled={resetting || sending}
         >
-          {resetting || sending ? t('Сохранение...', 'Saving...') : t('Сохранить', 'Save')}
+          {resetting || sending
+            ? t('Сохранение...', 'Saving...')
+            : t('Сохранить', 'Save')}
         </button>
       </section>
     </PageContainer>

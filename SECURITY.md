@@ -2,155 +2,165 @@
 
 ## Поддерживаемые версии
 
+Проект находится в активной разработке. Исправления безопасности выпускаются для ветки `main` и последнего состояния production-развёртывания; отдельные ветки релизов и LTS-версии не поддерживаются.
+
 | Версия | Поддержка |
 | --- | --- |
-| 1.0.x | :white_check_mark: |
-| < 1.0 | :x: |
+| `main` и текущий production | :white_check_mark: |
+| Старые снимки и форки | :x: |
 
 ## Сообщение об уязвимости
 
-**Пожалуйста, не создавайте публичные issue для сообщений об уязвимостях.** Это позволит нам исправить уязвимость до того, как она станет известна злоумышленникам.
+**Пожалуйста, не создавайте публичные issue для сообщений об уязвимостях.** Это позволит исправить уязвимость до того, как она станет известна злоумышленникам.
 
 ### Как сообщить
 
-1. **Email**: отправьте письмо на `mihnikolaenko12@yandex.ru` или создайте приватный advisory в репозитории.
-2. **Информация для представления**:
-   - тип уязвимости (XSS, SQL-инъекция, CSRF, обход аутентификации и т.п.);
-   - подробное описание шагов воспроизведения;
-   - версия FitPulse, где обнаружена уязвимость;
+1. **GitHub Security Advisory (предпочтительно):** приватный отчёт через [Security Advisories репозитория `MAMUER/FitPulse`](https://github.com/MAMUER/FitPulse/security/advisories/new).
+2. **Email:** `mihnikolaenko12@yandex.ru`.
+3. **Что указать в отчёте:**
+   - тип уязвимости (XSS, SQL-инъекция, CSRF, обход аутентификации, утечка секретов и т.п.);
+   - подробные шаги воспроизведения и ожидаемое/фактическое поведение;
+   - затронутый компонент, URL или версию/коммит;
    - возможные последствия эксплуатации;
    - рекомендации по исправлению (если есть).
-3. **Время ответа** (best effort, без юридических гарантий — проект поддерживается добровольцами без команды 24/7):
-   - первичный ответ: до 48 часов;
-   - план исправления: до 7 рабочих дней;
-   - исправление: до 30 дней для критических уязвимостей.
 
-## Типы уязвимостей
+4. **Время ответа** (best effort, без юридических гарантий — проект поддерживается добровольцами без команды 24/7):
+   - первичный ответ: до 48 часов;
+   - оценка и план исправления: до 7 рабочих дней;
+   - исправление критических уязвимостей: до 30 рабочих дней.
+
+Публичный PGP-ключ и WKD для домена не опубликованы. Для конфиденциальной передачи используйте GitHub Security Advisory; не отправляйте секреты и персональные данные в открытых каналах.
+
+## Классификация уязвимостей
 
 ### Критические
 
 - удалённое выполнение кода (RCE);
 - SQL-инъекции с доступом к данным;
-- аутентификация/авторизация bypass.
+- обход аутентификации или авторизации, подделка JWT/2FA;
+- утечка токенов, секретов или персональных данных.
 
 ### Высокая опасность
 
-- XSS;
-- CSRF;
-- утечка персональных данных;
-- небезопасная конфигурация.
+- XSS, CSRF;
+- недостатки контроля доступа и небезопасная десериализация;
+- обход rate limiting или middleware аутентификации;
+- небезопасная конфигурация инфраструктуры.
 
 ### Средняя опасность
 
-- missing rate limiting;
-- утечка информации в логах;
-- небезопасные зависимости.
+- отсутствие rate limiting на отдельных маршрутах;
+- утечка чувствительной информации в логах или ответах;
+- уязвимости в зависимостях, достижимые из кода приложения.
 
 ### Низкая опасность
 
-- best practices violations;
-- неинформативные сообщения об ошибках.
+- незначительные отклонения от security best practices;
+- недостающие заголовки безопасности;
+- избыточно подробные сообщения об ошибках без чувствительных данных.
 
-## Меры безопасности
+## Реализованные меры безопасности
 
 ### Аутентификация и авторизация
 
-- **JWT (Access Token)**: короткоживущий токен; защита от replay за счёт короткого времени жизни.
-- **Refresh Token**: непрозрачный токен, хранится в БД, отзывается при смене пароля/email.
-- **Хеширование паролей**: Argon2id (memory 64 МБ, iterations 3, parallelism 1).
-- **2FA**: TOTP (RFC 6238) с резервными кодами восстановления.
-- **CAPTCHA (Cloudflare Turnstile)**: при превышении порога rate limit показывается CAPTCHA вместо жёсткой блокировки.
+- **Access Token:** JWT с алгоритмом ES256, короткое время жизни (15 минут); поддерживается передача через HttpOnly cookie и Bearer-заголовок.
+- **Refresh Token:** непрозрачный токен, хранится в БД в зашифрованном виде (AES-256-GCM), используется ротация и обнаружение повторного использования; отзывается при смене пароля/email и выходе из аккаунта.
+- **Cookie:** `fitpulse-access-token` и `fitpulse-refresh-token` с `HttpOnly`, `Secure`, `SameSite=Strict`.
+- **Хеширование паролей:** Argon2id (memory 64 МБ, iterations 3, parallelism 1).
+- **2FA:** TOTP по RFC 6238 (setup/confirm/verify/disable/status, критическая сессия). Резервные коды восстановления в текущей версии **не реализованы** (в таблице `users` остались неиспользуемые legacy-колонки).
+- **OAuth:** вход через Yandex ID (`/api/v1/auth/yandex` и callback).
+- **CAPTCHA:** Cloudflare Turnstile, hCaptcha или отключённый режим (конфигурируется). Для CI и нагрузочных тестов возможен bypass через заголовок `X-Captcha-Bypass`, только если на gateway задан `CAPTCHA_BYPASS_SECRET`.
+- **Подтверждение email, сброс пароля, смена пароля/email, экспорт профиля и удаление аккаунта** реализованы в gateway и user-service. Администрирование пользователей и invite-кодов выполняется через `admin-cli` (gRPC-клиент `user-service` с `ADMIN_CLI_JWT`).
 
 ### Защита API
 
-- **Rate limiting**: per-IP (50 r/s, burst 200), per-user (100 r/s, burst 200), sliding window; для auth — 5 попыток/мин на IP.
-- **CORS**: строгий allowlist.
-- **Security headers**: CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
-- **Валидация входных данных**: `internal/validator` + `internal/sanitize` (HTML/XSS, длины, диапазоны).
-- **Идемпотентность**: nonce для критических операций.
+- **Rate limiting** (token bucket, in-memory в процессе gateway):
+  - per-IP: 50 запросов/с, burst 200 (`/health` и `/api/v1/auth/refresh` исключены);
+  - per-user (по JWT `sub`): 100 запросов/с, burst 200;
+  - auth: 5 запросов за 60 с, burst 5 отдельно для `/api/v1/login` и `/api/v1/register` по IP; при превышении возвращается `429`, `Retry-After` и заголовок `X-Captcha-Required: true`, запрос может быть пропущен после проверки CAPTCHA.
+- **CORS:** строгий allowlist: `https://fittpulse.ru`, `https://www.fittpulse.ru`, `https://fitpulse.tail6f5dca.ts.net`.
+- **Security headers:** CSP с nonce, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, скрытие заголовка `Server`; HSTS выставляется gateway при работе за TLS.
+- **Валидация и санитизация входных данных:** `internal/validator` и `internal/sanitize` (проверка длин, диапазонов, HTML/XSS, безопасное логирование).
+- **Обработка ошибок:** страницы ошибок без трассировок стека и внутренних деталей, correlation ID для логов.
+- **CSP-отчёты:** приём через `POST /api/security/csp-report`.
 
 ### Безопасность данных
 
-- **PostgreSQL**: `pgsodium` (libsodium).
-- **PII** (email, full_name, nickname): рандомизированный AEAD `pgsodium.crypto_aead_aegis256_encrypt` + blind index (HMAC).
-- Ключ импортируется в keyring `pgsodium.key` из `DB_ENCRYPTION_KEY` при старте `user-service` (`EnsurePgsodiumKey`).
-- **TOTP-секреты и refresh-токены**: envelope encryption AES-256-GCM (`internal/crypto`).
-- **Секреты**: Kubernetes Secrets, не в git.
-- **TLS 1.3** для внешних эндпоинтов (терминируется на gateway).
-- **mTLS** для внутренних gRPC (TLS 1.3, сертификаты в Kubernetes Secret).
+- **PostgreSQL 19** с расширениями `pgsodium`, `pgcrypto`, `uuid-ossp`.
+- **PII** (`email`, `full_name`, `nickname`): шифрование AEAD через `pgsodium` (AEGIS-256) и blind index (HMAC) для поиска.
+- Ключ импортируется в keyring `pgsodium.key` из `DB_ENCRYPTION_KEY` при старте `user-service`.
+- **TOTP-секреты и refresh-токены:** AES-256-GCM (`internal/crypto`).
+- **Секреты:** Kubernetes Secrets, создаются при деплое скриптом `scripts/ci/lib/secrets.sh` из GitHub Secrets и не хранятся в git.
+- **Внешний TLS:** терминируется на Cloudflare; до gateway трафик доставляется через Cloudflare Tunnel (`cloudflared` на Windows-хосте) и локальный portproxy/NodePort `30081`. Gateway внутри кластера слушает HTTP `:8080`.
+- **Внутренний транспорт:** mTLS для gRPC (сертификаты cert-manager, self-signed CA, Secret `grpc-server-tls`), TLS для RabbitMQ (Secret `rabbitmq-tls`).
+- **Внутрикластерные подключения к PostgreSQL** работают с `DB_SSLMODE=disable` и защищены сетевой изоляцией (NetworkPolicies), а не TLS.
 
 ### Инфраструктура
 
-- **Kubernetes**: Pod Security Standards, least privilege, NetworkPolicies (default-deny), PDB, anti-affinity.
-- **Сеть**: зоны `dmz`/`frontend`/`backend`/`ml`/`data`/`monitoring`.
-- **Образы**: multi-stage, non-root, read-only root FS, digest-pinned.
-- **Секреты**: не логируются, не попадают в образы.
+- **Kubernetes:** single-node k3s (v1.37.3+k3s1) в WSL2 Ubuntu 26.04.1 LTS на одном Windows-хосте. Namespace `fitness-platform-production` использует Pod Security Standards `restricted` (enforce/audit/warn).
+- **Изоляция:** NetworkPolicies с default-deny по зонам (frontend/backend/ml/data/monitoring), RBAC с минимальными правами, отдельные ServiceAccount.
+- **Контейнеры:** multi-stage сборка, non-root `runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, сброс capabilities, `seccompProfile: RuntimeDefault`, self-signed сертификаты для внутренних сервисов.
+- **Образы:** приложение и инфраструктурные образы публикуются/используются с фиксированными тегами; в CI образы подписываются cosign и проверяются (`cosign-verify`). Production overlay обновляет теги приложений на `latest` при деплое из CI.
+- **Ресурсы:** ResourceQuota, LimitRange, PDB; фактическая ёмкость ограничена одним хостом (6 CPU, ~8.1 GiB RAM, allocatable `5700m` CPU / ~6.5 GiB RAM).
+- **Резервное копирование:** `pg_dump --format=custom` шифруется AES-256-CBC (`openssl enc -salt -pbkdf2`) и выгружается в S3-совместимое хранилище Silo; WAL-архив выгружается каждые 5 минут. Метрика `backup_success` пишется только после успешного завершения. Скрипты восстановления: `scripts/restore-db.sh`, `scripts/restore-to-clone.sh`.
+- **Не развёрнуто (Phase 2 backlog):** Vault, External Secrets Operator, Ingress NGINX, WAF/ModSecurity, ELK, ArgoCD, Istio/Service Mesh, Tailscale Funnel. Наличие технических мер не означает автоматического юридического подтверждения соответствия 152-ФЗ или GDPR.
 
 ## CI/CD и сканеры
 
-| Инструмент | Что проверяет |
+| Инструмент / job | Что проверяет |
 | --- | --- |
 | Semgrep | SAST (Go, Python, JS) |
 | gosec | Go-специфичные проблемы |
-| CodeQL | SAST (Go, JS) |
-| Trivy | образы, зависимости, IaC |
-| Kubescape | Kubernetes-конфигурации |
+| CodeQL | SAST (Go, JS/TS) |
+| govulncheck | Уязвимости Go-зависимостей |
+| Trivy (FS и образы) | зависимости, конфигурации, образы |
+| OSV-Scanner | Go- и Python-зависимости |
+| Gitleaks, TruffleHog | утечки секретов |
+| Checkov | IaC |
+| Kubescape, kube-bench, kube-hunter | Kubernetes-конфигурации и кластер |
 | hadolint | Dockerfile |
-| actionlint | GitHub Actions |
-| SonarQube | качество, покрытие, дублирование |
+| Super Linter / actionlint | смешанные файлы и GitHub Actions |
+| Syft | SBOM |
+| Cosign | подпись и проверка образов |
+| SonarCloud | качество, покрытие, дублирование |
+| Dependency Review | новые зависимости в PR |
 
-### Исключения сканеров
+### Принятые исключения сканеров
 
-#### Принятые риски Trivy misconfiguration
+#### Trivy misconfiguration
 
 | Правило | Файл | Обоснование |
 | --- | --- | --- |
 | `KSV-0116` | `configs/k8s/base/local-path-provisioner.yaml` | Компонент работает с root GID по дизайну (управление правами на хостовой ФС). |
 | `KSV-0020` / `KSV-0021` | grafana, seed-admin, migrate-db, rabbitmq, postgres | Официальные образы используют низкие UID/GID по дизайну. |
 | `KSV-0039` / `KSV-0040` | `.trivyignore` | Trivy file scanner не сопоставляет LimitRange/ResourceQuota с workload'ами из разных файлов. |
-| `GO-2026-5932` | `go.mod` (транзитивно) | Пакет `golang.org/x/crypto/openpgp` напрямую не импортируется. |
 | `KSV-0106` | `configs/k8s/base/local-path-provisioner.yaml` | `DAC_OVERRIDE` необходима для создания директорий на хостовой ФС. |
+| `GO-2026-5932` | `go.mod` (транзитивно) | Пакет `golang.org/x/crypto/openpgp` напрямую не импортируется. |
+| `CVE-2025-68121`, `CVE-2026-39836`, `CVE-2026-39820`, `CVE-2026-33814`, `CVE-2026-33811`, `CVE-2026-32283`, `CVE-2026-32281` | `postgres:19-alpine` и производные образы | Уязвимости стандартной библиотеки Go внутри `/usr/local/bin/gosu`; `gosu` собран с Go stdlib 1.24.6 и не обрабатывает сетевой ввод. Сервисы проекта собираются Go 1.27.5 и не затронуты. Исключение удалить после пересборки `gosu` на Go ≥ 1.25. |
+| `CVE-2026-4738` | gdal/zlib | GDAL в образах не используется. |
+| `CVE-2025-47273` | setuptools | build-time инструмент, в рантайме не используется. |
+| `CVE-2026-97689`, `CVE-2026-97687` | urllib3 | приложение не использует. |
+| `GHSA-6v7p-g79w-8964`, `CVE-2026-114613` | msgpack | приложение не использует. |
+| `GHSA-qwww-vcr4-c8h2` | `web/package-lock.json` | Принятый риск: unstable RSC API не используются. |
 
-#### `.trivyignore` — принятые исключения по CVE
+Остальные `KSV-*` в `.trivyignore` — правила Trivy misconfiguration, неприменимые к манифестам или уже закрытые; список поддерживается вместе с манифестами.
 
-`.trivyignore` содержит только идентификаторы (без `#`-комментариев, чтобы markdownlint не считал их заголовками). Обоснования — в таблице.
+#### Kubescape
 
-| Идентификатор | Обоснование |
-| --- | --- |
-| `GHSA-qwww-vcr4-c8h2` | Уязвимость не эксплуатируется в текущей конфигурации. |
-| `KSV-*` (перечислены в файле) | Правила Trivy misconfiguration, неприменимые к манифестам или уже закрытые. |
-| `CVE-2026-4738` | gdal/zlib: GDAL в образах не используется. |
-| `CVE-2025-47273` | setuptools: build-time инструмент, в рантайме не используется. |
-| `CVE-2026-97689`, `CVE-2026-97687` | urllib3: приложение не использует. |
-| `GHSA-6v7p-g79w-8964`, `CVE-2026-114613` | msgpack: приложение не использует. |
-| `CVE-2025-68121` | crypto/tls: проверка сертификата при возобновлении TLS 1.3. |
-| `CVE-2026-39836` | net: паника на Windows при NUL-байте (только Windows). |
-| `CVE-2026-39820` | net/mail: DoS на подобранных адресах. |
-| `CVE-2026-33814` | net/http2: DoS через `SETTINGS_MAX_FRAME_SIZE=0`. |
-| `CVE-2026-33811` | net: double-free в `LookupCNAME` при cgo-resolver. |
-| `CVE-2026-32283` | crypto/tls: DoS через несколько TLS 1.3 KeyUpdate. |
-| `CVE-2026-32281` | crypto/x509: DoS при валидации цепочки. |
+| Правило | Манифест | Обоснование |
+| --- | --- | --- |
+| `C-0012` / `C-0034` / `C-0048` | local-path-provisioner | Принятый риск: `hostPath` для создания PV. |
+| `C-0013` / `C-0017` | local-path-provisioner | Принятый риск: привилегированные порты и root для управления директориями PV. |
+| `C-0045` / `C-0055` | local-path-provisioner | Принятый риск: helper pods с elevated privileges для настройки прав. |
+| `C-0021` | `configs/k8s/base/` | Принятый риск: отдельные ServiceAccount с минимальными правами. |
+| `C-0237` | `configs/k8s/base/` | Закрыто: подпись образов через cosign в CI. |
+| `GHSA-qwww-vcr4-c8h2` | `web/package-lock.json` | Ложноположительное: unstable RSC API не используются. |
+| `KSV-0125` | local-path-provisioner | Ложноположительное: официальные образы из `docker.io`. |
+| `KSV-0012` / `KSV-0022` | local-path-provisioner | Принятый риск: root и `DAC_OVERRIDE` для управления правами. |
+| `KSV-0049` | local-path-provisioner | Закрыто: лишние права в ClusterRole удалены. |
+| `KSV-0048` / `KSV-0042` | local-path-provisioner | Принятый риск: helper pods и доступ к `pods/log`. |
 
-**Обоснование семи CVE (`CVE-2025-68121`, `CVE-2026-39836`, `CVE-2026-39820`, `CVE-2026-33814`, `CVE-2026-33811`, `CVE-2026-32283`, `CVE-2026-32281`):** это уязвимости стандартной библиотеки Go **внутри `/usr/local/bin/gosu`** из `postgres:19-alpine` (и производных).
-`gosu` собран с Go stdlib 1.24.6, не обрабатывает сетевой ввод.
-Сервисы проекта собираются Go 1.27.5 и не затронуты. Исключение удалить, когда апстрим пересоберёт `gosu` на Go ≥ 1.25.
-
-#### Kubescape — принятые исключения
-
-| Правило | Манифест | Тип | Обоснование |
-| --- | --- | --- | --- |
-| `C-0012` / `C-0034` / `C-0048` | local-path-provisioner | Принятый риск | `hostPath` для создания PV. |
-| `C-0013` / `C-0017` | local-path-provisioner | Принятый риск | Привилегированные порты и root для управления директориями PV. |
-| `C-0045` / `C-0055` | local-path-provisioner | Принятый риск | Helper pods с elevated privileges для настройки прав. |
-| `C-0021` | `configs/k8s/base/` | Принятый риск | Отдельные ServiceAccount с минимальными правами. |
-| `C-0237` | `configs/k8s/base/` | Исправлено | Image signing через cosign в CI. |
-| `GHSA-qwww-vcr4-c8h2` | `web/package-lock.json` | Ложноположительное | unstable RSC API не используются. |
-| `KSV-0125` | local-path-provisioner | Ложноположительное | Официальные образы из `docker.io`. |
-| `KSV-0012` / `KSV-0022` | local-path-provisioner | Принятый риск | root и `DAC_OVERRIDE` для управления правами. |
-| `KSV-0049` | local-path-provisioner | Исправлено | Удалены лишние права в ClusterRole. |
-| `KSV-0048` / `KSV-0042` | local-path-provisioner | Принятый риск | Helper pods и доступ к `pods/log`. |
-
-#### gosec — принятые исключения
+#### gosec
 
 | Правило | Файл | Обоснование |
 | --- | --- | --- |
@@ -161,84 +171,38 @@
 | `G704` | `cmd/gateway/handlers_report.go` | Фиксированный хост `api.telegram.org`, токен из env. |
 | `G101`/`G102` | тесты | Test-only: bufconn и тестовые ключи. |
 
-#### Покрытие — принятые исключения
-
-| Файл | Строки | Обоснование |
-| --- | --- | --- |
-| `cmd/gateway/handlers_training.go` | 121-124 | `json.Unmarshal` planData недостижим: `encoding/json.Marshal` успешен, а Go `json.Unmarshal` принимает полученный JSON для `map[string]interface{}`; провоцирующие случаи (невалидный UTF-8/NaN) блокируются на этапе marshal. |
-| `cmd/gateway/handlers_training.go` | 243-244 | `json.Unmarshal` в `unmarshalPlanData` недостижим: `protojson.Marshal` либо возвращает ошибку (невалидный UTF-8), либо выдаёт валидный JSON, который `json.Unmarshal` успешно парсит. |
-| `internal/planner/gan.go` | 143-144 | Ветка `if perDay <= 0 { perDay = 45 }` в `GeneratePlanFromGAN` недостижима: `DecodeGANVector` всегда задаёт `DurationMinutes >= 30` (дефолт 45, либо `30 + int(v*60)` при `v ∈ [0,1]`). Мёртвый код удалён рефакторингом. |
-| `cmd/classifier/db.go` | 34-35 | Ошибка `sql.Open("pgx", dsn)` недостижима при штатной конфигурации: драйвер `pgx` зарегистрирован, а DSN собирается из фиксированного формата с валидным `sslmode` (по умолчанию `require`); некорректный `DB_SSLMODE` даёт ошибку только при `PingContext`, не при `Open`. Покрыто смежными ветками (nil env, отсутствующие креды, unreachable host). |
-| `cmd/classifier/db.go` | 45 | Успешное возвращение `*sql.DB` из `connectClassifierDB` недостижимо в юнит-тестах: `db.PingContext` требует живого PostgreSQL-сервера с валидными кредами, которого нет в окружении тестов; покрыто интеграционными проверками на реальной БД. |
-| `web/src/hooks/useProfile.js` | 98-101, 349 | Защитная проверка на пустой список друзей в `searchFriends` и `toggleFriendAdded` недостижим: при `state.friends` равном `undefined`/`null` функция возвращается раньше (пустой результат поиска / неизвестный друг). |
-| `cmd/gateway/handlers_auth.go` | 1246 | `g.valkeyDB.Set` ошибка в `forgotPasswordHandler` недостижима: miniredis не возвращает ошибку при `Set` в тестах; защита от сбоя хранилища кода сброса пароля. |
-| `cmd/gateway/handlers_auth.go` | 1322-1325 | `password.HashArgon2id` ошибка в `resetPasswordHandler` недостижима: функция не mock-ируема, сбой хеширования не воспроизводим в юнит-тестах. |
-| `cmd/gateway/handlers_auth.go` | 1330-1333 | `g.repo.UpdatePasswordByEmail` ошибка в `resetPasswordHandler` недостижима: `g.repo` — конкретный тип `*pgrepo.GatewayRepository`, требует реального БД-соединения для воспроизведения ошибки. |
-| `internal/repository/postgres/migration.go` | 145-147 | `rows.Err()` ошибка в `migrateTablePII` недостижима: проверка вызывается сразу после `QueryContext`, до первого `Next()`, поэтому `database/sql.Rows.Err()` всегда nil; сбой итерации строк обрабатывается позднее (строки 171-173). |
-| `internal/auth/jwt/jwt.go` | 25-26 | `ecdsa.GenerateKey` ошибка недостижима: функция при ошибке переданного reader-а откатывается к `crypto/rand.Reader` (реальный CSPRNG), поэтому генерация ключа не падает. |
-| `internal/auth/jwt/jwt.go` | 29-30 | `x509.MarshalECPrivateKey` ошибка недостижима: для валидного ECDSA P-256 ключа маршалинг никогда не падает. |
-| `internal/auth/jwt/jwt.go` | 37-38 | `x509.MarshalPKIXPublicKey` ошибка недостижима: для валидного ECDSA P-256 ключа маршалинг никогда не падает. |
-| `internal/auth/jwt/jwt.go` | 107-108 | `rand.Read` паника в `GenerateRefreshToken` недостижима: в Go 1.27 `crypto/rand.Read` вызывает `fatal()` (невосстанавливаемая ошибка procesa) при сбое reader-а, а не `panic()`. |
-| `internal/auth/jwt/jwt.go` | 134 | `invalid token` ошибка в `ValidateAccessToken` недостижима: `jwt.ParseWithClaims` устанавливает `token.Valid=true` только после успешной валидации claim-ов, а `token.Claims` всегда `*claims.Claims` (контейнер, переданный в `ParseWithClaims`). |
-| `internal/auth/jwt/jwt.go` | 153-154 | `publicKey.Bytes()` ошибка в `PublicKeyPEMToJWKS` недостижима: для валидного ECDSA P-256 ключа `Bytes()` никогда не возвращает ошибку. |
-| `internal/auth/jwt/jwt.go` | 156-157 | `unexpected public key format` в `PublicKeyPEMToJWKS` недостижима: `ecdsa.PublicKey.Bytes()` для P-256 всегда возвращает 65 байт с префиксом 0x04. |
-| `cmd/classifier/onnx_classifier.go` | 155-156 | `total <= 0` в `confidence` недостижим: `math.Exp` всегда возвращает > 0, а `peak` — максимум из scores, поэтому все `exp(v - peak)` ∈ (0, 1] и сумма > 0. |
-| `cmd/classifier/onnx_classifier.go` | 202-203 | Ошибка `filepath.Abs` в `defaultTreeModelPath` недостижима: `filepath.Abs` не возвращает ошибку для валидных относительных путей. |
-| `cmd/classifier/onnx_classifier.go` | 218-219 | Ошибка `filepath.Abs` в `DefaultONNXWeightsPath` недостижима: та же причина. |
-| `web/src/screens/Training.jsx` | 84 | `String(e[1] ?? '')` в `cardPlans` недостижим: `day.exercises` всегда содержит массивы `[имя, подходы]`, поэтому `Array.isArray(e)` всегда истинно. |
-| `web/src/screens/Training.jsx` | 200-203 | `workout.title ?? workout.name ?? workout.training_goal ?? ''` в `cardPlans.map` недостижим: `workout.title` из `cardPlans` всегда массив `[ru, en]`, поэтому `Array.isArray(workout.title)` всегда истинно. |
-| `web/src/screens/Training.jsx` | 205-207 | `workout.level ?? ''` в `cardPlans.map` недостижим: `workout.level` из `cardPlans` всегда массив `[ru, en]`, поэтому `Array.isArray(workout.level)` всегда истинно. |
-| `web/src/screens/Training.jsx` | 215 | `[]` в `cardPlans.map` недостижим: `workout.exercises` из `cardPlans` всегда результат `.map()`, поэтому `Array.isArray(workout.exercises)` всегда истинно. |
-| `internal/auth/password/argon2id.go` | 25-26 | Ошибка `rand.Read` в `HashArgon2id` недостижима: системный CSPRNG не возвращает ошибку при штатной работе; сбой означает критически Source недотоплен (kernel panic-скорое). |
-| `internal/auth/password/argon2id.go` | 47-48 | Проверка `hashLen > max uint32` в `VerifyArgon2id` недостижима: `hashLen` ограничен доступной памятью, никогда не достигает 4GB (`^uint32(0)`). |
-| `cmd/classifier/tree_model.go` | 206-207 | Ветка `total <= 0` в `Confidence` недостижима: `math.Exp` всегда возвращает > 0, а `exp(peak - peak) = exp(0) = 1`, поэтому `total >= 1` всегда. |
-| `cmd/gateway/handlers_ml_feedback.go` | 172-173 | Ошибка `json.Marshal` в `applyClassifierDelta` недостижима: структура `deltaRequest` содержит только базовые типы, маршалинг никогда не падает. |
-| `cmd/gateway/handlers_ml_feedback.go` | 177-178 | Ошибка `http.NewRequestWithContext` в `applyClassifierDelta` недостижима: URL собирается из фиксированного базового адреса и константного пути, всегда валиден. |
-| `cmd/gateway/handlers_ml_feedback.go` | 201-202 | Ошибка `rand.Read` в `generateID` недостижима: системный CSPRNG не возвращает ошибку при штатной работе. |
-| `cmd/gateway/handlers_auth.go` | 321-322 | Ошибка `otp.NewKeyFromURL` в `encodeQRCodeBase64` недостижима: библиотека `pquerna/otp` не возвращает ошибку при отсутствии секрета/неполном `otpauth` URL, а генерирует ключ, поэтому ветка разбора ключа QR-кода не воспроизводится в юнит-тестах. |
-| `internal/planner/engine.go` | 166 | Ветка `if stepsCount == 0` в `GenerateHardeningPlan` недостижима: `HardeningProtocol` всегда возвращает непустой срез (ветка `default` покрывает любой уровень). |
-
 #### Semgrep
 
 - `.semgrepignore` — сгенерированный код `api/gen/`;
 - `runAsNonRoot: false` в Kubernetes — исключение с обоснованием;
 - mutable tags GitHub Actions — см. `.github/workflows/ci.yml`.
 
-#### Подключение Tailscale в CI
+### Подключение Tailscale в CI
 
-Все шаги `tailscale/github-action` в `.github/workflows/ci.yml` выполняются через локальное composite-действие `.github/actions/tailscale-connect`, которое сначала использует OAuth API-клиент:
+Все шаги `tailscale/github-action` в `.github/workflows/ci.yml` выполняются через локальное composite-действие `.github/actions/tailscale-connect`:
 
-- `TAILSCALE_OAUTH_CLIENT_ID` — ID OAuth-клиента Tailscale со scope `auth_keys`;
-- `TAILSCALE_OAUTH_CLIENT_SECRET` — секрет этого OAuth-клиента;
-- тег узла `tag:ci` (передаётся в `tags`, при необходимости тег должен быть разрешён в ACL tailnet).
+- если задан `TAILSCALE_OAUTH_CLIENT_SECRET`, используется OAuth-клиент (`TAILSCALE_OAUTH_CLIENT_ID`, `TAILSCALE_OAUTH_CLIENT_SECRET`) со scope `auth_keys` и тегом узла `tag:ci`;
+- если OAuth-секреты не заданы, действие откатывается на `TAILSCALE_AUTH_KEY`.
 
-Если OAuth-секреты не заданы, действие автоматически откатывается на устаревший `TAILSCALE_AUTH_KEY`. В этом режиме GitHub Actions по-прежнему выводит предупреждение о deprecated-входе `authkey` — оно исчезнет после добавления OAuth-секретов в настройки репозитория.
+Tailscale используется только для доступа CI к узлу (SSH/kubectl/деплой), а не для публикации приложения.
 
 ## Тестирование и покрытие
 
-- Go: 39 пакетов, 2050+ тестовых функций, 2 fuzz-теста;
-- Frontend: 52 файла, 969 тестов, покрытие ~99.9%;
-- Python: 37 тестов;
-- Интеграционные: `scripts/api-test.py` (32 проверки), `scripts/ml-e2e.py`;
-- Нагрузочные: `load-test.k6`.
-
-Порог покрытия Sonar — report-only (не блокирует сборку).
+- **Go:** unit-тесты (`make test`, `go test -short`), интеграционные тесты с `testcontainers-go` (`-tags=integration`), 2 fuzz-теста (`internal/crypto`, `internal/sanitize`), smoke и contract-тесты в CI.
+- **Frontend:** Vitest + React Testing Library (jsdom), E2E Playwright (Chromium, Firefox, WebKit), линтер/форматтер Biome.
+- **Python / API:** `scripts/api-test.py`, `scripts/ml-e2e.py`.
+- **Нагрузочные:** `load-test.k6` (k6; падает при превышении порогов p95, error rate и отсутствии обязательных тестовых данных).
+- **Порог покрытия Go:** `scripts/ci/test/coverage-check.sh` — 80% по statements, исключается сгенерированный `api/gen/`. В CI и SonarCloud покрытие также отображается в отчётах; актуальные непокрытые строки получают скриптом `scripts/get-uncovered-lines.ps1` по данным SonarCloud, а осознанные исключения фиксируются в ревью.
 
 ## Процесс исправления
 
-1. Воспроизведение и подтверждение.
-2. Разработка исправления + регрессионный тест.
-3. Релиз и уведомление репортера.
-4. Публикация advisory (при необходимости).
-
-## PGP
-
-Отчёт можно зашифровать PGP-ключом maintainers.
-
-- **Как отправить**: приложите зашифрованный файл к письму.
-- **Генерация ключа** (для maintainers): Ed25519 (подпись) + Curve25519 (шифрование), срок 1 год, ротация ежегодно.
+1. Воспроизведение и подтверждение проблемы.
+2. Разработка исправления и регрессионного теста.
+3. Релиз/деплой и уведомление репортёра.
+4. Публикация GitHub Security Advisory (при необходимости) с указанием исследователя.
 
 ## Контакты
 
 - Email: `mihnikolaenko12@yandex.ru`
-- Приватный advisory: GitHub Security Advisories репозитория `MAMUER/FitPulse`.
+- Приватный advisory: [GitHub Security Advisories `MAMUER/FitPulse`](https://github.com/MAMUER/FitPulse/security/advisories/new)
+- Область ответственного раскрытия: [BUG_BOUNTY_SCOPE.md](BUG_BOUNTY_SCOPE.md)
